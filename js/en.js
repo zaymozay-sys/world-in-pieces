@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Менять снаряжение можно вне боя.": "You can change gear outside of battle.",
+  "Боеприпасы вашего народа": "Ammunition for your faction",
   "Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают": "The creature is 2+ colours below you: no resources or equipment drop.",
   "Наносит урон, равный текущей Силе героя (минимум 1), игнорируя броню и блок. Добивание даёт отдельную серию медалей.": "Deals damage equal to the hero's current Power (minimum 1), ignoring armour and block. Finishing blows count toward a separate medal series.",
   "Урон сейчас: {0}": "Current damage: {0}",
