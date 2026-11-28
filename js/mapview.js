@@ -212,6 +212,7 @@ const MapView = (() => {
     map = loc === 'tower' ? HexMap.generate(st.seed, 'tower', st.floor) : HexMap.generate(st.seed, loc || undefined);
     world = loc ? { lairs: [], events: [], elites: loc === 'tower' ? World.pickElites(map, Dungeon.eliteShare(st.floor), (st.floor || 1) >= Dungeon.MIN_ELITE_LEVEL) : new Map(), landmarks: [] } : World.place(map);
     HexMap.ensureCoverage(map, [...world.events, ...world.lairs, ...world.landmarks].map(x => x.idx));
+    HexMap.placeIslandClues(map);
     spawnAt = new Map(map.spawns.map(sp => [sp.idx, sp]));
     evAt = new Map(world.events.map((e) => [e.idx, e]));
     lairAt = new Map(world.lairs.map((l) => [l.idx, l]));
@@ -1167,6 +1168,7 @@ const MapView = (() => {
     if (id === 'towerDoor') return towerDoor();
     if (id === 'towerStairs') return towerStairs();
     if (id === 'islandChest') return showIslandChest();
+    if (['islandCamp','islandLookout','islandWreckage'].includes(id)) return showIslandClue(id);
     if (id === 'ruinHall') return showLord();
     if (id === 'ruinHouse' || id === 'ruinTower') return toast(`${b.name}: ${b.desc}`, 3500);
     if (id === 'tavern') return Screens.openTavern();
@@ -2087,6 +2089,7 @@ const MapView = (() => {
         toast(_t("Вернитесь на материк, затем отправляйтесь к бригантине.")); return false;
       }
       if (t.quest==='isle-3') return focusQuestGiver('islandChest');
+      if (t.quest==='isle-4') {const next=Quests.islandObjectives(d,t.quest).find(g=>!g.done);return next?focusQuestGiver(next.building):focusQuestGiver('islandPier');}
       const missing=new Set(Quests.islandObjectives(d,t.quest).filter(g=>!g.done).map(g=>g.species));
       const candidates=map.spawns.filter(sp=>missing.has(sp.species) && !sp.guard && (t.quest==='isle-1'||alive(sp)));
       candidates.sort((a,b)=>Number(known(b.idx))-Number(known(a.idx)) || HexMap.dist(map.cells[st.pos],map.cells[a.idx])-HexMap.dist(map.cells[st.pos],map.cells[b.idx]));
@@ -2788,6 +2791,13 @@ const MapView = (() => {
   }
   function towerDoor() { if ((st.floor || 1) <= 1) swapMap(false); else towerFloor(st.floor - 1); }
   const islandGuard = () => map.spawns.find((s) => s.guard);
+  function showIslandClue(id) {
+    const b=map.buildings.find(b=>b.id===id);
+    if(map.kind!=='island'||!b||!(b.cells||[b.idx]).includes(st.pos))return;
+    const info=HexMap.BUILDINGS[id], d=Profile.data;
+    if(Quests.recordIslandClue(d,id)){Profile.save();renderHud();return resultCard(info.name,info.desc,'',true);}
+    return resultCard(info.name,d.island?.clues?.[id]===true?info.desc:_t("Здесь видны следы старой экспедиции. Сначала поговорите со смотрителем маяка."),'',true);
+  }
   function showIslandChest() {
     const d = Profile.data, isl = d.island || {}, g = islandGuard(), guarded = g && !(st.defeated[g.id] > Date.now()) && !isl.chestTaken;
     let body;
