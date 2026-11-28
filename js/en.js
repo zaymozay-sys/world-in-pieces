@@ -1,6 +1,17 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Затерянный остров: следы экспедиции": "The Lost Island: traces of the expedition",
+  "Найдите три страницы дневника в заброшенном лагере, на старой вышке и у обломков шлюпки. Сражаться для этого не обязательно.": "Find three journal pages at the abandoned camp, old lookout and wrecked lifeboat. Fighting is not required.",
+  "Заброшенный лагерь": "Abandoned camp",
+  "Старая вышка": "Old lookout",
+  "Обломки шлюпки": "Wrecked lifeboat",
+  "В лагере осталась страница дневника: экспедиция переждала здесь первый шторм.": "A journal page remains at the camp: the expedition weathered its first storm here.",
+  "В камнях спрятана вторая страница: команда заметила странное свечение в глубине острова.": "A second page is hidden among the stones: the crew noticed a strange glow inland.",
+  "На третьей странице — запись о последней попытке покинуть остров. Следы ведут обратно в глубь суши.": "The third page records their last attempt to leave. The trail leads back inland.",
+  "Здесь видны следы старой экспедиции. Сначала поговорите со смотрителем маяка.": "There are traces of an old expedition here. Speak to the lighthouse keeper first.",
+  "В дневнике капитана не хватает трёх страниц. Осмотри лагерь, вышку и обломки шлюпки. Не ищи боя без необходимости.": "Three pages are missing from the captain's journal. Search the camp, the lookout and the wrecked lifeboat. Avoid unnecessary fights.",
+  "Теперь у нас все три страницы. Экспедиция пыталась уйти, но что-то заставило её вернуться в глубь острова. Это ещё не конец истории.": "We have all three pages now. The expedition tried to leave, but something drew them back inland. This is not the end of the story.",
   "Менять снаряжение можно вне боя.": "You can change gear outside of battle.",
   "Боеприпасы вашего народа": "Ammunition for your faction",
   "Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают": "The creature is 2+ colours below you: no resources or equipment drop.",
