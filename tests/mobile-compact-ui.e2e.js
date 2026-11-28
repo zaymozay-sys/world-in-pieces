@@ -118,10 +118,12 @@ function modalLayout() {
     await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && !!document.querySelector('#board .tile'));
     const controls=p.locator('.board-scale-control');
     await controls.waitFor({state:'visible'});
+    assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);
+    await controls.locator('.board-scale-trigger').click();
     await controls.locator('.board-scale-value').click();
     await p.waitForTimeout(250);
     const full=(await p.locator('#board').boundingBox()).width;
-    const minus=controls.locator('button').first();
+    const minus=controls.locator('.board-scale-panel button').first();
     await minus.click(); await minus.click(); await minus.click(); await minus.click();
     await p.waitForTimeout(250);
     const small=(await p.locator('#board').boundingBox()).width;
@@ -129,6 +131,8 @@ function modalLayout() {
     assert.equal(await p.evaluate(()=>localStorage.getItem('wip-board-scale')),'60');
     await controls.locator('.board-scale-value').click();
     assert.equal(await p.evaluate(()=>localStorage.getItem('wip-board-scale')),'100');
+    await controls.locator('.board-scale-trigger').click();
+    assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);
     await p.locator('#fighter-right .avatar').click();
     await p.locator('.fi-pop .fi-health').waitFor({state:'visible'});
     await p.locator('.fi-pop .fi-close').click();
