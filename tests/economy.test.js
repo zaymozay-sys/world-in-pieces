@@ -175,7 +175,13 @@ assert.ok(seaDrops > 60, 'Капитан часто оставляет част�
 {
   const always = () => 0;
   const weak = Bestiary.rollDrops('wolf', 2, always, undefined, 5);
-  assert.strictEqual(weak.resources.length, 0); assert.ok(weak.weak && weak.coins > 0, 'монеты остаются');
+  assert.strictEqual(weak.resources.length, 0); assert.strictEqual(weak.item,null); assert.ok(weak.weak && weak.coins > 0, 'монеты остаются');
+  for(const id of ['wolf','captain']) {
+    const drop=Bestiary.rollDrops(id,3,always,'human',5,1e6);
+    assert.strictEqual(drop.item,null,'слабый противник не даёт вещи даже при гарантированном шансе');
+    assert.strictEqual(drop.resources.length,0);
+  }
+  assert.ok(Bestiary.rollDrops('wolf',4,always,'human',5,1e6).item,'на один цвет слабее предметы выпадают');
   assert.ok(Bestiary.rollDrops('wolf', 5, always, undefined, 5).resources.length > 0, 'того же цвета — дроп есть');
   assert.ok(Bestiary.rollDrops('wolf', 4, always, undefined, 5).resources.length > 0, 'на цвет слабее — дроп есть');
   assert.strictEqual(Bestiary.rollDrops('wolf', 3, always, undefined, 5).resources.length, 0, 'на 2 цвета слабее — нет')
