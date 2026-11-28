@@ -813,10 +813,10 @@ const Bestiary = (() => {
     const coins = Math.round(coinsAt(id, t, lvl) * (0.8 + rand() * 0.4));
     // Предмет: шанс Balance.rewards.itemChance; чаще выпадают обычные вещи, реже редкие и эпические.
     let entry = null;
-    if (m.setDrop && rand() < 0.5) {                                   // босс: часть редкого набора (Gear.SETS[setDrop])
+    if (!weak && m.setDrop && rand() < 0.5) {                                   // босс: часть редкого набора (Gear.SETS[setDrop])
       const parts = B_G.ITEMS.filter((i) => i.set === m.setDrop);
       entry = B_G.makeEntry(parts[Math.floor(rand() * parts.length)].id, t);
-    } else if (rand() < B_B.rewards.itemChance * boost) {   // boost: ночью шанс вещи выше (1.7.1)
+    } else if (!weak && rand() < B_B.rewards.itemChance * boost) {   // boost: ночью шанс вещи выше (1.7.1)
       const pool = [];
       const items = faction ? B_G.itemsFor(faction) : B_G.ITEMS.filter((i) => !i.faction && !B_G.LOCKED_SETS.has(i.set) && !B_G.isForgeOnly(i));
       for (const it of items) for (let k = 0; k < { common: 6, rare: 3, epic: 1 }[it.rarity]; k++) pool.push(it);
