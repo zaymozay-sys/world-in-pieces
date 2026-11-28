@@ -1,6 +1,12 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Эликсиры и расходники в бою прокручиваются влево и вправо; порядок настраивается в сумке до боя.": "Elixirs and consumables scroll horizontally in battle; arrange them in your bag before battle.",
+  "На карте появились фильтры объектов, названия областей и навигация к заданиям и источникам материалов.": "The map now has object filters, region names, and navigation to quests and material sources.",
+  "В оружейной можно сохранять комплекты экипировки и защищать избранные вещи от продажи.": "Save equipment loadouts and protect favorite items from sale in the armory.",
+  "Обновлены карточки противников, масштаб игрового поля и экран итогов боя с полученным опытом.": "Enemy cards, board scaling, and the battle results screen with earned experience have been updated.",
+  "Исправлены формула Удара и выпадение вещей со слишком слабых противников.": "Fixed Strike damage and equipment drops from enemies that are too weak.",
+  "Расширена сюжетная цепочка острова; исправлены оформление витрины, печати и кнопки доблести.": "The island quest chain has been extended; shop display, seals and the valor button have been corrected.",
   "Перетащите эликсиры и расходники, чтобы изменить их порядок в бою.": "Drag elixirs and consumables to change their order in battle.",
   "Уровни существ 1–100: у каждого существа свой уровень, он виден на карте и в бою. Точка рядом с уровнем показывает, по силам ли оно вам: серая — слабое, зелёная — ровня, жёлтая — сильное, красная — смертельное.": "Creature levels 1–100: every creature has its own level, shown on the map and in battle. The dot next to it tells whether it is a fair fight: grey — weak, green — even, yellow — strong, red — deadly.",
   "Ровня вам": "An even match",
