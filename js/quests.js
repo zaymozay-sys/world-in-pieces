@@ -23,7 +23,11 @@ const Quests = (() => {
   const ISLAND = ['glowmaw','coralhulk','stormray','tidecaller','thornback'];
   const islandSeen = d => ISLAND.filter(id => d.seen?.[id] || d.bestiary?.[id]?.wins > 0).length;
   const islandWins = d => ISLAND.filter(id => d.bestiary?.[id]?.wins > 0).length;
-  const ISLAND_CHAIN = ['isle-1','isle-2','isle-3','isle-4'];
+  const ISLAND_CHAIN = ['isle-1','isle-2','isle-3','isle-4','isle-5'];
+  function solveIslandSignal(d,answer) {
+    if(answer!=='storm-light-depart'||!d.accepted?.['isle-5']||!d.quests?.['isle-4']||d.quests?.['isle-5']||d.island?.signalSolved)return false;
+    d.island ||= {}; d.island.signalSolved=true; return true;
+  }
   const ISLAND_CLUES = ['islandCamp','islandLookout','islandWreckage'];
   const islandClueCount = d => ISLAND_CLUES.filter(id=>d.island?.clues?.[id]===true).length;
   function recordIslandClue(data,id) {
@@ -37,6 +41,7 @@ const Quests = (() => {
     if (id==='isle-1' || id==='isle-2') return ISLAND.map(species=>({species, done:id==='isle-1'?!!(data.seen?.[species] || data.bestiary?.[species]?.wins>0):!!(data.bestiary?.[species]?.wins>0)}));
     if (id==='isle-3') return [{building:'islandChest',done:!!data.island?.chestTaken}];
     if (id==='isle-4') return ISLAND_CLUES.map(building=>({building,done:data.island?.clues?.[building]===true}));
+    if (id==='isle-5') return [{building:'islandLookout',done:!!data.island?.signalSolved}];
     return [];
   }
   function islandChain(data) {
@@ -218,7 +223,8 @@ const Quests = (() => {
     { id:'isle-3', giver:'lighthouse', title:_t("Затерянный остров: тайна капитана"), desc:_t("Одолейте стража и откройте пиратский сундук. Если вы уже нашли его, покажите смотрителю добычу."), need:afterQ('isle-2',d=>d.island?.chestTaken?1:0), goal:1, reward:{coins:islandFinalCoins,cons:{elixir:2}}, rewardText:_t("{0} и 2 Эликсира силы", [Q_T.moneyText(islandFinalCoins)]) }
   );
   LIST.push({id:'isle-4',giver:'lighthouse',title:_t("Затерянный остров: следы экспедиции"),desc:_t("Найдите три страницы дневника в заброшенном лагере, на старой вышке и у обломков шлюпки. Сражаться для этого не обязательно."),need:afterQ('isle-3',islandClueCount),goal:3,reward:{coins:islandScoutCoins},rewardText:Q_T.moneyText(islandScoutCoins)});
-  const PREVIOUS = {'fest-2':'fest-1','fest-3':'fest-2','mel-2':'mel-1','mel-3':'mel-2','bob-2':'bob-1','bob-3':'bob-2','bob-4':'bob-3','bob-5':'bob-4','isle-2':'isle-1','isle-3':'isle-2','isle-4':'isle-3'};
+  LIST.push({id:'isle-5',giver:'lighthouse',title:_t("Затерянный остров: последний сигнал"),desc:_t("Вернитесь к старой вышке и восстановите последовательность событий по страницам дневника."),need:afterQ('isle-4',d=>d.island?.signalSolved?1:0),goal:1,reward:{coins:islandScoutCoins},rewardText:Q_T.moneyText(islandScoutCoins)});
+  const PREVIOUS = {'fest-2':'fest-1','fest-3':'fest-2','mel-2':'mel-1','mel-3':'mel-2','bob-2':'bob-1','bob-3':'bob-2','bob-4':'bob-3','bob-5':'bob-4','isle-2':'isle-1','isle-3':'isle-2','isle-4':'isle-3','isle-5':'isle-4'};
   const ready = (data,id) => (!PREVIOUS[id] || !!data.quests?.[PREVIOUS[id]]) &&
     (id !== 'isle-1' || !!data.ship?.fixed || islandSeen(data)>0 || !!data.island?.chestTaken);
 
@@ -279,7 +285,7 @@ const Quests = (() => {
     return true;
   }
 
-  return { LIST, ISLAND_CHEST_COINS, recordIslandClue, islandObjectives, islandChain, list, find, canAccept, accept, canClaim, claim };
+  return { LIST, ISLAND_CHEST_COINS, recordIslandClue, solveIslandSignal, islandObjectives, islandChain, list, find, canAccept, accept, canClaim, claim };
 })();
 
 // Для тестов в Node.js (в браузере не используется).
