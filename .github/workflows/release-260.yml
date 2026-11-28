@@ -1,0 +1,91 @@
+name: Выпуск 2.6.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-260.yml'
+      - 'tests/release260.e2e.js'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-260-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    name: Полная регрессия, сохранения и архив
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Сохранения, база знаний и окно обновления
+        run: |
+          node tests/release260.e2e.js
+          node tests/save.e2e.js
+          node tests/wiki-sync.e2e.js
+          node tests/whatsnew209.e2e.js
+      - name: Боевая панель и новые интерфейсы
+        run: |
+          for test in elixirs stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
+            node "tests/$test.e2e.js"
+          done
+      - name: Сборка и проверка архива
+        run: |
+          test "$(node -p "require('./package.json').version")" = "2.6.0"
+          python3 tools/dist.py
+          test -f dist/index.html
+          node -e "if(require('./dist/version.json').v !== '2.6.0') process.exit(1)"
+          WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
+          cp world-in-pieces-site.zip world-in-pieces-2.6.0.zip
+          unzip -tq world-in-pieces-2.6.0.zip
+          sha256sum world-in-pieces-2.6.0.zip > world-in-pieces-2.6.0.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-in-pieces-2.6.0-candidate
+          path: |
+            world-in-pieces-2.6.0.zip
+            world-in-pieces-2.6.0.zip.sha256
+          if-no-files-found: error
+
+
+  publish:
+    name: Публикация проверенного релиза
+    if: github.ref == 'refs/heads/main'
+    needs: candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-in-pieces-2.6.0-candidate
+      - name: Опубликовать тестовый релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s world-in-pieces-2.6.0.zip
+          sha256sum -c world-in-pieces-2.6.0.zip.sha256
+          if gh release view v2.6.0 >/dev/null 2>&1; then
+            echo 'Релиз v2.6.0 уже существует; повторная публикация отменена.'
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.6.0" >/dev/null 2>&1; then
+            echo 'Тег v2.6.0 уже существует; повторное использование запрещено.'
+            exit 1
+          fi
+          gh release create v2.6.0 world-in-pieces-2.6.0.zip world-in-pieces-2.6.0.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.0" --notes "Тестовый релиз: горизонтальная прокрутка эликсиров, настройка их порядка в сумке, навигация по заданиям и источникам материалов, фильтры карты, избранное и комплекты экипировки, улучшение боевого интерфейса, исправления Удара и добычи, продолжение истории острова. Архив и контрольная сумма SHA-256 проверены перед публикацией."
