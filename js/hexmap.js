@@ -97,6 +97,9 @@ const HexMap = (() => {
   // 1.8.7: Затерянный остров — отдельная карта, на которую плывёт починенная бригантина (кладовая: сундук и его страж)
   BUILDINGS.islandPier = { name: _t("Бригантина у причала"), label: _t("Бригантина"), castleOnly: true, at: [0, 0], scale: 2.4, desc: _t("Ваша бригантина стоит у острова. Отсюда можно вернуться на материк.") };
   BUILDINGS.islandChest = { name: _t("Сундук пирата"), label: _t("Сундук"), castleOnly: true, at: [0, 0], scale: 2.0, desc: _t("Закопанный сундук старого капитана. Его стережёт тварь, что живёт на острове.") };
+  BUILDINGS.islandCamp = {name:_t("Заброшенный лагерь"), label:_t("Заброшенный лагерь"), castleOnly:true, at:[0,0], scale:1.4, desc:_t("В лагере осталась страница дневника: экспедиция переждала здесь первый шторм.")};
+  BUILDINGS.islandLookout = {name:_t("Старая вышка"), label:_t("Старая вышка"), castleOnly:true, at:[0,0], scale:1.4, desc:_t("В камнях спрятана вторая страница: команда заметила странное свечение в глубине острова.")};
+  BUILDINGS.islandWreckage = {name:_t("Обломки шлюпки"), label:_t("Обломки шлюпки"), castleOnly:true, at:[0,0], scale:1.4, desc:_t("На третьей странице — запись о последней попытке покинуть остров. Следы ведут обратно в глубь суши.")};
   // 1.8.7: Башня — бесконечное подземелье из малых этажей (радиус 6), вход — «Врата подземелья» на северных холмах
   BUILDINGS.towerDoor = { name: _t("Дверь подземелья"), label: _t("Дверь"), castleOnly: true, at: [0, 0], scale: 2.4, desc: _t("Тяжёлая дверь: на первом уровне она ведёт наружу, глубже — назад вверх на уровень.") };
   BUILDINGS.towerStairs = { name: _t("Лестница вниз"), label: _t("Лестница"), castleOnly: true, at: [0, 0], scale: 2.4, desc: _t("Каменная лестница вниз, на следующий уровень.") };
@@ -765,6 +768,18 @@ const HexMap = (() => {
 
   // Fill coverage gaps AFTER World.place/decorate, so existing cells, events, spawn IDs and saves remain stable.
   // Add only new ordinary spawns; never replace a boss, rare monster or existing spawn.
+  // Добавляется после покрытия видами, чтобы не менять существующие ID существ и номера сот.
+  function placeIslandClues(map) {
+    if(map.kind!=='island')return;
+    const used=new Set([map.start,...map.spawns.map(s=>s.idx),...map.buildings.map(b=>b.idx)]);
+    for(const [id,q,r] of [['islandCamp',-3,-2],['islandLookout',1,-4],['islandWreckage',3,3]]) {
+      if(map.buildings.some(b=>b.id===id))continue;
+      const candidates=map.cells.filter(c=>map.reachable.has(c.idx)&&passable(map,c.idx)&&!c.building&&!used.has(c.idx)&&c.d<7);
+      candidates.sort((a,b)=>dist(a,{q,r})-dist(b,{q,r})||a.idx-b.idx);
+      const cell=candidates[0];if(!cell)continue;
+      cell.building=id;used.add(cell.idx);map.buildings.push({id,idx:cell.idx,cells:[cell.idx]});
+    }
+  }
   function ensureCoverage(map, reserved = []) {
     if (map.kind && !['island', 'tower'].includes(map.kind)) return [];
     // Гарантированные залежи каждого из восьми минералов во всех трёх
@@ -942,7 +957,7 @@ const HexMap = (() => {
 
   return {
     TOWER_POOL, towerPool, towerDepth, towerTier, TOWER_SCORP_SPAWN, RADIUS, VILLAGE_R, CASTLE_R, ISLAND_R, TOWER_R, DIRS, TERRAIN, BUILDINGS, SPAWN, ZONES, GATE_DIRS,
-    sharedSeed, ensureCoverage, key, lvlOf, assignLevels, dist, toPixel, fromPixel, tierAt, rng, generate, decorate, FORD_COST, neighbors, passable, moveCost, findPath, area, center, terrainName, fenceBlocks,
+    sharedSeed, ensureCoverage, placeIslandClues, key, lvlOf, assignLevels, dist, toPixel, fromPixel, tierAt, rng, generate, decorate, FORD_COST, neighbors, passable, moveCost, findPath, area, center, terrainName, fenceBlocks,
   };
 })();
 
