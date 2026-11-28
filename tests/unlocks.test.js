@@ -48,7 +48,7 @@ console.log('unlocks: «Что дальше?» ок');
   assert.deepStrictEqual(Unlocks.questTarget({},q('amulet',{where:()=> 'shop'})), {kind:'building',id:'shop'});
   assert.deepStrictEqual(Unlocks.questTarget({},q('lh-diary',{giver:'lighthouse'})), {kind:'species',id:'captain'});
   assert.deepStrictEqual(Unlocks.questTarget({},q('hn-belt',{giver:'hunter',done:true})), {kind:'building',id:'hunter'});
-  for (const id of ['isle-1','isle-2','isle-3']) assert.deepStrictEqual(Unlocks.questTarget({},q(id)), {kind:'island',quest:id});
+  for (const id of ['isle-1','isle-2','isle-3','isle-4']) assert.deepStrictEqual(Unlocks.questTarget({},q(id)), {kind:'island',quest:id});
   assert.equal(Unlocks.questTarget({},q('first-blood',{claimed:true})),null);
   assert.equal(Unlocks.questTarget({},q('first-blood',{accepted:false})),null);
   console.log('quest navigation: targets ok');
