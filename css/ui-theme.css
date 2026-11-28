@@ -1538,3 +1538,8 @@ body .fighter .avatar[role="button"]:focus-visible { outline:2px solid #e8c16c; 
 .board-scale-control .board-scale-panel { position:absolute; right:0; bottom:calc(100% + 6px); z-index:30; display:flex; align-items:center; gap:4px; background:#2b1e14; border:1px solid #987744; border-radius:7px; padding:6px; box-shadow:0 5px 14px #0009; }
 .board-scale-control .board-scale-panel[hidden] { display:none!important; }
 .board-scale-control .board-scale-panel button { min-height:36px; }
+
+/* Сумка и оружейная: кнопка медалей вне декоративного заголовка. */
+.home-modal > .inventory-actions { display:flex; justify-content:flex-end; padding:5px 12px; flex:none; }
+.home-modal > .inventory-actions .valor-link { margin:0; min-height:36px; max-width:100%; white-space:normal; }
+@media(max-width:700px){.home-modal > .inventory-actions { padding:3px 8px; } .home-modal > .inventory-actions .valor-link { min-height:44px; }}
