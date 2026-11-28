@@ -10,11 +10,11 @@ assert.strictEqual(Quests.find('isle-3').reward.coins, 2 * balance.economy.battl
 assert.strictEqual(Quests.ISLAND_CHEST_COINS, balance.economy.battleLoot[9]);
 
 // четырнадцать заданий (пять от трактирщика, пять от мыши, четыре от тюленя-смотрителя маяка), у каждого — цель, описание и понятная награда
-assert.strictEqual(Quests.LIST.length, 32);
-assert.strictEqual(new Set(Quests.LIST.map((q) => q.id)).size, 32, 'id заданий уникальны');
+assert.strictEqual(Quests.LIST.length, 33);
+assert.strictEqual(new Set(Quests.LIST.map((q) => q.id)).size, 33, 'id заданий уникальны');
 assert.strictEqual(Quests.LIST.filter((q) => q.giver === 'tavern').length, 8, 'у трактирщика пять заданий');
 assert.strictEqual(Quests.LIST.filter((q) => q.giver === 'mill').length, 8, 'у мыши пять заданий');
-assert.strictEqual(Quests.LIST.filter((q) => q.giver === 'lighthouse').length, 9);
+assert.strictEqual(Quests.LIST.filter((q) => q.giver === 'lighthouse').length, 10);
 assert.ok(Quests.find('lh-key').reward.key, 'последнее поручение тюленя выдаёт ключ');
 for (const q of Quests.LIST) {
   assert.ok(['tavern', 'mill', 'lighthouse', 'junker', 'hunter', 'library'].includes(q.giver), q.id);
@@ -37,7 +37,7 @@ assert.ok(list.every((q) => !q.done && !q.claimed && !q.accepted && q.value === 
   p.seen=Object.fromEntries(ids.map(id=>[id,1]));
   assert.strictEqual(Quests.islandObjectives(p,'isle-1').filter(g=>g.done).length,5);
   assert.strictEqual(Quests.islandObjectives(p,'isle-2').filter(g=>g.done).length,0);
-  assert.deepStrictEqual(Quests.islandChain(p).map(q=>q.ready),[true,false,false]);
+  assert.deepStrictEqual(Quests.islandChain(p).map(q=>q.ready),[true,false,false,false]);
   assert.strictEqual(Quests.list(p).find(q=>q.id==='isle-1').value,5);
   assert.ok(!Quests.canAccept(p,'isle-2'));
   p.quests['isle-1']=true;p.accepted['isle-2']=true;
@@ -203,4 +203,14 @@ console.log('quests: все тесты пройдены');
   d.xchests.ruby = false;
   assert3.strictEqual(Q.list(d, 'lighthouse').find((q) => q.id === 'lh-three').value, 2);
   console.log('quests: цветные ключи ок');
+}
+
+// Поисковый этап: доступен после сундука, три уникальные находки, награда один раз.
+{
+ const p=fresh(); global.Profile=mockProfile(p);
+ assert.equal(Quests.recordIslandClue(p,'islandCamp'),false);
+ p.quests['isle-3']=true; assert.ok(Quests.accept('isle-4'));
+ assert.equal(Quests.recordIslandClue(p,'fake'),false);
+ for(const id of ['islandCamp','islandLookout','islandWreckage']) {assert.ok(Quests.recordIslandClue(p,id));assert.equal(Quests.recordIslandClue(p,id),false);}
+ assert.ok(Quests.canClaim(p,'isle-4'));assert.ok(Quests.claim('isle-4'));assert.equal(Quests.claim('isle-4'),false);
 }
