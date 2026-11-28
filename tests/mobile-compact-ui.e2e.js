@@ -39,6 +39,9 @@ function modalLayout() {
   try {
     for (const [width, height] of sizes) {
       const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      // На file:// разные query URL могут иметь отдельные области localStorage.
+      // Задаём выбранную раскладку до запуска игры на каждом проверяемом URL.
+      await ctx.addInitScript(() => { const mode = new URLSearchParams(location.search).get('audit'); if (mode === 'old' || mode === 'new') localStorage.setItem('wip-battle-dock', mode); });
       const p = await ctx.newPage(), errors = [];
       p.on('pageerror', e => errors.push(e.message));
       await p.goto(base + '#dev-map-village');
@@ -63,7 +66,6 @@ function modalLayout() {
       for (const issue of await p.evaluate(modalLayout)) findings.push(`${width}x${height} armory: ${issue}`);
       await p.evaluate(() => Inventory.close());
       for (const dock of ['old', 'new']) {
-        await p.evaluate(mode => localStorage.setItem('wip-battle-dock', mode), dock);
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
         await p.waitForTimeout(250);
@@ -85,7 +87,7 @@ function modalLayout() {
         for (const issue of controls) findings.push(`${width}x${height} battle/${dock}: недоступна панель ${issue}`);
         if (width > height && (width <= 700 || height <= 430)) {
           const effective = await p.evaluate(() => ({ old: document.body.classList.contains('old-dock'), saved: localStorage.getItem('wip-battle-dock') }));
-          if (effective.old || effective.saved !== dock) findings.push(`${width}x${height}: ошибка временной раскладки`);
+          if (effective.old || effective.saved !== dock) findings.push(`${width}x${height} battle/${dock}: ошибка временной раскладки ${JSON.stringify(effective)}`);
           if (width === 568 && dock === 'old') {
             await p.setViewportSize({ width: 320, height: 568 });
             await p.waitForFunction(() => document.body.classList.contains('old-dock'));

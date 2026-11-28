@@ -15,6 +15,8 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
       d.coins = 123456; d.xp = Hero.totalFor(21); d.wins = 42;
       const entry = Gear.makeEntry('sword-novice', 2); Profile.addItem(entry);
       d.seenVersion = '2.5.9'; d.testX10 = false; d.testAllSpells = false;
+      // Уже полученная награда сегодня: миграция не зависит от таймера окна ежедневного подарка.
+      d.streak = { ...Streak.clean(d.streak), last: Daily.today(), claimed: Daily.today(), total: 1, pos: 1 };
       return { data: Profile.exportSave(), uid: entry.uid, seed: d.map.seed, coins: d.coins, xp: d.xp, wins: d.wins };
     });
     await seedCtx.close();
