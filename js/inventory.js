@@ -1458,14 +1458,18 @@ const Inventory = (() => {
     const bag = Profile.data.backpack || {};
     const ammoRow = Ammo.stocks((x) => Ammo.parse(x).kind === ak ? Profile.ammo(x) : 0).concat(Profile.ammo(ak) > 0 ? [] : [ak]).map((x) => { const V = Ammo.parse(x).variant; return _t("<div class=\"bag-row\">{0}<span><b>{1}</b> × {2}<br><small>{3} Выстрел хода не тратит, один за ход.</small></span></div>", [Ammo.icon(x), Ammo.stockName(x), Profile.ammo(x), AM.desc + (V ? ' ' + Ammo.VDESC[V] : '')]); }).join('');
     const cons = Gear.heldCons(bag)
-      .map(([k, c]) => `<div class="bag-row">${itemIcon(k)}<span><b>${c.name}</b> × ${bag[k]}<br><small>${c.desc}</small></span></div>`).join('')
+      .map(([k, c]) => `<div class="bag-row" data-bkey="c:${k}">${itemIcon(k)}<span><b>${c.name}</b> × ${bag[k]}<br><small>${c.desc}</small></span></div>`).join('')
       || _t("<p class=\"hint\">Эликсиров и расходников нет.</p>");
     const exAct = (typeof inBattle !== 'undefined' && inBattle && fighters.left.elx) || {};
     const exActive = Object.entries(exAct).filter(([, a]) => a && a.left > 0)
       .map(([k, a]) => _t("<div class=\"bag-row\">{0}<span><b>{1}</b> · ещё {2}<br><small>{3}</small></span></div>", [Elixirs.icon(k, a.tier), Elixirs.KINDS[k].name, _nn(a.left, 'ход', 'хода', 'ходов'), Elixirs.describe(k, a.tier)])).join('');
     // 1.6.0: эликсир пьётся только в бою (до первого хода); на карте — лишь те, у кого прямо указано KINDS[вид].mapOk
     const canDrink = (kind, tier) => (typeof inBattle !== 'undefined' && inBattle && typeof elxWhy === 'function' && !elxWhy(kind, tier));
-    const exBag = Profile.elixirBag().map((e) => _t("<div class=\"bag-row\">{0}<span><b>{1}</b> · цвет «{2}» × {3}<br><small>{4}</small></span>\n      <button type=\"button\" data-drink=\"{5}:{6}\" {7}>Выпить</button></div>", [Elixirs.icon(e.kind, e.tier), Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n, Elixirs.describe(e.kind, e.tier), e.kind, e.tier, canDrink(e.kind, e.tier) ? '' : 'disabled'])).join('');
+    const exBag = Profile.elixirBag().map((e) => {
+      const key=e.kind+':'+e.tier;
+      const action=typeof inBattle !== 'undefined' && inBattle ? `<button type="button" data-drink="${key}" ${canDrink(e.kind,e.tier)?'':'disabled'}>${_t("Выпить")}</button>`:'';
+      return `<div class="bag-row" data-bkey="${key}">${Elixirs.icon(e.kind,e.tier)}<span><b>${Elixirs.KINDS[e.kind].name}</b> · ${_t("цвет «{0}» × {1}",[Tiers.get(e.tier).name,e.n])}<br><small>${Elixirs.describe(e.kind,e.tier)}</small></span>${action}</div>`;
+    }).join('');
     const runeBag = Profile.data.runeBag || {};
     const runes = (typeof Runes !== 'undefined' ? Runes.ORDER : []).filter((id) => runeBag[id] > 0)
       .map((id) => `<div class="bag-row">${Runes.icon(id, 'rune-dot')}<span><b>${Runes.CATALOG[id].name}</b> × ${runeBag[id]}<br><small>${Runes.CATALOG[id].desc}</small></span></div>`).join('');
@@ -1503,6 +1507,9 @@ const Inventory = (() => {
       const oldBudget = root.querySelector('.budget'); if (oldBudget) oldBudget.remove();
       for (const cell of root.querySelectorAll('.stash-cell[data-stash]')) cell.title = Hero.noPts(cell.title);
     }
+    // Декоративная плашка заголовка свободна: переход к медалям в отдельной строке.
+    const head=root.querySelector('.home-modal > header'), valor=head?.querySelector('.valor-link');
+    if(valor){const actions=document.createElement('div');actions.className='inventory-actions';actions.append(valor);head.after(actions);}
     stashSearch(stash); bestBtn(); presetPanel();
   }
   function presetPanel() {
