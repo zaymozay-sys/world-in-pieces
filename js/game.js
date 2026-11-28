@@ -678,7 +678,7 @@ function renderBag() {
   const left = bagEl.scrollLeft;
   bagEl._html = bagHtml; bagEl.innerHTML = bagHtml;
   bagEl.scrollLeft = left;
-  bagEl.dispatchEvent(new Event('bagchange'));
+  if (bagEl._updateArrows) bagEl._updateArrows();
   for (const bt of bagEl.querySelectorAll('button.bagitem.ammo')) {      // 1.6.4: остальные два тоже получают состояние и подпись
     const n = (bt.querySelector('b') || {}).textContent || '0';
     bt.dataset.state = Number(n) > 0 ? (bt.disabled ? 'wait' : 'ready') : 'empty';
@@ -706,7 +706,7 @@ function ammoDisabled() {
   bagEl.addEventListener('touchstart', upd, { passive: true });   // сенсорный экран: прокрутка пальцем, стрелки тоже обновляются
   window.addEventListener('resize', upd); setTimeout(upd, 500);
   bagEl.addEventListener('scroll', upd);
-  bagEl.addEventListener('bagchange', upd);
+  bagEl._updateArrows = upd;
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(upd).observe(bagEl);
 })();
 if (bagEl) bagEl.addEventListener('click', (e) => {
