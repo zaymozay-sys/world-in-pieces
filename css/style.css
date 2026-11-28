@@ -5168,3 +5168,13 @@ body .fi-pop .fi-more { display: block; width: 100%; margin-top: 8px; min-height
 /* Small context-sensitive encyclopedia shortcut in supported game windows. */
 .modal header .wiki-context-help{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:1px solid #d3a85a;border-radius:50%;background:radial-gradient(circle at 35% 25%,#80592d,#352219 76%);color:#ffe6ac;font:bold 22px Georgia,serif;box-shadow:inset 0 0 0 2px #e2b96335;cursor:pointer}
 .modal header .wiki-context-help:hover,.modal header .wiki-context-help:focus-visible{border-color:#ffe09a;outline-offset:2px}
+
+/* 2.6.0: единая прокручиваемая полоса расходников, без раскрывающегося меню. */
+.bag-scroll { display:grid; grid-template-columns: 22px minmax(0,1fr) 22px; align-items:center; min-width:0; max-width:100%; gap:2px; }
+body.ui-columns .bag-scroll { grid-area:bg; }
+html body.mode-battle .bag-scroll .bagbar { display:flex!important; flex-wrap:nowrap!important; justify-content:flex-start!important; align-items:center; min-width:0!important; width:100%!important; max-width:100%!important; overflow-x:auto!important; overflow-y:hidden!important; box-sizing:border-box; scrollbar-width:thin; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; touch-action:pan-x; }
+html body.mode-battle .bag-scroll .bagitem { flex:0 0 auto!important; width:clamp(34px,4vw,50px)!important; min-width:34px!important; scroll-snap-align:start; }
+.bag-scroll .bag-arrow { display:block; padding:0; width:22px; min-width:0; font-size:20px; line-height:1; align-self:stretch; }
+.bag-scroll .bag-arrow[hidden] { display:block!important; visibility:hidden; pointer-events:none; }
+.bag-scroll .bag-arrow:disabled { opacity:.35; }
+.duo-pet .bag-scroll { display:none!important; }

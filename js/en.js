@@ -1,6 +1,7 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Перетащите эликсиры и расходники, чтобы изменить их порядок в бою.": "Drag elixirs and consumables to change their order in battle.",
   "Уровни существ 1–100: у каждого существа свой уровень, он виден на карте и в бою. Точка рядом с уровнем показывает, по силам ли оно вам: серая — слабое, зелёная — ровня, жёлтая — сильное, красная — смертельное.": "Creature levels 1–100: every creature has its own level, shown on the map and in battle. The dot next to it tells whether it is a fair fight: grey — weak, green — even, yellow — strong, red — deadly.",
   "Ровня вам": "An even match",
   "Точка у значка уровня: серая — слабее вас, зелёная — ровня, жёлтая — сильнее, красная — смертельно опасно.": "The dot by the level badge: grey — weaker than you, green — even, yellow — stronger, red — deadly.",

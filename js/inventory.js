@@ -1494,7 +1494,7 @@ const Inventory = (() => {
     ], (c) => c.key);
     const resCells = Profile.resList().map((r) => ({ key: `r:${r.kind}:${r.tier}`, icon: MonsterArt.resIcon(r.kind, r.tier), n: r.n, color: tierColor(r.tier), title: `${resLabel(r.kind, r.tier)} × ${r.n}` }));
     const bagTabsHtml = `<div class="tabs bag-tabs">${[['elix', _t("Эликсиры")], ['res', _t("Ресурсы")]].map(([k, l]) => `<button type="button" class="${bagTab === k ? 'on' : ''}" data-btab="${k}">${l}</button>`).join('')}</div>`;
-    const paneElix = `<div class="bp-pane" data-p="elix">${exActive ? _t("<h3>Действуют эликсиры</h3>") + exActive : ''}${bagGrid(elixCells)}${exBag ? _t("<h3>Сумка: эликсиры (варит Тётушка Жабка)</h3>") + exBag : ''}${_t("<h3>Сумка: расходники</h3>")}${cons}${_t("<h3>Сумка: боеприпасы</h3>")}${ammoRow}${keyItemsHtml()}</div>`;
+    const paneElix = `<div class="bp-pane" data-p="elix">${!inB && elixCells.length>1 ? '<p class="hint">'+_t("Перетащите эликсиры и расходники, чтобы изменить их порядок в бою.")+'</p>' : ''}${exActive ? _t("<h3>Действуют эликсиры</h3>") + exActive : ''}${bagGrid(elixCells)}${exBag ? _t("<h3>Сумка: эликсиры (варит Тётушка Жабка)</h3>") + exBag : ''}${_t("<h3>Сумка: расходники</h3>")}${cons}${_t("<h3>Сумка: боеприпасы</h3>")}${ammoRow}${keyItemsHtml()}</div>`;
     const paneRes = `<div class="bp-pane" data-p="res">${bagGrid(resCells)}${_t("<h3>Список ресурсов</h3>{0}", [res])}${armory && runes ? _t("<h3>Кладовая: руны</h3>{0}", [runes]) : ''}</div>`;
     const sets = Gear.setProgress(gear).map((p) => _t("\n      <div class=\"set\" style=\"--c:{0}\"><b>Набор «{1}» {2}/{3}</b>\n        {4}\n        {5}\n      </div>", [p.color, p.name, p.count, p.total, p.active.map((a) => _t("<div class=\"on\">{0} шт.: {1}</div>", [a.need, fmtBonus(a.bonus)])).join(''), p.next.slice(0, 1).map((a) => _t("<div class=\"off\">ещё до {0} шт.: {1}</div>", [a.need, fmtBonus(a.bonus)])).join('')])).join('') || _t("<p class=\"hint\">Наборов нет: собирайте предметы одного набора — они усиливают друг друга.</p>");
 
@@ -1823,7 +1823,7 @@ const BagDrag = (() => {
       const t = targetAt(x, y); if (t && t !== st.src) t.classList.add('drag-over');
     }
     root.addEventListener('pointerdown', (e) => {
-      if (e.button > 0) return;
+      if (e.button > 0 || (typeof inBattle !== 'undefined' && inBattle)) return;
       const c = e.target.closest && e.target.closest('.bag-grid .drag-cell');
       if (!c) return;
       st = { src: c, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, on: false, touch: e.pointerType !== 'mouse', id: e.pointerId };

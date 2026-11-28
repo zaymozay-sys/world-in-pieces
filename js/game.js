@@ -666,15 +666,20 @@ function renderBag() {
   const ak = Profile.shotKey(), A = Ammo.CATALOG[Ammo.parse(ak).kind], an = Profile.ammo(ak), av = Ammo.parse(ak).variant;
   const ammoBtn = _t("<button type=\"button\" class=\"bagitem ammo {0}\" data-ammo=\"{1}\" title=\"{2} (выстрел хода не тратит, один за ход): {3}\" {4}>\n       {5}<b>{6}</b></button>", [aiming && aimKind === 'bomb' ? 'on' : '', ak, Ammo.stockName(ak), A.desc + (av ? ' ' + Ammo.VDESC[av] : ''), ammoDisabled() ? 'disabled' : '', Ammo.icon(ak), an]);
   const cycBtn = Profile.shotStocks().length > 1 ? `<button type="button" class="bagitem ammocycle" data-ammocycle title="${_t("Сменить заряд")}" aria-label="${_t("Сменить заряд")}" ${busy || over || aiming || turnSide !== 'left' ? 'disabled' : ''}><b>⇄</b></button>` : '';
-  const nElx = Profile.elixirBag().reduce((a, e) => a + e.n, 0);
-  const elxBtn = `<button type="button" class="bagitem elxmenu" data-elxmenu title="${_t("Эликсиры: пьются бесплатно, в любой свой ход")}" ${busy || over || isChallenge() || cardFight() || !!LIVE || PET || !host.main ? 'disabled' : ''}>${Elixirs.icon('power', 5).replace(/<text[^>]*>.*?<\/text>/, '')}<b>${nElx}</b></button>`;
-  const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + (nElx > 0 ? elxBtn : '') +   /* 2.4.2: пустые заряды и эликсиры тоже скрыты */
-     Gear.heldCons(bag).map(([k, c]) =>   /* 2.4.0: пустые предметы не показываем; 2.4.8: цветные — каждый цвет отдельной кнопкой */
-    `<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(bag[k] || 0) > 0 ? ((fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready') : 'empty'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>
-       ${itemIcon(k)}<b>${bag[k] || 0}</b></button>`).join('');
+  const elix = Profile.elixirBag().map((e) => {
+    const key = Elixirs.key(e.kind, e.tier);
+    const why = cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
+    const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
+    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${Elixirs.icon(e.kind,e.tier)}<b>${e.n}</b></button>` };
+  });
+  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${itemIcon(k)}<b>${bag[k] || 0}</b></button>`}));
+  const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + Profile.sortByBagOrder([...elix,...cons], x=>x.key).map(x=>x.html).join('');
   if (bagEl._html === bagHtml) return;            // ничего не изменилось — кнопки не пересоздаём (иначе значки мигают)
+  const left = bagEl.scrollLeft;
   bagEl._html = bagHtml; bagEl.innerHTML = bagHtml;
-  for (const bt of bagEl.querySelectorAll('button.bagitem.ammo, button.bagitem.elxmenu')) {      // 1.6.4: остальные два тоже получают состояние и подпись
+  bagEl.scrollLeft = left;
+  bagEl.dispatchEvent(new Event('bagchange'));
+  for (const bt of bagEl.querySelectorAll('button.bagitem.ammo')) {      // 1.6.4: остальные два тоже получают состояние и подпись
     const n = (bt.querySelector('b') || {}).textContent || '0';
     bt.dataset.state = Number(n) > 0 ? (bt.disabled ? 'wait' : 'ready') : 'empty';
     bt.setAttribute('aria-label', (bt.title || '').split(':')[0] + ': ' + n);
@@ -687,7 +692,7 @@ function ammoDisabled() {
 }
 // Стрелки прокрутки ранца (компьютер, золото): показываются, только если эликсиры не помещаются в строку; видны при наведении
 (function bagArrows() {
-  const L = document.querySelector('.bag-arrow.l'), R = document.querySelector('.bag-arrow.r');
+  const L = root.querySelector('.bag-arrow.l'), R = root.querySelector('.bag-arrow.r');
   if (!bagEl || !L || !R) return;
   const upd = () => {
     if (document.querySelector('#splash:not(.hide)')) return;   // 2.4.7: на время заставки принудительную раскладку не запускаем
@@ -701,10 +706,13 @@ function ammoDisabled() {
   bagEl.addEventListener('touchstart', upd, { passive: true });   // сенсорный экран: прокрутка пальцем, стрелки тоже обновляются
   window.addEventListener('resize', upd); setTimeout(upd, 500);
   bagEl.addEventListener('scroll', upd);
+  bagEl.addEventListener('bagchange', upd);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(upd).observe(bagEl);
 })();
 if (bagEl) bagEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-ammocycle]')) { if (!e.target.closest('button').disabled) { Profile.cycleShot(); renderBag(); } return; }
-  if (e.target.closest('[data-elxmenu]')) { if (!e.target.closest('button').disabled) openElxMenu(); return; }
+  const elx = e.target.closest('button[data-elx]');
+  if (elx) { if (!elx.disabled && !LIVE && !cardFight()) { const {kind,tier}=Elixirs.split(elx.dataset.elx); useElixir(kind,tier); } return; }
   const a = e.target.closest('button.bagitem.ammo');
   if (a) { if (!a.disabled) useAmmo(a.dataset.ammo); return; }
   const b = e.target.closest('button.bagitem');
