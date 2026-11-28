@@ -1953,7 +1953,9 @@ body.ui-columns .fighter .name { flex-wrap: wrap; row-gap: 2px; }
 .medal-round .mg-num small { display: block; font-size: 9px; font-weight: 500; color: #cdb98a; margin-top: 2px; }
 .medal-round.todo { filter: grayscale(1) brightness(.55); border-color: #6b6b6b; box-shadow: none; }
 .medal-round.locked.got { border-color: #8a8478; box-shadow: none; }
-.medal-round:hover, .medal-round:focus-visible { outline: 2px solid #e6d19a; outline-offset: 2px; }
+.medal-round:hover { outline: none; }
+.medal-round:focus-visible { outline: 2px solid #e6d19a; outline-offset: 2px; }
+.niche .medal-round.beast:focus-visible { outline:none; filter:drop-shadow(0 0 3px #e6d19a); }
 @media (max-width: 700px) { .medal-round { width: 54px; height: 54px; } }
 
 
