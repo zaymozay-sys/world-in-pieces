@@ -1531,3 +1531,10 @@ body .fi-pop .fi-more { min-height:44px; }
 body .fighter .avatar[role="button"]:focus-visible { outline:2px solid #e8c16c; outline-offset:2px; }
 
 .overlay.battle-result .result-panel:has(.result-earned-xp) .rw-base-xp { display:none; }
+
+/* Масштаб: одна кнопка в панели управления; регулировки раскрываются только по запросу. */
+.board-scale-control { position:relative; flex:0 0 auto; }
+.board-scale-control .board-scale-trigger { white-space:nowrap; min-width:0; }
+.board-scale-control .board-scale-panel { position:absolute; right:0; bottom:calc(100% + 6px); z-index:30; display:flex; align-items:center; gap:4px; background:#2b1e14; border:1px solid #987744; border-radius:7px; padding:6px; box-shadow:0 5px 14px #0009; }
+.board-scale-control .board-scale-panel[hidden] { display:none!important; }
+.board-scale-control .board-scale-panel button { min-height:36px; }
