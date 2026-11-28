@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают": "The creature is 2+ colours below you: no resources or equipment drop.",
+  "Наносит урон, равный текущей Силе героя (минимум 1), игнорируя броню и блок. Добивание даёт отдельную серию медалей.": "Deals damage equal to the hero's current Power (minimum 1), ignoring armour and block. Finishing blows count toward a separate medal series.",
+  "Урон сейчас: {0}": "Current damage: {0}",
+  "ресурсы и снаряжение не выпадают: существо слабее на 2 цвета и больше": "No resources or equipment drop: the creature is 2+ colours below you",
+  "Ещё один точный ход — и я признаю поражение. Собери обсидиан или примени «Удар» — он бьёт на величину твоей текущей Силы (минимум 1). Победа приносит опыт, монеты, ресурсы и иногда вещи.": "One more precise move and I concede defeat. Match obsidian or use Strike, which deals your current Power (minimum 1). Victory brings XP, coins, resources and sometimes items.",
   "Размер игрового поля": "Board size",
   "Автоматический размер поля": "Automatic board size",
   "Уменьшить поле": "Reduce board size",
