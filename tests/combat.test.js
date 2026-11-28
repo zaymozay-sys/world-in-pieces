@@ -303,15 +303,17 @@ assert.strictEqual(Combat.TURN_TIMER.skipLimit, 3);
   assert.strictEqual(f.hp, 0);
 }
 
-// Удар: фиксированный «сырой» урон по dmg бойца, без Силы/крита/Блока/Брони.
+// Удар: текущая Сила, без повторной прибавки и защитных модификаторов.
 {
-  assert.strictEqual(Combat.strikeDamage(fighter({ dmg: 3.6 })), 4);
-  assert.strictEqual(Combat.strikeDamage(fighter({ dmg: 0.2 })), 1, 'минимум 1');
+  assert.strictEqual(Combat.projectileBaseDamage(fighter({ dmg: 3.6 })), 4,'метательное оружие сохраняет старый урон');
+  assert.strictEqual(Combat.strikeDamage(fighter({ dmg: 1, stats:{power:0} })), 1, 'минимум 1');
+  const boosted=fighter({dmg:3.6,stats:{power:20},elxPct:25});
+  assert.strictEqual(Combat.strikeDamage(boosted),Combat.power(boosted));
   const attacker = fighter({ dmg: 5, stats: { power: 999 } });
   const blocked = fighter({ stats: { block: 100, defense: 100 } });
   r = Combat.hit(attacker, blocked, Combat.strikeDamage(attacker), true, always);
   assert.strictEqual(r.kind, 'hit', 'raw-урон Удара не блокируется и не режется Бронёй');
-  assert.strictEqual(r.amount, 5);
+  assert.strictEqual(r.amount, Combat.strikeDamage(attacker));
 }
 
 // Цена новых заклинаний задана и участвует в общей проверке снижения Магией (см. цикл выше по всем costs)
