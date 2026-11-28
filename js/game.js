@@ -563,7 +563,7 @@ const MAGICS = {
     tip: _t("Выберите камень: он сгорит, поле осядет по обычным правилам (каскады — ваши), а ход не тратится.") },
   // Удар доступен всем фракциям с 1-го уровня (как стартовая пятёрка) — в Balance.spellUnlock не упомянут.
   strike: { name: _t("Удар"), icon: strikeIcon,
-    tip: _t("Наносит фиксированный базовый урон героя, игнорируя броню и блок. Добивание даёт отдельную серию медалей.") },
+    tip: _t("Наносит урон, равный текущей Силе героя (минимум 1), игнорируя броню и блок. Добивание даёт отдельную серию медалей.") },
   // Заклинания ниже открываются по уровню героя (Balance.spellUnlock, см. Hero.isSpellUnlocked).
   mirror: { name: _t("Зеркало"), icon: mirrorIcon,
     tip: _t("Следующий полученный обычный удар целиком отражается атакующему. Ход не тратится; повторное применение до отражения недоступно.") },
@@ -720,7 +720,7 @@ function useAmmo(stockKey, cell = null) {
   if (busy || over || turnSide !== 'left') return;
   Profile.takeAmmo(stockKey);
   if (extra) f.lightUsed = true; else f.ammoShot = true;
-  const base = Math.round(Combat.strikeDamage(f) * Gear.shotMult(Profile.gear()) * (!isChallenge() && !cardFight() && Profile.perk('shot') ? 1.35 : 1));   // метательное оружие: сила по цвету
+  const base = Math.round(Combat.projectileBaseDamage(f) * Gear.shotMult(Profile.gear()) * (!isChallenge() && !cardFight() && Profile.perk('shot') ? 1.35 : 1));   // метательное оружие: сила по цвету
   const fam = (Bestiary.MONSTERS[e.monsterId] || {}).family, am = Ammo.multV(kind, fam, variant) * Ammo.dmgMul(variant);   // 1.5.1: слабости семейств; 2.2.9: свойство заряда
   const weakM = Ammo.multV(kind, fam, variant);
   if (weakM > 1) showFloat('right', _t("Слабое место!"), 'crit'); else if (weakM < 1) showFloat('right', _t("Не берёт!"), 'debuff');
@@ -1033,6 +1033,7 @@ function renderMagic() {
     const locked = needLvl && !unlocked;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
       : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, MAGICS[kind].tip, _nn(cost, 'камень', 'камня', 'камней')]);
+    if (kind==='strike' && !locked) btn.title += '\n' + _t("Урон сейчас: {0}",[Combat.strikeDamage(fighters.left)]);
     if (kind === 'fury' && !locked && grid && grid[0]) {
       const fs = furyState();
       if (!fs.ok) btn.title += _t("\nНужно, чтобы камней вашего цвета ({0}) на поле было больше, чем любого другого, с учётом номиналов (сейчас: {1} против {2})", [GEM_NAMES[GEM_TYPES[fs.home]], fs.mine, fs.other]);
@@ -2672,7 +2673,7 @@ function rewardFor(f, first = true, opts = {}) {
   const skyFx = selection;                                                    // 1.7.1: ночью добыча богаче на 15%
   const lm = Sky.lootMul(skyFx);
   const drops = Bestiary.rollDrops(f.monsterId, f.tier, Math.random, Profile.data.faction, Hero.tierFor(Profile.level()), lm * (f.leader ? Balance.mobLevels.leaderLoot : 1) * (f.scorp ? Balance.mobLevels.scorpReward : 1), f.lvl);   // 2.4.0: вожак — богаче добыча
-  if (selection.castle && !drops.item && !opts.quick && Math.random() < (selection.trait ? 0.12 : 0.06)) {   // 1.9.3: духи со своим приёмом роняют одежду вдвое чаще
+  if (!drops.weak && selection.castle && !drops.item && !opts.quick && Math.random() < (selection.trait ? 0.12 : 0.06)) {   // 1.9.3: духи со своим приёмом роняют одежду вдвое чаще
     const pieces = selection.castleSet ? Gear.ITEMS.filter((i) => i.set === selection.castleSet) : [];
     drops.item = pieces.length ? Gear.makeEntry(pieces[Math.floor(Math.random() * pieces.length)].id, f.tier) : Bestiary.rollDrops(f.monsterId, f.tier, Math.random, Profile.data.faction, Hero.tierFor(Profile.level()), 1e6).item;
   }   // 1.8.6: духи замка в доспехах — иногда роняют одежду
@@ -2735,7 +2736,7 @@ function rewardFor(f, first = true, opts = {}) {
     const e = Profile.medals().find((x) => x.id === m.id), cap = Screens.medalCaption(m.id);
     chips.push(`<button type="button" class="loot-chip medal-chip" data-cap="${cap.replace(/"/g, '&quot;')}" title="${cap.replace(/"/g, '&quot;')}">${Screens.medalTile(m.id, e || { id: m.id, tier: 1 }, Profile.level(), 1, 1).replace(/ data-medal="[^"]*"| data-tip="[^"]*"| tabindex="0"| role="button"/g, '')}</button>`);
   }
-  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсов нет")}</span>`);   // 1.6.6
+  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают")}</span>`);   // 1.6.6
   for (const r of drops.resources) {
     if (Math.random() < Village.granaryChance(Profile.data.village)) r.n *= 2;      // 1.5.1: амбар Мельницы — находка удваивается
     Profile.addRes(r.kind, r.tier, r.n);
@@ -3683,9 +3684,8 @@ async function castTemper(side, cell) {
 }
 
 // Удар: универсальное заклинание всех фракций (та же цена «камней каждого вида», что у остальных заклинаний
-// — см. Balance.magic.costs.strike). Наносит фиксированный, «сырой» урон, равный базовому урону героя
-// (Combat.strikeDamage) — без Силы, крита, Блока и Брони (raw = true в dealDamage), поэтому не зависит от
-// снаряжения цели и не масштабируется никакими усилениями. Если этим ударом монстр добит, засчитывается
+// — см. Balance.magic.costs.strike). Наносит «сырой» урон, равный текущей Силе героя (минимум 1).
+// Сила уже включает снаряжение и усиления; raw = true исключает повторную прибавку Силы, крит, Блок и Броню. Если этим ударом монстр добит, засчитывается
 // в отдельную серию медалей «Удар» (Medals.checkStrikeMedal — см. checkEnd/grantRewards).
 async function castStrike(side) {
   clearSelection();
@@ -4422,15 +4422,20 @@ function mountBoardScale() {
   const bar=document.querySelector('.game:not(.duo-hidden) .bar .btns');
   if (!bar || document.querySelector('.board-scale-control')) return;
   const wrap=document.createElement('span'); wrap.className='board-scale-control';
-  wrap.setAttribute('role','group'); wrap.setAttribute('aria-label',_t("Размер игрового поля"));
+  const trigger=document.createElement('button'); trigger.type='button'; trigger.className='board-scale-trigger'; trigger.setAttribute('aria-expanded','false'); trigger.title=_t("Размер игрового поля");
+  const panel=document.createElement('span'); panel.className='board-scale-panel'; panel.hidden=true; panel.setAttribute('role','group'); panel.setAttribute('aria-label',_t("Размер игрового поля"));
+  const setOpen=on=>{panel.hidden=!on;trigger.setAttribute('aria-expanded',String(on));};
+  trigger.addEventListener('click',()=>setOpen(panel.hidden));
+  document.addEventListener('pointerdown',ev=>{if(!wrap.contains(ev.target))setOpen(false);});
+  wrap.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();setOpen(false);trigger.focus();}});
   const label=document.createElement('button'); label.type='button'; label.className='board-scale-value'; label.title=_t("Автоматический размер поля");
   const minus=document.createElement('button'),plus=document.createElement('button');
   minus.type=plus.type='button'; minus.textContent='−';plus.textContent='+';
   minus.setAttribute('aria-label',_t("Уменьшить поле")); plus.setAttribute('aria-label',_t("Увеличить поле"));
-  function update(n) { boardScale=Math.max(60,Math.min(100,n)); label.textContent=boardScale+'%';minus.disabled=boardScale===60;plus.disabled=boardScale===100;try{localStorage.setItem('wip-board-scale',String(boardScale));}catch(e){} fitBattleHeight();requestAnimationFrame(fitFighterNames); }
+  function update(n) { boardScale=Math.max(60,Math.min(100,n)); label.textContent=boardScale+'%';trigger.textContent=_t("Поле")+' '+boardScale+'%';minus.disabled=boardScale===60;plus.disabled=boardScale===100;try{localStorage.setItem('wip-board-scale',String(boardScale));}catch(e){} fitBattleHeight();requestAnimationFrame(fitFighterNames); }
   minus.addEventListener('click',()=>update(boardScale-10));plus.addEventListener('click',()=>update(boardScale+10));label.addEventListener('click',()=>update(100));
   label.textContent=boardScale+'%';minus.disabled=boardScale===60;plus.disabled=boardScale===100;
-  wrap.append(minus,label,plus);bar.prepend(wrap);
+  trigger.textContent=_t("Поле")+' '+boardScale+'%'; panel.append(minus,label,plus); wrap.append(trigger,panel);bar.append(wrap);
 }
 function fitBattleHeight() {
   if (!host.main || fitBusy) return;
