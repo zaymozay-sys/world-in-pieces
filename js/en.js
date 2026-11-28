@@ -1,6 +1,16 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Затерянный остров: последний сигнал": "The Lost Island: the last signal",
+  "Вернитесь к старой вышке и восстановите последовательность событий по страницам дневника.": "Return to the old lookout and reconstruct the sequence of events from the journal pages.",
+  "Три страницы у нас. Вернись на вышку и восстанови порядок событий. Возможно, там осталась последняя запись.": "We have the three pages. Return to the lookout and reconstruct the order of events. The final entry may be there.",
+  "Теперь всё ясно. Команда укрылась на острове, а затем попыталась подать сигнал проходящим кораблям. Мы нашли их последнюю запись. Спасибо тебе.": "Now we understand. The crew sheltered on the island and tried to signal passing ships. We found their final entry. Thank you.",
+  "На камне у вышки вырезаны три символа. В каком порядке происходили события из дневника?": "Three symbols are carved into a stone at the lookout. In what order did the events in the journal occur?",
+  "Шторм → свечение → попытка отплыть": "Storm → glow → attempt to leave",
+  "Свечение → шторм → попытка отплыть": "Glow → storm → attempt to leave",
+  "Попытка отплыть → свечение → шторм": "Attempt to leave → glow → storm",
+  "Порядок не совпадает с дневником. Попробуйте ещё раз.": "The order does not match the journal. Try again.",
+  "Под камнем обнаружилась последняя запись: команда вернулась к вышке, чтобы подать сигнал кораблям. Дальнейшая судьба людей неизвестна.": "A final entry was hidden beneath the stone: the crew returned to the lookout to signal ships. Their ultimate fate is unknown.",
   "Затерянный остров: следы экспедиции": "The Lost Island: traces of the expedition",
   "Найдите три страницы дневника в заброшенном лагере, на старой вышке и у обломков шлюпки. Сражаться для этого не обязательно.": "Find three journal pages at the abandoned camp, old lookout and wrecked lifeboat. Fighting is not required.",
   "Заброшенный лагерь": "Abandoned camp",
