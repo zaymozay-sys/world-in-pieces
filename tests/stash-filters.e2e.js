@@ -84,7 +84,9 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => ItemInfo.close());
       assert.equal(await page.evaluate(uid => Profile.canSellItem(uid),favoriteUid),true);
       await page.evaluate(()=>Inventory.open('left',{armory:true}));
-      await page.locator('[data-itab="gear"]').click();
+      const gearTab = page.locator('[data-itab="gear"]');
+      if (await gearTab.isVisible()) await gearTab.click();
+      await page.locator('.gear-presets').waitFor({ state: 'visible' });
       const saved=await page.evaluate(()=>JSON.stringify(Profile.data.loadout));
       await page.locator('.gear-presets input').fill('Основной');
       await page.locator('[data-preset-act="save"]').click();
