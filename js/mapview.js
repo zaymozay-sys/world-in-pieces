@@ -2089,7 +2089,7 @@ const MapView = (() => {
         toast(_t("Вернитесь на материк, затем отправляйтесь к бригантине.")); return false;
       }
       if (t.quest==='isle-3') return focusQuestGiver('islandChest');
-      if (t.quest==='isle-4') {const next=Quests.islandObjectives(d,t.quest).find(g=>!g.done);return next?focusQuestGiver(next.building):focusQuestGiver('islandPier');}
+      if (t.quest==='isle-4'||t.quest==='isle-5') {const next=Quests.islandObjectives(d,t.quest).find(g=>!g.done);return next?focusQuestGiver(next.building):focusQuestGiver('islandPier');}
       const missing=new Set(Quests.islandObjectives(d,t.quest).filter(g=>!g.done).map(g=>g.species));
       const candidates=map.spawns.filter(sp=>missing.has(sp.species) && !sp.guard && (t.quest==='isle-1'||alive(sp)));
       candidates.sort((a,b)=>Number(known(b.idx))-Number(known(a.idx)) || HexMap.dist(map.cells[st.pos],map.cells[a.idx])-HexMap.dist(map.cells[st.pos],map.cells[b.idx]));
@@ -2448,6 +2448,7 @@ const MapView = (() => {
       if (b.dataset.act === 'guard') callGuard();
       if (b.dataset.act === 'lord') fightLord();
       if (b.dataset.act === 'isl-chest') takeIslandChest();
+      if (b.dataset.islandSignal) answerIslandSignal(b.dataset.islandSignal);
       if (b.dataset.act === 'herocard') { closeCard(); Screens.openHeroCard(); }
       if (b.dataset.act === 'hq-accept') { Quests.accept('hn-belt'); showHunter(); }
       if (b.dataset.act === 'hq-claim') { if (Quests.claim('hn-belt')) { Profile.chron('belt', 1); toast(_t("Вы получили Пояс охотника!"), 3500); Profile.save(); } showHunter(); }
@@ -2791,10 +2792,25 @@ const MapView = (() => {
   }
   function towerDoor() { if ((st.floor || 1) <= 1) swapMap(false); else towerFloor(st.floor - 1); }
   const islandGuard = () => map.spawns.find((s) => s.guard);
+  function islandSignalHere() {return map.kind==='island'&&map.buildings.some(b=>b.id==='islandLookout'&&(b.cells||[b.idx]).includes(st.pos));}
+  function showIslandSignal(message='') {
+    if(!islandSignalHere())return;
+    const d=Profile.data;
+    if(d.island?.signalSolved)return resultCard(_t("Затерянный остров: последний сигнал"),_t("Под камнем обнаружилась последняя запись: команда вернулась к вышке, чтобы подать сигнал кораблям. Дальнейшая судьба людей неизвестна."),'',true);
+    if(!d.accepted?.['isle-5']||!d.quests?.['isle-4'])return;
+    const answers=[['light-storm-depart',_t("Свечение → шторм → попытка отплыть")],['depart-light-storm',_t("Попытка отплыть → свечение → шторм")],['storm-light-depart',_t("Шторм → свечение → попытка отплыть")]];
+    resultCard(_t("Затерянный остров: последний сигнал"),_t("На камне у вышки вырезаны три символа. В каком порядке происходили события из дневника?")+(message?'<p class="hint">'+message+'</p>':'')+'<div class="mc-act" style="flex-direction:column">'+answers.map(([id,label])=>`<button type="button" data-island-signal="${id}">${label}</button>`).join('')+'</div>','',true);
+  }
+  function answerIslandSignal(answer){
+    if(!islandSignalHere())return;
+    if(Quests.solveIslandSignal(Profile.data,answer)){Profile.save();renderHud();return showIslandSignal();}
+    showIslandSignal(_t("Порядок не совпадает с дневником. Попробуйте ещё раз."));
+  }
   function showIslandClue(id) {
     const b=map.buildings.find(b=>b.id===id);
     if(map.kind!=='island'||!b||!(b.cells||[b.idx]).includes(st.pos))return;
     const info=HexMap.BUILDINGS[id], d=Profile.data;
+    if(id==='islandLookout'&&d.accepted?.['isle-5']&&d.quests?.['isle-4'])return showIslandSignal();
     if(Quests.recordIslandClue(d,id)){Profile.save();renderHud();return resultCard(info.name,info.desc,'',true);}
     return resultCard(info.name,d.island?.clues?.[id]===true?info.desc:_t("Здесь видны следы старой экспедиции. Сначала поговорите со смотрителем маяка."),'',true);
   }
