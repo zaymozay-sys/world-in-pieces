@@ -11,9 +11,9 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Хрупкий мир — три в ряд</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/battle-dock.css" id="dock-css">
-  <link rel="stylesheet" href="css/ui-theme.css">
+  <link rel="stylesheet" href="css/style.css?v=2.6.1">
+  <link rel="stylesheet" href="css/battle-dock.css?v=2.6.1" id="dock-css">
+  <link rel="stylesheet" href="css/ui-theme.css?v=2.6.1">
 </head>
 <body class="mode-map">
   <div class="splash" id="splash" aria-hidden="true">
@@ -179,94 +179,116 @@
 
   </main>
 
-  <script src="js/en.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/version.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/gems.js"></script>
-  <script src="js/art-files.js"></script>
-  <script src="js/art.js"></script>
-  <script src="js/battlerand.js"></script>
-  <script src="js/live.js"></script>
-  <script src="js/tourney.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/ai.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/tiers.js"></script>
-  <script src="js/balance.js"></script>
-  <script src="js/hero.js"></script>
-  <script src="js/names.js"></script>
-  <script src="js/factions.js"></script>
-  <script src="js/items.js"></script>
-  <script src="js/runes.js"></script>
-  <script src="js/talents.js"></script>
-  <script src="js/combat.js"></script>
-  <script src="js/bestiary.js"></script>
-  <script src="js/parts.js"></script>
-  <script src="js/figures.js"></script>
-  <script src="js/story.js"></script>
-  <script src="js/hexmap.js"></script>
-  <script src="js/forge-data.js"></script>
-  <script src="js/forge.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/siege.js"></script>
-  <script src="js/bank.js"></script>
-  <script src="js/lhgames.js"></script>
-  <script src="js/dungeon.js"></script>
-  <script src="js/chronicle.js"></script>
-  <script src="js/herocard.js"></script>
-  <script src="js/petdiary.js"></script>
-  <script src="js/run.js"></script>
-  <script src="js/rarehunt.js"></script>
-  <script src="js/puzzle.js"></script>
-  <script src="js/lessons.js"></script>
-  <script src="js/streak.js"></script>
-  <script src="js/growth.js"></script>
-  <script src="js/trophy.js"></script>
-  <script src="js/chess.js"></script>
-  <script src="js/tips.js"></script>
-  <script src="js/funnel.js"></script>
-  <script src="js/trader.js"></script>
-  <script src="js/crafts.js"></script>
-  <script src="js/decor.js"></script>
-  <script src="js/gifts.js"></script>
-  <script src="js/spark.js"></script>
-  <script src="js/mail.js"></script>
-  <script src="js/events.js"></script>
-  <script src="js/compass.js"></script>
-  <script src="js/stones.js"></script>
-  <script src="js/grani.js"></script>
-  <script src="js/net.js"></script>
-  <script src="js/duel.js"></script>
-  <script src="js/sky.js"></script>
-  <script src="js/mapart.js"></script>
-  <script src="js/monsterart.js"></script>
-  <script src="js/itemicons.js"></script>
-  <script src="js/medals.js"></script>
-  <script src="js/elixirs.js"></script>
-  <script src="js/pets.js"></script>
-  <script src="js/ammo.js"></script>
-  <script src="js/market.js"></script>
-  <script src="js/village.js"></script>
-  <script src="js/saveguard.js"></script>
-  <script src="js/inventory.js"></script>
-  <script src="js/quests.js"></script>
-  <script src="js/unlocks.js"></script>
-  <script src="js/daily.js"></script>
-  <script src="js/focus.js"></script>
-  <script src="js/wiki.js"></script>
-  <script src="js/whatsnew.js"></script>
-  <script src="js/screens.js"></script>
-  <script src="js/mapview.js"></script>
-  <script src="js/tutorial.js"></script>
-  <script src="js/battlelog.js"></script>
-  <script src="js/telemetry.js"></script>
-  <script src="js/splashfx.js"></script>
-  <script src="js/settings.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/duo.js"></script>
-  <script src="js/update.js"></script>
-  <script src="js/boot.js"></script>
-  <script src="js/devjump.js"></script>
+  <script>
+  (function () {
+    var ready = false;
+    window.addEventListener('wip-game-ready', function () { ready = true; });
+    function check() {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      if (ready) { splash.remove(); return; }
+      var inner = splash.querySelector('.splash-inner');
+      if (!inner || inner.querySelector('button')) return;
+      var ru = /^(ru|uk|be|kk)/i.test(navigator.language || 'ru');
+      var p = document.createElement('p');
+      p.textContent = ru ? 'Не удалось загрузить игру. Попробуйте обновить страницу. Ваш прогресс сохранится.' : 'The game could not load. Try refreshing. Your progress will be kept.';
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = ru ? 'Обновить игру' : 'Reload game';
+      b.addEventListener('click', function () { var u = new URL(location.href); u.searchParams.set('reload', String(Date.now())); location.replace(u.href); });
+      inner.appendChild(p); inner.appendChild(b);
+    }
+    window.addEventListener('DOMContentLoaded', function () { setTimeout(check, 12000); });
+    setTimeout(check, 30000);
+  })();
+  </script>
+  <script src="js/en.js?v=2.6.1"></script>
+  <script src="js/i18n.js?v=2.6.1"></script>
+  <script src="js/version.js?v=2.6.1"></script>
+  <script src="js/config.js?v=2.6.1"></script>
+  <script src="js/gems.js?v=2.6.1"></script>
+  <script src="js/art-files.js?v=2.6.1"></script>
+  <script src="js/art.js?v=2.6.1"></script>
+  <script src="js/battlerand.js?v=2.6.1"></script>
+  <script src="js/live.js?v=2.6.1"></script>
+  <script src="js/tourney.js?v=2.6.1"></script>
+  <script src="js/engine.js?v=2.6.1"></script>
+  <script src="js/ai.js?v=2.6.1"></script>
+  <script src="js/sound.js?v=2.6.1"></script>
+  <script src="js/tiers.js?v=2.6.1"></script>
+  <script src="js/balance.js?v=2.6.1"></script>
+  <script src="js/hero.js?v=2.6.1"></script>
+  <script src="js/names.js?v=2.6.1"></script>
+  <script src="js/factions.js?v=2.6.1"></script>
+  <script src="js/items.js?v=2.6.1"></script>
+  <script src="js/runes.js?v=2.6.1"></script>
+  <script src="js/talents.js?v=2.6.1"></script>
+  <script src="js/combat.js?v=2.6.1"></script>
+  <script src="js/bestiary.js?v=2.6.1"></script>
+  <script src="js/parts.js?v=2.6.1"></script>
+  <script src="js/figures.js?v=2.6.1"></script>
+  <script src="js/story.js?v=2.6.1"></script>
+  <script src="js/hexmap.js?v=2.6.1"></script>
+  <script src="js/forge-data.js?v=2.6.1"></script>
+  <script src="js/forge.js?v=2.6.1"></script>
+  <script src="js/world.js?v=2.6.1"></script>
+  <script src="js/siege.js?v=2.6.1"></script>
+  <script src="js/bank.js?v=2.6.1"></script>
+  <script src="js/lhgames.js?v=2.6.1"></script>
+  <script src="js/dungeon.js?v=2.6.1"></script>
+  <script src="js/chronicle.js?v=2.6.1"></script>
+  <script src="js/herocard.js?v=2.6.1"></script>
+  <script src="js/petdiary.js?v=2.6.1"></script>
+  <script src="js/run.js?v=2.6.1"></script>
+  <script src="js/rarehunt.js?v=2.6.1"></script>
+  <script src="js/puzzle.js?v=2.6.1"></script>
+  <script src="js/lessons.js?v=2.6.1"></script>
+  <script src="js/streak.js?v=2.6.1"></script>
+  <script src="js/growth.js?v=2.6.1"></script>
+  <script src="js/trophy.js?v=2.6.1"></script>
+  <script src="js/chess.js?v=2.6.1"></script>
+  <script src="js/tips.js?v=2.6.1"></script>
+  <script src="js/funnel.js?v=2.6.1"></script>
+  <script src="js/trader.js?v=2.6.1"></script>
+  <script src="js/crafts.js?v=2.6.1"></script>
+  <script src="js/decor.js?v=2.6.1"></script>
+  <script src="js/gifts.js?v=2.6.1"></script>
+  <script src="js/spark.js?v=2.6.1"></script>
+  <script src="js/mail.js?v=2.6.1"></script>
+  <script src="js/events.js?v=2.6.1"></script>
+  <script src="js/compass.js?v=2.6.1"></script>
+  <script src="js/stones.js?v=2.6.1"></script>
+  <script src="js/grani.js?v=2.6.1"></script>
+  <script src="js/net.js?v=2.6.1"></script>
+  <script src="js/duel.js?v=2.6.1"></script>
+  <script src="js/sky.js?v=2.6.1"></script>
+  <script src="js/mapart.js?v=2.6.1"></script>
+  <script src="js/monsterart.js?v=2.6.1"></script>
+  <script src="js/itemicons.js?v=2.6.1"></script>
+  <script src="js/medals.js?v=2.6.1"></script>
+  <script src="js/elixirs.js?v=2.6.1"></script>
+  <script src="js/pets.js?v=2.6.1"></script>
+  <script src="js/ammo.js?v=2.6.1"></script>
+  <script src="js/market.js?v=2.6.1"></script>
+  <script src="js/village.js?v=2.6.1"></script>
+  <script src="js/saveguard.js?v=2.6.1"></script>
+  <script src="js/inventory.js?v=2.6.1"></script>
+  <script src="js/quests.js?v=2.6.1"></script>
+  <script src="js/unlocks.js?v=2.6.1"></script>
+  <script src="js/daily.js?v=2.6.1"></script>
+  <script src="js/focus.js?v=2.6.1"></script>
+  <script src="js/wiki.js?v=2.6.1"></script>
+  <script src="js/whatsnew.js?v=2.6.1"></script>
+  <script src="js/screens.js?v=2.6.1"></script>
+  <script src="js/mapview.js?v=2.6.1"></script>
+  <script src="js/tutorial.js?v=2.6.1"></script>
+  <script src="js/battlelog.js?v=2.6.1"></script>
+  <script src="js/telemetry.js?v=2.6.1"></script>
+  <script src="js/splashfx.js?v=2.6.1"></script>
+  <script src="js/settings.js?v=2.6.1"></script>
+  <script src="js/game.js?v=2.6.1"></script>
+  <script src="js/duo.js?v=2.6.1"></script>
+  <script src="js/update.js?v=2.6.1"></script>
+  <script src="js/boot.js?v=2.6.1"></script>
+  <script src="js/devjump.js?v=2.6.1"></script>
 </body>
 </html>
