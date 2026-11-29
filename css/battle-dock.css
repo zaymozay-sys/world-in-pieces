@@ -694,7 +694,10 @@ html body.mode-battle .game:not(.duo-hidden) .bagbar button.bagitem {
 @media (min-aspect-ratio: 5/4) and (min-width: 700px) {
   html body.bt-gold.ui-columns:not(.phone).mode-battle :is(#bagbar, #pet-bagbar, [data-bid="bagbar"]) {
     grid-area: auto; grid-column: 3; grid-row: 6; width: var(--F); max-width: 100%; height: var(--bc); padding: 0;
-    scrollbar-width: none;
+    scrollbar-width: none; gap: 6px;
+  }
+  html body.bt-gold.ui-columns:not(.phone).mode-battle .game .bagbar button.bagitem {
+    flex: 0 0 var(--bc) !important; width: var(--bc) !important; min-width: var(--bc) !important; height: var(--bc) !important;
   }
   html body.bt-gold.ui-columns:not(.phone).mode-battle .bag-arrow:not([hidden]) { opacity: 1; pointer-events: auto; }
 }
