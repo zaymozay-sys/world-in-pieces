@@ -2268,9 +2268,12 @@ const MapView = (() => {
   function warnNoSave() {
     if (saveWarned || Profile.storageOk) return;
     saveWarned = true;
-    toast(_t("Браузер не даёт сохранять игру — прогресс пропадёт при закрытии вкладки. Скачать сохранение можно в Ратуше."), 8000);
+    toast(_t("Браузер не даёт сохранять игру — прогресс пропадёт при закрытии вкладки. Скачать сохранение можно в Ратуше."), 8000, true);
   }
-  function toast(text, ms) {
+  let saveWarningUntil = 0;
+  function toast(text, ms, saveWarning = false) {
+    if (!saveWarning && Date.now() < saveWarningUntil) return;
+    if (saveWarning) saveWarningUntil = Date.now() + (ms || 8000);
     const t = el['map-toast'];
     t.textContent = text;
     t.classList.add('show');
@@ -2413,7 +2416,7 @@ const MapView = (() => {
       if (b.dataset.mdo !== 'm-mute') closeMenu();     // звук переключается, не закрывая меню
       document.getElementById(b.dataset.mdo).click();
     });
-    if (!Profile.storageOk) { saveWarned = true; setTimeout(() => toast(_t("Браузер не даёт сохранять игру — прогресс пропадёт при закрытии вкладки. Скачать сохранение можно в Ратуше."), 8000), 2500); }
+    if (!Profile.storageOk) setTimeout(warnNoSave, 2500);
     // 1.6.6: вкладку закрыли посреди боя — это поражение: прочность надетых вещей −2
     const intr = Profile.interrupted;
     if (intr) { Profile.clearInterrupted(); setTimeout(() => toast(_t("Игра закрыта посреди боя — это поражение: прочность надетых вещей −2") + (intr.broken.length ? _t(". Сломались: {0}. Чинятся в Кузнице", [intr.broken.join(', ')]) : ''), 7000), 2800); }
