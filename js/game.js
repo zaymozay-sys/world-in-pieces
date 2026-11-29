@@ -668,7 +668,7 @@ function bagIcon(key, make) {
 function bagTier(tier) {
   if (!tier) return '';
   const t = Tiers.get(tier);
-  return `<span class="bag-tier" style="--tier-color:${t.color};--tier-edge:${t.edge};--tier-ink:${t.ink}" aria-hidden="true">${t.id}</span>`;
+  return `data-tier="${t.id}" style="--tier-color:${t.color};--tier-edge:${t.edge};--tier-ink:${t.ink}"`;
 }
 function renderBag() {
   if (!bagEl) return;
@@ -681,9 +681,9 @@ function renderBag() {
     const key = Elixirs.key(e.kind, e.tier);
     const why = !inBattle || cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
     const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
-    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${bagIcon('elixir:'+key, () => Elixirs.icon(e.kind,e.tier))}${bagTier(e.tier)}<b>${e.n}</b></button>` };
+    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" ${bagTier(e.tier)} data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${bagIcon('elixir:'+key, () => Elixirs.icon(e.kind,e.tier))}<b>${e.n}</b></button>` };
   });
-  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${bagIcon('cons:'+k, () => itemIcon(k))}${bagTier(Gear.parseCons(k).tier)}<b>${bag[k] || 0}</b></button>`}));
+  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" ${bagTier(Gear.parseCons(k).tier)} data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${bagIcon('cons:'+k, () => itemIcon(k))}<b>${bag[k] || 0}</b></button>`}));
   const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + Profile.sortByBagOrder([...elix,...cons], x=>x.key).map(x=>x.html).join('');
   if (bagEl._html === bagHtml) return;            // ничего не изменилось — кнопки не пересоздаём (иначе значки мигают)
   const left = bagEl.scrollLeft;

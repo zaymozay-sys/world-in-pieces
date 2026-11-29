@@ -4,7 +4,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Whatsnew = (() => {
   const NOTES = {
     '2.6.4': () => [
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Larger combat supplies, with gem-shaped tier markers.' : 'Увеличены изображения расходников, цвет обозначен огранённым значком с номером.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Larger combat supplies, with color-coded quantity counters.' : 'Увеличены изображения расходников, цвет обозначен счётчиком количества.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed flickering of the haste scroll.' : 'Устранено мерцание свитка спешки.',
     ],
     '2.6.3': () => [

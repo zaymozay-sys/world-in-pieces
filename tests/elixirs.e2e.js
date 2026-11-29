@@ -109,9 +109,11 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL:', m); } };
       renderBag(); Profile.addConsumable('scroll', 1); renderBag();
       const current = document.querySelector('#bagbar [data-item="scroll"]');
       return { same:before===current && icon===current.querySelector('.item-icon'), animation:getComputedStyle(current).animationName, count:current.querySelector('b').textContent,
-        tier:document.querySelector('#bagbar [data-item="scrollvenom@3"] .bag-tier')?.textContent };
+        tier:document.querySelector('#bagbar [data-item="scrollvenom@3"]')?.dataset.tier,
+        color:getComputedStyle(document.querySelector('#bagbar [data-item="scrollvenom@3"] > b')).backgroundColor,
+        separate:document.querySelectorAll('#bagbar .bag-tier').length };
     });
-    ok(stable.same && stable.animation==='none' && stable.tier==='3', 'свиток не пересоздаётся, нет анимации, цвет указан: '+JSON.stringify(stable));
+    ok(stable.same && stable.animation==='none' && stable.tier==='3' && stable.color==='rgb(244, 220, 63)' && stable.separate===0, 'свиток не пересоздаётся, нет анимации, цвет указан: '+JSON.stringify(stable));
     const bar= p.locator('#bagbar');
     const order=await bar.locator('[data-elx]').evaluateAll(bs=>bs.map(b=>b.dataset.elx));
     ok(order.slice(0,3).join(',')==='power:10,power:1,power:3','порядок эликсиров в бою: '+order);
