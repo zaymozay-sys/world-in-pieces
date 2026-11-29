@@ -3,6 +3,10 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.3': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Restored the battle layout and elixir panel.' : 'Восстановлено оформление боя и расположение панели эликсиров.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Elixirs scroll inside their own panel.' : 'Эликсиры прокручиваются внутри своей панели.',
+    ],
     '2.6.2': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed startup for heroes with instant elixirs in their bag.' : 'Исправлена загрузка игры у героев с мгновенными эликсирами в сумке.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Elixir quantities are preserved when reopening the game.' : 'Запасы эликсиров сохраняются при повторном входе в игру.',

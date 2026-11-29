@@ -77,6 +77,7 @@ function modalLayout() {
           const visible = e => e && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
           const inside = e => { const r = e.getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2 && r.top >= -2 && r.bottom <= innerHeight + 2; };
           const issues = [];
+          if (document.documentElement.scrollWidth > innerWidth + 2) issues.push('горизонтальная прокрутка страницы');
           for (const id of ['spellbar','bagbar']) {
             const e = document.getElementById(id);
             if (!visible(e) || !inside(e)) issues.push(id);
@@ -118,6 +119,22 @@ function modalLayout() {
     const p = await desk.newPage();
     await p.goto(base+'#dev-fight-wolf-3-solo');
     await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && !!document.querySelector('#board .tile'));
+    await p.evaluate(() => {
+      for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); }
+      renderBag();
+    });
+    const layout = await p.evaluate(() => {
+      const bag = document.querySelector('#bagbar'), board = document.querySelector('#board');
+      const b = bag.getBoundingClientRect(), f = board.getBoundingClientRect();
+      return { left:b.left, right:b.right, top:b.top, bottom:b.bottom, boardLeft:f.left, boardRight:f.right, boardBottom:f.bottom, width:innerWidth, height:innerHeight, pageWidth:document.documentElement.scrollWidth, overflow:bag.scrollWidth > bag.clientWidth };
+    });
+    assert.ok(layout.pageWidth <= layout.width + 2, 'Прокрутка всей страницы: '+JSON.stringify(layout));
+    assert.ok(layout.left >= 0 && layout.right <= layout.width + 2 && layout.bottom <= layout.height + 2 && layout.top >= layout.boardBottom, 'Ранец должен помещаться под полем: '+JSON.stringify(layout));
+    assert.ok(layout.overflow, 'Длинный список эликсиров должен прокручиваться');
+    await p.locator('.bag-arrow.r').click();
+    await p.waitForFunction(() => document.querySelector('#bagbar').scrollLeft > 0);
+    await p.locator('.bag-arrow.l').click();
+    await p.waitForFunction(() => document.querySelector('#bagbar').scrollLeft <= 1);
     const controls=p.locator('.board-scale-control');
     await controls.waitFor({state:'visible'});
     assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);

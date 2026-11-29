@@ -679,3 +679,33 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name 
 
 /* 2.4.6: у левой панели значок «i» — в левом верхнем углу (справа от портрета там счётчики камней, значок налезал на первый из них) */
 body.bt-gold.ui-columns:not(.phone) .fighter.left .fi-btn { right: auto; left: 12px; }
+
+/* 2.6.3: ранец остаётся непосредственным элементом исходной сетки боя.
+   Горизонтально прокручивается только содержимое полосы, не вся сцена. */
+html body.mode-battle .game:not(.duo-hidden) :is(#bagbar, #pet-bagbar, [data-bid="bagbar"]) {
+  display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important;
+  align-items: center; min-width: 0; max-width: 100%; overflow-x: auto !important; overflow-y: hidden !important;
+  box-sizing: border-box; scroll-snap-type: x proximity; scroll-behavior: auto;
+  scrollbar-width: thin; touch-action: pan-x; overscroll-behavior-x: contain;
+}
+html body.mode-battle .game:not(.duo-hidden) .bagbar button.bagitem {
+  flex: 0 0 auto !important; scroll-snap-align: start;
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  html body.bt-gold.ui-columns:not(.phone).mode-battle :is(#bagbar, #pet-bagbar, [data-bid="bagbar"]) {
+    grid-area: auto; grid-column: 3; grid-row: 6; width: var(--F); max-width: 100%; height: var(--bc); padding: 0;
+    scrollbar-width: none;
+  }
+  html body.bt-gold.ui-columns:not(.phone).mode-battle .bag-arrow:not([hidden]) { opacity: 1; pointer-events: auto; }
+}
+@media (orientation: portrait) {
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar { width: 100% !important; max-width: 100%; }
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem {
+    width: var(--dock-bag-h, var(--bagh, 38px)); height: var(--dock-bag-h, var(--bagh, 38px)); min-height: 0;
+  }
+}
+@media (orientation: landscape) {
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar {
+    width: 100% !important; max-width: 100%; align-items: flex-start;
+  }
+}
