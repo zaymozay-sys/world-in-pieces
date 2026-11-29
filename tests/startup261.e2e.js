@@ -9,11 +9,13 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
     const seed = await b.newContext();
     const seedPage = await seed.newPage();
     await seedPage.goto(base + '#dev-map-village');
-    await seedPage.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map);
+    await seedPage.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map && Profile.data.testX10 === true && !!Profile.data.faction);
     const fixture = await seedPage.evaluate(() => {
       for (const kind of Object.keys(Elixirs.KINDS)) Profile.addElixir(kind, 2, 3);
       Profile.data.coins = 123456;
       Profile.data.testX10 = false;
+      Profile.data.testAllSpells = false;
+      Profile.data.streak = { ...Streak.clean(Profile.data.streak), last: Daily.today(), claimed: Daily.today(), total: 1, pos: 1 };
       Profile.save();
       return { save: Profile.exportSave(), bag: Profile.elixirBag(), coins: Profile.data.coins };
     });
