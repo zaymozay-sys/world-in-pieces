@@ -30,7 +30,7 @@ def bundle(html, tag_re, ext, out_dir):
     data = minify('\n;\n'.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in files), 'js')
     return files, write_hashed(data, out_dir, 'app', ext)
 html = open(os.path.join(D, 'index.html'), encoding='utf-8').read()
-js_re = r'<script src="(js/[^"]+)"></script>'
+js_re = r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>'
 files, jsname = bundle(html, js_re, 'js', 'js')
 enname = write_hashed(minify(open(os.path.join(ROOT, LAZY_EN), encoding='utf-8').read(), 'js'), 'js', 'en', 'js')
 # выбор языка — та же логика, что в js/i18n.js (detect): сохранённый выбор → имя окна → язык браузера
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (e) => {
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
     e.respondWith(caches.open('wip-art').then((c) => c.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) c.put(r, x.clone()); return x; }))));
   } else if (r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('index.html')) {   // страница: сеть, иначе сохранённая
-    e.respondWith(fetch(r).then((x) => { const k = x.clone(); caches.open(V).then((c) => c.put('./', k)); return x; }).catch(() => caches.match('./')));
+    e.respondWith(fetch(r, { cache: 'no-store' }).then((x) => { if (x.ok) { const k = x.clone(); caches.open(V).then((c) => c.put('./', k)); } return x; }).catch(() => caches.match('./')));
   } else {                                                          // скрипты и стили с хешем или короткий кеш: сохранённое, иначе сеть
     e.respondWith(caches.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) { const k = x.clone(); caches.open(V).then((c) => c.put(r, k)); } return x; })));
   }

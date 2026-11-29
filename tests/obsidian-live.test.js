@@ -13,7 +13,7 @@ const vm = require('vm');
 
 const J = (f) => path.join(__dirname, '..', 'js', f);
 // Порядок скриптов — как в index.html (новые модули подхватываются сами).
-const order = [...fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/([^"]+)"><\/script>/g)].map((m) => m[1]);
+const order = [...fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/([^"]+)"><\/script>/g)].map((m) => m[1].split("?")[0]);
 
 let src = '';
 for (const f of order) {
