@@ -1652,3 +1652,27 @@ html body.mode-battle .duo-pet :is(#pet-bagbar, .bag-arrow) { display: none !imp
 
 /* Свитки: рисунок на всю ячейку, цветной кант сохраняется. */
 html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.scroll,.scrollvenom,.scrollregen,.luck) .item-icon > svg { x: 3px; y: 3px; width: 94px; height: 94px; }
+
+/* Все расходуемые предметы в бою — крупные изображения без внешних плиток.
+   Номер цвета в огранённой вставке, количество остаётся в верхнем правом углу. */
+html body.mode-battle .game:not(.duo-hidden) .bagbar button.bagitem:not(.ammocycle) {
+  border: 0 !important; border-image: none !important; background: none !important;
+  box-shadow: none !important; padding: 1px !important; animation: none !important;
+  clip-path: none !important; position: relative; display: grid; place-items: center;
+}
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem:not(.ammocycle) .item-icon {
+  width: 100% !important; height: 100% !important; max-width: none; max-height: none;
+}
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem:has(.bag-tier) .item-icon > rect:first-child { display: none; }
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem:has(.bag-tier) .item-icon > :is(image,svg) { x: 3px; y: 3px; width: 94px; height: 94px; }
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem .bag-tier {
+  position: absolute; left: 1px; bottom: 1px; z-index: 2; width: 17px; height: 17px;
+  display: grid; place-items: center; box-sizing: border-box;
+  color: var(--tier-ink); background: linear-gradient(140deg,var(--tier-color) 50%,var(--tier-edge));
+  border: 1px solid var(--tier-edge); clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  font: 800 10px/1 system-ui,sans-serif; text-shadow: 0 0 1px var(--tier-color);
+}
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem > b { top: 0; right: 0; z-index: 2; }
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem[data-state="used"] { outline: none; }
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem[data-state="used"]::after { left: 0; top: 0; right: auto; bottom: auto; }
+html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem:focus-visible { outline: 2px solid #ecd08a; outline-offset: -2px; }

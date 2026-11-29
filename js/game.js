@@ -659,24 +659,57 @@ function bagDisabled(key) {
   return false;
 }
 
+// Иконки расходников неизменны: SVG может содержать автоматически созданные id, не надо генерировать его на каждый кадр.
+const battleBagIcons = new Map();
+function bagIcon(key, make) {
+  if (!battleBagIcons.has(key)) battleBagIcons.set(key, make());
+  return battleBagIcons.get(key);
+}
+function bagTier(tier) {
+  if (!tier) return '';
+  const t = Tiers.get(tier);
+  return `<span class="bag-tier" style="--tier-color:${t.color};--tier-edge:${t.edge};--tier-ink:${t.ink}" aria-hidden="true">${t.id}</span>`;
+}
 function renderBag() {
   if (!bagEl) return;
   const bag = Profile.data.backpack;
   // Подписи под иконками убраны (экономят место в бою) — название и описание уходят в title (подсказка при наведении).
   const ak = Profile.shotKey(), A = Ammo.CATALOG[Ammo.parse(ak).kind], an = Profile.ammo(ak), av = Ammo.parse(ak).variant;
-  const ammoBtn = _t("<button type=\"button\" class=\"bagitem ammo {0}\" data-ammo=\"{1}\" title=\"{2} (выстрел хода не тратит, один за ход): {3}\" {4}>\n       {5}<b>{6}</b></button>", [aiming && aimKind === 'bomb' ? 'on' : '', ak, Ammo.stockName(ak), A.desc + (av ? ' ' + Ammo.VDESC[av] : ''), ammoDisabled() ? 'disabled' : '', Ammo.icon(ak), an]);
+  const ammoBtn = _t("<button type=\"button\" class=\"bagitem ammo {0}\" data-ammo=\"{1}\" title=\"{2} (выстрел хода не тратит, один за ход): {3}\" {4}>\n       {5}<b>{6}</b></button>", [aiming && aimKind === 'bomb' ? 'on' : '', ak, Ammo.stockName(ak), A.desc + (av ? ' ' + Ammo.VDESC[av] : ''), ammoDisabled() ? 'disabled' : '', bagIcon('ammo:'+ak, () => Ammo.icon(ak)), an]);
   const cycBtn = Profile.shotStocks().length > 1 ? `<button type="button" class="bagitem ammocycle" data-ammocycle title="${_t("Сменить заряд")}" aria-label="${_t("Сменить заряд")}" ${busy || over || aiming || turnSide !== 'left' ? 'disabled' : ''}><b>⇄</b></button>` : '';
   const elix = Profile.elixirBag().map((e) => {
     const key = Elixirs.key(e.kind, e.tier);
     const why = !inBattle || cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
     const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
-    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${Elixirs.icon(e.kind,e.tier)}<b>${e.n}</b></button>` };
+    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${bagIcon('elixir:'+key, () => Elixirs.icon(e.kind,e.tier))}${bagTier(e.tier)}<b>${e.n}</b></button>` };
   });
-  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${itemIcon(k)}<b>${bag[k] || 0}</b></button>`}));
+  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${bagIcon('cons:'+k, () => itemIcon(k))}${bagTier(Gear.parseCons(k).tier)}<b>${bag[k] || 0}</b></button>`}));
   const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + Profile.sortByBagOrder([...elix,...cons], x=>x.key).map(x=>x.html).join('');
   if (bagEl._html === bagHtml) return;            // ничего не изменилось — кнопки не пересоздаём (иначе значки мигают)
   const left = bagEl.scrollLeft;
-  bagEl._html = bagHtml; bagEl.innerHTML = bagHtml;
+  bagEl._html = bagHtml;
+  // Состояние, счётчик и подсказка обновляются на месте, без повторного запуска анимаций или загрузки картинок.
+  const template = document.createElement('template');
+  if (!template.content || template.content.nodeType !== 11) bagEl.innerHTML = bagHtml;
+  else {
+    template.innerHTML = bagHtml;
+    const keyOf = b => b.hasAttribute('data-elx') ? 'elx:'+b.dataset.elx : b.hasAttribute('data-item') ? 'cons:'+b.dataset.item : b.hasAttribute('data-ammo') ? 'ammo:'+b.dataset.ammo : 'cycle';
+    const old = new Map(Array.from(bagEl.children, b => [keyOf(b), b]));
+    let cursor = bagEl.firstElementChild;
+    for (const next of Array.from(template.content.children)) {
+      const key = keyOf(next), prev = old.get(key), node = prev || next;
+      if (prev) {
+        for (const attr of Array.from(prev.attributes)) if (!next.hasAttribute(attr.name)) prev.removeAttribute(attr.name);
+        for (const attr of Array.from(next.attributes)) if (prev.getAttribute(attr.name) !== attr.value) prev.setAttribute(attr.name, attr.value);
+        const count = prev.querySelector('b'), newCount = next.querySelector('b');
+        if (count && newCount && count.textContent !== newCount.textContent) count.textContent = newCount.textContent;
+        old.delete(key);
+      }
+      if (node !== cursor) bagEl.insertBefore(node, cursor);
+      cursor = node.nextElementSibling;
+    }
+    for (const node of old.values()) node.remove();
+  }
   bagEl.scrollLeft = left;
   if (bagEl._updateArrows) bagEl._updateArrows();
   for (const bt of bagEl.querySelectorAll('button.bagitem.ammo')) {      // 1.6.4: остальные два тоже получают состояние и подпись
