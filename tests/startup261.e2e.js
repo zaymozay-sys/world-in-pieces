@@ -6,13 +6,34 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
 (async () => {
   const b = await launch();
   try {
+    const seed = await b.newContext();
+    const seedPage = await seed.newPage();
+    await seedPage.goto(base + '#dev-map-village');
+    await seedPage.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map);
+    const fixture = await seedPage.evaluate(() => {
+      for (const kind of Object.keys(Elixirs.KINDS)) Profile.addElixir(kind, 2, 3);
+      Profile.data.coins = 123456;
+      Profile.data.testX10 = false;
+      Profile.save();
+      return { save: Profile.exportSave(), bag: Profile.elixirBag(), coins: Profile.data.coins };
+    });
+    await seed.close();
     for (const viewport of [{width: 390, height: 844}, {width: 1366, height: 768}]) {
       const ctx = await b.newContext({viewport, reducedMotion: 'no-preference'});
+      await ctx.addInitScript(save => { if (!sessionStorage.getItem('seed262')) { localStorage.setItem('gem-match-profile-v2', save); sessionStorage.setItem('seed262', '1'); } }, fixture.save);
       const p = await ctx.newPage(), errors = [];
       p.on('pageerror', e => errors.push(e.message));
       await p.goto(base + '#splash');
       await p.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map);
       await p.locator('#splash').waitFor({state: 'detached', timeout: 20000});
+      const actual = await p.evaluate(() => ({bag: Profile.elixirBag(), coins: Profile.data.coins}));
+      assert.deepEqual(actual.bag, fixture.bag);
+      assert.equal(actual.coins, fixture.coins);
+      assert.deepEqual(errors, []);
+      await p.reload();
+      await p.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map);
+      await p.locator('#splash').waitFor({state: 'detached', timeout: 20000});
+      assert.deepEqual(await p.evaluate(() => Profile.elixirBag()), fixture.bag);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
@@ -29,6 +50,6 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
     await p.waitForFunction(() => typeof MapView !== 'undefined' && !!MapView.map);
     await p.locator('#splash').waitFor({state: 'detached', timeout: 20000});
     await ctx.close();
-    console.log('2.6.1: запуск с заставкой и аварийное завершение — OK');
+    console.log('2.6.2: запуск с запасом эликсиров и аварийное завершение — OK');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -111,7 +111,7 @@ const other = (side) => (side === 'left' ? 'right' : 'left');
 // У каждого персонажа свой набор камней (counts) и своё ХП.
 const fighters = {
   left:  { name: _t("Игрок"),     hp: RULES.defaultHp, max: RULES.defaultHp, base: RULES.defaultHp, counts: {}, magic: false, shield: 0,
-           gear: Gear.emptyLoadout(), stats: Gear.stats(Gear.emptyLoadout()), buffs: [], haste: false },
+           gear: Gear.emptyLoadout(), stats: Gear.stats(Gear.emptyLoadout()), buffs: [], haste: false, elxCds: {}, elx: {}, itemsUsed: {} },
   right: { name: _t("Противник"), hp: RULES.defaultHp, max: RULES.defaultHp, base: RULES.defaultHp, counts: {}, magic: false, level: RULES.defaultLevel, shield: 0,
            monsterId: 'rat', tier: 1, innate: {}, gearBudget: 0, levelOverride: null, swarmSize: 1,
            gear: Gear.emptyLoadout(), stats: Gear.stats(Gear.emptyLoadout()), buffs: [], haste: false, bag: {} },
@@ -668,7 +668,7 @@ function renderBag() {
   const cycBtn = Profile.shotStocks().length > 1 ? `<button type="button" class="bagitem ammocycle" data-ammocycle title="${_t("Сменить заряд")}" aria-label="${_t("Сменить заряд")}" ${busy || over || aiming || turnSide !== 'left' ? 'disabled' : ''}><b>⇄</b></button>` : '';
   const elix = Profile.elixirBag().map((e) => {
     const key = Elixirs.key(e.kind, e.tier);
-    const why = cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
+    const why = !inBattle || cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
     const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
     return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${Elixirs.icon(e.kind,e.tier)}<b>${e.n}</b></button>` };
   });
@@ -1587,8 +1587,9 @@ function elxWhy(kind, tier) {                              // причина, п
   if (over || busy || aiming || turnSide !== 'left') return _t("Эликсир пьётся в свой ход");
   if (f.itemsUsed && f.itemsUsed['elx:' + kind]) return _t("Этот вид эликсира уже выпит в этот ход");   // 2.4.0: один эликсир каждого вида за ход
   if (K.mode === 'instant') {
-    if (kind === 'health' && (f.elxCds[kind] || 0) > 0) return _t("Эликсир жизни уже выпит в этот ход");
-    if ((f.elxCds[kind] || 0) > 0) return _t("Этот эликсир — раз в {0}: ещё {1}", [_nn(Elixirs.cdOf(kind), 'ход', 'хода', 'ходов'), _nn(f.elxCds[kind], 'ход', 'хода', 'ходов')]);
+    const cds = f.elxCds || {};
+    if (kind === 'health' && (cds[kind] || 0) > 0) return _t("Эликсир жизни уже выпит в этот ход");
+    if ((cds[kind] || 0) > 0) return _t("Этот эликсир — раз в {0}: ещё {1}", [_nn(Elixirs.cdOf(kind), 'ход', 'хода', 'ходов'), _nn(cds[kind], 'ход', 'хода', 'ходов')]);
     if (kind === 'health' && f.hp >= f.max) return _t("Здоровье и так полное");
     if (kind === 'swap' && !elxSwapPlan(f)) return _t("Камней поровну — менять нечего");
     return '';
