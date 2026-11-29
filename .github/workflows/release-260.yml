@@ -5,7 +5,13 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/release-260.yml'
-      - 'tests/release260.e2e.js'
+      - 'tests/**'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+      - 'server/**'
+      - 'tools/**'
+      - 'package*.json'
   pull_request:
     branches: [main]
   workflow_dispatch:
