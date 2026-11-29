@@ -2212,31 +2212,39 @@ function showOverlay(text, sub = '') {
   // 2.0.9: технические кнопки (анализ, журнал, копирование) — под «Подробнее»; главная кнопка «На карту» остаётся одна на виду
   const more = document.createElement('div'); more.className = 'rw-more'; more.hidden = true;
   if (stats) more.insertAdjacentHTML('beforeend', stats);
+  const actions = document.createElement('div'); actions.className = 'result-actions';
+  more.appendChild(actions);
+  const resultAction = (button, label, shape) => {
+    button.classList.add('result-action'); button.title = label; button.setAttribute('aria-label', label);
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', shape); icon.appendChild(path);
+    const text = document.createElement('span'); text.textContent = label; button.replaceChildren(icon, text); return text;
+  };
   const moreBtn = document.createElement('button'); moreBtn.type = 'button'; moreBtn.className = 'rw-more-btn'; moreBtn.textContent = _t("Подробнее"); moreBtn.setAttribute('aria-expanded', 'false');
   moreBtn.addEventListener('click', () => { more.hidden = !more.hidden; moreBtn.setAttribute('aria-expanded', String(!more.hidden)); });
   if (host.main && !TUT()) {                                    // 1.7.3: «Анализ боя»
     const an = document.createElement('div'), ab = document.createElement('button');
     an.className = 'analysis'; an.hidden = true;
-    ab.type = 'button'; ab.className = 'an-btn'; ab.textContent = _t("Анализ боя");
+    ab.type = 'button'; ab.className = 'an-btn'; resultAction(ab, _t("Анализ боя"), "M3 20h18M5 17v-6m7 6V4m7 13V8"); ab.setAttribute('aria-expanded', 'false');
     ab.addEventListener('click', () => { if (an.hidden) an.innerHTML = battleAnalysis(result); an.hidden = !an.hidden; ab.setAttribute('aria-expanded', String(!an.hidden)); });
     more.appendChild(an);
-    more.appendChild(ab);
+    actions.appendChild(ab);
   }
   if (host.main && !TUT()) {                                    // 2.0.0: «Журнал боя» — весь ход боя по порядку
     const lg = document.createElement('ol'), lb = document.createElement('button');
     lg.className = 'battle-log'; lg.hidden = true;
-    lb.type = 'button'; lb.className = 'an-btn'; lb.textContent = _t("Журнал боя");
+    lb.type = 'button'; lb.className = 'an-btn'; resultAction(lb, _t("Журнал боя"), "M5 3h14v18H5zM8 7h8M8 11h8M8 15h6"); lb.setAttribute('aria-expanded', 'false');
     lb.addEventListener('click', () => {
       if (lg.hidden) { lg.textContent = ''; for (const r of battleLog) { const li = document.createElement('li'); li.className = r.side; li.textContent = r.text; lg.appendChild(li); } lg.scrollTop = lg.scrollHeight; }
       lg.hidden = !lg.hidden; lb.setAttribute('aria-expanded', String(!lg.hidden));
     });
-    more.appendChild(lb);
-    if (battleNo) { const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'an-btn'; cb.textContent = _t("Копировать журнал");
-      cb.addEventListener('click', () => { const e = BattleLog.get(battleNo); if (e) navigator.clipboard && navigator.clipboard.writeText(BattleLog.text(e)).then(() => { cb.textContent = _t("Скопировано"); }, () => {}); });
-      more.appendChild(cb); }
+    actions.appendChild(lb);
+    if (battleNo) { const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'an-btn'; const copied = resultAction(cb, _t("Копировать журнал"), "M8 8h12v13H8zM4 16V3h12v3");
+      cb.addEventListener('click', () => { const e = BattleLog.get(battleNo); if (e) navigator.clipboard && navigator.clipboard.writeText(BattleLog.text(e)).then(() => { copied.textContent = _t("Скопировано"); }, () => {}); });
+      actions.appendChild(cb); }
     more.appendChild(lg);
   }
-  if (more.children.length) { o.querySelector('.to-map').insertAdjacentElement('beforebegin', moreBtn); o.querySelector('.to-map').insertAdjacentElement('beforebegin', more); }
+  if (stats || actions.children.length) { o.querySelector('.to-map').insertAdjacentElement('beforebegin', moreBtn); o.querySelector('.to-map').insertAdjacentElement('beforebegin', more); }
   // 1.6.6: итог боя в сохранении: победа снимает отметку «бой идёт», поражение изнашивает надетые вещи на 1 пункт
   const wear = host.main ? Profile.battleEnd(result, { noWear: tourneyFight() }) : null;
   if (wear && wear.worn) {
