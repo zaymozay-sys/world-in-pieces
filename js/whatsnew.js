@@ -3,6 +3,10 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.5': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Refined combatant portraits, health bars and gem counters.' : 'Обновлены портреты бойцов, полосы здоровья и счётчики камней.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Enemy ability readiness is easier to read.' : 'Готовность приёма противника выделена в карточке.',
+    ],
     '2.6.4': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Larger combat supplies, with color-coded quantity counters.' : 'Увеличены изображения расходников, цвет обозначен счётчиком количества.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed flickering of the haste scroll.' : 'Устранено мерцание свитка спешки.',

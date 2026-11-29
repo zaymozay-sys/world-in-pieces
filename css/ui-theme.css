@@ -1675,3 +1675,57 @@ html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem > b { top: 0; righ
 html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem[data-state="used"] { outline: none; }
 html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem[data-state="used"]::after { left: 0; top: 0; right: auto; bottom: auto; }
 html body.mode-battle .game:not(.duo-hidden) .bagbar .bagitem:focus-visible { outline: 2px solid #ecd08a; outline-offset: -2px; }
+
+/* Карточки бойцов: общий визуальный язык, без изменения размеров поля. */
+body.mode-battle .fighter { --fighter-tier: #d9b35c; --fighter-tier-edge: #d9b35c; --fighter-tier-ink: #18120a; }
+body.mode-battle .fighter > .avatar {
+  border: 2px solid var(--fighter-tier-edge); border-radius: 18%; box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 30%,#564329,#19100b 75%);
+  box-shadow: 0 0 0 2px #291a0e, 0 0 14px color-mix(in srgb,var(--fighter-tier) 38%,transparent);
+  position: relative; overflow: hidden;
+}
+body.mode-battle .fighter > .avatar > :is(img,svg) { border-radius: inherit; }
+body.mode-battle .fighter > .avatar[role="button"]:hover { filter: brightness(1.08); }
+body.mode-battle .fighter .name > .fname { color: var(--fighter-tier-edge) !important; font-weight: 700; text-shadow: 0 1px 2px #100a05; }
+body.mode-battle .fighter .hero-lvl {
+  color: var(--fighter-tier-ink); background: var(--fighter-tier); border: 1px solid var(--fighter-tier-edge);
+  border-radius: 999px; padding: 2px 5px; font: 700 11px/1.1 system-ui,sans-serif; white-space: nowrap;
+}
+body.mode-battle .fighter > .hpbar {
+  border: 1px solid #b79251; border-radius: 7px; background: #230f12;
+  box-shadow: inset 0 1px 4px #0009; box-sizing: border-box;
+}
+body.mode-battle .fighter > .hpbar > i { background: linear-gradient(#f18b79,#bf3541 55%,#781e2b); }
+body.mode-battle .fighter > .hpbar .hptext { color: #fff8e9; text-shadow: 0 1px 2px #100405,0 0 3px #100405; font-weight: 800; font-variant-numeric: tabular-nums; }
+body.mode-battle .fighter > .counters .counter {
+  background: linear-gradient(145deg,#2c241a,#120e0b); border: 1px solid #92703d88;
+  border-radius: 6px; color: #fff0cb; box-sizing: border-box;
+}
+body.mode-battle .fighter > .counters .counter[data-type="sapphire"] { border-color: #4a78bd; }
+body.mode-battle .fighter > .counters .counter[data-type="ruby"] { border-color: #a64c43; }
+body.mode-battle .fighter > .counters .counter[data-type="emerald"] { border-color: #4c9a67; }
+body.mode-battle .fighter > .counters .counter b { font-variant-numeric: tabular-nums; }
+body.mode-battle .fighter .statline .sc { background: #20170fc9; border-color: #99764855; border-radius: 5px; font-variant-numeric: tabular-nums; }
+body.mode-battle .fighter .statline .sc img { width: 16px; height: 16px; }
+body.mode-battle .fighter .badge .st-chip { border-radius: 5px; }
+body.mode-battle .fighter .badge .fx-duration { font-variant-numeric: tabular-nums; }
+body.mode-battle .fighter.right .ability-line.ability-ready { border-color: #e7b861; box-shadow: inset 0 0 9px #bc792a44; }
+body.mode-battle .fighter.right .ability-line.ability-spent { opacity: .7; }
+@media (min-width: 700px) and (min-aspect-ratio: 63/50) {
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .avatar { justify-self: center; margin: 0; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .name { margin: 5px 0 3px; min-height: 26px; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .hpbar { min-height: 21px; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .counters .counter { min-width: 37px; padding: 3px 5px; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .statline { gap: 3px; margin-top: 5px; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter > .badge:empty { display: none; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter.right .ability-line:has(.al-art) { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 5px; text-align: left; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter.right .ability-line .al-art { grid-row: 1 / 3; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter.right .ability-line b { min-width: 0; overflow-wrap: anywhere; }
+  body.bt-gold.ui-columns:not(.phone).mode-battle .fighter.right .ability-line .next { grid-column: 2; font-size: 11px; line-height: 1.2; margin: 0; }
+}
+@media (orientation: portrait) and (min-width: 360px) and (min-height: 680px) {
+  body.bt-gold.ui-columns.phone:not(.old-dock).mode-battle .game:not(.duo-hidden) .fighter { grid-template-columns: 42px minmax(0,1fr); column-gap: 4px; }
+  body.bt-gold.ui-columns.phone:not(.old-dock).mode-battle .game:not(.duo-hidden) .fighter > .avatar { width: 42px; height: 42px; margin: 0; }
+}
+body.mode-battle .fi-pop.at-card { background: linear-gradient(145deg,#38291c,#17100b); border: 1px solid #bf9959; box-shadow: 0 8px 25px #000b; border-radius: 9px; }
+body.mode-battle .fi-pop .fi-heading { color:#f6d79b; }
