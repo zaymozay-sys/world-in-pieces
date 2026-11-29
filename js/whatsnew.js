@@ -4,16 +4,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Whatsnew = (() => {
   const NOTES = {
     '2.6.2': () => [
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed startup with instant elixirs in the saved bag.' : 'Исправлено зависание загрузки при наличии мгновенных эликсиров в сумке.',
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Updates keep your saved progress.' : 'Сохранённый игровой прогресс не удаляется при обновлении.',
-      _t("Эликсиры и расходники в бою прокручиваются влево и вправо; порядок настраивается в сумке до боя."),
-      _t("На карте появились фильтры объектов, названия областей и навигация к заданиям и источникам материалов."),
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed startup for heroes with instant elixirs in their bag.' : 'Исправлена загрузка игры у героев с мгновенными эликсирами в сумке.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Elixir quantities are preserved when reopening the game.' : 'Запасы эликсиров сохраняются при повторном входе в игру.',
     ],
     '2.6.1': () => [
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Fixed game loading and splash screen freezes.' : 'Исправлена загрузка игры и зависание заставки.',
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Updates keep your saved progress.' : 'Сохранённый игровой прогресс не удаляется при обновлении.',
-      _t("Эликсиры и расходники в бою прокручиваются влево и вправо; порядок настраивается в сумке до боя."),
-      _t("На карте появились фильтры объектов, названия областей и навигация к заданиям и источникам материалов."),
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Added protection against a frozen splash screen.' : 'Добавлена защита от зависания заставки.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Game files update without deleting saved progress.' : 'Обновление игровых файлов без удаления сохранений.',
     ],
     '2.6.0': () => [
       _t("Эликсиры и расходники в бою прокручиваются влево и вправо; порядок настраивается в сумке до боя."),

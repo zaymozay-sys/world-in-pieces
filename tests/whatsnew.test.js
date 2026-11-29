@@ -7,4 +7,6 @@ const old = { wins: 12, seenVersion: '2.0.7' }; ok(W.check(old, '2.0.8') === tru
 ok(W.check(old, '2.0.8') === false, 'один раз');
 const legacy = { wins: 5 }; ok(W.check(legacy, '2.0.8') === true, 'старый герой без метки — показываем');
 ok(Object.keys(W.NOTES).every((v) => W.NOTES[v]().length >= 2), 'в каждой записи есть пункты');
+const recent = ['2.6.0', '2.6.1', '2.6.2'].flatMap(v => W.NOTES[v]());
+ok(new Set(recent).size === recent.length, 'последние обновления не повторяют пункты');
 console.log(fails ? 'whatsnew: ' + fails + ' ошибок' : 'whatsnew: все тесты пройдены'); process.exit(fails ? 1 : 0);
