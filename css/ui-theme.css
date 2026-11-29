@@ -1565,3 +1565,82 @@ body .fighter .avatar[role="button"]:focus-visible { outline:2px solid #e8c16c; 
   .overlay.battle-result .result-actions .result-action { flex-direction: column; gap: 2px; }
   .overlay.battle-result .result-summary { grid-template-columns: minmax(0,1fr); }
 }
+
+/* 2.6.3: ранец остаётся непосредственным элементом исходной сетки боя.
+   Горизонтально прокручивается только содержимое полосы, не вся сцена. */
+html body.mode-battle .game:not(.duo-hidden) :is(#bagbar, #pet-bagbar, [data-bid="bagbar"]) {
+  display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important;
+  align-items: center; min-width: 0; max-width: 100%; overflow-x: auto !important; overflow-y: hidden !important;
+  box-sizing: border-box; scroll-snap-type: x proximity; scroll-behavior: auto;
+  scrollbar-width: thin; touch-action: pan-x; overscroll-behavior-x: contain;
+}
+html body.mode-battle .game:not(.duo-hidden) .bagbar button.bagitem {
+  flex: 0 0 auto !important; scroll-snap-align: start;
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  html body.bt-gold.ui-columns:not(.phone).mode-battle :is(#bagbar, #pet-bagbar, [data-bid="bagbar"]) {
+    grid-area: auto; grid-column: 3; grid-row: 6; width: var(--F); max-width: 100%; height: var(--bc); padding: 0;
+    scrollbar-width: none; gap: 6px;
+  }
+  html body.bt-gold.ui-columns:not(.phone).mode-battle .game .bagbar button.bagitem {
+    flex: 0 0 var(--bc) !important; width: var(--bc) !important; min-width: var(--bc) !important; height: var(--bc) !important;
+  }
+  html body.bt-gold.ui-columns:not(.phone).mode-battle .bag-arrow:not([hidden]) { opacity: 1; pointer-events: auto; }
+}
+@media (orientation: portrait) {
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar { width: 100% !important; max-width: 100%; }
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem {
+    width: var(--dock-bag-h, var(--bagh, 38px)); height: var(--dock-bag-h, var(--bagh, 38px)); min-height: 0;
+  }
+}
+@media (orientation: landscape) {
+  html body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar {
+    width: 100% !important; max-width: 100%; align-items: flex-start;
+  }
+}
+
+/* Стрелки — золотой шеврон с огранкой, без тяжёлых плиток вокруг флаконов. */
+html body.mode-battle .bag-arrow:not([hidden]) {
+  font-size: 0; border: 0; border-image: none; border-radius: 0;
+  background: none; box-shadow: none; filter: drop-shadow(0 1px 2px #120a05);
+  display: grid; place-items: center; opacity: 1; pointer-events: auto;
+}
+html body.mode-battle .bag-arrow:not([hidden])::before {
+  content: ''; width: 22px; height: 32px; display: block;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fff1b4'/%3E%3Cstop offset='.5' stop-color='%23e7b24d'/%3E%3Cstop offset='1' stop-color='%23865117'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M19 5 4 18 19 31 16 22 11 18 16 14Z' fill='url(%23g)' stroke='%23744319' stroke-width='1.1'/%3E%3Cpath d='M19 5 4 18 19 31' fill='none' stroke='%23fff0aa' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+html body.mode-battle .bag-arrow.r::before { transform: scaleX(-1); }
+html body.mode-battle .bag-arrow:disabled { opacity: .33 !important; }
+html body.mode-battle .bag-arrow:not(:disabled):hover { filter: drop-shadow(0 0 5px #e9b556); }
+html body.mode-battle .bag-arrow[hidden] { display: none !important; }
+
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> #bagbar) {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; grid-template-rows: auto;
+  align-items: center; gap: 2px; padding-inline: 2px; box-sizing: border-box; overflow: hidden;
+}
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> #bagbar:empty) { display: none; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > #bagbar {
+  grid-area: auto; grid-column: 2; grid-row: 1; margin: 0; padding: 2px 1px; scrollbar-width: none;
+}
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow {
+  grid-row: 1; width: 24px; height: 100%; min-height: 28px; padding: 0; margin: 0;
+}
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow.l { grid-column: 1; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow.r { grid-column: 3; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir {
+  border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; padding: 0 !important;
+  flex: 0 0 auto !important; position: relative; overflow: visible;
+}
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon {
+  width: 100%; height: 100%; max-width: none; max-height: none;
+}
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon > rect:first-child { rx: 46px; fill-opacity: .07; stroke-width: 2px; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon > image { x: 3px; y: 3px; width: 94px; height: 94px; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir > b { top: 0; right: 0; z-index: 1; }
+@media (orientation: landscape) {
+  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir { width: max(32px, var(--cw4)); height: max(32px, var(--cw4)); }
+}
+
+/* Старая мобильная раскладка: панель занимает именно прежнюю область bg, а не создаёт новый столбец. */
+html body.phone.old-dock.ui-columns.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> #bagbar) { grid-area: bg; width: 100%; min-width: 0; }
+html body.mode-battle .duo-pet :is(#pet-bagbar, .bag-arrow) { display: none !important; }

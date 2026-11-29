@@ -4695,7 +4695,7 @@ if (host.main) {
   const layoutBtn = moreMenu.querySelector('[data-do=layout]');
   const applyDock = () => {
     const compact = compactDock(), old = dockOld() && !compact, css = $('dock-css'), mb = $('dock-menu');
-    if (css) css.disabled = old;
+    if (css) css.disabled = old && document.body.classList.contains('phone');
     if (mb) mb.hidden = old;
     document.body.classList.toggle('old-dock', old);
     document.body.classList.remove('dock-open');
@@ -4706,10 +4706,11 @@ if (host.main) {
     if (typeof fitBattleHeight === 'function') requestAnimationFrame(fitBattleHeight);
   };
   applyDock();
-  let wasCompactDock = compactDock();
+  let wasCompactDock = compactDock(), wasPhoneDock = document.body.classList.contains('phone');
   const checkCompactDock = () => {
     const compact = compactDock();
-    if (compact !== wasCompactDock) { wasCompactDock = compact; applyDock(); }
+    const phone = document.body.classList.contains('phone');
+    if (compact !== wasCompactDock || phone !== wasPhoneDock) { wasCompactDock = compact; wasPhoneDock = phone; applyDock(); }
   };
   window.addEventListener('resize', checkCompactDock);
   window.addEventListener('orientationchange', checkCompactDock);
