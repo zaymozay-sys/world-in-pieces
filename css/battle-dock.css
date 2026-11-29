@@ -679,3 +679,4 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name 
 
 /* 2.4.6: у левой панели значок «i» — в левом верхнем углу (справа от портрета там счётчики камней, значок налезал на первый из них) */
 body.bt-gold.ui-columns:not(.phone) .fighter.left .fi-btn { right: auto; left: 12px; }
+

@@ -1,4 +1,4 @@
-name: Выпуск 2.6.2
+name: Выпуск 2.6.3
 
 on:
   push:
@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-262-${{ github.ref }}
+  group: release-263-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -52,21 +52,21 @@ jobs:
           done
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.6.2"
+          test "$(node -p "require('./package.json').version")" = "2.6.3"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.6.2') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.6.3') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.6.2.zip
-          unzip -tq world-in-pieces-2.6.2.zip
-          sha256sum world-in-pieces-2.6.2.zip > world-in-pieces-2.6.2.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.6.3.zip
+          unzip -tq world-in-pieces-2.6.3.zip
+          sha256sum world-in-pieces-2.6.3.zip > world-in-pieces-2.6.3.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.6.2-candidate
+          name: world-in-pieces-2.6.3-candidate
           path: |
-            world-in-pieces-2.6.2.zip
-            world-in-pieces-2.6.2.zip.sha256
+            world-in-pieces-2.6.3.zip
+            world-in-pieces-2.6.3.zip.sha256
           if-no-files-found: error
 
 
@@ -80,20 +80,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.6.2-candidate
+          name: world-in-pieces-2.6.3-candidate
       - name: Опубликовать тестовый релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.6.2.zip
-          sha256sum -c world-in-pieces-2.6.2.zip.sha256
-          if gh release view v2.6.2 >/dev/null 2>&1; then
-            echo 'Релиз v2.6.2 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.6.3.zip
+          sha256sum -c world-in-pieces-2.6.3.zip.sha256
+          if gh release view v2.6.3 >/dev/null 2>&1; then
+            echo 'Релиз v2.6.3 уже существует; повторная публикация отменена.'
             exit 1
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.6.2" >/dev/null 2>&1; then
-            echo 'Тег v2.6.2 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.6.3" >/dev/null 2>&1; then
+            echo 'Тег v2.6.3 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.6.2 world-in-pieces-2.6.2.zip world-in-pieces-2.6.2.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.2" --notes "Исправлена критическая ошибка запуска при наличии эликсира жизни, камней или превращения в сохранении. Боевые эффекты и сохранения не изменены."
+          gh release create v2.6.3 world-in-pieces-2.6.3.zip world-in-pieces-2.6.3.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.3" --notes "Восстановлено оформление боя. Крупные флаконы и золотые стрелки на телефоне, компактные подробности боя с пиктограммами."

@@ -68,7 +68,15 @@ function modalLayout() {
       for (const dock of ['old', 'new']) {
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
+        await p.waitForFunction(() => Profile.data.testX10 === true);
+        await p.evaluate(() => { for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); } renderBag(); });
+        await p.waitForFunction(() => document.querySelectorAll('#bagbar [data-elx]').length >= 20);
         await p.waitForTimeout(250);
+        const bagMetrics = await p.evaluate(() => {
+          const b = document.querySelector('#bagbar'), l = document.querySelector('.bag-arrow.l'), r = document.querySelector('.bag-arrow.r');
+          return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth };
+        });
+        if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px') findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
         const board = await p.locator('#board').boundingBox();
         if (!board || board.width < 120 || Math.abs(board.width - board.height) > 3 || board.x < -2 || board.y < -2 || board.x + board.width > width + 2 || board.y + board.height > height + 2) {
           findings.push(`${width}x${height} battle/${dock}: поле вне экрана ${JSON.stringify(board)}`);
@@ -77,6 +85,7 @@ function modalLayout() {
           const visible = e => e && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
           const inside = e => { const r = e.getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2 && r.top >= -2 && r.bottom <= innerHeight + 2; };
           const issues = [];
+          if (document.documentElement.scrollWidth > innerWidth + 2) issues.push('горизонтальная прокрутка страницы');
           for (const id of ['spellbar','bagbar']) {
             const e = document.getElementById(id);
             if (!visible(e) || !inside(e)) issues.push(id);
@@ -117,7 +126,25 @@ function modalLayout() {
     const desk = await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce'});
     const p = await desk.newPage();
     await p.goto(base+'#dev-fight-wolf-3-solo');
-    await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && !!document.querySelector('#board .tile'));
+    await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && Profile.data.testX10 === true && !!document.querySelector('#board .tile'));
+    await p.evaluate(() => {
+      for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); }
+      renderBag();
+    });
+    await p.waitForFunction(() => document.querySelectorAll('#bagbar [data-elx]').length >= 20);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const layout = await p.evaluate(() => {
+      const bag = document.querySelector('#bagbar'), board = document.querySelector('#board');
+      const b = bag.getBoundingClientRect(), f = board.getBoundingClientRect();
+      return { left:b.left, right:b.right, top:b.top, bottom:b.bottom, boardLeft:f.left, boardRight:f.right, boardBottom:f.bottom, width:innerWidth, height:innerHeight, pageWidth:document.documentElement.scrollWidth, overflow:bag.scrollWidth > bag.clientWidth, scrollWidth:bag.scrollWidth, clientWidth:bag.clientWidth, count:bag.children.length, itemWidth:bag.firstElementChild?.getBoundingClientRect().width, classes:document.body.className };
+    });
+    assert.ok(layout.pageWidth <= layout.width + 2, 'Прокрутка всей страницы: '+JSON.stringify(layout));
+    assert.ok(layout.left >= 0 && layout.right <= layout.width + 2 && layout.bottom <= layout.height + 2 && layout.top >= layout.boardBottom, 'Ранец должен помещаться под полем: '+JSON.stringify(layout));
+    assert.ok(layout.overflow, 'Длинный список эликсиров должен прокручиваться: '+JSON.stringify(layout));
+    await p.locator('.bag-arrow.r').click();
+    await p.waitForFunction(() => document.querySelector('#bagbar').scrollLeft > 0);
+    await p.locator('.bag-arrow.l').click();
+    await p.waitForFunction(() => document.querySelector('#bagbar').scrollLeft <= 1);
     const controls=p.locator('.board-scale-control');
     await controls.waitFor({state:'visible'});
     assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);

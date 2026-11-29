@@ -27,6 +27,22 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
         if (await more.count()) {
           await more.click();
           assert.equal(await more.getAttribute('aria-expanded'), 'true');
+          const details = panel.locator('.rw-more');
+          assert.equal(await details.locator('.analysis').isVisible(), false);
+          assert.equal(await details.locator('.battle-log').isVisible(), false);
+          const box = await details.boundingBox();
+          assert.ok(box.height <= 180, 'Лишняя высота подробностей: '+box.height);
+          const buttons = details.locator('.result-actions .result-action');
+          assert.ok(await buttons.count() >= 2);
+          assert.equal(await buttons.locator('svg').count(), await buttons.count());
+          await buttons.first().click();
+          assert.equal(await details.locator('.analysis').isVisible(), true);
+          await buttons.first().click();
+          assert.equal(await details.locator('.analysis').isVisible(), false);
+          await buttons.nth(1).click();
+          assert.equal(await details.locator('.battle-log').isVisible(), true);
+          await buttons.nth(1).click();
+          assert.equal(await details.locator('.battle-log').isVisible(), false);
         }
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
         assert.deepEqual(errors, []);
