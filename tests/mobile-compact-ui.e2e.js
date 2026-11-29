@@ -123,14 +123,16 @@ function modalLayout() {
       for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); }
       renderBag();
     });
+    await p.waitForFunction(() => document.querySelectorAll('#bagbar [data-elx]').length >= 20);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const layout = await p.evaluate(() => {
       const bag = document.querySelector('#bagbar'), board = document.querySelector('#board');
       const b = bag.getBoundingClientRect(), f = board.getBoundingClientRect();
-      return { left:b.left, right:b.right, top:b.top, bottom:b.bottom, boardLeft:f.left, boardRight:f.right, boardBottom:f.bottom, width:innerWidth, height:innerHeight, pageWidth:document.documentElement.scrollWidth, overflow:bag.scrollWidth > bag.clientWidth };
+      return { left:b.left, right:b.right, top:b.top, bottom:b.bottom, boardLeft:f.left, boardRight:f.right, boardBottom:f.bottom, width:innerWidth, height:innerHeight, pageWidth:document.documentElement.scrollWidth, overflow:bag.scrollWidth > bag.clientWidth, scrollWidth:bag.scrollWidth, clientWidth:bag.clientWidth, count:bag.children.length, itemWidth:bag.firstElementChild?.getBoundingClientRect().width, classes:document.body.className };
     });
     assert.ok(layout.pageWidth <= layout.width + 2, 'Прокрутка всей страницы: '+JSON.stringify(layout));
     assert.ok(layout.left >= 0 && layout.right <= layout.width + 2 && layout.bottom <= layout.height + 2 && layout.top >= layout.boardBottom, 'Ранец должен помещаться под полем: '+JSON.stringify(layout));
-    assert.ok(layout.overflow, 'Длинный список эликсиров должен прокручиваться');
+    assert.ok(layout.overflow, 'Длинный список эликсиров должен прокручиваться: '+JSON.stringify(layout));
     await p.locator('.bag-arrow.r').click();
     await p.waitForFunction(() => document.querySelector('#bagbar').scrollLeft > 0);
     await p.locator('.bag-arrow.l').click();
