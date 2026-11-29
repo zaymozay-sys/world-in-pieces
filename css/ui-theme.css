@@ -1543,3 +1543,25 @@ body .fighter .avatar[role="button"]:focus-visible { outline:2px solid #e8c16c; 
 .home-modal > .inventory-actions { display:flex; justify-content:flex-end; padding:5px 12px; flex:none; }
 .home-modal > .inventory-actions .valor-link { margin:0; min-height:36px; max-width:100%; white-space:normal; }
 @media(max-width:700px){.home-modal > .inventory-actions { padding:3px 8px; } .home-modal > .inventory-actions .valor-link { min-height:44px; }}
+
+/* Итог боя: раскрывается только полезное содержимое, без пустых плиток и больших отступов. */
+.overlay.battle-result .rw-more { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: none; gap: 5px; margin: 4px 0; text-align: left; }
+.overlay.battle-result .rw-more[hidden], .overlay.battle-result .rw-more :is(.analysis,.battle-log)[hidden] { display: none !important; }
+.overlay.battle-result .result-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0; }
+.overlay.battle-result .result-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; padding: 5px 6px; text-align: left; min-width: 0; }
+.overlay.battle-result .result-metric > span { font: 400 11px/1.2 system-ui,sans-serif; overflow-wrap: anywhere; }
+.overlay.battle-result .result-metric > b { font-size: 14px; white-space: nowrap; }
+.overlay.battle-result .result-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 4px; }
+.overlay.battle-result .result-actions .result-action { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 5px 3px; min-height: 40px; min-width: 0; font-size: 11px; line-height: 1.15; }
+.overlay.battle-result .result-action svg { flex: 0 0 19px; width: 19px; height: 19px; color: #e5bd70; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.overlay.battle-result .result-action span { overflow-wrap: anywhere; }
+.overlay.battle-result .result-action[aria-expanded="true"] { border-color: #e5bd70; background: #5b4326; }
+.overlay.battle-result .rw-more :is(.analysis,.battle-log) { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 6px 8px; max-height: 30dvh; }
+.overlay.battle-result .rw-more .battle-log { padding-left: 25px; }
+.overlay.battle-result .rw-more-btn { min-height: 36px; margin: 4px 0; padding: 4px 10px; }
+.overlay.battle-result .rw-more-btn::after { content: ' ▾'; color: #e5bd70; }
+.overlay.battle-result .rw-more-btn[aria-expanded="true"]::after { content: ' ▴'; }
+@media (max-width: 370px) {
+  .overlay.battle-result .result-actions .result-action { flex-direction: column; gap: 2px; }
+  .overlay.battle-result .result-summary { grid-template-columns: minmax(0,1fr); }
+}
