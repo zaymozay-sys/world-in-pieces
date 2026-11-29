@@ -1644,3 +1644,8 @@ html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem
 /* Старая мобильная раскладка: панель занимает именно прежнюю область bg, а не создаёт новый столбец. */
 html body.phone.old-dock.ui-columns.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> #bagbar) { grid-area: bg; width: 100%; min-width: 0; }
 html body.mode-battle .duo-pet :is(#pet-bagbar, .bag-arrow) { display: none !important; }
+
+/* Панель масштаба находится в правом верхнем углу: открывать вниз, а не за край окна. */
+@media (min-aspect-ratio: 63/50) and (min-width: 700px) {
+  body.bt-gold.ui-columns:not(.phone) .board-scale-control .board-scale-panel { top: calc(100% + 6px); bottom: auto; }
+}
