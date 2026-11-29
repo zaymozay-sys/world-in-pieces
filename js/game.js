@@ -47,7 +47,7 @@ let selected = null;
 let aiming = false;      // игрок выбирает центр Огненного креста
 let aimKind = null;      // какое заклинание наводится: 'fire' | 'transmute'
 // 1.7.3: «Анализ боя» — счётчики за бой (кнопка в окне итога). dmgTag помечает источник урона по герою (штраф, яд, стая).
-let rec = null, dmgTag = '';
+let rec = null, dmgTag = '', battleStartXp = null;
 function newRec() { return { turns: 0, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
 rec = newRec();
 let turnDamage = { target: null, amount: 0 };
@@ -181,6 +181,7 @@ function buildFighter(side) {
     el.querySelector('.avatar').addEventListener('click', () => toggleFighterInfo(side));
     el.querySelector('.gearrow').addEventListener('click', () => Inventory.open(side));
   }
+  const av=el.querySelector('.avatar'); av.setAttribute('role','button'); av.tabIndex=0; av.setAttribute('aria-label',side==='right'?_t("Сведения о противнике"):_t("Статистика героя")); av.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleFighterInfo(side);}});
   renderAvatar(side);
   renderGear(side);
   renderWallet();
@@ -562,7 +563,7 @@ const MAGICS = {
     tip: _t("Выберите камень: он сгорит, поле осядет по обычным правилам (каскады — ваши), а ход не тратится.") },
   // Удар доступен всем фракциям с 1-го уровня (как стартовая пятёрка) — в Balance.spellUnlock не упомянут.
   strike: { name: _t("Удар"), icon: strikeIcon,
-    tip: _t("Наносит фиксированный базовый урон героя, игнорируя броню и блок. Добивание даёт отдельную серию медалей.") },
+    tip: _t("Наносит урон, равный текущей Силе героя (минимум 1), игнорируя броню и блок. Добивание даёт отдельную серию медалей.") },
   // Заклинания ниже открываются по уровню героя (Balance.spellUnlock, см. Hero.isSpellUnlocked).
   mirror: { name: _t("Зеркало"), icon: mirrorIcon,
     tip: _t("Следующий полученный обычный удар целиком отражается атакующему. Ход не тратится; повторное применение до отражения недоступно.") },
@@ -665,15 +666,20 @@ function renderBag() {
   const ak = Profile.shotKey(), A = Ammo.CATALOG[Ammo.parse(ak).kind], an = Profile.ammo(ak), av = Ammo.parse(ak).variant;
   const ammoBtn = _t("<button type=\"button\" class=\"bagitem ammo {0}\" data-ammo=\"{1}\" title=\"{2} (выстрел хода не тратит, один за ход): {3}\" {4}>\n       {5}<b>{6}</b></button>", [aiming && aimKind === 'bomb' ? 'on' : '', ak, Ammo.stockName(ak), A.desc + (av ? ' ' + Ammo.VDESC[av] : ''), ammoDisabled() ? 'disabled' : '', Ammo.icon(ak), an]);
   const cycBtn = Profile.shotStocks().length > 1 ? `<button type="button" class="bagitem ammocycle" data-ammocycle title="${_t("Сменить заряд")}" aria-label="${_t("Сменить заряд")}" ${busy || over || aiming || turnSide !== 'left' ? 'disabled' : ''}><b>⇄</b></button>` : '';
-  const nElx = Profile.elixirBag().reduce((a, e) => a + e.n, 0);
-  const elxBtn = `<button type="button" class="bagitem elxmenu" data-elxmenu title="${_t("Эликсиры: пьются бесплатно, в любой свой ход")}" ${busy || over || isChallenge() || cardFight() || !!LIVE || PET || !host.main ? 'disabled' : ''}>${Elixirs.icon('power', 5).replace(/<text[^>]*>.*?<\/text>/, '')}<b>${nElx}</b></button>`;
-  const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + (nElx > 0 ? elxBtn : '') +   /* 2.4.2: пустые заряды и эликсиры тоже скрыты */
-     Gear.heldCons(bag).map(([k, c]) =>   /* 2.4.0: пустые предметы не показываем; 2.4.8: цветные — каждый цвет отдельной кнопкой */
-    `<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(bag[k] || 0) > 0 ? ((fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready') : 'empty'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>
-       ${itemIcon(k)}<b>${bag[k] || 0}</b></button>`).join('');
+  const elix = Profile.elixirBag().map((e) => {
+    const key = Elixirs.key(e.kind, e.tier);
+    const why = cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
+    const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
+    return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${Elixirs.icon(e.kind,e.tier)}<b>${e.n}</b></button>` };
+  });
+  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${itemIcon(k)}<b>${bag[k] || 0}</b></button>`}));
+  const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + Profile.sortByBagOrder([...elix,...cons], x=>x.key).map(x=>x.html).join('');
   if (bagEl._html === bagHtml) return;            // ничего не изменилось — кнопки не пересоздаём (иначе значки мигают)
+  const left = bagEl.scrollLeft;
   bagEl._html = bagHtml; bagEl.innerHTML = bagHtml;
-  for (const bt of bagEl.querySelectorAll('button.bagitem.ammo, button.bagitem.elxmenu')) {      // 1.6.4: остальные два тоже получают состояние и подпись
+  bagEl.scrollLeft = left;
+  if (bagEl._updateArrows) bagEl._updateArrows();
+  for (const bt of bagEl.querySelectorAll('button.bagitem.ammo')) {      // 1.6.4: остальные два тоже получают состояние и подпись
     const n = (bt.querySelector('b') || {}).textContent || '0';
     bt.dataset.state = Number(n) > 0 ? (bt.disabled ? 'wait' : 'ready') : 'empty';
     bt.setAttribute('aria-label', (bt.title || '').split(':')[0] + ': ' + n);
@@ -686,7 +692,7 @@ function ammoDisabled() {
 }
 // Стрелки прокрутки ранца (компьютер, золото): показываются, только если эликсиры не помещаются в строку; видны при наведении
 (function bagArrows() {
-  const L = document.querySelector('.bag-arrow.l'), R = document.querySelector('.bag-arrow.r');
+  const L = root.querySelector('.bag-arrow.l'), R = root.querySelector('.bag-arrow.r');
   if (!bagEl || !L || !R) return;
   const upd = () => {
     if (document.querySelector('#splash:not(.hide)')) return;   // 2.4.7: на время заставки принудительную раскладку не запускаем
@@ -700,10 +706,13 @@ function ammoDisabled() {
   bagEl.addEventListener('touchstart', upd, { passive: true });   // сенсорный экран: прокрутка пальцем, стрелки тоже обновляются
   window.addEventListener('resize', upd); setTimeout(upd, 500);
   bagEl.addEventListener('scroll', upd);
+  bagEl._updateArrows = upd;
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(upd).observe(bagEl);
 })();
 if (bagEl) bagEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-ammocycle]')) { if (!e.target.closest('button').disabled) { Profile.cycleShot(); renderBag(); } return; }
-  if (e.target.closest('[data-elxmenu]')) { if (!e.target.closest('button').disabled) openElxMenu(); return; }
+  const elx = e.target.closest('button[data-elx]');
+  if (elx) { if (!elx.disabled && !LIVE && !cardFight()) { const {kind,tier}=Elixirs.split(elx.dataset.elx); useElixir(kind,tier); } return; }
   const a = e.target.closest('button.bagitem.ammo');
   if (a) { if (!a.disabled) useAmmo(a.dataset.ammo); return; }
   const b = e.target.closest('button.bagitem');
@@ -719,7 +728,7 @@ function useAmmo(stockKey, cell = null) {
   if (busy || over || turnSide !== 'left') return;
   Profile.takeAmmo(stockKey);
   if (extra) f.lightUsed = true; else f.ammoShot = true;
-  const base = Math.round(Combat.strikeDamage(f) * Gear.shotMult(Profile.gear()) * (!isChallenge() && !cardFight() && Profile.perk('shot') ? 1.35 : 1));   // метательное оружие: сила по цвету
+  const base = Math.round(Combat.projectileBaseDamage(f) * Gear.shotMult(Profile.gear()) * (!isChallenge() && !cardFight() && Profile.perk('shot') ? 1.35 : 1));   // метательное оружие: сила по цвету
   const fam = (Bestiary.MONSTERS[e.monsterId] || {}).family, am = Ammo.multV(kind, fam, variant) * Ammo.dmgMul(variant);   // 1.5.1: слабости семейств; 2.2.9: свойство заряда
   const weakM = Ammo.multV(kind, fam, variant);
   if (weakM > 1) showFloat('right', _t("Слабое место!"), 'crit'); else if (weakM < 1) showFloat('right', _t("Не берёт!"), 'debuff');
@@ -1032,6 +1041,7 @@ function renderMagic() {
     const locked = needLvl && !unlocked;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
       : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, MAGICS[kind].tip, _nn(cost, 'камень', 'камня', 'камней')]);
+    if (kind==='strike' && !locked) btn.title += '\n' + _t("Урон сейчас: {0}",[Combat.strikeDamage(fighters.left)]);
     if (kind === 'fury' && !locked && grid && grid[0]) {
       const fs = furyState();
       if (!fs.ok) btn.title += _t("\nНужно, чтобы камней вашего цвета ({0}) на поле было больше, чем любого другого, с учётом номиналов (сейчас: {1} против {2})", [GEM_NAMES[GEM_TYPES[fs.home]], fs.mine, fs.other]);
@@ -1058,8 +1068,10 @@ function toggleFighterInfo(side) {
   const el = fEl(side), onPhone = true; let pop = (onPhone ? document : el).querySelector('.fi-pop');
   if (pop) { pop.remove(); return; }
   const f = fighters[side], st = f.stats || {}, rows = [];
+  const heading = `<header class="fi-heading"><b>${effectEscape(f.name || '')}</b><button type="button" class="fi-close" aria-label="${_t("Закрыть")}">×</button></header>`;
   const row = (k, v) => rows.push(`<div><span>${k}</span><b>${v}</b></div>`);
   row(_t("Здоровье"), `${Math.max(0, f.hp)} / ${f.max}`);
+  rows.push(`<progress class="fi-health" max="${Math.max(1,f.max)}" value="${Math.max(0,f.hp)}" aria-label="${_t("Здоровье")}"></progress>`);
   row(_t("Сила"), '+' + Math.round(Combat.power(f)));
   row(_t("Броня"), st.defense ? '' + Combat.armorOf(f) : '0');
   row(_t("Блок"), (st.block || 0) + '%'); row(_t("Рикошет"), (st.ricochet || 0) + '%'); row(_t("Проворство"), (st.initiative || 0) + '%');
@@ -1080,10 +1092,11 @@ function toggleFighterInfo(side) {
   }
   if (effects.length) rows.push(`<section class="fi-effects"><h3>${_t("Сейчас действует")}</h3>${effects.map(effect => `<div class="fi-effect ${effect.tone}"><span>${effectEscape(effect.label)}</span><b>${effectEscape(effect.duration || '—')}</b></div>`).join('')}</section>`);
   rows.push(`<button type="button" class="fi-more">${side === 'right' ? _t("Карточка существа") : _t("Ранец и экипировка")}</button>`);
-  pop = document.createElement('div'); pop.className = 'fi-pop at-card'; pop.innerHTML = rows.join('');
+  pop = document.createElement('div'); pop.className = 'fi-pop at-card'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label',f.name || _t("Статистика героя")); pop.innerHTML = heading+rows.join('');
   pop.addEventListener('click', (e) => {
-    e.stopPropagation(); pop.remove();
-    if (e.target.closest && e.target.closest('.fi-more')) {
+    e.stopPropagation();
+    if(e.target.closest('.fi-close')) {pop.remove();return;}
+    if (e.target.closest && e.target.closest('.fi-more')) { pop.remove();
       if (side === 'right' && f.monsterId && Bestiary.MONSTERS[f.monsterId]) { Profile.data.seen = Profile.data.seen || {}; Profile.data.seen[f.monsterId] = 1; Screens.openBestiary(f.monsterId, f.tier); }
       else Inventory.open(side);
     }
@@ -1098,6 +1111,8 @@ function toggleFighterInfo(side) {
     pop.style.maxHeight = Math.max(120, vh - 16) + 'px';
   }
   setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 0);
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();pop.remove();el.querySelector('.avatar')?.focus();}});
+  pop.querySelector('.fi-close')?.focus();
 }
 
 const effectEscape = (text) => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -2157,6 +2172,8 @@ function showOverlay(text, sub = '') {
   o.id = 'overlay';
   o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', text);
   const H = fighters.left, E = fighters.right;
+  const gainedXp = host.main && battleStartXp !== null ? Math.max(0, Math.round(Number(Profile.data.xp || 0)-battleStartXp)) : 0;
+  const xpMetric = gainedXp > 0 ? `<div class="result-earned-xp"><span>${_t("Получено опыта за бой")}</span><b>+${gainedXp}</b></div>` : '';
   const metric = (label, value) => `<div class="result-metric"><span>${label}</span><b>${value}</b></div>`;
   const stats = !interrupted && host.main && !TUT() ? `<section class="result-summary" aria-label="${_t("Статистика героя")}">
     ${metric(_t("Ходы"), Math.max(rec.turns, moves))}
@@ -2168,7 +2185,7 @@ function showOverlay(text, sub = '') {
   o.innerHTML = `<div class="result-panel">
     <header class="result-heading"><span class="result-emblem" aria-hidden="true">${boss ? '♛' : interrupted ? '—' : result === 'win' ? '✦' : '◆'}</span>
     <h2 class="rw-title"></h2><p class="result-foe"></p></header>
-    ${stats}
+    ${xpMetric}
     ${sub ? `<section class="result-content ${advice ? 'result-advice' : ''}"><h3>${advice ? _t("Совет") : result === 'win' ? _t("Награды") : _t("Итог боя")}</h3><div class="result-body">${sub}</div><div class="loot-cap" aria-live="polite"></div></section>` : ''}
     <button type="button" class="primary to-map">${_t("На карту")}</button></div>`;
   o.querySelector('.rw-title').textContent = text;
@@ -2193,6 +2210,7 @@ function showOverlay(text, sub = '') {
   }
   // 2.0.9: технические кнопки (анализ, журнал, копирование) — под «Подробнее»; главная кнопка «На карту» остаётся одна на виду
   const more = document.createElement('div'); more.className = 'rw-more'; more.hidden = true;
+  if (stats) more.insertAdjacentHTML('beforeend', stats);
   const moreBtn = document.createElement('button'); moreBtn.type = 'button'; moreBtn.className = 'rw-more-btn'; moreBtn.textContent = _t("Подробнее"); moreBtn.setAttribute('aria-expanded', 'false');
   moreBtn.addEventListener('click', () => { more.hidden = !more.hidden; moreBtn.setAttribute('aria-expanded', String(!more.hidden)); });
   if (host.main && !TUT()) {                                    // 1.7.3: «Анализ боя»
@@ -2226,6 +2244,14 @@ function showOverlay(text, sub = '') {
     o.querySelector('.to-map').insertAdjacentElement('beforebegin', w);
   }
   (root.nodeType === 1 ? root : boardEl).appendChild(o);
+  // В итогах боя изображения заменяют повторяющиеся текстовые строки добычи.
+  for (const chip of o.querySelectorAll('.loot-chip:not(.medal-chip)')) {
+    const label = document.createElement('span'); label.className = 'result-loot-name';
+    label.textContent = chip.dataset.rkind ? (Bestiary.RESOURCES[chip.dataset.rkind]?.name || chip.title) + ' (' + Tiers.get(Number(chip.dataset.rtier)).name + ')' : chip.title;
+    if (!label.textContent) continue;
+    const entry = document.createElement('span'); entry.className = 'result-loot-entry';
+    chip.before(entry); entry.append(chip,label);
+  }
   countUpMoney(o);
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
     const c = e.target.closest('.loot-chip'); if (!c) return;
@@ -2475,6 +2501,7 @@ function announceNewSpells() {
   renderMagic();
 }
 function startGame() {
+  battleStartXp = host.main ? Number(Profile.data.xp || 0) : null;
   aiming = false;
   battleNo = host.main && !TUT() ? BattleLog.next() : 0;     // 2.0.7: порядковый номер боя (журнал хранится, см. battlelog.js)
   aimCell = null;
@@ -2654,7 +2681,7 @@ function rewardFor(f, first = true, opts = {}) {
   const skyFx = selection;                                                    // 1.7.1: ночью добыча богаче на 15%
   const lm = Sky.lootMul(skyFx);
   const drops = Bestiary.rollDrops(f.monsterId, f.tier, Math.random, Profile.data.faction, Hero.tierFor(Profile.level()), lm * (f.leader ? Balance.mobLevels.leaderLoot : 1) * (f.scorp ? Balance.mobLevels.scorpReward : 1), f.lvl);   // 2.4.0: вожак — богаче добыча
-  if (selection.castle && !drops.item && !opts.quick && Math.random() < (selection.trait ? 0.12 : 0.06)) {   // 1.9.3: духи со своим приёмом роняют одежду вдвое чаще
+  if (!drops.weak && selection.castle && !drops.item && !opts.quick && Math.random() < (selection.trait ? 0.12 : 0.06)) {   // 1.9.3: духи со своим приёмом роняют одежду вдвое чаще
     const pieces = selection.castleSet ? Gear.ITEMS.filter((i) => i.set === selection.castleSet) : [];
     drops.item = pieces.length ? Gear.makeEntry(pieces[Math.floor(Math.random() * pieces.length)].id, f.tier) : Bestiary.rollDrops(f.monsterId, f.tier, Math.random, Profile.data.faction, Hero.tierFor(Profile.level()), 1e6).item;
   }   // 1.8.6: духи замка в доспехах — иногда роняют одежду
@@ -2698,6 +2725,7 @@ function rewardFor(f, first = true, opts = {}) {
   const styleMedals = first && !opts.quick ? Profile.registerBattleStyle({ fullHp: fighters.left.hp >= fighters.left.max, moves, spells: battleStyle.spells, elixirs: battleStyle.elixirs }, Hero.tierFor(Profile.level())) : [];
   const secretMedals = first && !opts.quick ? Profile.noteSecret({ win: true, hpLeft: Math.round(fighters.left.hp), tier: f.tier, heroTier: Hero.tierFor(Profile.level()) }) : [];
   const chips = [];
+  const duplicateLoot = new Set();
   const lines = [_t("Опыт: +{0}", [xp]), _t("Монеты: {0}{1}", [MonsterArt.moneyHtml(drops.coins), luckPct ? _t(" (со Свитком удачи)") : ''])];
   const eggKind = opts.quick ? null : Profile.rollEgg(f.monsterId);
   if (eggKind) lines.push(_t("<b class=\"lvlup\">Находка!</b> {0} — высиживается в Питомнике", [Pets.EGGS[eggKind].name]));
@@ -2716,24 +2744,27 @@ function rewardFor(f, first = true, opts = {}) {
     const e = Profile.medals().find((x) => x.id === m.id), cap = Screens.medalCaption(m.id);
     chips.push(`<button type="button" class="loot-chip medal-chip" data-cap="${cap.replace(/"/g, '&quot;')}" title="${cap.replace(/"/g, '&quot;')}">${Screens.medalTile(m.id, e || { id: m.id, tier: 1 }, Profile.level(), 1, 1).replace(/ data-medal="[^"]*"| data-tip="[^"]*"| tabindex="0"| role="button"/g, '')}</button>`);
   }
-  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсов нет")}</span>`);   // 1.6.6
+  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают")}</span>`);   // 1.6.6
   for (const r of drops.resources) {
     if (Math.random() < Village.granaryChance(Profile.data.village)) r.n *= 2;      // 1.5.1: амбар Мельницы — находка удваивается
     Profile.addRes(r.kind, r.tier, r.n);
-    lines.push(`${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`);
+    const lootLine = `${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`;
+    lines.push(lootLine); duplicateLoot.add(lootLine);
     chips.push(`<button type="button" class="loot-chip" data-rkind="${r.kind}" data-rtier="${r.tier}" data-cap="${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}" title="${Bestiary.RESOURCES[r.kind].name}">${MonsterArt.resIcon(r.kind, r.tier)}<b>×${r.n}</b></button>`);
   }
   if (drops.item) {
     Profile.addItem(drops.item);
     const it = Gear.item(drops.item);
     if (it.rarity && it.rarity !== 'common') setTimeout(() => SND.rare(), 900);      // 1.5.1: звон редкой добычи
-    lines.push(_t("Вещь: {0} ({1})", [it.name, Tiers.get(it.tier).name]));
+    const lootLine = _t("Вещь: {0} ({1})", [it.name, Tiers.get(it.tier).name]);
+    lines.push(lootLine); duplicateLoot.add(lootLine);
     chips.push(`<button type="button" class="loot-chip item r-${it.rarity}" data-uid="${drops.item.uid}" data-cap="${it.name}" title="${it.name}" style="--t:${Tiers.get(it.tier).color}">${itemIcon(it.type, '', it.id)}</button>`);
   }
   if (!opts.quick && Math.random() < R.consumableChance + (!isChallenge() && Profile.perk('secret') ? 0.1 : 0)) {
     const kinds = Object.keys(Gear.CONSUMABLES), k = kinds[rnd(kinds.length)];
     Profile.addConsumable(k);
-    lines.push(`+1 ${Gear.CONSUMABLES[k].name}`);
+    const lootLine = `+1 ${Gear.CONSUMABLES[k].name}`;
+    lines.push(lootLine); duplicateLoot.add(lootLine);
     chips.push(`<button type="button" class="loot-chip" data-cap="${Gear.CONSUMABLES[k].name}: ${Gear.CONSUMABLES[k].desc}" title="${Gear.CONSUMABLES[k].name}">${itemIcon(k)}<b>+1</b></button>`);
   }
   if (!opts.quick && Math.random() < 0.03) {   // 2.4.4: редкая щедрая находка — кошель монет (Силу не даёт)
@@ -2812,7 +2843,7 @@ function rewardFor(f, first = true, opts = {}) {
   const lv = Profile.levelInfo();
   const xpPct = lv.need === Infinity ? 100 : Math.max(0, Math.min(100, Math.round(100 * lv.into / Math.max(1, lv.need))));
   const xpProgress = `<div class="result-xp"><div><b>${_t("Уровень")} ${lv.level}</b><span>${lv.need === Infinity ? _t("максимальный") : _t("опыт {0} / {1}", [lv.into, lv.need])}</span></div><progress max="100" value="${xpPct}" aria-label="${_t("Опыт")}"></progress></div>`;
-  return `<div class="rw-block">${opts.label ? `<b class="rw-head">${opts.label}</b>` : ''}${lines.map((l) => `<div class="rw-line">${l}</div>`).join('')}${xpProgress}${chips.length ? `<div class="loot">${chips.join('')}</div>` : ''}</div>`;
+  return `<div class="rw-block">${opts.label ? `<b class="rw-head">${opts.label}</b>` : ''}${lines.map((l) => `<div class="rw-line${duplicateLoot.has(l) ? ' rw-duplicate-loot' : ''}${l===_t("Опыт: +{0}",[xp])?' rw-base-xp':''}">${l}</div>`).join('')}${xpProgress}${chips.length ? `<div class="loot">${chips.join('')}</div>` : ''}</div>`;
 }
 
 // Поражение нашей стороны на этом поле: в бою вдвоём итог подводит Duo, иначе — экран «Поражение».
@@ -3661,9 +3692,8 @@ async function castTemper(side, cell) {
 }
 
 // Удар: универсальное заклинание всех фракций (та же цена «камней каждого вида», что у остальных заклинаний
-// — см. Balance.magic.costs.strike). Наносит фиксированный, «сырой» урон, равный базовому урону героя
-// (Combat.strikeDamage) — без Силы, крита, Блока и Брони (raw = true в dealDamage), поэтому не зависит от
-// снаряжения цели и не масштабируется никакими усилениями. Если этим ударом монстр добит, засчитывается
+// — см. Balance.magic.costs.strike). Наносит «сырой» урон, равный текущей Силе героя (минимум 1).
+// Сила уже включает снаряжение и усиления; raw = true исключает повторную прибавку Силы, крит, Блок и Броню. Если этим ударом монстр добит, засчитывается
 // в отдельную серию медалей «Удар» (Medals.checkStrikeMedal — см. checkEnd/grantRewards).
 async function castStrike(side) {
   clearSelection();
@@ -4393,6 +4423,28 @@ function fitFighterNames() {
 // Вызывается после построения карточки и при смене размера окна; во время боя ничего не измеряет, чтобы не тормозить его.
 try { window.addEventListener('resize', () => { requestAnimationFrame(fitFighterNames); }); } catch (e) { /* нет */ }
 let fitBusy = false;
+let boardScale = 100;
+if (host.main) { try { const saved=Number(localStorage.getItem('wip-board-scale')); if([60,70,80,90,100].includes(saved)) boardScale=saved; } catch(e){} }
+function mountBoardScale() {
+  if (!host.main) return;
+  const bar=document.querySelector('.game:not(.duo-hidden) .bar .btns');
+  if (!bar || document.querySelector('.board-scale-control')) return;
+  const wrap=document.createElement('span'); wrap.className='board-scale-control';
+  const trigger=document.createElement('button'); trigger.type='button'; trigger.className='board-scale-trigger'; trigger.setAttribute('aria-expanded','false'); trigger.title=_t("Размер игрового поля");
+  const panel=document.createElement('span'); panel.className='board-scale-panel'; panel.hidden=true; panel.setAttribute('role','group'); panel.setAttribute('aria-label',_t("Размер игрового поля"));
+  const setOpen=on=>{panel.hidden=!on;trigger.setAttribute('aria-expanded',String(on));};
+  trigger.addEventListener('click',()=>setOpen(panel.hidden));
+  document.addEventListener('pointerdown',ev=>{if(!wrap.contains(ev.target))setOpen(false);});
+  wrap.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();setOpen(false);trigger.focus();}});
+  const label=document.createElement('button'); label.type='button'; label.className='board-scale-value'; label.title=_t("Автоматический размер поля");
+  const minus=document.createElement('button'),plus=document.createElement('button');
+  minus.type=plus.type='button'; minus.textContent='−';plus.textContent='+';
+  minus.setAttribute('aria-label',_t("Уменьшить поле")); plus.setAttribute('aria-label',_t("Увеличить поле"));
+  function update(n) { boardScale=Math.max(60,Math.min(100,n)); label.textContent=boardScale+'%';trigger.textContent=_t("Поле")+' '+boardScale+'%';minus.disabled=boardScale===60;plus.disabled=boardScale===100;try{localStorage.setItem('wip-board-scale',String(boardScale));}catch(e){} fitBattleHeight();requestAnimationFrame(fitFighterNames); }
+  minus.addEventListener('click',()=>update(boardScale-10));plus.addEventListener('click',()=>update(boardScale+10));label.addEventListener('click',()=>update(100));
+  label.textContent=boardScale+'%';minus.disabled=boardScale===60;plus.disabled=boardScale===100;
+  trigger.textContent=_t("Поле")+' '+boardScale+'%'; panel.append(minus,label,plus); wrap.append(trigger,panel);bar.append(wrap);
+}
 function fitBattleHeight() {
   if (!host.main || fitBusy) return;
   const b = document.body;
@@ -4404,15 +4456,20 @@ function fitBattleHeight() {
     if (b.classList.contains('phone') && !document.body.classList.contains('old-dock')) return;
     if (!b.classList.contains('mode-battle') || !b.classList.contains('ui-columns')) return;   // прежние оформления 1 и 2 — длинная страница с прокруткой, их не трогаем
     const H = () => Math.max(document.documentElement.scrollHeight, b.scrollHeight);
-    let ov = H() - window.innerHeight;
-    if (ov <= 0) return;
+    mountBoardScale();
     const start = boardEl.getBoundingClientRect().width;
     let size = start;
+    if (!b.classList.contains('phone') && boardScale < 100 && start > 0) {
+      size=Math.max(150,Math.floor(start*boardScale/100));
+      b.style.setProperty('--board',size+'px');
+    }
+    let ov = H() - window.innerHeight;
+    if (ov <= 0) return;
     for (let i = 0; i < 4 && ov > 0; i++) {
       size = Math.max(150, size - ov - 1);
       b.style.setProperty('--board', size + 'px');
       const now = H() - window.innerHeight;
-      if (now >= ov) { b.style.removeProperty('--board'); return; }   // не помогло
+      if (now >= ov) { if (!b.classList.contains('phone') && boardScale<100) b.style.setProperty('--board',Math.max(150,Math.floor(start*boardScale/100))+'px'); else b.style.removeProperty('--board'); return; }   // не помогло
       ov = now;
     }
   } finally { fitBusy = false; }

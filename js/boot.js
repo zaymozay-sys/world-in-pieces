@@ -14,7 +14,7 @@ setTimeout(() => {
     try {
       const d = Profile.data, tut = d.tutorial || {};
       if (!can || !tut.done || (d.wins || 0) < 1 || Streak.available(d.streak, Daily.today()) === false) return;
-      const busy = Screens.isOpen || (typeof Tutorial !== 'undefined' && Tutorial.active) || document.body.classList.contains('mode-battle');
+      const busy = Screens.isOpen || !!document.querySelector('.modal-back') || (typeof Inventory !== 'undefined' && Inventory.isOpen) || (typeof Tutorial !== 'undefined' && Tutorial.active) || document.body.classList.contains('mode-battle');
       if (!busy) return Screens.openLogin();
       if (++tries < 20) setTimeout(offer, 3000);
     } catch (e) { /* лента не должна мешать игре */ }

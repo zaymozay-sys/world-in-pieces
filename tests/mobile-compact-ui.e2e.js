@@ -39,6 +39,9 @@ function modalLayout() {
   try {
     for (const [width, height] of sizes) {
       const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      // На file:// разные query URL могут иметь отдельные области localStorage.
+      // Задаём выбранную раскладку до запуска игры на каждом проверяемом URL.
+      await ctx.addInitScript(() => { const mode = new URLSearchParams(location.search).get('audit'); if (mode === 'old' || mode === 'new') localStorage.setItem('wip-battle-dock', mode); });
       const p = await ctx.newPage(), errors = [];
       p.on('pageerror', e => errors.push(e.message));
       await p.goto(base + '#dev-map-village');
@@ -63,7 +66,6 @@ function modalLayout() {
       for (const issue of await p.evaluate(modalLayout)) findings.push(`${width}x${height} armory: ${issue}`);
       await p.evaluate(() => Inventory.close());
       for (const dock of ['old', 'new']) {
-        await p.evaluate(mode => localStorage.setItem('wip-battle-dock', mode), dock);
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
         await p.waitForTimeout(250);
@@ -85,7 +87,7 @@ function modalLayout() {
         for (const issue of controls) findings.push(`${width}x${height} battle/${dock}: недоступна панель ${issue}`);
         if (width > height && (width <= 700 || height <= 430)) {
           const effective = await p.evaluate(() => ({ old: document.body.classList.contains('old-dock'), saved: localStorage.getItem('wip-battle-dock') }));
-          if (effective.old || effective.saved !== dock) findings.push(`${width}x${height}: ошибка временной раскладки`);
+          if (effective.old || effective.saved !== dock) findings.push(`${width}x${height} battle/${dock}: ошибка временной раскладки ${JSON.stringify(effective)}`);
           if (width === 568 && dock === 'old') {
             await p.setViewportSize({ width: 320, height: 568 });
             await p.waitForFunction(() => document.body.classList.contains('old-dock'));
@@ -96,6 +98,15 @@ function modalLayout() {
       }
       await p.goto(base + '?audit=result#dev-result-win');
       await p.locator('.battle-result.result-win').waitFor({ state: 'visible', timeout: 20000 });
+      const details = p.locator('.battle-result .rw-more');
+      if (await details.count()) {
+        assert.equal(await details.isVisible(), false);
+        await p.locator('.battle-result .rw-more-btn').click();
+        assert.equal(await details.isVisible(), true);
+        await p.locator('.battle-result .rw-more-btn').click();
+        assert.equal(await details.isVisible(), false);
+      }
+      assert.equal(await p.locator('.battle-result .to-map').evaluate(e => getComputedStyle(e).position), 'static');
       await p.locator('.battle-result .to-map').scrollIntoViewIfNeeded();
       const returnButton = await p.locator('.battle-result .to-map').boundingBox();
       if (!returnButton || returnButton.x < -2 || returnButton.y < -2 || returnButton.x + returnButton.width > width + 2 || returnButton.y + returnButton.height > height + 2) findings.push(`${width}x${height} result: кнопка возврата недоступна`);
@@ -103,6 +114,32 @@ function modalLayout() {
       await ctx.close();
       console.log(`Проверено ${width}×${height}: ${scenes.length + 5} сцен`);
     }
+    const desk = await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce'});
+    const p = await desk.newPage();
+    await p.goto(base+'#dev-fight-wolf-3-solo');
+    await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && !!document.querySelector('#board .tile'));
+    const controls=p.locator('.board-scale-control');
+    await controls.waitFor({state:'visible'});
+    assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);
+    await controls.locator('.board-scale-trigger').click();
+    await controls.locator('.board-scale-value').click();
+    await p.waitForTimeout(250);
+    const full=(await p.locator('#board').boundingBox()).width;
+    const minus=controls.locator('.board-scale-panel button').first();
+    await minus.click(); await minus.click(); await minus.click(); await minus.click();
+    await p.waitForTimeout(250);
+    const small=(await p.locator('#board').boundingBox()).width;
+    assert.ok(small<full,'Уменьшение поля должно менять размеры сетки');
+    assert.equal(await p.evaluate(()=>localStorage.getItem('wip-board-scale')),'60');
+    await controls.locator('.board-scale-value').click();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('wip-board-scale')),'100');
+    await controls.locator('.board-scale-trigger').click();
+    assert.equal(await controls.locator('.board-scale-panel').isVisible(),false);
+    await p.locator('#fighter-right .avatar').click();
+    await p.locator('.fi-pop .fi-health').waitFor({state:'visible'});
+    await p.locator('.fi-pop .fi-close').click();
+    assert.equal(await p.locator('.fi-pop').count(),0);
+    await desk.close();
   } finally { await browser.close(); }
   assert.deepEqual(findings, [], findings.join('\n'));
 })().catch(e => { console.error(e); process.exitCode = 1; });

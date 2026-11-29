@@ -361,7 +361,7 @@ const MapArt = (() => {
     if (typeof Art !== 'undefined' && Art.has(key)) {
       return `<g class="bld ${soon ? 'soon' : ''}" transform="translate(0 -5) scale(1.35)"><image href="${Art.url(key)}" x="-22" y="-26" width="44" height="44" preserveAspectRatio="xMidYMid meet"/></g>`;
     }
-    return `<g class="bld ${soon ? 'soon' : ''}" transform="translate(0 -5) scale(1.35)">${(B[id] || B[{ islandPier: 'wreck', islandChest: 'chest', towerDoor: 'castleExit', towerStairs: 'ruinTower' }[id]] || B.home)()}</g>`;
+    return `<g class="bld ${soon ? 'soon' : ''}" transform="translate(0 -5) scale(1.35)">${(B[id] || B[{ islandPier: 'wreck', islandChest: 'chest', islandCamp:'ruinHouse', islandLookout:'ruinTower', islandWreckage:'wreck', towerDoor: 'castleExit', towerStairs: 'ruinTower' }[id]] || B.home)()}</g>`;
   }
 
   // Подпись здания на тёмной подложке (рисуется отдельным слоем поверх зданий).

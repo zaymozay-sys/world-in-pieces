@@ -91,18 +91,25 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL:', m); } };
     ok(JSON.stringify(r.mit) === '[2,2,1]', 'Броня 1, удар 3 → 2; пол 20% удара, не меньше 1: ' + r.mit);
     ok(errs.length === 0, 'ошибки страницы: ' + errs.join('; '));
 
-    // меню в бою и окно сумки: «Выпить» работает только в бою; на карте кнопки неактивны
-    await p.evaluate(() => { turnSide = 'left'; busy = false; });
-    await p.click('[data-elxmenu]'); await p.waitForSelector('.elx-menu:not([hidden]) [data-elx]');
-    const menu = await p.evaluate(() => [...document.querySelectorAll('.elx-menu [data-elx]')].length);
-    ok(menu >= 1, 'меню эликсиров показывает сумку: ' + menu);
-    await p.click('[data-elx-close]');
+    // В бою каждый вид и цвет имеет свою кнопку в сохранённом порядке.
+    await p.evaluate(() => {
+      turnSide='left'; busy=false;
+      for (let tier=1;tier<=10;tier++) Profile.addElixir('power',tier,1);
+      Profile.setBagOrder(['power:10','power:1','power:3']);
+      renderBag();
+    });
+    const bar= p.locator('#bagbar');
+    const order=await bar.locator('[data-elx]').evaluateAll(bs=>bs.map(b=>b.dataset.elx));
+    ok(order.slice(0,3).join(',')==='power:10,power:1,power:3','порядок эликсиров в бою: '+order);
+    ok(await p.locator('[data-elxmenu]').count()===0,'нет свёрнутой группы эликсиров');
+    const scroll=await bar.evaluate(el=>{const before=el.scrollLeft;el.scrollLeft=el.scrollWidth;const right=el.scrollLeft;el.scrollLeft=0;return {before,right,overflow:el.scrollWidth>el.clientWidth};});
+    ok(!scroll.overflow || scroll.right>0,'полоса прокручивается вправо и обратно');
     await p.evaluate(() => Inventory.open('left')); await p.waitForTimeout(400);
     const stat = await p.evaluate(() => (document.querySelector('.stat-list') || {}).textContent || '');
     ok(/из каждого удара/.test(stat) && /к каждому удару/.test(stat) && /ХП всего/.test(stat), 'у характеристик подписано, во что они превращаются');
     await p.evaluate(() => { Inventory.close && Inventory.close(); leaveBattle(); Inventory.open('left'); }); await p.waitForTimeout(400);
     const mapDrink = await p.evaluate(() => [...document.querySelectorAll('[data-drink]')].map((x) => x.disabled));
-    ok(mapDrink.length > 0 && mapDrink.every(Boolean), 'вне боя «Выпить» неактивна: ' + mapDrink);
+    ok(mapDrink.length === 0, 'вне боя кнопки «Выпить» нет: ' + mapDrink);
     ok(errs.length === 0, 'ошибки страницы: ' + errs.join('; '));
     await ctx.close();
   }

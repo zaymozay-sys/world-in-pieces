@@ -37,6 +37,7 @@ jobs:
       - run: node tests/gear.test.js
       - run: node tests/forge207.test.js
       - run: node tests/quests.test.js
+      - run: node tests/unlocks.test.js
       - run: node tests/combat.test.js
       - run: node tests/bank.test.js
   browser:
@@ -54,7 +55,7 @@ jobs:
       - name: Проверка всех новых экранов
         run: |
           failed=0
-          for test in stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
+          for test in elixirs stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
             echo "::group::$test"
             timeout 180s node "tests/$test.e2e.js" || failed=1
             echo "::endgroup::"

@@ -227,10 +227,10 @@ const Combat = (() => {
     return out;
   }
 
-  // Удар: фиксированный «сырой» урон заклинания Удар — базовый рост урона бойца (тот же dmg, что растит
-  // урон камней с уровнем/цветом), БЕЗ Силы, крита, Блока и Брони: вызывающий передаёт его в hit()/dealDamage
-  // с raw = true, поэтому эти модификаторы не применяются ни на одной стороне.
-  const strikeDamage = (f) => Math.max(1, Math.round(f.dmg || 1));
+  // Базовый урон метательного оружия не зависит от текущей Силы.
+  const projectileBaseDamage = (f) => Math.max(1, Math.round(f.dmg || 1));
+  // Удар: текущая Сила бойца (минимум 1), без повторного прибавления Силы, крита, Блока и Брони.
+  const strikeDamage = (f) => Math.max(1, power(f));
 
   // Зеркало: следующий удар, который получит f, отражается атакующему целиком (см. hit()). Ставится на
   // себя перед ходом противника; одноразовое — снимается при первом же попадании или при поражении/победе.
@@ -733,7 +733,7 @@ const Combat = (() => {
     return { skips: n, defeated: n >= TURN_TIMER.skipLimit };
   }
 
-  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationDamageMult, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
+  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationDamageMult, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
 })();
 
 // Для тестов и симулятора в Node.js (в браузере не используется).
