@@ -85,6 +85,10 @@ function modalLayout() {
           const visible = e => e && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
           const inside = e => { const r = e.getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2 && r.top >= -2 && r.bottom <= innerHeight + 2; };
           const issues = [];
+          for (const id of ['fighter-left','fighter-right']) {
+            const f = document.getElementById(id), av = f.querySelector('.avatar'), hp = f.querySelector('.hpbar');
+            if (!visible(av) || !inside(av) || !visible(hp) || !inside(hp)) issues.push(id+' портрет/здоровье');
+          }
           if (document.documentElement.scrollWidth > innerWidth + 2) issues.push('горизонтальная прокрутка страницы');
           for (const id of ['spellbar','bagbar']) {
             const e = document.getElementById(id);

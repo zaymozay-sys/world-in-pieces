@@ -311,9 +311,11 @@ function renderGear(side) {
     const it = Gear.item(f.gear[slot]);
     return `<span class="gslot ${it ? 'on' : ''}" title="${Gear.SLOT_NAMES[slot]}: ${it ? it.name : _t("пусто")}">${it ? itemIcon(it.type, itemColor(it), it.id) : ''}</span>`;
   }).join('');
+  const tc = Tiers.get(side === 'right' || f.isPet ? f.tier : Hero.tierFor(f.level || 1));
+  el.style.setProperty('--fighter-tier', tc.color); el.style.setProperty('--fighter-tier-edge', tc.edge); el.style.setProperty('--fighter-tier-ink', tc.ink);
   const st = f.stats, power = Math.round(Combat.power(f));   // Сила = вещи + уровень + усиления: столько прибавляется к каждому удару
   const chips = [];
-  const chip = (key, txt, tip) => { const ic = typeof Art !== 'undefined' && Art.has('ui/stat-' + key) ? `<img src="${Art.url('ui/stat-' + key)}" alt="" draggable="false">` : ''; chips.push(`<span class="sc" title="${tip}">${ic}${txt}</span>`); };
+  const chip = (key, txt, tip) => { const ic = typeof Art !== 'undefined' && Art.has('ui/stat-' + key) ? `<img src="${Art.url('ui/stat-' + key)}" alt="" draggable="false">` : ''; chips.push(`<span class="sc stat-${key}" title="${tip}" aria-label="${tip}: ${txt}">${ic}${txt}</span>`); };
   if (power) chip('power', '+' + power, _t("Сила: столько прибавляется к каждому удару"));
   if (st.defense) chip('defense', '−' + Combat.armorOf(f), _t("Броня: вычитается из каждого удара"));
   if (st.block) chip('block', st.block + '%', _t("Блок: шанс полностью отразить удар"));
@@ -1239,6 +1241,8 @@ function renderAbilityLine() {
   }
   const soon = !!nm && (nm.paid ? nm.ready : (nm.left === 1 || (nm.kind === 'rage' && nm.hot)));
   sp.classList.toggle('soon', soon);
+  line.classList.toggle('ability-ready', soon);
+  line.classList.toggle('ability-spent', !!nm && !!nm.spent);
   // Узкий экран: строка приёма и значки скрыты, поэтому та же подпись — в хвосте строки хода (#status::after, см. CSS).
   const ab = enemyAbility(fighters.right);
   const show = turnSide === 'left' && !over && !!t && !!ab;
