@@ -1627,18 +1627,18 @@ html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arr
 }
 html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow.l { grid-column: 1; }
 html body.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow.r { grid-column: 3; }
-html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir {
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) {
   border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; padding: 0 !important;
   flex: 0 0 auto !important; position: relative; overflow: visible;
 }
-html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon {
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) .item-icon {
   width: 100%; height: 100%; max-width: none; max-height: none;
 }
-html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon > rect:first-child { rx: 46px; fill-opacity: .07; stroke-width: 2px; }
-html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir .item-icon > image { x: 3px; y: 3px; width: 94px; height: 94px; }
-html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir > b { top: 0; right: 0; z-index: 1; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) .item-icon > rect:first-child { rx: 46px; fill-opacity: .07; stroke-width: 2px; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) .item-icon > image { x: 3px; y: 3px; width: 94px; height: 94px; }
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) > b { top: 0; right: 0; z-index: 1; }
 @media (orientation: landscape) {
-  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem.elixir { width: max(32px, var(--cw4)); height: max(32px, var(--cw4)); }
+  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.elixir,.scroll,.scrollvenom,.scrollregen,.luck) { width: max(32px, var(--cw4)); height: max(32px, var(--cw4)); }
 }
 
 /* Старая мобильная раскладка: панель занимает именно прежнюю область bg, а не создаёт новый столбец. */
@@ -1649,3 +1649,6 @@ html body.mode-battle .duo-pet :is(#pet-bagbar, .bag-arrow) { display: none !imp
 @media (min-aspect-ratio: 63/50) and (min-width: 700px) {
   body.bt-gold.ui-columns:not(.phone) .board-scale-control .board-scale-panel { top: calc(100% + 6px); bottom: auto; }
 }
+
+/* Свитки: рисунок на всю ячейку, цветной кант сохраняется. */
+html body.phone.mode-battle .game:not(.duo-hidden) .tools .bagbar button.bagitem:is(.scroll,.scrollvenom,.scrollregen,.luck) .item-icon > svg { x: 3px; y: 3px; width: 94px; height: 94px; }
