@@ -69,12 +69,12 @@ function modalLayout() {
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
         await p.waitForFunction(() => Profile.data.testX10 === true);
-        await p.evaluate(() => { for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); } for (const kind of ['scroll','scrollvenom','scrollregen','luck']) Profile.addConsumable(kind, 2); renderBag(); });
+        await p.evaluate(() => { for (let tier = 1; tier <= 10; tier++) { Profile.addElixir('health', tier, 2); Profile.addElixir('power', tier, 2); } for (const kind of ['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin']) Profile.addConsumable(kind, 2); renderBag(); });
         await p.waitForFunction(() => document.querySelectorAll('#bagbar [data-elx]').length >= 20);
         await p.waitForTimeout(250);
         const bagMetrics = await p.evaluate(() => {
           const b = document.querySelector('#bagbar'), l = document.querySelector('.bag-arrow.l'), r = document.querySelector('.bag-arrow.r');
-          return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
+          return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
         });
         if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
         const board = await p.locator('#board').boundingBox();
