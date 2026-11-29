@@ -75,6 +75,7 @@ const mobShadow = (() => {
 MapView.init();                 // игра начинается на карте; бой — при нападении на существо
 if (typeof Tutorial !== 'undefined') Tutorial.boot();   // 1.5.4: новичок — сразу в учебный бой; перезагрузка посреди обучения — заново
 MapView.marketNews();           // Торговые ряды: что купили, пока игра была закрыта
+window.dispatchEvent(new Event('wip-game-ready'));
 
 // Заставка на 2 секунды при запуске (поверх карты/регистрации — см. z-index в CSS). Фон зависит от
 // ориентации экрана; если картинки нет (art/ui/bg-splash-*), остаётся CSS-градиент из style.css.
@@ -108,12 +109,16 @@ MapView.marketNews();           // Торговые ряды: что купил�
   };
   applyOrientation();
   if (mq.addEventListener) mq.addEventListener('change', applyOrientation); else mq.addListener(applyOrientation);
+  let hidden = false;
   const hideAll = () => {
+    if (hidden) return; hidden = true;
     if (mq.removeEventListener) mq.removeEventListener('change', applyOrientation); else mq.removeListener(applyOrientation);
     el.classList.add('hide');
     setTimeout(() => el.remove(), 500);
     window.dispatchEvent(new Event('resize'));   // 2.4.7: подгонка окон и журнала на время заставки отложена — выполняем её сейчас
   };
+  // Аварийное завершение заставки даже при сбое canvas или загрузки афиши.
+  setTimeout(hideAll, 9500);
   // 2.4.7: автотесты (Playwright выставляет navigator.webdriver) не ждут заставку: пока она видна, остальной экран скрыт
   if (navigator.webdriver && !/[#&]splash\b/.test(location.hash)) { hideAll(); return; }
   // 1.7.5: сначала осколки собираются в название (SplashFx), потом — афиша; нажатие пропускает. Без canvas или при «меньше движения» — как раньше (2 с).
@@ -123,9 +128,9 @@ MapView.marketNews();           // Торговые ряды: что купил�
     el.classList.remove('has-poster'); el.style.backgroundImage = '';
     let ended = false, fx = null;
     const startFx = () => {
-      if (ended || fx) return;
+      if (ended || fx || hidden) return;
       el.classList.add('fx');
-      fx = SplashFx.play(el, {
+      try { fx = SplashFx.play(el, {
         title: _t('Хрупкий мир'), sub: _t('Хрупкий мир') === 'Хрупкий мир' ? 'W O R L D   I N   P I E C E S' : '',
         onEnd: () => {
           if (ended) return; ended = true;
@@ -133,7 +138,7 @@ MapView.marketNews();           // Торговые ряды: что купил�
           fx.canvas.classList.add('gone');                         // золотое название растворяется, под ним — афиша
           setTimeout(() => { fx.stop(); hideAll(); }, poster ? 1700 : 500);
         },
-      });
+      }); } catch (e) { ended = true; hideAll(); }
     };
     // 2.4.7: осколки начинают лететь, когда главный поток успокоился (скрипты и карта собраны): раньше анимация шла
     // поверх запуска игры и рывками. Пока ждём — спокойная заставка с названием; ждать не дольше 2,2 с.
