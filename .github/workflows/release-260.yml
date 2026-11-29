@@ -96,4 +96,4 @@ jobs:
             echo 'Тег v2.6.3 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.6.3 world-in-pieces-2.6.3.zip world-in-pieces-2.6.3.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.3" --notes "Восстановлено оформление боя и расположение панели эликсиров; прокрутка ограничена панелью расходников."
+          gh release create v2.6.3 world-in-pieces-2.6.3.zip world-in-pieces-2.6.3.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.3" --notes "Восстановлено оформление боя. Крупные флаконы и золотые стрелки на телефоне, компактные подробности боя с пиктограммами."
