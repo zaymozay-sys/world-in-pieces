@@ -1487,11 +1487,26 @@ const Screens = (() => {
       const art = MonsterArt.has(s.sel) ? MonsterArt.bust(s.sel, s.tier) : `<div class="dragon-art" style="--t:${tierColor(s.tier)}">${Figures.avatar('dragon', null)}</div>`;
       const drops = m.drops.map(([kind, chance, min, max]) => _t("<div class=\"bag-row\">{0}<span><b>{1}</b> · {2}% · {3} шт.</span></div>", [MonsterArt.resIcon(kind, s.tier), resLabel(kind, s.tier), Math.round(chance * 100), min === max ? min : min + '–' + max]) + alsoDrops(kind, s.sel, known)).join('');
       const coins = Math.round(Bestiary.coinsAt(s.sel, s.tier));
-      const innate = Object.entries(sc.stats).filter(([, v]) => v > 0).map(([k, v]) => `<span class="chip">${fmtStat(k, v)}</span>`).join('') || _t("<span class=\"hint\">нет</span>");
+      const statArt=(key)=>typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" draggable="false">`:'<span class="beast-stat-fallback">◆</span>';
+      const statTile=(key,label,value,note='')=>`<article class="beast-stat-tile">${statArt(key)}<span>${label}</span><b>${value}</b>${note?`<small>${note}</small>`:''}</article>`;
+      const innate = Object.entries(sc.stats).filter(([,v])=>v>0).map(([k,v])=>statTile('ui/stat-'+k,Gear.STAT_NAMES[k]||k,('+'+Math.round(v*100)/100+(['power','health','defense'].includes(k)?'':'%')))).join('') || `<p class="hint">${_t("нет")}</p>`;
       const onMap = !inBattle;
       const pWin = Combat.winChance(Profile.battlePreview(), { max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, s.sel);
-      const danger = { label: { easy: _t("Лёгкий"), even: _t("Равный"), hard: _t("Опасный"), deadly: _t("Смертельный") }[Combat.dangerBand(pWin)], pct: Math.round(pWin * 100) };
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Бестиарий\">{0}\n        <div class=\"screen-body two-col beast-layout\" data-view=\"{25}\"{1}><div class=\"beast-side\">{24}<div class=\"beast-list\">{2}</div></div>\n        <div class=\"beast-detail\" style=\"--t:{3}\">\n          {26}<div class=\"beast-hero\">{4}</div>\n          <h3 class=\"beast-name\">{5} {6}</h3><p class=\"hint\"><b>{7}.</b> {8}</p>\n          <div class=\"ability-box\"><b>Приём: {9}</b><span>{10}</span></div>\n          {11}\n          {12}<small class=\"hint\">Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.</small>\n          <div class=\"stat-list\"><div><span>ХП</span><b>{13}</b><small>здоровье существа</small></div><div><span>Уровень ИИ</span><b>{14}</b><small>глубина и точность ходов</small></div>{15}\n            <div><span>Опыт</span><b>+{16}</b><small>за победу на вашем уровне</small></div>\n            <div><span>Для вас</span><b>{17}</b><small>шанс победы ~{18}%</small></div></div>\n          <h3>Врождённые свойства</h3><div class=\"chips\">{19}</div>\n          <h3>Добыча</h3><div class=\"bag-row\"><span>Монеты: {20} (примерно)</span></div>{21}<div class=\"bag-row\"><span>Шанс {22}%: вещь, чаще обычная</span></div>\n          {23}\n        </div></div></div>", [head(_t("Бестиарий")), sceneStyle('hunter'), list, tierColor(s.tier), art, m.name, tierChip(s.tier), m.family, m.desc, Bestiary.ability(s.sel).name, Bestiary.ability(s.sel).desc, tameBox(s.sel), tierPicker(maxT, s.tier, 'tier'), sc.hp, sc.ai, sc.gearBudget ? _t("<div><span>Снаряжение</span><b>{0}</b><small>очков: доспехи и оружие</small></div>", [sc.gearBudget]) : '', Hero.xpReward(m, s.tier, Profile.level()), danger.label, danger.pct, innate, money(coins), drops, Math.round(Balance.rewards.itemChance * 100), onMap ? _t("<div class=\"reset\"><button type=\"button\" class=\"primary\" data-show=\"1\">Показать на карте</button></div>") : '', bestControls(s, known), s.view, bestNav(s)]);
+      const band=Combat.dangerBand(pWin),danger = { label: { easy: _t("Лёгкий"), even: _t("Равный"), hard: _t("Опасный"), deadly: _t("Смертельный") }[band], pct: Math.round(pWin * 100) };
+      const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
+      const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins)].join('');
+      return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
+        <div class="screen-body two-col beast-layout beast-legend" data-view="${s.view}"${sceneStyle('hunter')}><div class="beast-side">${bestControls(s,known)}<div class="beast-list">${list}</div></div>
+        <div class="beast-detail" style="--t:${tierColor(s.tier)}">
+          ${bestNav(s)}<div class="beast-legend-head"><div class="beast-hero">${art}</div><div class="beast-identity"><small>${_t("Бестиарий")} · ${escText(m.family)}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)}</div><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div></div></div>
+          <div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div>
+          ${tameBox(s.sel)}
+          <div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div>
+          <div class="beast-stat-grid">${stats}</div>
+          <h3 class="beast-section-title">${_t("Врождённые свойства")}</h3><div class="beast-innate-grid">${innate}</div>
+          <h3 class="beast-section-title">${_t("Добыча")}</h3><div class="beast-loot"><div class="bag-row"><span>${_t("Монеты")}: ${money(coins)} (${_t("примерно")})</span></div>${drops}<div class="bag-row"><span>${_t("Шанс {0}%: вещь, чаще обычная",[Math.round(Balance.rewards.itemChance*100)])}</span></div></div>
+          ${onMap?`<div class="reset"><button type="button" class="primary" data-show="1">${_t("Показать на карте")}</button></div>`:''}
+        </div></div></div>`;
     },
     click(b) {
       const s = st.best, d = b.dataset;
@@ -3783,7 +3798,7 @@ const credits = {
   }
   function openLegend() {
     const {publicUrl}=legendSnapshot();
-    const a=document.createElement('a');a.href=publicUrl;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=publicUrl.replace('hero.html#','hero.html?from=game#');a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
   }
   const herocard = {
     html() {
@@ -3791,7 +3806,7 @@ const credits = {
       const cosmeticButton=(kind,id,label,on)=>'<button type="button" data-cardcos="'+kind+':'+id+'" class="'+(on?'on':'')+'" aria-pressed="'+(!!on)+'">'+label+'</button>';
       return `<div class="modal" role="dialog" aria-label="${_t("Оформление легенды")}">${head(_t("Оформление легенды"))}<div class="screen-body tavern-body">
         <div class="legend-settings-hero"><img src="art/gems/sapphire.webp" alt=""><div><h3>${_t("Легенда героя")}</h3><p class="hint">${_t("Настройте внешний вид легенды. Медали и избранные награды остаются на Стене доблести.")}</p></div></div>
-        <div class="mc-act legend-settings-actions"><a href="${publicUrl}" target="_blank" rel="noopener" class="legend-open-link">${_t("Открыть легенду героя")} ↗</a><button type="button" data-copylink="${encoded}">${_t("Скопировать ссылку")}</button><button type="button" data-legendvalor="1">${_t("Стена доблести")}</button></div>
+        <div class="mc-act legend-settings-actions"><a href="${publicUrl.replace('hero.html#','hero.html?from=game#')}" target="_blank" rel="noopener" class="legend-open-link">${_t("Открыть легенду героя")} ↗</a><button type="button" data-copylink="${encoded}">${_t("Скопировать ссылку")}</button><button type="button" data-legendvalor="1">${_t("Стена доблести")}</button></div>
         <h3>${_t("Фон")}</h3><div class="tabs">${[['splash-landscape','Мир'],['castle','Замок'],['village','Деревня'],['herocard','Летопись'],['lighthouse','Маяк']].map(([id,label]) => '<button type="button" class="'+(bg===id?'on':'')+'" data-cardbg="'+id+'">'+label+'</button>').join('')}</div>
         <details class="card-style"${st.herocard.openKind==='titles'?' open':''}><summary>Титул · ${title ? title.name : 'Без титула'}</summary><div class="tabs">${cosmeticButton('titles','','Без титула',!title)}${ownedTitles.map(t=>cosmeticButton('titles',t.id,t.name,t===title)).join('')}</div><p class="hint">Доступны только полученные титулы. Выбор также меняет титул в гардеробе.</p></details>
         <details class="card-style"${st.herocard.openKind==='frames'?' open':''}><summary>Рамка · ${frame ? frame.name : 'Цвет героя'}</summary><div class="tabs">${cosmeticButton('frames','','Цвет героя',!frame)}${ownedFrames.map(f=>cosmeticButton('frames',f.id,f.name,f===frame)).join('')}</div><p class="hint">Цвет героя автоматически меняется с каждым десятком уровней. Другие рамки доступны после покупки в гардеробе.</p></details>
@@ -4079,7 +4094,7 @@ const credits = {
     },
   };
   const SCREENS = { questJournal, today, sparkshop, whatsnew, wiki, login, herocard, bank, help, shop, forge, best, faction, tavern, mill, lighthouse, wreck, chest, junker, library, artistWorkshop, jeweler, valor, credits, kennel, alchemist, market, village, arena };
-  return { medalTile, medalCaption, open, close, refresh: render, get isOpen() { return !!root; }, get screen() { return cur; }, arenaTab: () => (st.arena && st.arena.tab), openShop: () => open('shop'), openForge: () => open('forge'), openBestiary: (id, tier) => { if (id && Bestiary.MONSTERS[id]) { st.best.sel = id; st.best.tier = Math.max(1, tier || 1); st.best.view = 'detail'; } return open('best'); },
+  return { medalTile, medalCaption, open, close, refresh: render, get isOpen() { return !!root; }, get screen() { return cur; }, arenaTab: () => (st.arena && st.arena.tab), openShop: () => open('shop'), openForge: () => open('forge'), openBestiary: (id, tier) => { if (id && Bestiary.MONSTERS[id]) { st.best.sel = id; st.best.tier = Math.max(1, tier || 1); st.best.view = 'card'; } return open('best'); },
     openTavern: () => { st.tavern.msg = ''; open('tavern'); },
     openJunker: () => { st.junker.msg = ''; open('junker'); },
     openMill: () => { st.mill.msg = ''; open('mill'); },

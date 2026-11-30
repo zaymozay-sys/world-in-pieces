@@ -322,6 +322,9 @@ function renderGear(side) {
   if (st.ricochet) chip('ricochet', st.ricochet + '%', _t("Рикошет: шанс вернуть часть удара"));
   if (st.leech && st.leechPower) chip('leech', st.leech + '%/' + st.leechPower + '%', _t("Регенерация: шанс и доля нанесённого урона, возвращаемая здоровьем"));
   if (st.initiative) chip('initiative', st.initiative + '%', _t("Проворство: шанс первого хода"));
+  if (st.fury) chip('fury', st.fury+'%', _t("Ярость"));
+  if (st.cunning) chip('cunning',st.cunning+'%',_t("Хитрость"));
+  if (st.venom) chip('venom',st.venom+'%',_t("Отрава"));
   if (f.weaponPerk) chips.push(`<span class="sc txt">${WEAPON_PERK_NAMES[f.weaponPerk.type] || ''}</span>`);
   if (side === 'right') {                                              // семейство существа и слабое место для снаряда
     const mon = Bestiary.MONSTERS[f.monsterId];

@@ -1242,18 +1242,18 @@ const Inventory = (() => {
     // 1.8.4: что изменилось с момента открытия карточки — плюс зелёным, минус красным (пока карточка не закрыта)
     if (!who && !statBase) statBase = { ...stats };
     const delta = (k) => (who || !statBase) ? 0 : (stats[k] || 0) - (statBase[k] || 0);
-    const row = (name, big, small, k) => { if (k && Gear.CAPS && Gear.CAPS[k] && (stats[k] || 0) >= Gear.CAPS[k]) small += ' · ' + _t("предел достигнут"); const d = k ? delta(k) : 0; const cls = d > 0 ? ' class="stat-up"' : d < 0 ? ' class="stat-down"' : ''; const sk = Object.keys(N).find((x) => N[x] === name), sic = sk && typeof Art !== 'undefined' && Art.has('ui/stat-' + sk) ? `<img class="stat-ic" src="${Art.url('ui/stat-' + sk)}" alt="" draggable="false">` : ''; return `<div><span>${sic}${name}</span><b${cls}>${big}${d ? ` <i>(${d > 0 ? '+' : '−'}${Math.abs(d)})</i>` : ''}</b><small>${small}</small></div>`; };
+    const row = (name, big, small, k) => { if (k && Gear.CAPS && Gear.CAPS[k] && (stats[k] || 0) >= Gear.CAPS[k]) small += ' · ' + _t("предел достигнут"); const d = k ? delta(k) : 0; const cls=d>0?' stat-up':d<0?' stat-down':'';const key='ui/stat-'+k, icon=typeof Art!=='undefined'&&Art.has(key)?`<img class="fighter-stat-icon" src="${Art.url(key)}" alt="" draggable="false">`:'<span class="fighter-stat-icon stat-fallback">◆</span>'; return `<article class="fighter-stat${!(stats[k]>0)?' neutral':''}">${icon}<span class="fighter-stat-name">${name}</span><b class="fighter-stat-value${cls}">${big}${d?` <i>(${d>0?'+':'−'}${Math.abs(d)})</i>`:''}</b><small>${small}</small></article>`; };
     const arm = Combat.armorAt(stats.defense), cap = '';
-    return `<div class="stat-list">${[
-      row(N.power, `+${Math.round(stats.power)}`, (!who && stats.power > 0 ? _t("к каждому удару: +{0} (с Силой уровня +{1})", [fmt1(stats.power + Combat.levelPower(dmg)), fmt1(Combat.levelPower(dmg))]) : _t("к каждому удару: +{0}", [fmt1(stats.power + Combat.levelPower(dmg))])), 'power'),
-      row(N.health, `+${stats.health}`, (!who && stats.health > 0 ? _t("ХП всего: {0} (без вещей {1})", [base + stats.health, base]) : _t("ХП всего: {0}", [base + stats.health])), 'health'),
+    return `<div class="stat-list fighter-info-grid">${[
+      row(N.power, `+${fmt1(stats.power + Combat.levelPower(dmg))}`, (!who && stats.power > 0 ? _t("к каждому удару: +{0} (с Силой уровня +{1})", [fmt1(stats.power + Combat.levelPower(dmg)), fmt1(Combat.levelPower(dmg))]) : _t("к каждому удару: +{0}", [fmt1(stats.power + Combat.levelPower(dmg))])), 'power'),
+      row(N.health, `${base + stats.health}`, (!who && stats.health > 0 ? _t("ХП всего: {0} (без вещей {1})", [base + stats.health, base]) : _t("ХП всего: {0}", [base + stats.health])), 'health'),
       row(N.defense, `−${arm}`, _t("вычитается из каждого удара; не меньше 20% удара"), 'defense'),
       row(N.initiative, `+${stats.initiative}%`, _t("шанс первого хода"), 'initiative'),
       row(N.ricochet, `${stats.ricochet}%`, stats.ricochet > 0 ? _t("с вероятностью {0}% удар отлетает в нападающего", [stats.ricochet]) : _t("удар отлетает в нападающего: пока нет"), 'ricochet'),
       row(N.block, `${stats.block}%`, stats.block > 0 ? _t("с вероятностью {0}% удар блокируется полностью", [stats.block]) : _t("полный блок удара: пока нет"), 'block'),
       row(N.fury, `${stats.fury}%`, stats.fury > 0 ? _t("с вероятностью {0}% удар наносит двойной урон", [stats.fury]) : _t("двойной урон: пока нет"), 'fury'),
       row(N.cunning, `${stats.cunning || 0}%`, stats.cunning > 0 ? _t("с вероятностью {0}% за ход отнимает половину магических камней противника", [stats.cunning]) : _t("кража магических камней противника: пока нет"), 'cunning'),
-    ].concat(stats.leech > 0 || stats.leechPower > 0 ? [row(N.leech, `${stats.leech || 0}%`, _t("с вероятностью {0}% удар лечит", [stats.leech || 0]), 'leech'), row(N.leechPower, `${stats.leechPower || 0}%`, _t("от нанесённого урона возвращается здоровьем"), 'leechPower')] : []).concat(stats.venom > 0 ? [row(N.venom, `${stats.venom}%`, _t("с вероятностью {0}% удар отравляет цель", [stats.venom]), 'venom')] : []).join('')}</div>`;
+    ].concat([row(N.leech, `${stats.leech || 0}%`, _t("с вероятностью {0}% удар лечит", [stats.leech || 0]), 'leech'), row(N.leechPower, `${stats.leechPower || 0}%`, _t("от нанесённого урона возвращается здоровьем"), 'leechPower')]).concat([row(N.venom, `${stats.venom || 0}%`, _t("с вероятностью {0}% удар отравляет цель", [stats.venom || 0]), 'venom')]).join('')}</div>`;
   }
 
   // Уровень, опыт, ХП и урон героя.
