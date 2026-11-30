@@ -2256,3 +2256,14 @@ body.mode-map .goal-strip:not(:empty)::before { content: "◇ "; font-weight: 70
 body.mode-map .goal-strip:not(:empty) { color: #ffe5a3; text-shadow: 0 1px 2px #000; }
 body.mode-map #l-mon .mon.map-focus { filter: drop-shadow(0 0 3px #fff0b1) drop-shadow(0 0 6px #e5b747); }
 @media (pointer: coarse) { #mm-sub-map button[data-map-filter] { min-height: 44px; } }
+
+/* Мини-карта: тонкая бронзовая рамка, чёткие символы и компактный размер в альбомной ориентации. */
+body.mode-map .map-mini {
+  box-sizing: border-box;
+  border: 2px solid #a58856;
+  border-radius: 9px;
+  background: #171713;
+  box-shadow: 0 0 0 1px #20150a, 0 4px 12px #0009;
+}
+body.mode-map .map-mini.dragging { border-color: #ffe0a0; }
+@media (max-height: 430px) { body.mode-map .map-mini { width: 82px; height: 82px; } }
