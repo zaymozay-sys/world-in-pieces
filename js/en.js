@@ -4254,6 +4254,8 @@
  "Точка у уровня показывает только разницу уровней, а прогноз победы учитывает характеристики.": "The level dot only shows the level difference; the combat estimate takes stats into account.",
  "Прогноз боя": "Combat estimate",
  "После огранки": "After cutting",
+ "Цепочки заданий": "Quest chains",
+ "Заберите награду у собеседника": "Collect the reward from the quest giver",
  "В кошельке": "In wallet",
  "Свободно до лимита": "Remaining deposit capacity",
  "При заходе завтра": "If you visit tomorrow",

@@ -2178,3 +2178,29 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
  .home-modal .bag-pack .bag-row > :is(.item-icon,.rune-dot,.res-icon) { width:40px; height:40px; flex-basis:40px; }
  .home-modal .bag-grid .bag-cell .bc-n { font-size:10px; min-width:15px; height:15px; line-height:13px; padding:0 2px; right:1px; bottom:1px; }
 }
+
+/* Журнал: персонаж, статус, награда и прогресс читаются независимо. */
+.modal.quest-journal .journal-quest { grid-template-columns:64px minmax(0,1fr) minmax(115px,.32fr); align-items:start; gap:9px; min-width:0; }
+.modal.quest-journal .journal-giver-art { display:grid; place-items:center; width:64px; aspect-ratio:1; background:radial-gradient(#b5986235,transparent 72%); }
+.modal.quest-journal .journal-giver-art > :is(svg,img) { width:100%; height:100%; object-fit:contain; }
+.modal.quest-journal .journal-quest .card-body { min-width:0; overflow-wrap:anywhere; }
+.modal.quest-journal .journal-state { display:inline-flex; align-items:center; gap:5px; color:#d7bd84; font-size:12px; font-weight:600; }
+.modal.quest-journal [data-journal-state="claimable"] .journal-state { color:#a8d183; }
+.modal.quest-journal [data-journal-state="received"] .journal-state { color:#b9b3a1; }
+.modal.quest-journal .journal-giver { color:#d2b28a; }
+.modal.quest-journal .quest-reward { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:5px 0 0; margin-top:4px; border-top:1px solid #a68a4d40; }
+.modal.quest-journal .quest-reward-icons .qr-ico > :is(svg,img,.item-icon) { width:25px; height:25px; object-fit:contain; }
+.modal.quest-journal .journal-quest-progress { align-self:center; }
+.modal.quest-journal .journal-quest-progress small { font-size:11px; color:#bcd49e; }
+.modal.quest-journal .journal-chains { padding:9px; margin-bottom:12px; background:#302319c9; border:1px solid #876c4066; border-radius:7px; }
+.modal.quest-journal .journal-chains h3 { margin:0 0 7px; }
+.modal.quest-journal .journal-chains > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.modal.quest-journal .journal-chain { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; padding:5px; min-width:0; overflow-wrap:anywhere; background:#16141188; }
+.modal.quest-journal .journal-chain b,.modal.quest-journal .journal-chain span { font-size:12px; }
+.modal.quest-journal .journal-chain progress { grid-column:1/-1; width:100%; height:7px; accent-color:#c9a35b; }
+@media(max-width:700px) {
+ .modal.quest-journal .journal-quest { grid-template-columns:48px minmax(0,1fr); gap:6px; padding:8px; }
+ .modal.quest-journal .journal-giver-art { width:48px; }
+ .modal.quest-journal .journal-quest-progress { grid-column:1/-1; }
+}
+@media(max-width:380px) { .modal.quest-journal .journal-chains > div { grid-template-columns:1fr; } }

@@ -4124,6 +4124,23 @@ const credits = {
   // Общий журнал взятых поручений. Он не выдаёт награды удалённо: герой идёт к собеседнику.
   const questJournalRows = () => Quests.list(Profile.data).filter((q) => q.accepted || q.claimed);
   const questPending = () => { try { return questJournalRows().filter((q) => q.done && !q.claimed).length; } catch (e) { return 0; } };
+  const journalGiverArt = (q) => {
+    const portraits={tavern:'goblin-tavern',mill:'mouse-mill',lighthouse:'seal-lighthouse',junker:'junker',library:'beaver-library'};
+    const npc=portraits[q.giver];
+    return npc && Art.hasNpc(npc) ? Art.npcPortrait(npc) : Art.has('map/'+q.giver) ? Art.icon('map/'+q.giver,'journal-place-art') : villageStateIcon('available');
+  };
+  const journalChains = (all) => {
+    const prefixes=['fest-','mel-','bob-','isle-'];
+    const chains=prefixes.map(prefix=>{
+      const known=all.filter(q=>q.id.startsWith(prefix));
+      if(!known.length)return '';
+      const total=Quests.LIST.filter(q=>q.id.startsWith(prefix)).length;
+      const done=known.filter(q=>q.claimed).length;
+      const title=String(known[0].title).split(':')[0];
+      return `<div class="journal-chain" data-chain="${prefix}"><b>${title}</b><span>${done} / ${total}</span><progress max="${total}" value="${done}" aria-label="${title}"></progress></div>`;
+    }).filter(Boolean);
+    return chains.length ? `<section class="journal-chains"><h3>${_t("Цепочки заданий")}</h3><div>${chains.join('')}</div></section>` : '';
+  };
   const questJournal = {
     html() {
       const all = questJournalRows(), s = st.questJournal;
@@ -4133,14 +4150,17 @@ const credits = {
         const giver = Unlocks.GIVERS[q.giver];
         const progress = q.claimed ? q.goal : Math.max(0, Math.min(q.goal, q.value));
         const locate = !q.claimed ? `<button type="button" data-quest-locate="${q.id}">${_t("Показать на карте")}</button>` : '';
-        return `<article class="card quest-card journal-quest ${q.claimed ? 'is-done' : q.done ? 'quest-ready' : ''}">
-          <div class="card-body"><span class="item-title">${q.title}</span><span class="item-foot">${giver ? giver[1] : ''}</span>
+        const status=q.claimed?'received':q.done?'claimable':'active';
+        return `<article class="card quest-card journal-quest ${q.claimed ? 'is-done' : q.done ? 'quest-ready' : ''}" data-journal-state="${status}">
+          <div class="journal-giver-art">${journalGiverArt(q)}</div>
+          <div class="card-body"><small class="journal-state">${villageStateIcon(status)}${q.claimed?_t("Получено"):q.done?_t("К сдаче"):_t("В работе")}</small><span class="item-title">${q.title}</span><span class="item-foot journal-giver">${giver ? giver[1] : ''}</span>
           <span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div>
-          <div class="journal-quest-progress"><span>${progress} / ${q.goal}</span><progress max="${q.goal}" value="${progress}" aria-label="${q.title}"></progress>${locate}</div></article>`;
+          <div class="journal-quest-progress"><span>${progress} / ${q.goal}</span><progress max="${q.goal}" value="${progress}" aria-label="${q.title}"></progress>${q.done&&!q.claimed?`<small>${_t("Заберите награду у собеседника")}</small>`:''}${locate}</div></article>`;
       }).join('');
       const nav = Object.keys(groups).map(k => [k, labels[k] + ' · ' + groups[k].length]);
       return `<div class="modal quest-journal" role="dialog" aria-label="${_t("Журнал заданий")}">${head(_t("Журнал заданий"))}${tabs(nav, s.tab)}
         <div class="screen-body"><div class="journal-intro"><span class="hint">${_t("Взятые задания и награды в одном месте.")}</span><button type="button" data-journal-daily="1">${_t("Задания дня")}</button></div>
+        ${journalChains(all)}
         <div class="card-list">${rows || `<p class="hint">${_t("В этом разделе нет заданий.")}</p>`}</div></div></div>`;
     },
     click(b) {

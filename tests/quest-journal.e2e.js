@@ -45,9 +45,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       });
       assert.equal(await p.locator('.journal-quest').count(), 1);
       assert.equal(await p.locator('.journal-quest progress').getAttribute('value'), '0');
+      assert.equal(await p.locator('[data-journal-state="active"] .journal-state .village-state-icon').count(),1);
+      assert.equal(await p.locator('.journal-giver-art').count(),1);
+      assert.equal(await p.locator('.journal-quest').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
       await p.evaluate(() => { Profile.data.wins = 1; Screens.refresh(); });
       await p.locator('.quest-journal [data-tab="ready"]').click();
       assert.equal(await p.locator('.journal-quest.quest-ready').count(), 1);
+      assert.equal(await p.locator('[data-journal-state="claimable"]').count(),1);
       assert.equal(await p.locator('.journal-quest [data-claim]').count(), 0);
       assert.equal(await p.evaluate(() => Screens.questPending()), 1);
       await p.locator('.journal-quest [data-quest-locate]').click();
@@ -56,6 +60,9 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await p.evaluate(() => { Profile.data.quests['first-blood'] = true; Screens.openQuestJournal(); });
       await p.locator('.quest-journal [data-tab="done"]').click();
       assert.equal(await p.locator('.journal-quest.is-done').count(), 1);
+      assert.equal(await p.locator('[data-journal-state="received"]').count(),1);
+      await p.evaluate(()=>{Profile.data.accepted['fest-1']=true;Screens.refresh();});
+      assert.equal(await p.locator('[data-chain="fest-"] progress').getAttribute('max'), '3');
       assert.equal(await p.evaluate(() => Screens.questPending()), 0);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
       assert.deepEqual(errors, []);
