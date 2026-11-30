@@ -77,6 +77,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.locator('[data-act="tryon-close"]').click();
       assert.equal(await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins])), beforeTry);
       assert.ok(await page.locator('.shop-product .shop-unavailable').count() > 0, 'Нет монет — понятное объяснение');
+      const unavailable=await page.locator('.shop-product button.primary:disabled').first().evaluate(e=>{const c=getComputedStyle(e);return {opacity:c.opacity,cursor:c.cursor,border:c.borderTopStyle}});
+      assert.deepEqual(unavailable,{opacity:'1',cursor:'not-allowed',border:'dashed'},'Недоступная покупка читаема и визуально отличается');
       const art = await page.locator('.shop-grid-view > .card > .icon-wrap').first().evaluate(e => {
         const card = e.parentElement.getBoundingClientRect(), a = e.getBoundingClientRect();
         const icon = e.querySelector('.item-icon').getBoundingClientRect();
@@ -120,6 +122,15 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       for(const uid of sample.uids.slice(0,2)) await page.locator('[data-sale-pick="'+uid+'"]').click();
       await page.locator('[data-sale-act="review"]').click();
       assert.equal(await page.evaluate(()=>Profile.data.coins),sample.coins);
+      const actions=await page.evaluate(()=>{
+        const yes=document.querySelector('[data-sale-act="confirm"]'), no=document.querySelector('[data-sale-act="cancel"]');
+        const a=getComputedStyle(yes), b=getComputedStyle(no);
+        return {danger:a.backgroundImage,neutral:b.backgroundImage,border:a.borderImageSource,height:yes.getBoundingClientRect().height};
+      });
+      assert.match(actions.danger,/116, 58, 43/,'Подтверждение продажи имеет красный тон');
+      assert.notEqual(actions.danger,actions.neutral,'Отмена отличается от необратимого действия');
+      assert.equal(actions.border,'none','Золотая рамка не перекрывает опасное действие');
+      assert.ok(actions.height >= (width===390?44:40));
       await page.locator('[data-sale-act="cancel"]').click();
       assert.equal(await page.evaluate(()=>Profile.data.coins),sample.coins);
       await page.locator('[data-sale-act="review"]').click();
@@ -133,6 +144,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         Screens.open('forge');
       });
       await page.locator('[data-tab="craft"]').click();
+      assert.match(await page.locator('.craft-unit [data-craft]:enabled').first().evaluate(e=>getComputedStyle(e).borderImageSource),/btn-gold\.webp/,'Создание вещи — основное золотое действие');
       await page.locator('.craft-unit [data-craft]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.forge-spark').count(), 1);
       assert.deepEqual(errors, []);
