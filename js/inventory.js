@@ -1036,11 +1036,11 @@ const ItemInfo = (() => {
         const r = runeId && Runes.CATALOG[runeId];
         if (r) {
           const rk = Runes.rankOf(entry, k), old = Runes.improves(runeId, rk, heroRank);
-          return `<div class="ic-socket full" style="--r:${r.color}">${Runes.icon(runeId, 'rune-badge')}<span><b>${r.name}</b><small>${Runes.descAt(runeId, rk)}${old ? ` · ${_t("можно обновить до вашего уровня: {0}", [Runes.descAt(runeId, heroRank)])}` : ''}</small></span>`
+          return `<div class="ic-socket full ic-rune-card" style="--r:${r.color}">${Runes.icon(runeId, 'rune-badge')}<span><b>${r.name}</b><small class="ic-rune-compare">${uiStatIcon(r.stat)}<strong>${Runes.descAt(runeId, rk)}</strong>${old ? `<i aria-hidden="true">→</i><strong class="ic-rune-next">${Runes.descAt(runeId, heroRank)}</strong>` : ''}</small></span>`
             + (old ? `<button type="button" data-rune-up="${k}" ${locked || Profile.data.coins < upPrice() ? 'disabled' : ''}>${_t("Обновить")} · ${MonsterArt.moneyHtml(upPrice())}</button>` : '')
             + `<button type="button" data-rune-remove="${k}" ${locked ? 'disabled' : ''}>${_t("Извлечь")}</button></div>`;
         }
-        return `<div class="ic-socket"><i class="ic-hole"></i><span><b>${_t("Место для руны свободно")}</b>${owned.length ? `<small>${owned.map((id) => `<button type="button" class="itembtn-inline" data-rune-insert="${id}" data-rune-slot="${k}" ${locked ? 'disabled' : ''}>${Runes.CATALOG[id].name} × ${bag[id]} (${Runes.descAt(id, heroRank)})</button>`).join(' ')}</small>` : `<small>${_t("Руны продаются в Мастерской художника.")}</small>`}</span></div>`;
+        return `<div class="ic-socket ic-rune-card"><i class="ic-hole"></i><span><b>${_t("Место для руны свободно")}</b>${owned.length ? `<small>${owned.map((id) => `<button type="button" class="itembtn-inline" data-rune-insert="${id}" data-rune-slot="${k}" ${locked ? 'disabled' : ''}>${Runes.icon(id, 'rune-dot')} ${Runes.CATALOG[id].name} × ${bag[id]} (${Runes.descAt(id, heroRank)})</button>`).join(' ')}</small>` : `<small>${_t("Руны продаются в Мастерской художника.")}</small>`}</span></div>`;
       }).join('');
       runeBlock = `<section class="ic-runes"><h3>${_t("Руны")} · ${Runes.ORDER.length ? sockets + '/' + Runes.socketsFor({ tier: 10 }) : ''}</h3>${slots}${mightHeld ? `<p class="hint">${_t("Руна мощи — только в одноручное оружие, двойная руна мощи — только в двуручное.")}</p>` : ''}${locked ? `<p class="hint warn">${_t("Руну можно менять до первого хода боя или после его окончания.")}</p>` : ''}</section>`;
     } else if (entry.runes && entry.runes.length) {
@@ -1488,12 +1488,12 @@ const Inventory = (() => {
     const exBag = Profile.elixirBag().map((e) => {
       const key=e.kind+':'+e.tier;
       const action=typeof inBattle !== 'undefined' && inBattle ? `<button type="button" data-drink="${key}" ${canDrink(e.kind,e.tier)?'':'disabled'}>${_t("Выпить")}</button>`:'';
-      return `<div class="bag-row" data-bkey="${key}">${Elixirs.icon(e.kind,e.tier)}<span><b>${Elixirs.KINDS[e.kind].name}</b> · ${_t("цвет «{0}» × {1}",[Tiers.get(e.tier).name,e.n])}<br><small>${Elixirs.describe(e.kind,e.tier)}</small></span>${action}</div>`;
+      return `<div class="bag-row bag-elixir-row" data-bkey="${key}" style="--bag-tier:${tierColor(e.tier)}">${Elixirs.icon(e.kind,e.tier)}<span><b>${Elixirs.KINDS[e.kind].name}</b> · ${_t("цвет «{0}» × {1}",[Tiers.get(e.tier).name,e.n])}<br><small>${Elixirs.describe(e.kind,e.tier)}</small></span>${action}</div>`;
     }).join('');
     const runeBag = Profile.data.runeBag || {};
     const runes = (typeof Runes !== 'undefined' ? Runes.ORDER : []).filter((id) => runeBag[id] > 0)
       .map((id) => `<div class="bag-row">${Runes.icon(id, 'rune-dot')}<span><b>${Runes.CATALOG[id].name}</b> × ${runeBag[id]}<br><small>${Runes.CATALOG[id].desc}</small></span></div>`).join('');
-    const res = Profile.resList().map((r) => `<div class="bag-row" data-bkey="r:${r.kind}:${r.tier}">${MonsterArt.resIcon(r.kind, r.tier)}<span><b>${resLabel(r.kind, r.tier)}</b> × ${r.n}</span></div>`).join('')
+    const res = Profile.resList().map((r) => `<div class="bag-row bag-resource-row" data-bkey="r:${r.kind}:${r.tier}" style="--bag-tier:${tierColor(r.tier)}">${MonsterArt.resIcon(r.kind, r.tier)}<span><b>${resLabel(r.kind, r.tier)}</b></span><b class="bag-resource-count">× ${r.n}</b></div>`).join('')
       || _t("<p class=\"hint\">Ресурсов пока нет: они выпадают из монстров.</p>");
     // 1.5.7: сумка — две подвкладки с ячейками (эликсиры и расходники / ресурсы); под ячейками — список с описаниями
     const inB = typeof inBattle !== 'undefined' && inBattle;
@@ -1504,7 +1504,7 @@ const Inventory = (() => {
       let h = '';
       for (let i = 0; i < total; i++) {
         const c = cells[i];
-        h += c ? `<button type="button" class="stash-cell btile bag-cell${c.key.startsWith('r:') ? '' : ' drag-cell'}" data-bcell="${c.key}" style="--c:${c.color}" title="${String(c.title).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">${c.icon}<b class="bc-n">${c.n}</b></button>` : '<div class="stash-cell empty" aria-hidden="true"></div>';
+        h += c ? `<button type="button" class="stash-cell btile bag-cell${c.key.startsWith('r:') ? '' : ' drag-cell'}" data-bcell="${c.key}" style="--c:${c.color}" aria-label="${String(c.title).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}" title="${String(c.title).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}">${c.icon}<b class="bc-n">${c.n}</b></button>` : '<div class="stash-cell empty" aria-hidden="true"></div>';
       }
       return `<div class="stash-grid bag-grid">${h}</div>`;
     };

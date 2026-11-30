@@ -12,6 +12,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(300);
   const keys = () => p.evaluate(() => [...document.querySelectorAll('.bag-grid .drag-cell')].map((c) => c.dataset.bcell));
   const before = await keys();
+  ok(await p.evaluate(()=>[...document.querySelectorAll('.bag-grid .drag-cell')].every(c=>c.getAttribute('aria-label')&&c.querySelector('.bc-n'))),'ячейки имеют название и количество');
   ok(before.length >= 3, 'в сумке не меньше трёх перетаскиваемых ячеек: ' + before.join(','));
   const box = (i) => p.evaluate((i) => { const r = document.querySelectorAll('.bag-grid .drag-cell')[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, i);
   const a = await box(0), c = await box(2);

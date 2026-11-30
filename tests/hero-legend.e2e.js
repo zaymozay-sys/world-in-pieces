@@ -5,7 +5,7 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
 (async()=>{
  const browser=await launch();
  try {
-  for(const [width,height] of [[390,844],[1366,900]]) {
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1366,900]]) {
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'?demo=1');
@@ -28,6 +28,17 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
     for(const row of rows)assert.ok(Math.max(...row)-Math.min(...row)<=1,'изображения экипировки на одной верхней линии: '+JSON.stringify(row));
    }
    assert.equal(await page.locator('#gearMore .tile').count(),5);
+   fixture.medals=Array.from({length:12},(_,i)=>[i%2?'Очень длинное название редкой награды за победу над стражем':'Медаль','ui/medal-arena',i%3?'Короткая отметка':'Длинная отметка награды за множество побед','#e5483f']);
+   fixture.totalMedals=12;
+   await page.goto(base+'?demo=0#'+Buffer.from(JSON.stringify(fixture)).toString('base64url'));
+   await page.locator('#moreMedals').click();
+   const medalRows=await page.locator('#medals').evaluate(e=>{
+      const cols=getComputedStyle(e).gridTemplateColumns.split(/\s+/).filter(x=>parseFloat(x)>0).length;
+      const tops=[...e.querySelectorAll('.tile-visual')].map(x=>x.getBoundingClientRect().top);
+      return Array.from({length:Math.ceil(tops.length/cols)},(_,i)=>tops.slice(i*cols,(i+1)*cols));
+   });
+   assert.equal(await page.locator('#medals .tile').count(),12);
+   for(const row of medalRows)assert.ok(Math.max(...row)-Math.min(...row)<=1,'медали выровнены по верху: '+JSON.stringify(row));
    assert.deepEqual(errors,[]);
    await page.close();
   }

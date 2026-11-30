@@ -1992,3 +1992,215 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .modal[data-scene="alchemist"] .alch-shelf .sh-body { grid-column:2; }
   .modal[data-scene="alchemist"] .alch-shelf :is(.alch-status,.alch-ingredient,.sh-foot) { grid-column:1/-1; }
 }
+
+/* 2.6.8 — карточки существ на карте: крупное искусство и отдельные уровни/прогноз. */
+.map-card.mcv-b .mc-art > * { top:52%; height:96%; width:auto; max-width:75%; object-fit:contain; }
+.map-card.mcv-b .mc-art > .dragon-art.sm { height:92%; width:auto; aspect-ratio:1; }
+.map-card.mcv-b .mc-art { min-height:110px; }
+.map-card.mcv-b { gap:3px; }
+.map-card.mcv .mc-chance-label { font-size:11px; color:#d6c3a0; }
+.map-card.mcv .mc-stat { display:inline-flex; align-items:center; gap:3px; }
+.map-card.mcv .mc-stat .ui-stat-icon { width:19px; height:19px; flex:none; object-fit:contain; }
+.map-card.mcv .mc-drops .res-icon { width:36px; height:36px; }
+.map-card.mcv .mc-reward-summary { flex-basis:100%; font-weight:600; color:#f0d39b; font-variant-numeric:tabular-nums; }
+.map-card.mcv .level-note { font-size:12px; overflow-wrap:anywhere; }
+.map-card.mcv-b .mc-drops { padding-top:22px; margin-top:8px; }
+@media(max-width:420px) {
+  .map-card.mcv-b .mc-art > * { max-width:72%; height:91%; }
+  .map-card.mcv .mc-stat .ui-stat-icon { width:17px; height:17px; }
+  .map-card.mcv .mc-drops .res-icon { width:32px; height:32px; }
+}
+
+/* Ювелир — витрина существующих иллюстраций, сравнение именно бонуса огранки. */
+.modal[data-scene="jeweler"] .jew-stones { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:10px 0 14px; }
+.modal[data-scene="jeweler"] .jew-stone { position:relative; display:grid; justify-items:center; align-content:start; min-width:0; min-height:108px; padding:5px 3px; gap:2px; background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--stone) 22%,transparent),transparent 70%),#201c19; border:1px solid #8a73564d; border-radius:8px; color:#e9d8bc; font-size:11px; overflow-wrap:anywhere; }
+.modal[data-scene="jeweler"] .jew-stone.on { border-color:var(--stone); box-shadow:inset 0 0 0 1px var(--stone); }
+.modal[data-scene="jeweler"] .jew-stone:disabled { opacity:.55; }
+.modal[data-scene="jeweler"] .jew-stone .jew-stone-art { width:62px; max-width:100%; height:62px; }
+.modal[data-scene="jeweler"] .jew-stone b { color:#f1dab0; font-size:13px; }
+.modal[data-scene="jeweler"] .jew-row { display:grid; grid-template-columns:76px minmax(0,1fr) auto; gap:10px; align-items:center; border-left:2px solid var(--stone); }
+.modal[data-scene="jeweler"] .jew-art { display:grid; place-items:center; width:76px; }
+.modal[data-scene="jeweler"] .jew-art > :is(svg,.item-icon,.jew-seal-art) { width:72px; height:72px; background:none; border:0; box-shadow:none; }
+.modal[data-scene="jeweler"] .jew-seal-art { position:relative; display:grid; place-items:center; }
+.modal[data-scene="jeweler"] .jew-seal-art > svg:first-child { width:100%; height:100%; }
+.modal[data-scene="jeweler"] .jew-seal-art > svg:last-child:not(:first-child) { position:absolute; width:30%; height:30%; bottom:2px; right:2px; filter:drop-shadow(0 1px 3px #000); }
+.modal[data-scene="jeweler"] .jew-compare { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:6px; align-items:center; margin-top:6px; }
+.modal[data-scene="jeweler"] .jew-compare > div { display:grid; gap:3px; padding:5px; border-radius:5px; background:#1118; min-width:0; overflow-wrap:anywhere; }
+.modal[data-scene="jeweler"] .jew-compare small { color:#c1b49d; font-size:11px; }
+.modal[data-scene="jeweler"] .jew-compare b { font-size:12px; font-weight:600; }
+.modal[data-scene="jeweler"] .jew-compare .jew-stone-art,.modal[data-scene="jeweler"] .jew-need .jew-stone-art { width:25px; height:25px; vertical-align:middle; flex:none; }
+.modal[data-scene="jeweler"] .jew-arrow { color:#dfc17b; }
+.modal[data-scene="jeweler"] .jew-compare em { font-style:normal; color:#c4b69c; }
+.modal[data-scene="jeweler"] .jew-compare em[data-delta="up"],.modal[data-scene="jeweler"] .jew-need[data-ready="true"] { color:#a5d699; }
+.modal[data-scene="jeweler"] .jew-compare em[data-delta="down"],.modal[data-scene="jeweler"] .jew-need[data-ready="false"] { color:#f2a39b; }
+.modal[data-scene="jeweler"] .jew-need { display:inline-flex; align-items:center; gap:3px; font-size:12px; }
+.modal[data-scene="jeweler"] .jew-row .card-act { display:grid; gap:4px; justify-items:center; }
+.modal[data-scene="jeweler"] .jew-row button { min-height:44px; }
+@media(max-width:600px) {
+  .modal[data-scene="jeweler"] .jew-stones { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .modal[data-scene="jeweler"] .jew-row { grid-template-columns:56px minmax(0,1fr); gap:6px; }
+  .modal[data-scene="jeweler"] .jew-art { width:56px; }
+  .modal[data-scene="jeweler"] .jew-art > :is(svg,.item-icon,.jew-seal-art) { width:54px; height:54px; }
+  .modal[data-scene="jeweler"] .jew-row .card-act { grid-column:1/-1; display:flex; justify-content:flex-end; align-items:center; }
+}
+/* Карточка существа: различимые зоны без новых рамок поверх оригинальной. */
+.map-card.mcv .mc-chance-label { font-weight:600; letter-spacing:.02em; }
+.map-card.mcv .mc-reward-summary { padding:5px 8px; border-top:1px solid #ad88434d; background:linear-gradient(90deg,transparent,#c9a24a12,transparent); }
+
+/* Tavern / alchemist: legible illustrated statuses, original item art retained. */
+.village-state-icon { width:18px; height:18px; flex:none; display:inline-block; vertical-align:middle; }
+.modal[data-scene="tavern"] .tavern-quest-state,.modal[data-scene="alchemist"] .alch-status { display:inline-flex; align-items:center; gap:5px; justify-self:start; align-self:start; width:max-content; max-width:100%; box-sizing:border-box; padding:3px 7px; border:1px solid currentColor; border-radius:5px; background:#141714d9; line-height:1.25; white-space:normal; }
+.modal[data-scene="tavern"] [data-quest-state="received"] .tavern-quest-state { display:none; }
+.modal[data-scene="tavern"] .tavern-ticket-art svg { filter:drop-shadow(0 3px 4px #0009); transform:rotate(-6deg); }
+.modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:96px minmax(0,1fr) auto; }
+.modal[data-scene="tavern"] .tavern-ticket-art { width:96px; }
+.modal[data-scene="alchemist"] [data-alch-state="locked"] .alch-status { color:#c0b6a4; }
+.modal[data-scene="alchemist"] .alch-ingredient { padding:4px 5px; background:#171f16ad; border-bottom:1px solid #8eab6b3d; }
+.modal[data-scene="alchemist"] .alch-ingredient > :is(svg,img,.item-icon) { width:32px; height:32px; }
+.modal[data-scene="alchemist"] .sh-card[data-alch-state="ready"] .alch-status { color:#a8d68b; }
+@media(max-width:600px) {
+  .modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:76px minmax(0,1fr); }
+  .modal[data-scene="tavern"] .tavern-ticket-art { width:76px; }
+}
+
+/* Мастерская художника: витрина рун и коллекция самоцветов. */
+.modal[data-scene="artistWorkshop"] .artist-rune { display:grid; grid-template-columns:78px minmax(0,1fr) auto; gap:8px; align-items:center; }
+.modal[data-scene="artistWorkshop"] .card .icon-wrap { width:78px; min-width:0; height:78px; display:grid; place-items:center; }
+.modal[data-scene="artistWorkshop"] .card .icon-wrap :is(.rune-icon,.rune-img) { width:74px; height:74px; object-fit:contain; background:none; border:0; }
+.modal[data-scene="artistWorkshop"] .artist-rune .card-body { grid-column:2; min-width:0; }
+.modal[data-scene="artistWorkshop"] .artist-rune-effect { grid-column:2; display:grid; grid-template-columns:24px minmax(0,1fr); align-items:center; gap:3px 6px; padding:5px 7px; background:#181913a8; border-left:2px solid var(--t); border-radius:4px; }
+.modal[data-scene="artistWorkshop"] .artist-rune-effect small { grid-column:1/-1; color:#c2b59e; font-size:11px; overflow-wrap:anywhere; }
+.modal[data-scene="artistWorkshop"] .artist-rune-effect b { font-size:12px; color:#e9d5ae; }
+.modal[data-scene="artistWorkshop"] .artist-rune .card-act { grid-column:3; grid-row:1/3; }
+.modal[data-scene="artistWorkshop"] .card button { min-height:44px; }
+.modal[data-scene="artistWorkshop"] .artist-collection { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:6px; width:100%; }
+.modal[data-scene="artistWorkshop"] .artist-stone { display:grid; justify-items:center; gap:2px; padding:3px; border-bottom:2px solid var(--stone); min-width:0; overflow-wrap:anywhere; text-align:center; }
+.modal[data-scene="artistWorkshop"] .artist-stone .jew-stone-art { width:48px; max-width:100%; height:48px; }
+.modal[data-scene="artistWorkshop"] .artist-stone[data-seen="false"] .jew-stone-art { filter:brightness(.25) grayscale(1); }
+.modal[data-scene="artistWorkshop"] .artist-stone[data-seen="false"] { border-color:#756d60; }
+.icard .ic-rune-card { display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:6px; }
+.icard .ic-rune-card > .rune-badge { width:46px; height:46px; }
+.icard .ic-rune-card > button { grid-column:2; justify-self:start; min-height:36px; white-space:normal; }
+.icard .ic-rune-card .ic-rune-compare { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.icard .ic-rune-next { color:#356228; }
+.icard .ic-rune-card .itembtn-inline { white-space:normal; text-align:left; }
+@media(max-width:600px) {
+  .modal[data-scene="artistWorkshop"] .artist-rune { grid-template-columns:62px minmax(0,1fr); }
+  .modal[data-scene="artistWorkshop"] .card .icon-wrap { width:62px; height:62px; }
+  .modal[data-scene="artistWorkshop"] .card .icon-wrap :is(.rune-icon,.rune-img) { width:60px; height:60px; }
+  .modal[data-scene="artistWorkshop"] .artist-rune .card-act { grid-column:1/-1; grid-row:auto; justify-content:flex-end; }
+  .modal[data-scene="artistWorkshop"] .artist-collection { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+/* Арена: единый визуальный строй, реальные портреты и знаки рангов. */
+.modal[data-scene="arena"] .arena-rank-panel { display:grid; grid-template-columns:82px minmax(0,1fr); gap:8px 12px; align-items:center; background:radial-gradient(ellipse at 15% 25%,#9f752a30,transparent 70%),#211b16e8; border-color:#987443; }
+.modal[data-scene="arena"] .arena-rank-art { display:grid; place-items:center; }
+.modal[data-scene="arena"] .arena-rank-art .rank-emblem { width:78px; height:78px; object-fit:contain; }
+.modal[data-scene="arena"] .arena-rank-copy { display:grid; gap:4px; min-width:0; }
+.modal[data-scene="arena"] .arena-rank-copy progress { width:100%; height:8px; accent-color:#d9ad56; }
+.modal[data-scene="arena"] .arena-metrics { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.modal[data-scene="arena"] .arena-metric { display:grid; align-content:start; text-align:center; gap:4px; padding:6px 3px; min-width:0; background:#0e11119c; border-bottom:1px solid #a389544d; }
+.modal[data-scene="arena"] .arena-metric small { font-size:11px; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-metric b { font-size:18px; font-variant-numeric:tabular-nums; }
+.modal[data-scene="arena"] .arena-versus { display:grid; grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr); align-items:center; padding:12px 6px; gap:4px; background:linear-gradient(120deg,#36464b7a,#171514de 48%,#5932226b); border:1px solid #8f6b3b8c; border-radius:8px; }
+.modal[data-scene="arena"] .arena-fighter { display:grid; justify-items:center; align-content:start; gap:4px; min-width:0; text-align:center; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-fighter-label { color:#d1bd93; font-size:12px; font-weight:600; }
+.modal[data-scene="arena"] .arena-fighter .arena-fig { width:min(128px,100%); aspect-ratio:1; display:grid; place-items:center; overflow:hidden; border:1px solid #8e9c8f; border-radius:8px; background:radial-gradient(ellipse,#79846d30,#101415); }
+.modal[data-scene="arena"] .arena-fighter[data-side="opponent"] .arena-fig { border-color:#b38659; background:radial-gradient(ellipse,#c5844d30,#191110); }
+.modal[data-scene="arena"] .arena-fighter .arena-fig > :is(svg,img) { width:100%; height:100%; object-fit:contain; }
+.modal[data-scene="arena"] .arena-fighter-level { padding:3px 6px; border-radius:4px; background:#171511d9; font-size:12px; }
+.modal[data-scene="arena"] .arena-vs { text-align:center; font-family:var(--ui-display); font-weight:700; color:#d6b978; font-size:18px; text-shadow:0 2px 3px #000; }
+.modal[data-scene="arena"] .arena-rule { display:grid; grid-template-columns:42px minmax(0,1fr); gap:8px; align-items:center; }
+.modal[data-scene="arena"] .arena-rule-art { display:grid; place-items:center; }
+.modal[data-scene="arena"] .arena-rule-art .coin-icon { width:34px; height:34px; }
+.modal[data-scene="arena"] .arena-rule > div { display:grid; gap:4px; min-width:0; }
+.modal[data-scene="arena"] .arena-rule-reward { color:#f0cf85; font-size:12px; }
+.modal[data-scene="arena"] .arena-foe { padding:8px; border:1px solid #8a6a3c66; border-radius:8px; background:#181614a6; flex-wrap:wrap; }
+.modal[data-scene="arena"] .arena-foe .arena-fig { width:88px; height:88px; border-radius:8px; }
+.modal[data-scene="arena"] .arena-foe .arena-fig img { width:100%; height:100%; object-fit:contain; }
+.modal[data-scene="arena"] .arena-foe > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-act button { min-height:44px; white-space:normal; }
+.modal[data-scene="arena"] .arena-list .rank-emblem { width:32px; height:32px; vertical-align:middle; margin-right:5px; object-fit:contain; }
+@media(max-width:600px) {
+  .modal[data-scene="arena"] .arena-versus { grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); }
+  .modal[data-scene="arena"] .arena-vs { font-size:14px; }
+  .modal[data-scene="arena"] .arena-fighter .arena-fig { width:min(104px,100%); }
+  .modal[data-scene="arena"] .arena-rank-panel { grid-template-columns:64px minmax(0,1fr); }
+  .modal[data-scene="arena"] .arena-rank-art .rank-emblem { width:62px; height:62px; }
+  .modal[data-scene="arena"] .arena-act > button { flex:1 1 120px; }
+}
+
+/* Keep artwork and actions inside the workshop card at every available width. */
+.modal[data-scene="artistWorkshop"] .artist-rune { grid-template-columns:minmax(0,78px) minmax(0,1fr); grid-template-rows:auto auto auto; min-width:0; max-width:100%; box-sizing:border-box; }
+.modal[data-scene="artistWorkshop"] .artist-rune > .icon-wrap { grid-column:1; grid-row:1/3; width:100%; min-width:0; max-width:100%; }
+.modal[data-scene="artistWorkshop"] .artist-rune > .card-body { grid-column:2; grid-row:1; width:auto; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.modal[data-scene="artistWorkshop"] .artist-rune > .artist-rune-effect { grid-column:2; grid-row:2; width:auto; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.modal[data-scene="artistWorkshop"] .artist-rune > .card-act { grid-column:1/-1; grid-row:3; width:100%; min-width:0; max-width:100%; box-sizing:border-box; margin:0; display:flex; justify-content:flex-end; }
+.modal[data-scene="artistWorkshop"] .card .card-act button { white-space:normal; max-width:100%; min-width:0; }
+.modal[data-scene="artistWorkshop"] .card-body { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:600px) { .modal[data-scene="artistWorkshop"] .artist-rune { grid-template-columns:minmax(0,62px) minmax(0,1fr); } }
+
+/* Банк: вклад, кошелёк и операции различаются визуально. */
+.modal[data-scene="bank"] .bank-account { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:center; gap:10px; margin:0 0 12px; padding:8px; background:radial-gradient(ellipse at 12% 40%,#cfa65326,transparent 65%),#141311a0; border-bottom:1px solid #b18d484f; border-radius:8px; }
+.modal[data-scene="bank"] .bank-vault-art { display:grid; place-items:center; }
+.modal[data-scene="bank"] .bank-vault-art > :is(svg,img) { width:86px; height:86px; max-width:100%; object-fit:contain; filter:drop-shadow(0 3px 5px #0009); }
+.modal[data-scene="bank"] .bank-account .bank-balance { min-width:0; padding:0; text-align:left; }
+.modal[data-scene="bank"] .bank-balance .money { display:inline-flex; flex-wrap:wrap; justify-content:flex-start; }
+.modal[data-scene="bank"] .bank-funds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.modal[data-scene="bank"] .bank-funds > div { display:flex; align-items:center; gap:6px; min-width:0; padding:7px; background:#101411a6; border:1px solid #a68b5040; border-radius:6px; }
+.modal[data-scene="bank"] .bank-funds > div > .coin-icon { width:28px; height:28px; flex:none; }
+.modal[data-scene="bank"] .bank-funds > div > span { display:grid; gap:4px; min-width:0; font-size:12px; color:var(--ui-muted); overflow-wrap:anywhere; }
+.modal[data-scene="bank"] .bank-funds b { font-size:14px; color:#ecd39c; }
+.modal[data-scene="bank"] .bank-funds .money,.modal[data-scene="bank"] .bank-available .money { display:inline-flex; flex-wrap:wrap; }
+.modal[data-scene="bank"] .bank-operations h3 { display:flex; gap:6px; align-items:center; }
+.modal[data-scene="bank"] .bank-transfer-icon { display:grid; place-items:center; width:26px; height:26px; border:1px solid currentColor; border-radius:50%; flex:none; font-size:19px; }
+.modal[data-scene="bank"] .bank-deposit .bank-transfer-icon { color:#a8d68b; }
+.modal[data-scene="bank"] .bank-withdraw .bank-transfer-icon { color:#ddbb8b; }
+.modal[data-scene="bank"] .bank-available { font-size:12px; color:var(--ui-muted); margin:0 0 8px; overflow-wrap:anywhere; }
+.modal[data-scene="bank"] .bank-available b { color:#ecd39c; }
+.modal[data-scene="bank"] .bank-buttons > button { min-height:58px; }
+@media(max-width:600px) {
+ .modal[data-scene="bank"] .bank-account { grid-template-columns:68px minmax(0,1fr); }
+ .modal[data-scene="bank"] .bank-vault-art > :is(svg,img) { width:64px; height:64px; }
+ .modal[data-scene="bank"] .bank-funds > div { padding:5px; }
+}
+
+/* Рюкзак — крупная иллюстрация, цвет количества и спокойные читаемые строки. */
+.home-modal .bag-grid .bag-cell.btile > :is(.item-icon,svg,img) { width:90%; height:90%; max-height:90%; object-fit:contain; }
+.home-modal .bag-grid .bag-cell .bc-n { min-width:18px; height:18px; line-height:16px; border-color:var(--c); background:color-mix(in srgb,var(--c) 32%,#131313); box-shadow:0 1px 3px #0009; }
+.home-modal .bag-pack .bag-row:not(.money-row) { min-width:0; padding:5px 2px; border-bottom:1px solid #9a7c4e40; gap:8px; }
+.home-modal .bag-pack .bag-row > :is(.item-icon,.rune-dot,.res-icon) { width:48px; height:48px; flex:0 0 48px; object-fit:contain; background:none; box-shadow:none; }
+.home-modal .bag-pack .bag-row > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.home-modal .bag-pack .bag-resource-count { flex:none; font-variant-numeric:tabular-nums; padding:3px 6px; border:1px solid var(--bag-tier); border-radius:8px; }
+.home-modal .bag-pack .bag-elixir-row { border-left:2px solid var(--bag-tier); padding-left:5px; }
+.home-modal .bag-pack .bag-row button { min-height:36px; flex:none; }
+@media(max-width:600px) {
+ .home-modal .bag-pack .bag-row > :is(.item-icon,.rune-dot,.res-icon) { width:40px; height:40px; flex-basis:40px; }
+ .home-modal .bag-grid .bag-cell .bc-n { font-size:10px; min-width:15px; height:15px; line-height:13px; padding:0 2px; right:1px; bottom:1px; }
+}
+
+/* Журнал: персонаж, статус, награда и прогресс читаются независимо. */
+.modal.quest-journal .journal-quest { grid-template-columns:64px minmax(0,1fr) minmax(115px,.32fr); align-items:start; gap:9px; min-width:0; }
+.modal.quest-journal .journal-giver-art { display:grid; place-items:center; width:64px; aspect-ratio:1; background:radial-gradient(#b5986235,transparent 72%); }
+.modal.quest-journal .journal-giver-art > :is(svg,img) { width:100%; height:100%; object-fit:contain; }
+.modal.quest-journal .journal-quest .card-body { min-width:0; overflow-wrap:anywhere; }
+.modal.quest-journal .journal-state { display:inline-flex; align-items:center; gap:5px; color:#d7bd84; font-size:12px; font-weight:600; }
+.modal.quest-journal [data-journal-state="claimable"] .journal-state { color:#a8d183; }
+.modal.quest-journal [data-journal-state="received"] .journal-state { color:#b9b3a1; }
+.modal.quest-journal .journal-giver { color:#d2b28a; }
+.modal.quest-journal .quest-reward { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:5px 0 0; margin-top:4px; border-top:1px solid #a68a4d40; }
+.modal.quest-journal .quest-reward-icons .qr-ico > :is(svg,img,.item-icon) { width:25px; height:25px; object-fit:contain; }
+.modal.quest-journal .journal-quest-progress { align-self:center; }
+.modal.quest-journal .journal-quest-progress small { font-size:11px; color:#bcd49e; }
+.modal.quest-journal .journal-chains { padding:9px; margin-bottom:12px; background:#302319c9; border:1px solid #876c4066; border-radius:7px; }
+.modal.quest-journal .journal-chains h3 { margin:0 0 7px; }
+.modal.quest-journal .journal-chains > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.modal.quest-journal .journal-chain { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; padding:5px; min-width:0; overflow-wrap:anywhere; background:#16141188; }
+.modal.quest-journal .journal-chain b,.modal.quest-journal .journal-chain span { font-size:12px; }
+.modal.quest-journal .journal-chain progress { grid-column:1/-1; width:100%; height:7px; accent-color:#c9a35b; }
+@media(max-width:700px) {
+ .modal.quest-journal .journal-quest { grid-template-columns:48px minmax(0,1fr); gap:6px; padding:8px; }
+ .modal.quest-journal .journal-giver-art { width:48px; }
+ .modal.quest-journal .journal-quest-progress { grid-column:1/-1; }
+}
+@media(max-width:380px) { .modal.quest-journal .journal-chains > div { grid-template-columns:1fr; } }

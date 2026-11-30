@@ -1072,24 +1072,30 @@ const Screens = (() => {
 
   /* =============== 1.8.9: самоцветы стражей (Кузница «Огранка»), js/stones.js =============== */
   const gemDot = (c) => `<i class="gem-dot" style="background:${Stones.HEX[c - 1]}"></i>`;
+  const jewStoneArt = (c) => Stones.valid(c) && Art.has('items/stone-' + c) ? Art.icon('items/stone-' + c, 'jew-stone-art') : gemDot(c);
+  const jewSealArt = (c) => `<span class="jew-seal-art" style="--stone:${Stones.HEX[c - 1]}">${Art.has('items/seal-stone') ? Art.icon('items/seal-stone', 'jew-stone-art') : ''}${jewStoneArt(c)}</span>`;
   function jewelerBody(tab) {
     const S = Profile.stones(), J = st.jeweler, gear = Profile.gear(), P = unitP();
     const all = Array.from({ length: Stones.COLORS }, (_, i) => i + 1);
     if (tab === 'seals') {
-      return `<p class="hint">${_t("Печать стража сплавляется из трёх самоцветов одного цвета. У двери подземелья она переносит сразу на этаж стража — если вы там уже бывали.")}</p><div class="card-list">${all.map((k) => `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${gemDot(k)} ${_t("Печать «{0}»", [Stones.name(k)])} · ${_t("есть {0}", [S.seals[k]])}</span><span class="item-foot">${_t("{0 самоцвет|самоцвета|самоцветов} → этаж {1} подземелья", [Stones.SEAL_COST, Stones.sealFloor(k)])} · ${Stones.name(k)} × ${S.bag[k]}</span></div><div class="card-act"><button type="button" ${S.bag[k] >= Stones.SEAL_COST ? '' : 'disabled'} data-seal-make="${k}">${_t("Сплавить")}</button></div></div>`).join('')}</div>`;
+      return `<p class="hint">${_t("Печать стража сплавляется из трёх самоцветов одного цвета. У двери подземелья она переносит сразу на этаж стража — если вы там уже бывали.")}</p><div class="card-list jew-list">${all.map((k) => `<div class="card jew-row" style="--stone:${Stones.HEX[k - 1]}"><div class="jew-art">${jewSealArt(k)}</div><div class="card-body"><span class="item-title">${_t("Печать «{0}»", [Stones.name(k)])} · ${_t("есть {0}", [S.seals[k]])}</span><span class="item-foot">${_t("{0 самоцвет|самоцвета|самоцветов} → этаж {1} подземелья", [Stones.SEAL_COST, Stones.sealFloor(k)])}</span><span class="jew-need" data-ready="${S.bag[k] >= Stones.SEAL_COST}">${jewStoneArt(k)} ${S.bag[k]} / ${Stones.SEAL_COST}</span></div><div class="card-act"><button type="button" ${S.bag[k] >= Stones.SEAL_COST ? '' : 'disabled'} data-seal-make="${k}">${_t("Сплавить")}</button></div></div>`).join('')}</div>`;
     }
     if (tab === 'sell') {
-      const rows = all.filter((c) => S.bag[c] > 0).map((c) => `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${gemDot(c)} ${Stones.name(c)} × ${S.bag[c]}</span><span class="item-foot">${_t("Цена за штуку: {0}", [money(Stones.sellPrice(c, P))])}</span></div><div class="card-act"><button type="button" data-gem-sell="${c}">${_t("Продать 1")}</button></div></div>`).join('');
-      return rows ? `<div class="card-list">${rows}</div>` : `<p class="hint">${_t("Самоцветов нет. Их роняют каменные стражи подземелья.")}</p>`;
+      const rows = all.filter((c) => S.bag[c] > 0).map((c) => `<div class="card jew-row" style="--stone:${Stones.HEX[c - 1]}"><div class="jew-art">${jewStoneArt(c)}</div><div class="card-body"><span class="item-title">${Stones.name(c)} × ${S.bag[c]}</span><span class="item-foot">${_t("Цена за штуку: {0}", [money(Stones.sellPrice(c, P))])}</span></div><div class="card-act"><button type="button" data-gem-sell="${c}">${_t("Продать 1")}</button></div></div>`).join('');
+      return rows ? `<div class="card-list jew-list">${rows}</div>` : `<p class="hint">${_t("Самоцветов нет. Их роняют каменные стражи подземелья.")}</p>`;
     }
-    const bag = all.map((c) => `<span class="stone-chip ${J.cutColor === c ? 'on' : ''}"><button type="button" data-cut-color="${c}" ${S.bag[c] > 0 ? '' : 'disabled'}>${gemDot(c)} ${Stones.name(c)} × ${S.bag[c]}</button></span>`).join('');
-    const c = J.cutColor | 0;
+    const c = J.cutColor | 0, selected = Stones.valid(c);
+    const bag = all.map((k) => `<button type="button" class="jew-stone ${c === k ? 'on' : ''}" style="--stone:${Stones.HEX[k - 1]}" data-cut-color="${k}" aria-pressed="${c === k}" ${S.bag[k] > 0 ? '' : 'disabled'}>${jewStoneArt(k)}<span>${Stones.name(k)}</span><b>${S.bag[k]}</b></button>`).join('');
     const rows = Object.entries(gear).filter(([, it]) => it && it.uid).map(([slot, it]) => {
-      const cur = it.cut ? `${gemDot(it.cut)} ${Stones.name(it.cut)}` : _t("без огранки");
-      const hint = slot === 'belt' ? _t("запас стрелок +{0}", [Stones.beltCap(c || it.cut)]) : (c || it.cut ? Object.entries(Stones.cutBonus(c || it.cut)).map(([k, v]) => `${Gear.STAT_NAMES[k]} +${v}`).join(', ') : '');
-      return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${(Gear.item(it) || {}).name || it.id}</span><span class="item-foot">${cur}${hint ? ' · ' + hint : ''}</span></div><div class="card-act"><button type="button" ${Stones.valid(c) && S.bag[c] > 0 && it.cut !== c ? '' : 'disabled'} data-cut-do="${it.uid}">${_t("Огранить")}</button></div></div>`;
+      const current = it.cut || 0, belt = slot === 'belt', key = belt ? null : 'power';
+      const value = k => belt ? Stones.beltCap(k) : (Stones.cutBonus(k) || {}).power || 0;
+      const before = value(current), after = selected ? value(c) : before, delta = after - before;
+      const label = belt ? _t("Запас стрелок") : Gear.STAT_NAMES.power;
+      const status = !selected ? 'choose' : current === c ? 'same' : S.bag[c] < Stones.cutCost(c) ? 'missing' : 'ready';
+      const item = Gear.item(it) || it;
+      return `<div class="card jew-row jew-cut" data-cut-state="${status}" style="--stone:${selected ? Stones.HEX[c - 1] : '#c9b48a'}"><div class="jew-art">${itemIcon(item.type, '', item.id)}</div><div class="card-body"><span class="item-title">${item.name || it.id}</span><div class="jew-compare"><div><small>${_t("Сейчас")}</small><span>${current ? jewStoneArt(current) + Stones.name(current) : _t("без огранки")}</span><b>${key ? uiStatIcon(key) : ''}${label} +${before}</b></div>${selected ? `<span class="jew-arrow" aria-hidden="true">→</span><div><small>${_t("После огранки")}</small><span>${jewStoneArt(c)}${Stones.name(c)}</span><b>${key ? uiStatIcon(key) : ''}${label} +${after} <em data-delta="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'same'}">${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)}</em></b></div>` : ''}</div></div><div class="card-act">${selected ? `<span class="jew-need" data-ready="${S.bag[c] >= Stones.cutCost(c)}">${jewStoneArt(c)} ${S.bag[c]} / ${Stones.cutCost(c)}</span>` : ''}<button type="button" ${status === 'ready' ? '' : 'disabled'} data-cut-do="${it.uid}">${_t("Огранить")}</button></div></div>`;
     }).join('');
-    return `<p class="hint">${_t("Выберите самоцвет, затем надетую вещь. Одна грань на вещь; новая заменяет старую, камень не возвращается. Пояс получает больший запас стрелок.")}</p><div class="stone-bag">${bag}</div><div class="card-list">${rows}</div>`;
+    return `<p class="hint">${_t("Выберите самоцвет, затем надетую вещь. Одна грань на вещь; новая заменяет старую, камень не возвращается. Пояс получает больший запас стрелок.")}</p><div class="jew-stones">${bag}</div><div class="card-list jew-list">${rows}</div>`;
   }
   function stoneCut(uid) {
     const S = Profile.stones(), c = st.jeweler.cutColor | 0, e = Profile.data.items.find((i) => i.uid === uid);
@@ -1605,6 +1611,20 @@ const Screens = (() => {
     _t("За частоколом неспокойно, но такому, как ты, найдётся, чем поживиться. Дам пару советов задаром."),
     _t("Кружку с дороги? А, снаряжения на кружку не хватает — тогда вот с чем могу помочь."),
   ];
+  // Small vector emblems are meaningful at game UI sizes; text remains the accessible status.
+  const villageStateIcon = (state) => {
+    const paths = {
+      available: '<path d="M12 4v10m0 4v2"/><path d="M6 4h12l2 3v12H4V7z" opacity=".55"/>',
+      active: '<path d="M6 3h12M6 21h12M8 3v4l4 5-4 5v4m8-18v4l-4 5 4 5v4"/>',
+      claimable: '<path d="M3 8h18v12H3zM2 5h20v4H2zM12 5v15"/><path d="M12 5C4 5 6-1 12 5c6-6 8 0 0 0"/>',
+      received: '<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+      ready: '<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+      res: '<path d="m12 3 8 7-8 11-8-11zM4 10h16M12 3l-3 7 3 11 3-11z"/>',
+      coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 9v6"/>',
+      locked: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
+    };
+    return '<svg class="village-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[state]||'')+'</svg>';
+  };
   const tavern = {
     html() {
       const s = st.tavern;
@@ -1622,7 +1642,7 @@ const Screens = (() => {
       const ticketAct = bought ? _t("<span class=\"badge done\">Билет на сегодня уже куплен</span>")
         : _t("<button type=\"button\" class=\"primary\" data-buy-ticket=\"1\" {0}>Купить билет</button>", [Profile.data.coins >= price ? '' : 'disabled']);
       const lottery = _t("<h3>Лотерея</h3><div class=\"cards\"><div class=\"card quest-card\">\n          <div class=\"card-body\"><span class=\"item-title\">Билет удачи</span>\n            <span class=\"item-foot\">Один билет в день — приз выпадает всегда: ресурсы, монеты, расходник, реже вещь, совсем редко — джекпот.</span>\n            <span class=\"item-foot quest-reward\">Цена: {0}</span></div>\n          <div class=\"card-act\">{1}</div></div></div>", [money(price), ticketAct]);
-      const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/></svg></span><div class="card-body">');
+      const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/><path d="M18 31l5 8-5 8-5-8zM82 31l5 8-5 8-5-8z" fill="#70441e" stroke="#f8e3ae" stroke-width=".7"/><path d="M31 20h38M31 58h38" stroke="#f8e3ae" stroke-width=".8"/><circle cx="50" cy="39" r="22" stroke="#70441e" stroke-width=".8" stroke-dasharray="1.5 2.5"/></svg></span><div class="card-body">');
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || GOBLIN_LINES[0], quests, lotteryCard]);
     },
     click(b) {
@@ -1679,8 +1699,8 @@ const Screens = (() => {
       else if (q.done) act = _t("<button type=\"button\" class=\"primary\" data-claim=\"{0}\">Забрать награду</button>", [q.id]);
       else act = `<span class="quest-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${q.goal}" aria-valuenow="${q.value}">${q.value} / ${q.goal}<i style="--p:${Math.round(100*q.value/q.goal)}%"></i></span>`;
       const state = q.claimed ? 'received' : !q.accepted ? 'available' : q.done ? 'claimable' : 'active';
-      const stateText = q.claimed ? '' : !q.accepted ? _t("Доступно") : q.done ? _t("К сдаче") : _t("В работе");
-      const stateBadge = giver === 'tavern' && stateText ? `<small class="tavern-quest-state">${stateText}</small>` : '';
+      const stateText = q.claimed ? _t("Получено") : !q.accepted ? _t("Доступно") : q.done ? _t("К сдаче") : _t("В работе");
+      const stateBadge = giver === 'tavern' && stateText ? `<small class="tavern-quest-state">${villageStateIcon(state)}<span>${stateText}</span></small>` : '';
       return `<div class="card quest-card ${q.claimed?'is-done':''}"${giver === 'tavern' ? ` data-quest-state="${state}"` : ''}><div class="card-body">${stateBadge}<span class="item-title">${q.title}</span><span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div><div class="card-act">${act}</div></div>`;
     }).join('') + (hidden ? `<p class="hint">${_t("Остальные задания трактирщик покажет, когда справитесь с этими.")}</p>` : '');
   }
@@ -2510,7 +2530,9 @@ const Screens = (() => {
         ? ` style="background-image:linear-gradient(180deg, rgba(20,16,10,.7), rgba(20,16,10,.88)), url('${Art.sceneUrl('artistWorkshop')}');background-size:cover;background-position:center"` : '';
       const runes = Runes.SHOP.map((id) => {
         const r = Runes.CATALOG[id], price = runePrice();
-        return _t("<div class=\"card\" style=\"--t:{0}\"><span class=\"icon-wrap\">{1}</span>\n          <div class=\"card-body\"><span class=\"item-title\">{2}</span><span class=\"item-foot\">{3}</span><span class=\"item-foot\">Цена: {4} · в запасе: {5}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-buy-rune=\"{6}\" {7}>Купить</button></div></div>", [r.color, Runes.icon(id), r.name, Runes.descAt(id, runeRank()), money(price), Profile.rune(id), id, Profile.data.coins >= price ? '' : 'disabled']);
+        return _t("<div class=\"card\" style=\"--t:{0}\"><span class=\"icon-wrap\">{1}</span>\n          <div class=\"card-body\"><span class=\"item-title\">{2}</span><span class=\"item-foot\">{3}</span><span class=\"item-foot\">Цена: {4} · в запасе: {5}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-buy-rune=\"{6}\" {7}>Купить</button></div></div>", [r.color, Runes.icon(id), r.name, Runes.descAt(id, runeRank()), money(price), Profile.rune(id), id, Profile.data.coins >= price ? '' : 'disabled'])
+          .replace('class="card"', 'class="card artist-rune" data-rune-state="' + (Profile.data.coins >= price ? 'ready' : 'coin') + '"')
+          .replace('<div class="card-act">', '<div class="artist-rune-effect">' + uiStatIcon(r.stat) + '<b>' + Runes.descAt(id, runeRank()) + '</b><small>' + (id === 'rune-might' ? _t("Только одноручное оружие") : _t("Любая вещь с местом для руны")) + '</small></div><div class="card-act">');
       }).join('');
       const PS = Profile.stones(), punchPrice = Stones.punchPrice(Hero.tierFor(Profile.level()));
       const punchCard = _t("<div class=\"card\" style=\"--t:#c9b48a\"><div class=\"card-body\"><span class=\"item-title\">Пробойник</span><span class=\"item-foot\">Одно гнездо под самоцвет. Цена: {0} · в запасе: {1}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-buy-punch=\"1\" {2}>Купить</button></div></div>", [money(punchPrice), PS.punch, Profile.data.coins >= punchPrice ? '' : 'disabled data-why=\"coin\"']);
@@ -2518,7 +2540,7 @@ const Screens = (() => {
       const fuseFee = runePrice(), haveM = Profile.rune('rune-might'), canFuse = haveM >= 2 && Profile.data.coins >= fuseFee;
       const fuseCard = _t("<div class=\"card\" style=\"--t:{0}\"><span class=\"icon-wrap\">{1}</span><div class=\"card-body\"><span class=\"item-title\">Двойная руна мощи</span><span class=\"item-foot\">Две руны мощи сплавляются в одну: в двуручное оружие, вдвое сильнее. Цена: {2} · рун мощи: {3} · двойных в запасе: {4}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-fuse=\"1\" {5}>Сплавить</button></div></div>", [Runes.CATALOG['rune-might2'].color, Runes.icon('rune-might2'), money(fuseFee), haveM, Profile.rune('rune-might2'), canFuse ? '' : 'disabled']);
       const cutDone = !!Profile.data.cutterDone, cutN = Stones.seenCount(PS);
-      const cutChips = Array.from({ length: Stones.COLORS }, (_, i) => `<span class="badge" style="border-color:${Stones.HEX[i]};opacity:${PS.seen[i + 1] ? 1 : .45}">${PS.seen[i + 1] ? Stones.name(i + 1) : '?'}</span>`).join(' ');
+      const cutChips = '<span class="artist-collection">' + Array.from({ length: Stones.COLORS }, (_, i) => `<span class="artist-stone" data-seen="${!!PS.seen[i + 1]}" style="--stone:${Stones.HEX[i]}">${jewStoneArt(i + 1)}<small>${PS.seen[i + 1] ? Stones.name(i + 1) : '?'}</small></span>`).join('') + '</span>';
       const cutCard = _t("<div class=\"card\" style=\"--t:#e2c05b\"><div class=\"card-body\"><span class=\"item-title\">Огранщик: коллекция камней</span><span class=\"item-foot\">Побывайте в руках у всех десяти самоцветов стражей и скорпионов. Награда: право на третье гнездо под самоцвет в каждой вещи, 3 пробойника и эликсир «Стойкость». Собрано: {0}/{1}</span><span class=\"item-foot\">{2}</span></div>\n          <div class=\"card-act\">{3}</div></div>", [cutN, Stones.COLORS, cutChips, cutDone ? _t("Получено") : `<button type="button" data-cutter="1" ${cutN >= Stones.COLORS ? '' : 'disabled'}>${_t("Забрать награду")}</button>`]);
       const body = _t("<div class=\"npc-row\"><span class=\"npc-portrait\">{0}</span>\n          <div class=\"npc-say\"><b>Журавль-художник</b><p class=\"hint\">{1}</p></div></div>\n        <h3>Руны</h3><p class=\"hint\">Журавль рисует руну под ваш цвет: чем выше уровень, тем она сильнее. На вещь наносится до двух рун (кнопка «i» на карточке), старую руну можно обновить до нового уровня.</p>\n        <div class=\"card-list\">{2}{5}</div>\n        <h3>Пробойник</h3><p class=\"hint\">Пробойник пробивает в вещи гнездо под самоцвет, а смола крепит в нём камень. Самоцветы роняют стражи подземелья и скорпионы.</p>\n        <div class=\"card-list\">{3}</div>\n        <h3>Огранщик</h3><div class=\"card-list\">{4}</div>", [portrait, s.msg || CRANE_LINES[0], runes, punchCardArt, cutCard, fuseCard]);
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Мастерская художника\">{0}\n        <div class=\"screen-body tavern-body\"{1}>{2}</div></div>", [head(_t("Мастерская художника")), scene, body]);
@@ -3013,11 +3035,11 @@ const credits = {
       const have = (Profile.elixirBag().find((e) => e.kind === k && e.tier === et) || {}).n || 0;
       const lock = K.noBrew ? (LOCK_NOTE[k] ? LOCK_NOTE[k]() : _t("Не варится")) : '';
       const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
-      const status = state === 'locked' ? '' : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
+      const status = state === 'locked' ? _t("Не варится") : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
       const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
       return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${status}</small>` : ''}${ingredient}<div class="sh-foot">`);
+        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
       return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
@@ -3433,20 +3455,29 @@ const credits = {
     return c;
   }
   const runState = () => { const r = Profile.data.run = Run.clean(Profile.data.run); return r; };
+  const arenaMetric = (key,label,value) => `<div class="arena-metric" data-arena-metric="${key}"><small>${label}</small><b>${value}</b></div>`;
+  const arenaRankPanel = (a) => {
+    const max = a.rank >= World.RANKS.length - 1;
+    const left = Math.max(0, World.ARENA_DAILY - a.fights);
+    return `<section class="arena-rank arena-rank-panel"><div class="arena-rank-art">${rankEmblem(a.rank)}</div><div class="arena-rank-copy"><b>${World.RANKS[a.rank]}</b>${max ? `<small>${_t("Максимальный ранг")}</small>` : `<span class="stars" aria-label="${a.stars}/${World.STARS}">${'★'.repeat(a.stars)}${'☆'.repeat(World.STARS - a.stars)}</span><small>${_t("Следующий ранг")}: ${World.RANKS[a.rank+1]}</small><progress max="${World.STARS}" value="${a.stars}" aria-label="${_t("Следующий ранг")}"></progress>`}</div><div class="arena-metrics">${arenaMetric('wins',_t("Победы"),a.wins)}${arenaMetric('losses',_t("Поражения"),a.losses)}${arenaMetric('reward',_t("Осталось боёв с наградой"),left+'/'+World.ARENA_DAILY)}</div></section>`;
+  };
+  const arenaFace = (faction,gender) => Figures.avatar(Factions.heroKind(faction, gender), null);
+  const arenaVersus = (nx) => {
+    const d = Profile.data, F = Factions.get(nx.faction), own = Factions.get(d.faction);
+    return `<section class="arena-versus"><div class="arena-fighter" data-side="hero"><span class="arena-fighter-label">${_t("Ваш герой")}</span><span class="arena-fig">${arenaFace(d.faction,d.gender)}</span><b>${escText(d.name || _t("Герой"))}</b><small>${own ? own.name : ''}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${Profile.level()}</b></span></div><span class="arena-vs" aria-hidden="true">VS</span><div class="arena-fighter" data-side="opponent"><span class="arena-fighter-label">${_t("Противник")}</span><span class="arena-fig">${arenaFace(nx.faction,nx.gender)}</span><b>${escText(nx.nick)}</b><small>${F.name}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${nx.level}</b></span><small>${_t("Ум")}: ${nx.ai}</small></div></section>`;
+  };
   const arena = {
     html() {
       const s = st.arena;
       let body;
       if (s.tab === 'shadows') {
-        const a = arenaState(), nx = a.next, F = Factions.get(nx.faction), rule = World.arenaRule(Daily.today());
+        const a = arenaState(), nx = a.next, rule = World.arenaRule(Daily.today());
         const rv = a.revenge, revLeft = World.REVENGE_DAILY - (a.revs || 0);
         const titles = Object.entries(World.RANK_TITLES).map(([r, id]) => `<li class="${a.best >= Number(r) ? 'ok' : ''}">${rankEmblem(Number(r))}${World.RANKS[r]} — «${Village.TITLES.find((t) => t.id === id).name}»</li>`).join('');
         body = `<p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p>
-          ${earlyGame() ? '' : `<div class="arena-rank">${rankEmblem(a.rank)}<b>${World.RANKS[a.rank]}</b> <span class="stars">${'★'.repeat(a.stars)}${'☆'.repeat(World.STARS - a.stars)}</span>
-            <small>${_t("Побед {0} · поражений {1} · боёв с наградой сегодня {2}/{3}", [a.wins, a.losses, a.fights, World.ARENA_DAILY])}</small></div>`}
-          <div class="arena-foe"><span class="arena-fig">${Figures.avatar(Factions.heroKind(nx.faction, nx.gender), null)}</span>
-            <div><b>${escText(nx.nick)}</b><small>${_t("Тень: {0} · уровень {1} · ум {2}", [F.name, nx.level, nx.ai])}</small></div></div>
-          <div class="arena-rule"><b>${rule.name}</b><small>${rule.desc}. ${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</small></div>
+          ${earlyGame() ? '' : arenaRankPanel(a)}
+          ${arenaVersus(nx)}
+          <div class="arena-rule"><span class="arena-rule-art">${MonsterArt.coinIcon('gold')}</span><div><b>${rule.name}</b><small>${rule.desc}</small><strong class="arena-rule-reward">${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</strong></div></div>
           <div class="arena-act"><button type="button" class="primary" data-arena="fight">${_t("В бой")}</button><button type="button" data-arena="reroll">${_t("Другой противник")}</button>
             ${rv ? `<button type="button" data-arena="revenge" ${revLeft > 0 ? '' : 'disabled'}>${_t("Реванш: {0} ({1})", [escText(rv.nick), revLeft])}</button>` : ''}</div>
           ${earlyGame() ? '' : `<h3>${_t("Титулы за ранги")}</h3><ul class="arena-list">${titles}</ul>`}`;
@@ -3878,18 +3909,18 @@ const credits = {
         <div class="screen-body tavern-body">
           <p class="hint">${s.msg || _t("Добро пожаловать. Если играете каждый день, ставка медленно растёт. Пропустили день — ставка снова 0.")}</p>
           <section class="bank-vault"><h3>${_t("Вклад")}</h3>
-            <div class="bank-balance"><span>${_t("На счёте")}</span><b>${money(dep)}</b></div>
+            <div class="bank-account"><div class="bank-vault-art">${Art.has('map/chest') ? Art.icon('map/chest','bank-chest-art') : MonsterArt.coinIcon('gold')}</div><div class="bank-balance"><span>${_t("На счёте")}</span><b>${money(dep)}</b></div></div>
             <div class="bank-limit"><span>${_t("Лимит вклада")}: ${money(cap)}</span><span>${percent}%</span></div>
             <progress max="100" value="${percent}" aria-label="${_t("Лимит вклада")}"></progress>
             <div class="bank-metrics">
               <div><span>${_t("Дней подряд")}</span><b>${b.streak}</b></div>
               <div><span>${_t("Ставка сегодня")}</span><b>${pct(Bank.rate(b.streak))}%</b><small>${_t("Максимум")}: ${pct(Bank.RATE_MAX)}%</small></div>
-              <div><span>${_t("Проценты завтра")}</span><b>${money(Bank.tomorrow(b, cap))}</b></div>
-            </div>
+              <div><span>${_t("Проценты завтра")}</span><b>${money(Bank.tomorrow(b, cap))}</b><small>${_t("При заходе завтра")}</small></div>
+            </div><div class="bank-funds"><div data-bank-fund="wallet">${MonsterArt.coinIcon('gold')}<span>${_t("В кошельке")}<b>${money(coins)}</b></span></div><div data-bank-fund="room"><span>${_t("Свободно до лимита")}<b>${money(room)}</b></span></div></div>
           </section>
           <div class="bank-operations">
-            <section><h3>${_t("Пополнить вклад")}</h3><div class="bank-buttons">${deposits}</div></section>
-            <section><h3>${_t("Снять монеты")}</h3><div class="bank-buttons">${withdrawals}</div></section>
+            <section class="bank-deposit"><h3><span class="bank-transfer-icon" aria-hidden="true">↓</span>${_t("Пополнить вклад")}</h3><p class="bank-available">${_t("Доступно для вклада")}: <b>${money(Math.min(coins,room))}</b></p><div class="bank-buttons">${deposits}</div></section>
+            <section class="bank-withdraw"><h3><span class="bank-transfer-icon" aria-hidden="true">↑</span>${_t("Снять монеты")}</h3><p class="bank-available">${_t("Доступно для снятия")}: <b>${money(dep)}</b></p><div class="bank-buttons">${withdrawals}</div></section>
           </div>
         </div></div>`;
     },
@@ -4093,6 +4124,23 @@ const credits = {
   // Общий журнал взятых поручений. Он не выдаёт награды удалённо: герой идёт к собеседнику.
   const questJournalRows = () => Quests.list(Profile.data).filter((q) => q.accepted || q.claimed);
   const questPending = () => { try { return questJournalRows().filter((q) => q.done && !q.claimed).length; } catch (e) { return 0; } };
+  const journalGiverArt = (q) => {
+    const portraits={tavern:'goblin-tavern',mill:'mouse-mill',lighthouse:'seal-lighthouse',junker:'junker',library:'beaver-library'};
+    const npc=portraits[q.giver];
+    return npc && Art.hasNpc(npc) ? Art.npcPortrait(npc) : Art.has('map/'+q.giver) ? Art.icon('map/'+q.giver,'journal-place-art') : villageStateIcon('available');
+  };
+  const journalChains = (all) => {
+    const prefixes=['fest-','mel-','bob-','isle-'];
+    const chains=prefixes.map(prefix=>{
+      const known=all.filter(q=>q.id.startsWith(prefix));
+      if(!known.length)return '';
+      const total=Quests.LIST.filter(q=>q.id.startsWith(prefix)).length;
+      const done=known.filter(q=>q.claimed).length;
+      const title=String(known[0].title).split(':')[0];
+      return `<div class="journal-chain" data-chain="${prefix}"><b>${title}</b><span>${done} / ${total}</span><progress max="${total}" value="${done}" aria-label="${title}"></progress></div>`;
+    }).filter(Boolean);
+    return chains.length ? `<section class="journal-chains"><h3>${_t("Цепочки заданий")}</h3><div>${chains.join('')}</div></section>` : '';
+  };
   const questJournal = {
     html() {
       const all = questJournalRows(), s = st.questJournal;
@@ -4102,14 +4150,17 @@ const credits = {
         const giver = Unlocks.GIVERS[q.giver];
         const progress = q.claimed ? q.goal : Math.max(0, Math.min(q.goal, q.value));
         const locate = !q.claimed ? `<button type="button" data-quest-locate="${q.id}">${_t("Показать на карте")}</button>` : '';
-        return `<article class="card quest-card journal-quest ${q.claimed ? 'is-done' : q.done ? 'quest-ready' : ''}">
-          <div class="card-body"><span class="item-title">${q.title}</span><span class="item-foot">${giver ? giver[1] : ''}</span>
+        const status=q.claimed?'received':q.done?'claimable':'active';
+        return `<article class="card quest-card journal-quest ${q.claimed ? 'is-done' : q.done ? 'quest-ready' : ''}" data-journal-state="${status}">
+          <div class="journal-giver-art">${journalGiverArt(q)}</div>
+          <div class="card-body"><small class="journal-state">${villageStateIcon(status)}${q.claimed?_t("Получено"):q.done?_t("К сдаче"):_t("В работе")}</small><span class="item-title">${q.title}</span><span class="item-foot journal-giver">${giver ? giver[1] : ''}</span>
           <span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div>
-          <div class="journal-quest-progress"><span>${progress} / ${q.goal}</span><progress max="${q.goal}" value="${progress}" aria-label="${q.title}"></progress>${locate}</div></article>`;
+          <div class="journal-quest-progress"><span>${progress} / ${q.goal}</span><progress max="${q.goal}" value="${progress}" aria-label="${q.title}"></progress>${q.done&&!q.claimed?`<small>${_t("Заберите награду у собеседника")}</small>`:''}${locate}</div></article>`;
       }).join('');
       const nav = Object.keys(groups).map(k => [k, labels[k] + ' · ' + groups[k].length]);
       return `<div class="modal quest-journal" role="dialog" aria-label="${_t("Журнал заданий")}">${head(_t("Журнал заданий"))}${tabs(nav, s.tab)}
         <div class="screen-body"><div class="journal-intro"><span class="hint">${_t("Взятые задания и награды в одном месте.")}</span><button type="button" data-journal-daily="1">${_t("Задания дня")}</button></div>
+        ${journalChains(all)}
         <div class="card-list">${rows || `<p class="hint">${_t("В этом разделе нет заданий.")}</p>`}</div></div></div>`;
     },
     click(b) {

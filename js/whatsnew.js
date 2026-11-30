@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.8': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Larger creature portraits, illustrated stats and clearer combat estimates and rewards.' : 'Крупные портреты существ, иллюстрации характеристик, наглядный прогноз боя и награды.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Redesigned jeweler and artist workshop: illustrated gems and runes, bonus comparisons and collection progress.' : 'Обновлены ювелир и мастерская художника: самоцветы, руны, сравнение бонусов и коллекция камней.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The tavern, alchemist, arena and bank have clearer status icons, portraits and operation summaries.' : 'В таверне, у алхимика, на арене и в банке — наглядные статусы, портреты и операции.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved backpack and quest journal; Hero Legend medals align at the top.' : 'Улучшены рюкзак и журнал заданий; медали в Легенде героя выровнены по верхнему краю.',
+    ],
     '2.6.7': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Consistent action buttons, larger item artwork and illustrated stats in shops, armory and forge.' : 'Единые кнопки, крупные изображения предметов и иллюстрации характеристик в лавке, оружейной и кузнице.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The kennel has a larger pet portrait, six stat indicators and illustrated gear.' : 'В питомнике — крупный портрет, шесть показателей питомца и иллюстрации экипировки.',
