@@ -45,9 +45,26 @@ const screenshots = new Set(['library', 'alchemist', 'kennel', 'bank', 'arena', 
       assert.equal(await metrics.locator('.ui-stat-icon').count(),2);
       assert.ok(await p.locator('.pet-item-card .pet-item-art img').count()>=6);
       assert.equal(await metrics.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      if (process.env.CI) {
+        const dir = path.join(__dirname, '..', 'test-results', 'ui-scenes');
+        fs.mkdirSync(dir, { recursive: true });
+        await p.screenshot({ path: path.join(dir, 'kennel-active-' + width + '.png') });
+      }
       await p.locator('[data-tab="care"]').click();
       assert.ok(await p.locator('[data-k-repair]').count());
-      
+      // Regression: leaving the companion at home must not calculate active-pet stats.
+      await p.locator('[data-tab="pet"]').click();
+      await p.locator('[data-k-choose="none"]').click();
+      assert.equal(await p.locator('.pet-metrics').count(), 0);
+      assert.equal(await p.evaluate(() => Profile.pet()), null);
+      await p.locator('[data-tab="care"]').click();
+      assert.equal(await p.locator('[data-k-repair]').count(), 0);
+      await p.locator('[data-tab="pet"]').click();
+      await p.locator('[data-k-choose="tamed"]').click();
+      assert.equal(await p.locator('.pet-metric').count(), 6);
+      assert.equal(await p.locator('[data-pet-stat="health"] b').textContent(), String(expectedPet.hp));
+      assert.deepEqual(errors, []);
+
       await p.evaluate(() => { Screens.close(); Screens.open('bank'); });
       const cap = await p.evaluate(() => Bank.capFor(Hero.priceScale(Profile.level())));
       assert.equal(Number(await p.locator('.bank-limit .money').getAttribute('data-n')), cap);
