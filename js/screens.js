@@ -3720,21 +3720,31 @@ const credits = {
       const pet = Profile.pet();
       const bg = st.herocard.bg || 'splash-landscape';
       const speciesCount = Object.values(Profile.data.bestiary || {}).filter(r => r && r.wins > 0).length;
-      const snapshot = { v: 2, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
+      const battle = Combat.heroPreview(Hero.baseHp(level), Hero.dmgMult(level), Profile.totalStats(Profile.gear()), 1);
+      const cardStats = obj => Object.fromEntries(Object.entries(obj || {}).filter(([k,v]) => Object.prototype.hasOwnProperty.call(Gear.STAT_NAMES,k) && Number.isFinite(v)).map(([k,v]) => [k,Math.round(v*100)/100]));
+      const snapshot = { v: 2, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
         wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
-        gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color]),
+        gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.base && it.base.name || it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color, { type: String(Gear.TYPE_NAMES[it.type] || '').slice(0,80), set: it.set && Gear.SETS[it.set] ? String(Gear.SETS[it.set].name).slice(0,80) : '', stats: cardStats(it.stats), dur: it.dur, max: it.maxDur, broken: !!it.broken }]),
         medals: ordered.slice(0,36).map(m => {
           const id = m.id, species = Medals.killSpecies(id), mm = id.startsWith('m:') ? Medals.masterOf(id) : null;
           const k = Medals.styleKey(id) || Medals.worldKey(id) || Medals.secretKey(id) || (mm && mm.s) || (Medals.elixirKey(id) ? 'elixir' : id.startsWith('streak:') ? 'lines' : id.split(':')[0]);
           const key = 'ui/medal-' + k, earned = earnedAll.find(e => e.id === id);
-          return [String(m.name).slice(0,100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : ''), fav.includes(id) ? 'Избранная награда' : '', Tiers.get(earned ? earned.tier : 1).color];
+          const style = Medals.styleKey(id), world = Medals.worldKey(id), secret = Medals.secretKey(id);
+          const def = (style && Medals.STYLE[style]) || (world && Medals.WORLD[world]) || (secret && Medals.SECRET[secret]);
+          const rank = species ? Math.max(1,Medals.rankOf(species,Profile.data.bestiary)) : (earned ? earned.tier : 1);
+          const wins = species ? (((Profile.data.bestiary || {})[species] || {}).wins || 0) : 0;
+          const nextRank = species ? Medals.nextRankWins(wins,species) : null;
+          const condition = def && def.desc ? String(def.desc) : String(Medals.nameFor(id));
+          return [String(m.name).slice(0,100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : ''), fav.includes(id) ? 'Избранная награда' : '', Tiers.get(rank).color, { condition: condition.slice(0,180), rank: String(Tiers.get(rank).name), bonus: cardStats(Medals.bonusFor(id,Profile.data.bestiary)), unlock: Medals.tierUnlockLevel(id), wins: species ? wins : undefined, next: nextRank || undefined }];
         }),
         merits: c.merits.slice(0,16).map(m => String(HeroCard.meritText(m)).slice(0,240)),
         pet: pet ? [String(Pets.petTitle(pet)).slice(0,100), Art.has('pets/' + pet.speciesId) ? 'pets/' + pet.speciesId : 'monsters/' + Pets.donorOf(pet.speciesId), 'Цвет: ' + String(Tiers.get(pet.tier).name), Pets.intellect(pet)] : null,
         chron: Chron.list(Profile.data).slice(0,8).map(e => [Chron.dateStr(e.t), String(Chron.text(e)).slice(0,220)]) };
       const encode = () => btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       let encoded = encode();
-      while (encoded.length > 23000 && snapshot.medals.length > 3) { snapshot.medals.pop(); encoded = encode(); }
+      for (let i=snapshot.medals.length-1; encoded.length>23000 && i>=3; i--) { snapshot.medals[i].length=4; encoded=encode(); }
+      while (encoded.length > 23000 && snapshot.medals.length > 3) { snapshot.medals.pop(); encoded=encode(); }
+      while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
       const publicUrl = 'hero.html#' + encoded;
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
       const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
