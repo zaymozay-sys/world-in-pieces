@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.6': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Hero Legend: illustrated achievements, personal records, titles, trophies and shareable cards.' : 'Легенда героя: достижения, личные рекорды, титулы, трофеи и карточки для публикации.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'A redesigned bestiary with an illustrated creature gallery and detailed stat cards.' : 'Новый бестиарий: художественная галерея существ и иллюстрированные характеристики.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved fighter information cards and return to the map from Hero Legend.' : 'Улучшены информационные карточки бойцов и возврат из легенды на карту.',
+    ],
     '2.6.5': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Refined combatant portraits, health bars and gem counters.' : 'Обновлены портреты бойцов, полосы здоровья и счётчики камней.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Enemy ability readiness is easier to read.' : 'Готовность приёма противника выделена в карточке.',
