@@ -1,0 +1,16 @@
+const assert=require('assert');
+const R=require('../js/records.js');
+const d={bestiary:{rat:{wins:17,tier:4,byTier:{1:12,3:5}},wolf:{wins:5,byTier:{5:5}}},tower:{best:12}};
+const values=()=>Object.fromEntries(R.summary(d).rows.map(r=>[r[0],r[1]]));
+assert.deepStrictEqual(values(),{species:17,tier:5,floor:12});
+R.record(d,{result:'win',hit:100,damage:200,turns:4,xp:40,blocks:3,level:21,foe:'rat',at:1});
+R.record(d,{result:'win',hit:90,damage:300,turns:3,xp:80,blocks:2,level:26,foe:'wolf',at:2});
+R.record(d,{result:'loss',hit:110,damage:150,turns:8,xp:0,blocks:5,level:60,foe:'wolf',at:3});
+assert.deepStrictEqual(values(),{hit:110,damage:300,fastest:3,streak:2,xp:80,blocks:5,enemy:26,species:17,tier:5,floor:12});
+assert.strictEqual(d.records.current,0);assert.strictEqual(d.records.tracked,3);
+R.record(d,{result:'win',turns:6,level:10});R.breakStreak(d);
+assert.strictEqual(d.records.current,0);assert.strictEqual(d.records.best.streak.value,2);
+const copy=JSON.parse(JSON.stringify(d.records));assert.deepStrictEqual(R.clean(copy),copy);
+assert.strictEqual(R.clean({tracked:2,current:100,best:{hit:{value:'999'},streak:{value:2}}}).current,2);
+assert.strictEqual(R.record(d,{result:'draw'}).length,0);
+console.log('Personal records: tests passed');

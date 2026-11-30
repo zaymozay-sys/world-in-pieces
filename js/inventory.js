@@ -20,6 +20,7 @@ const Profile = (() => {
     }
     return {
       wins: 0,
+      records: null, // личные рекорды, появляются после первого учтённого боя
       xp: 0,                                       // опыт героя; уровень считается из него (hero.js)
       coins: 500,                                  // в медных монетах
       equipmentPresets: [],
@@ -78,6 +79,7 @@ const Profile = (() => {
   // Недостающие поля достраиваются значениями нового профиля; старые форматы приводятся к текущему.
   function migrate(saved) {
     const d = { ...fresh(), ...saved };
+    if (typeof PersonalRecords !== 'undefined' && d.records) d.records = PersonalRecords.clean(d.records);
     d.loadout = { ...Gear.emptyLoadout(), ...(saved.loadout || {}) };
     if (!saved.uiVer) d.ui = 'columns';               // с 1.1.8 оформление боя «колонки» — по умолчанию и для старых сохранений
     // старые сохранения могли не знать о счётчике добиваний Ударом (см. Medals.STRIKE_MILESTONES)
@@ -121,8 +123,8 @@ const Profile = (() => {
     // 1.6.6: вкладку закрыли посреди боя (после первого хода) — это поражение со штрафом 2; до первого хода — просто отметка снимается
     interrupted = null;
     if (data.battle) {
-      const moved = data.battle.moved; data.battle = null;
-      if (moved) interrupted = wearItems(2);
+      const moved = data.battle.moved, recordEligible = data.battle.recordEligible; data.battle = null;
+      if (moved) { if (recordEligible && typeof PersonalRecords !== 'undefined') PersonalRecords.breakStreak(data); interrupted = wearItems(2); }
     }
     fitLoadout();
   }
@@ -786,12 +788,14 @@ const Profile = (() => {
       return true;
     },
     // Бой начинается / сделан первый ход / бой кончился. Нужно, чтобы закрытие вкладки посреди боя не обходило износ.
-    battleStart() { data.battle = { moved: false }; save(); },
+    battleStart(o = {}) { data.battle = o.recordEligible ? { moved: false, recordEligible: true } : { moved: false }; save(); },
+    notePersonalBattle(info) { if (typeof PersonalRecords === 'undefined' || !data.battle || !data.battle.recordEligible) return []; const keys=PersonalRecords.record(data,info); data.battle.recordEligible=false; save(); return keys; },
     battleMoved() { if (data.battle && !data.battle.moved) { data.battle.moved = true; save(); } },
     // result: 'win' — отметка снимается; 'loss' и 'flee' (сдача; до первого хода — просто уход) — износ 1.
     battleEnd(result, o = {}) {
       const b = data.battle; if (!b) return null;
       data.battle = null;
+      if (result === 'flee' && b.moved && b.recordEligible && typeof PersonalRecords !== 'undefined') PersonalRecords.breakStreak(data);
       const lost = !o.noWear && (result === 'loss' || (result === 'flee' && b.moved));   // o.noWear: бой турнира — свои вещи не участвуют
       const r = lost ? api.wearLoss(1) : (save(), null);
       return r;

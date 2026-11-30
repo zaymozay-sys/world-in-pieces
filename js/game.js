@@ -48,7 +48,7 @@ let aiming = false;      // игрок выбирает центр Огненн�
 let aimKind = null;      // какое заклинание наводится: 'fire' | 'transmute'
 // 1.7.3: «Анализ боя» — счётчики за бой (кнопка в окне итога). dmgTag помечает источник урона по герою (штраф, яд, стая).
 let rec = null, dmgTag = '', battleStartXp = null;
-function newRec() { return { turns: 0, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
+function newRec() { return { turns: 0, maxHit: 0, personalRecorded: false, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
 rec = newRec();
 let turnDamage = { target: null, amount: 0 };
 let turnEvents = { block: 0, blockTarget: null, reflected: 0, attacker: null };   // блоки и рикошеты за ход   // урон, нанесённый за текущий ход
@@ -1837,7 +1837,7 @@ function dealDamage(target, amount, raw = false, cover = true, mult = 1) {
     return 0;
   }
   showDamage(target, r.amount);
-  if (target === 'right') rec.dealt += r.amount;
+  if (target === 'right') { rec.dealt += r.amount; rec.maxHit = Math.max(rec.maxHit || 0, r.amount); }
   else if (tag === 'pen') rec.pen += r.amount;
   else if (tag === 'poison') rec.poison += r.amount;
   else if (tag === 'pack') rec.pack += r.amount;
@@ -2211,6 +2211,14 @@ function showOverlay(text, sub = '') {
   o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', text);
   const H = fighters.left, E = fighters.right;
   const gainedXp = host.main && battleStartXp !== null ? Math.max(0, Math.round(Number(Profile.data.xp || 0)-battleStartXp)) : 0;
+  // Один результат на бой, только обычное PvE (без тренировок, сетевых и тестовых боёв).
+  let personalNotice = '';
+  if (!interrupted && host.main && !LIVE && !TUT() && !isTraining() && !isArena() && !isChallenge() && testMult() === 1 && !H.hpEdited && !E.hpEdited && !E.levelOverride && rec && !rec.personalRecorded && (result === 'loss' || heroActed()) && typeof Profile.notePersonalBattle === 'function') {
+    rec.personalRecorded = true;
+    const keys = Profile.notePersonalBattle({result, hit:rec.maxHit, damage:rec.dealt, turns:Math.max(rec.turns,moves), xp:gainedXp, blocks:rec.blocks, level:E.lvl, foe:String(E.name||'').slice(0,100)});
+    const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Быстрейшая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
+    if (keys.length) personalNotice = '<p class="hint" style="text-align:center;color:#eccc8c">✦ '+_t("Новый личный рекорд:")+' '+keys.map(k=>labels[k]).filter(Boolean).join(' · ')+'</p>';
+  }
   const xpMetric = gainedXp > 0 ? `<div class="result-earned-xp"><span>${_t("Получено опыта за бой")}</span><b>+${gainedXp}</b></div>` : '';
   const metric = (label, value) => `<div class="result-metric"><span>${label}</span><b>${value}</b></div>`;
   const stats = !interrupted && host.main && !TUT() ? `<section class="result-summary" aria-label="${_t("Статистика героя")}">
@@ -2224,6 +2232,7 @@ function showOverlay(text, sub = '') {
     <header class="result-heading"><span class="result-emblem" aria-hidden="true">${boss ? '♛' : interrupted ? '—' : result === 'win' ? '✦' : '◆'}</span>
     <h2 class="rw-title"></h2><p class="result-foe"></p></header>
     ${xpMetric}
+    ${personalNotice}
     ${sub ? `<section class="result-content ${advice ? 'result-advice' : ''}"><h3>${advice ? _t("Совет") : result === 'win' ? _t("Награды") : _t("Итог боя")}</h3><div class="result-body">${sub}</div><div class="loot-cap" aria-live="polite"></div></section>` : ''}
     <button type="button" class="primary to-map">${_t("На карту")}</button></div>`;
   o.querySelector('.rw-title').textContent = text;
@@ -2627,7 +2636,7 @@ function startGame() {
     logEvent('right', _t("Перед вами {0}!", [fighters.right.name]));
   }
   moves = 0;
-  if (host.main && !TUT() && !isTraining()) Profile.battleStart();     // 1.6.6: «бой идёт» — закрытие вкладки после первого хода считается поражением
+  if (host.main && !TUT() && !isTraining()) Profile.battleStart({recordEligible: !LIVE && !isArena() && !isChallenge() && testMult() === 1 && !fighters.right.levelOverride});     // 1.6.6: «бой идёт» — закрытие вкладки после первого хода считается поражением
   battleStyle = { spells: 0, elixirs: 0 };
   movesEl.textContent = 0;
   selected = null;
