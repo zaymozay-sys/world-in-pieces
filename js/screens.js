@@ -2794,6 +2794,12 @@ const credits = {
       const hatch = (inc || eggKinds.length) ? _t("<h3>Инкубатор</h3><div class=\"card-list\">\n          {0}\n          {1}</div>", [inc ? _t("<div class=\"card\" style=\"--t:#e0b050\"><div class=\"card-body\"><span class=\"item-title\">{0}</span><span class=\"item-foot\">{1}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-k-collect=\"1\" {2}>Забрать</button></div></div>", [Pets.EGGS[inc.egg].name, inc.left > 0 ? _t("Согревается: ещё {0} {1}", [inc.left, inc.left === 1 ? _t("бой") : _t("боя")]) : _t("Вылупился: {0}!", [Pets.EGGS[inc.egg].chick]), inc.left > 0 ? 'disabled' : '']) : '', inc ? '' : eggKinds.map((k) => _t("<div class=\"card\" style=\"--t:#e0b050\"><div class=\"card-body\"><span class=\"item-title\">{0} × {1}</span><span class=\"item-foot\">Высидеть за {2 бой|боя|боёв}. Цена {3}. Вылупившийся питомец заменит прирученного.</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-k-hatch=\"{4}\" {5}>Высидеть</button></div></div>", [Pets.EGGS[k].name, eggs[k], Pets.HATCH_BATTLES, money(Pets.hatchCost(ht)), k, Profile.data.coins >= Pets.hatchCost(ht) ? '' : 'disabled'])).join('')]) : '';
       let petCard = '', care = '';
       if (!pet) {
+        petCard = _t("<p class=\"hint\">Питомец не выбран. {0}</p>", [home || tamed ? _t("Выберите, кто идёт в бой, кнопками выше.") : _t("Приручить можно зверя (крыса, волк, кабан, рысь, ёж…): победите вид {0 раз|раза|раз} — в бестиарии у Охотников появится кнопка «Приручить».", [Pets.TAME_WINS])]);
+        care = _t("<p class=\"hint\">Уход нужен питомцу, который идёт в бой. Выберите питомца на вкладке «Питомец».</p>");
+      } else {
+        const heroTier = Hero.tierFor(Profile.level());
+        const rc = Pets.repairCost(pet), fc = Pets.feedCost(pet), tc = Pets.trainCost(pet, heroTier);
+        const pf = Pets.petFighter(pet);
         const metric = (key,label,value,bar='') => `<div class="pet-metric" data-pet-stat="${key}"><span class="ui-stat-label">${uiStatIcon(key)}<span>${label}</span></span><b>${value}</b>${bar}</div>`;
         const meter = (value,max,label) => `<progress value="${Math.max(0,Math.min(max,value))}" max="${Math.max(1,max)}" aria-label="${label}"></progress>`;
         const trust=Pets.trustOf(pet), intel=Pets.intellect(pet), ready=Pets.battleReady(pet);
