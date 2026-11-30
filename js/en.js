@@ -4533,5 +4533,7 @@
   "Победить 3 разных боссов без эликсиров жизни и воскрешения": "Defeat 3 different bosses without health elixirs or revival",
   "{0}. Засчитываются разные виды противников не ниже уровня героя, только полноценные победы.": "{0}. Only full victories against different enemy species at or above the hero's level count.",
   "награда сохранена по прежним правилам": "reward retained under the previous rules",
+  "Тактик": "Tactician",
+  "5 побед над разными существами минимум на 5 уровней выше героя (на высоких уровнях — до 100-го) без эликсиров и воскрешения": "5 victories against different creatures at least 5 levels above the hero (capped at level 100), without elixirs or revival",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
