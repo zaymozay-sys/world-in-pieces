@@ -2383,3 +2383,8 @@ body.mode-map .map-tip.pin-hint { color: #ffda8b; }
   .chest-modal .chest-hero-copy>p {font-size:13px}
   .chest-modal .chest-tracker {padding:8px}
 }
+
+/* У сундуков инструкция важнее сворачивания: обе фразы всегда видны. */
+.modal.chest-modal .tip-box p {display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
+.modal.chest-modal .tip-box:not(.open) p::after {content:none}
+@media(max-width:700px){.modal.chest-modal .tip-box {align-items:center;gap:6px}.modal.chest-modal .tip-box p {font-size:12px;line-height:1.3}.modal.chest-modal .tip-box button {min-width:0;padding:3px 7px;font-size:11px}}
