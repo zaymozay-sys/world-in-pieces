@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { launch } = require('../tools/browser.js');
 const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html');
-const sizes = [[320, 568], [568, 320], [844, 390], [768, 1024]];
+const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024]];
 const scenes = ['shop', 'forge', 'questJournal', 'today', 'tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
 function modalLayout() {
   const modal = document.querySelector('.modal-back > .modal');
@@ -21,6 +21,17 @@ function modalLayout() {
     if (cr.width < 43 || cr.height < 43) errors.push('маленький крестик');
   }
   if (title && title.textContent.trim().length > 14 && bounds(title).width < 65) errors.push('слишком узкий заголовок: ' + Math.round(bounds(title).width));
+  // Кошелёк, заголовок и кнопки не должны перекрывать друг друга.
+  if (header.querySelector('.wallet-head')) {
+    const items = [...header.querySelectorAll('h2, .wallet-head, .wiki-context-help, .valor-link, button.close')].filter(e => {
+      const r = bounds(e); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    });
+    for (let i=0;i<items.length;i++) for (let j=i+1;j<items.length;j++) {
+      const a=bounds(items[i]), b=bounds(items[j]);
+      if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>2 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)
+        errors.push('пересечение в шапке: '+(items[i].className||items[i].tagName)+' / '+(items[j].className||items[j].tagName));
+    }
+  }
   if (body) {
     if (body.clientHeight < 55) errors.push('нет места для содержимого: ' + body.clientHeight);
     if (body.scrollWidth > body.clientWidth + 3) {
@@ -129,6 +140,17 @@ function modalLayout() {
     }
     const desk = await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce'});
     const p = await desk.newPage();
+    await p.goto(base+'#dev-map-village');
+    await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && document.body.classList.contains('mode-map'));
+    await p.evaluate(() => { Profile.data.wins = 100; Profile.data.xp = Hero.totalFor(51); Profile.data.coins = 10001234; });
+    for (const scene of ['shop','forge','bank','valor','best']) {
+      await p.evaluate(id => { Screens.close(); Screens.open(id); }, scene);
+      await p.locator('.modal-back > .modal').waitFor({state:'visible'});
+      for (const issue of await p.evaluate(modalLayout)) findings.push('1366x900 '+scene+': '+issue);
+    }
+    await p.evaluate(() => { Screens.close(); Inventory.open('left', { armory:true }); });
+    for (const issue of await p.evaluate(modalLayout)) findings.push('1366x900 armory: '+issue);
+    await p.evaluate(() => Inventory.close());
     await p.goto(base+'#dev-fight-wolf-3-solo');
     await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && Profile.data.testX10 === true && !!document.querySelector('#board .tile'));
     await p.evaluate(() => {
