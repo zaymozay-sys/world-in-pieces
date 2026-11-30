@@ -14,6 +14,20 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
    assert.ok(await page.locator('#pathGrid').locator(':scope > *').count()>=10,'десять ступеней пути');
    assert.ok(await page.locator('#recordGrid').locator(':scope > *').count()>0,'личные рекорды');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'нет прокрутки всей страницы по горизонтали');
+   // Полная экипировка: отдельная ссылка с десятью вещами и разной длиной подписей.
+   const fixture={v:2,name:'Проверка экипировки',faction:'Люди',kind:'human-m',level:42,gear:Array.from({length:10},(_,i)=>[i%2?'crown-gloves':'crown-sword',i%2?'Очень длинное название латных перчаток рыцаря':'Меч',0,i%2?'Обычный · Оранжевый':'Редкий · Красный','#e5483f'])};
+   await page.goto(base+'#'+Buffer.from(JSON.stringify(fixture)).toString('base64url'));
+   await page.locator('#gearToggle').click();
+   await page.locator('#gearMore').waitFor({state:'visible'});
+   for(const selector of ['#gear','#gearMore']){
+    const rows=await page.locator(selector).evaluate(e=>{
+      const cols=getComputedStyle(e).gridTemplateColumns.split(/\s+/).filter(x=>parseFloat(x)>0).length;
+      const tiles=[...e.querySelectorAll('.tile-visual')].map(x=>x.getBoundingClientRect().top);
+      return Array.from({length:Math.ceil(tiles.length/cols)},(_,i)=>tiles.slice(i*cols,(i+1)*cols));
+    });
+    for(const row of rows)assert.ok(Math.max(...row)-Math.min(...row)<=1,'изображения экипировки на одной верхней линии: '+JSON.stringify(row));
+   }
+   assert.equal(await page.locator('#gearMore .tile').count(),5);
    assert.deepEqual(errors,[]);
    await page.close();
   }

@@ -399,7 +399,7 @@ const Screens = (() => {
       catalog.classList.toggle('shop-grid-view', st.shop.catalogView !== 'list');
       const bar = document.createElement('div'); bar.className = 'shop-view-controls';
       for (const [key, label] of [['grid', _t("Витрина")], ['list', _t("Список")], ['affordable', _t("По карману")]]) {
-        const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.shopView = key; btn.textContent = label;
+        const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.shopView = key; uiIconButton(btn,key,label);
         const active = key === 'affordable' ? !!st.shop.affordable : (st.shop.catalogView || 'grid') === key;
         btn.classList.toggle('on', active); btn.setAttribute('aria-pressed', String(active)); bar.append(btn);
       }
@@ -407,7 +407,7 @@ const Screens = (() => {
       const select = document.createElement('select'); select.dataset.catsel = 'sort';
       for (const [value, name] of [['order', _t("По порядку")], ['name', _t("По названию")], ['price', _t("По стоимости") + ' ↑'], ['price-desc', _t("По стоимости") + ' ↓']]) { const opt = document.createElement('option'); opt.value = value; opt.textContent = name; select.append(opt); }
       select.value = st.shop.sort || 'order'; sort.append(select); bar.append(sort);
-      const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.shopView = 'reset'; reset.textContent = _t("Сбросить фильтры"); bar.append(reset);
+      const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.shopView = 'reset'; uiIconButton(reset,'reset',_t("Сбросить фильтры")); bar.append(reset);
       list.after(bar); applyShopQuery();
     }
   }
@@ -662,7 +662,7 @@ const Screens = (() => {
       const changes = keys.filter(k => Gear.STAT_NAMES[k] && (after[k] || 0) !== (before[k] || 0)).map(k => {
         const d = (after[k] || 0) - (before[k] || 0);
         const unit = (TRY_STATS.find(([key]) => key === k) || [k,''])[1];
-        return `<span class="shop-delta ${d > 0 ? 'up' : 'down'}" data-stat="${k}" data-delta="${d}">${Gear.STAT_NAMES[k]} ${d > 0 ? '+' : '−'}${Math.abs(d)}${unit}</span>`;
+        return `<span class="shop-delta ${d > 0 ? 'up' : 'down'}" data-stat="${k}" data-delta="${d}">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]} ${uiStatDelta(k,d)}</span></span>`;
       });
       const comparison = check.ok
         ? `<span class="shop-compare-label">${_t("Изменение характеристик героя")}</span><span class="shop-deltas">${changes.slice(0,3).join('') || _t("Характеристики не изменятся")}${changes.length > 3 ? '<span>…</span>' : ''}</span>`
@@ -703,7 +703,7 @@ const Screens = (() => {
     const used0 = Gear.totalCost(gear), used1 = Gear.totalCost(next), budget = Profile.budget();
     const rows = TRY_STATS.filter(([k]) => before[k] || after[k]).map(([k, u]) => {
       const d = after[k] - before[k], cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-      return `<tr class="${cls}"><th>${Gear.STAT_NAMES[k]}</th><td>${before[k]}${u}</td><td>→</td><td>${after[k]}${u}</td><td>${d ? (d > 0 ? '+' : '−') + Math.abs(d) + u : ''}</td></tr>`;
+      return `<tr class="${cls}" data-stat="${k}"><th><span class="ui-stat-label">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]}</span></span></th><td>${before[k]}${u}</td><td>→</td><td>${after[k]}${u}</td><td>${d ? uiStatDelta(k,d) : ''}</td></tr>`;
     }).join('');
     const sets0 = Object.fromEntries(Gear.setProgress(gear).map((p) => [p.id, p])), sets1 = Gear.setProgress(next);
     const setLines = sets1.filter((p) => !sets0[p.id] || sets0[p.id].count !== p.count || sets0[p.id].active.length !== p.active.length).map((p) => {
@@ -1161,7 +1161,7 @@ const Screens = (() => {
             detail += `<div class="reset">${tryBtn('upgrade', it.uid)}</div>`;
           }
         }
-        body = `<div class="two-col forge-split" data-view="${s.view === 'detail' ? 'detail' : 'list'}"><div class="item-list tall">${list}</div><div class="forge-detail"><button type="button" class="forge-back" data-fback="1">‹ ${_t("К списку")}</button>${detail}</div></div>`;
+        body = `<div class="two-col forge-split" data-view="${s.view === 'detail' ? 'detail' : 'list'}"><div class="item-list tall">${list}</div><div class="forge-detail"><button type="button" class="forge-back" data-fback="1">${uiActionIcon('back')}<span>${_t("К списку")}</span></button>${detail}</div></div>`;
       } else if (s.tab === 'refit') {
         // 1.6.0: перековка — вещь следующего цвета за монеты становится носимой на цвет раньше
         const lv = Profile.level();
@@ -1622,7 +1622,8 @@ const Screens = (() => {
       const ticketAct = bought ? _t("<span class=\"badge done\">Билет на сегодня уже куплен</span>")
         : _t("<button type=\"button\" class=\"primary\" data-buy-ticket=\"1\" {0}>Купить билет</button>", [Profile.data.coins >= price ? '' : 'disabled']);
       const lottery = _t("<h3>Лотерея</h3><div class=\"cards\"><div class=\"card quest-card\">\n          <div class=\"card-body\"><span class=\"item-title\">Билет удачи</span>\n            <span class=\"item-foot\">Один билет в день — приз выпадает всегда: ресурсы, монеты, расходник, реже вещь, совсем редко — джекпот.</span>\n            <span class=\"item-foot quest-reward\">Цена: {0}</span></div>\n          <div class=\"card-act\">{1}</div></div></div>", [money(price), ticketAct]);
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || GOBLIN_LINES[0], quests, lottery]);
+      const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/></svg></span><div class="card-body">');
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || GOBLIN_LINES[0], quests, lotteryCard]);
     },
     click(b) {
       if (b.dataset.buyTicket) {
@@ -1677,7 +1678,10 @@ const Screens = (() => {
       else if (!q.accepted) act = _t("<button type=\"button\" class=\"primary\" data-accept=\"{0}\">Взять задание</button>", [q.id]);
       else if (q.done) act = _t("<button type=\"button\" class=\"primary\" data-claim=\"{0}\">Забрать награду</button>", [q.id]);
       else act = `<span class="quest-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${q.goal}" aria-valuenow="${q.value}">${q.value} / ${q.goal}<i style="--p:${Math.round(100*q.value/q.goal)}%"></i></span>`;
-      return `<div class="card quest-card ${q.claimed?'is-done':''}"><div class="card-body"><span class="item-title">${q.title}</span><span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div><div class="card-act">${act}</div></div>`;
+      const state = q.claimed ? 'received' : !q.accepted ? 'available' : q.done ? 'claimable' : 'active';
+      const stateText = q.claimed ? '' : !q.accepted ? _t("Доступно") : q.done ? _t("К сдаче") : _t("В работе");
+      const stateBadge = giver === 'tavern' && stateText ? `<small class="tavern-quest-state">${stateText}</small>` : '';
+      return `<div class="card quest-card ${q.claimed?'is-done':''}"${giver === 'tavern' ? ` data-quest-state="${state}"` : ''}><div class="card-body">${stateBadge}<span class="item-title">${q.title}</span><span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div><div class="card-act">${act}</div></div>`;
     }).join('') + (hidden ? `<p class="hint">${_t("Остальные задания трактирщик покажет, когда справитесь с этими.")}</p>` : '');
   }
   // Общий обработчик клика «Взять задание» / «Забрать награду» для экранов с заданиями. giver задаёт текст ответа.
@@ -2800,7 +2804,19 @@ const credits = {
         const heroTier = Hero.tierFor(Profile.level());
         const rc = Pets.repairCost(pet), fc = Pets.feedCost(pet), tc = Pets.trainCost(pet, heroTier);
         const pf = Pets.petFighter(pet);
-        petCard = _t("<div class=\"card\" style=\"--t:{0}\"><span class=\"icon-wrap pet-ico\">{1}</span>\n            <div class=\"card-body\"><span class=\"item-title\">{2} {3}</span>\n              <span class=\"item-foot\">ХП {4} · удар ≈ {5} · прочность {6}/{7}{8}</span></div></div>", [tierColor(pet.tier), petArt(pet), Pets.petTitle(pet), colorChip(pet.tier), Math.round(pf.max * Pets.boardHp(pet)), Pets.petAttackAmount(pf), pet.durability, pet.maxDurability, (pet.fed > 0 ? _t(" · сыт ещё {0} {1}", [pet.fed, pet.fed === 1 ? _t("бой") : _t("боя")]) : '') + _t(" · ум {0}/100 · опыт {1}", [Pets.intellect(pet), pet.xp || 0]) + (Pets.battleReady(pet) ? '' : _t(" · ещё не готов к бою: позанимайтесь в «Уходе»")) + (pf.ability && typeof PET_ABILITIES !== 'undefined' && PET_ABILITIES.includes(pf.ability) && Bestiary.ability(Pets.donorOf(pet.speciesId)) ? _t(" · приём «{0}» (с ума {1})", [Bestiary.ability(Pets.donorOf(pet.speciesId)).name, 20]) : '')]);
+        const metric = (key,label,value,bar='') => `<div class="pet-metric" data-pet-stat="${key}"><span class="ui-stat-label">${uiStatIcon(key)}<span>${label}</span></span><b>${value}</b>${bar}</div>`;
+        const meter = (value,max,label) => `<progress value="${Math.max(0,Math.min(max,value))}" max="${Math.max(1,max)}" aria-label="${label}"></progress>`;
+        const trust=Pets.trustOf(pet), intel=Pets.intellect(pet), ready=Pets.battleReady(pet);
+        const details = [
+          metric('health',_t("Здоровье"),Math.round(pf.max * Pets.boardHp(pet))),
+          metric('power',_t("Удар"),'≈ '+Pets.petAttackAmount(pf)),
+          metric('durability',_t("Прочность"),pet.durability+'/'+pet.maxDurability,meter(pet.durability,pet.maxDurability,_t("Прочность"))),
+          metric('intellect',_t("Ум"),intel+'/100',meter(intel,100,_t("Ум"))),
+          metric('trust',_t("Доверие"),trust+'/'+Pets.TRUST_MAX,meter(trust,Pets.TRUST_MAX,_t("Доверие"))),
+          metric('xp',_t("Опыт"),pet.xp || 0)
+        ].join('');
+        const petNotes = [pet.fed > 0 ? _t("Сыт ещё {0} {1}",[pet.fed,pet.fed === 1 ? _t("бой") : _t("боя")]) : '', ready ? _t("Готов к бою") : _t("Ещё не готов к бою: позанимайтесь в «Уходе»"),pf.ability && typeof PET_ABILITIES !== 'undefined' && PET_ABILITIES.includes(pf.ability) && Bestiary.ability(Pets.donorOf(pet.speciesId)) ? _t("Приём «{0}» (с ума {1})",[Bestiary.ability(Pets.donorOf(pet.speciesId)).name,20]) : ''].filter(Boolean);
+        petCard = `<section class="card pet-overview" style="--t:${tierColor(pet.tier)}"><div class="pet-overview-head"><span class="pet-ico">${petArt(pet)}</span><div><span class="item-title">${escText(Pets.petTitle(pet))} ${colorChip(pet.tier)}</span><small class="pet-ready ${ready?'ready':'waiting'}">${petNotes[pet.fed>0?1:0]}</small></div></div><div class="pet-metrics">${details}</div><p class="hint pet-overview-notes">${escText(Pets.trustName(pet))}${petNotes.filter((_,i)=>i!==(pet.fed>0?1:0)).map(x=>' · '+escText(x)).join('')}</p></section>`;
         const sl = Pets.studyLeft(pet), canStudy = Pets.studyOpen(pet);
         const actCard = (k, title, foot, btn, dis, extra = '') => `<div class="card" style="--t:#8fc7a0"><div class="card-body"><span class="item-title">${k && Art.has('ui/act-' + k) ? `<img class="act-ic" src="${Art.url('ui/act-' + k)}" alt="">` : ''}${title}</span><span class="item-foot">${foot}</span></div><div class="card-act"><button type="button" ${extra} ${dis ? 'disabled' : ''}>${btn}</button></div></div>`;
         const ACT_NAME = { study: _t("Учёба"), ball: _t("Игра с мячом"), hunt: _t("Поиск клада"), drill: _t("Дрессировка"), rest: _t("Отдых"), scout: _t("Разведка") };
@@ -2819,6 +2835,7 @@ const credits = {
       }
       const eggTab = hatch || _t("<p class=\"hint\">Яйца редких питомцев падают с грифона, виверны и саламандры. Принесите яйцо — высидим здесь.</p>");
       const kt = s.tab || 'pet';
+      const petItemArt = key => typeof Art !== 'undefined' && Art.has(key) ? `<span class="pet-item-art"><img src="${Art.url(key)}" alt="" draggable="false"></span>` : '';
       const petExtra = (p) => {
         if (!p) return '';
         const tr = Pets.traitsOf(p);
@@ -2847,11 +2864,11 @@ const credits = {
             if (on) btn = up == null ? '' : `<button type="button" data-k-gear="charm" ${Profile.data.coins >= up ? '' : 'disabled'}>${_t("Улучшить")} ${money(up)}</button>`;
             else if (!cur) { const c = Pets.gearUpCost(p, 'charm'); btn = c == null ? '' : `<button type="button" data-k-amulet="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${_t("Сделать")} ${money(c)}</button>`; }
             else { const c = Pets.amuletSwapCost(p); btn = `<button type="button" data-k-amulet="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${_t("Сменить")} ${money(c)}</button>`; }
-            return `<div class="card" style="--t:${on ? '#e0b050' : '#c9b48a'}"><div class="card-body"><span class="item-title">${A.name} ${on ? colorChip(t) : ''}</span><span class="item-foot">${A.desc(shownT)}</span></div><div class="card-act">${btn}</div></div>`;
+            return `<div class="card pet-item-card" style="--t:${on ? '#e0b050' : '#c9b48a'}">${petItemArt('items/pet-amulet-'+id)}<div class="card-body"><span class="item-title">${A.name} ${on ? colorChip(t) : ''}</span><span class="item-foot">${A.desc(shownT)}</span></div><div class="card-act">${btn}</div></div>`;
           }).join('')}</div>`;
         })();
         const gearHtml = `<h3>${_t("Снаряжение питомца")}</h3><div class="card-list">${Pets.GEAR_IDS.filter((id) => id !== 'charm').map((id) => { const g = Pets.GEAR[id], t = Pets.gearTier(p, id), c = Pets.gearUpCost(p, id);
-          return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${g.name} ${t ? colorChip(t) : _t("нет")}</span><span class="item-foot">${g.desc}</span></div><div class="card-act">${c == null ? '' : `<button type="button" data-k-gear="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${t ? _t("Улучшить") : _t("Сделать")} ${money(c)}</button>`}</div></div>`; }).join('')}</div>`;
+          return `<div class="card pet-item-card" style="--t:#c9b48a">${petItemArt('items/pet-gear-'+id)}<div class="card-body"><span class="item-title">${g.name} ${t ? colorChip(t) : _t("нет")}</span><span class="item-foot">${g.desc}</span></div><div class="card-act">${c == null ? '' : `<button type="button" data-k-gear="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${t ? _t("Улучшить") : _t("Сделать")} ${money(c)}</button>`}</div></div>`; }).join('')}</div>`;
         return `<h3>${_t("Кличка и черты")}</h3><div class="card-list"><div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${_t("Кличка")}: ${Pets.petTitle(p)}</span><span class="item-foot"><input id="k-name" class="pet-name-input" type="text" maxlength="${Pets.NAME_MAX}" placeholder="${_t("Новая кличка")}" value="${p.name || ''}"></span></div><div class="card-act"><button type="button" data-k-name="1">${_t("Сохранить")}</button></div></div>${traitCards}</div>${evoHtml}${gearHtml}${amuletHtml}${talents}`;
       };
       const zooHtml = () => {
@@ -2995,14 +3012,18 @@ const credits = {
       const K = Elixirs.KINDS[k], key = k + ':' + et, res = elixStack(et, k), fee = Elixirs.price(et, k);
       const have = (Profile.elixirBag().find((e) => e.kind === k && e.tier === et) || {}).n || 0;
       const lock = K.noBrew ? (LOCK_NOTE[k] ? LOCK_NOTE[k]() : _t("Не варится")) : '';
+      const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
+      const status = state === 'locked' ? '' : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
+      const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
       return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: !res && !(b[key] > 0) && false });
+        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${status}</small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
       return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
-    const plan = planOrder(elixUnits(b));
-    return `<div class="sh-grid">${cards}</div>${basketPanel('alchemist', lines, money(plan.coins), plan.problem)}`;
+    const units = elixUnits(b), plan = planOrder(units);
+    const fullPrice = units.reduce((sum,u) => sum + u.fee, 0);
+    return `<div class="sh-grid alch-shelf">${cards}</div>${basketPanel('alchemist', lines, money(fullPrice), plan.problem)}`;
   }
   const alchemist = {
     html() {
@@ -3021,6 +3042,9 @@ const credits = {
       if (dd.diary && !dd.breath && !(dd.xchests && dd.xchests.obsidian)) {
         extra += _t("<div class=\"card\" style=\"--t:#4fa3d8\"><div class=\"card-body\"><span class=\"item-title\">Зелье подводного дыхания <span class=\"tag\" style=\"--c:#8fd08a\">по дневнику</span></span><span class=\"item-foot\">На один нырок к серебряному сундуку. Нужно: 2 ракушки одного цвета{0} + {1}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-brew-breath=\"1\" {2}>Сварить</button></div></div>", [bs ? _t(" (возьму из запаса: {0})", [resLabel(bs.kind, bs.tier)]) : _t(" — ракушек нет (выпадают из крабов и речных тварей)"), money(bfee), bs ? (dd.coins >= bfee ? '' : 'disabled data-why="coin"') : 'disabled data-why="res"']);
       }
+      const specialArt = (key) => typeof Art !== 'undefined' && Art.has(key) ? `<span class="alch-special-art"><img src="${Art.url(key)}" alt="" draggable="false"></span>` : '';
+      extra = extra.replace('style="--t:#37c46a"><div class="card-body">', 'style="--t:#37c46a">' + specialArt('items/key-emerald') + '<div class="card-body">')
+        .replace('style="--t:#4fa3d8"><div class="card-body">', 'style="--t:#4fa3d8">' + specialArt('items/potion-breath') + '<div class="card-body">');
       if (dd.breath) extra += _t("<p class=\"hint\">Зелье подводного дыхания готово — ныряйте у серебряного сундука.</p>");
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Алхимик\">{0}\n        <div class=\"screen-body tavern-body\"{1}><div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n          <div class=\"npc-say\"><b>Тётушка Жабка, алхимик</b><p class=\"hint\">{3}</p></div></div>\n          {4}\n          <div class=\"card-list\">{5}{6}</div>\n          <h3>Эликсиры</h3><p class=\"hint\">Эликсиры пьются в бою, в любой свой ход, бесплатно (ход не тратится): Сила — на один ход, перед ударом; Броня, Блок, Рикошет, Ярость и Хитрость — на 10 ходов; Жизнь — сразу, раз в ход; Камни и Превращение — сразу, раз в 3 хода. Нужно {7 одинаковый ресурс|одинаковых ресурса|одинаковых ресурсов} цвета эликсира и монеты за работу.</p>\n          {8}\n          <div class=\"card-list\">{9}</div></div></div>", [head(_t("Алхимик")), sceneStyle('alchemist'), npcPortrait('alchemist', '#6f8a4a', '#f2d24a'), s.msg || _t("Ква! Неси добычу — сварю такое, чего в Лавке не купишь."), tipBox('alchemist', _t("Здесь же варятся «Живой ключ» и зелье подводного дыхания — карточки появляются, когда они нужны по поручениям.")), extra, cards, Elixirs.need(1), tierPicker(Math.max(1, Hero.tierFor(Profile.level())), s.etier || 1, 'elix-tier'), elixShelf(s)]);
     },

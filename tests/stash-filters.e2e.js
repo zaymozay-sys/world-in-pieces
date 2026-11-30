@@ -22,13 +22,25 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       if (await tabs.isVisible()) await tabs.click();
       const panel = page.locator('.stash-controls');
       await panel.waitFor({ state: 'visible' });
+      for(const key of ['grid','list']){
+        const btn=panel.locator('[data-stash-view="'+key+'"]');
+        assert.ok(await btn.getAttribute('aria-label'));
+        assert.equal(await btn.locator('.ui-action-svg').count(),1);
+        const size=await btn.evaluate(e=>[e.offsetWidth,e.offsetHeight]);
+        assert.ok(size.every(v=>v>=44),'кнопка оружейной '+key+': '+size);
+      }
       const selects = panel.locator('select'), cells = page.locator('.bag-gear [data-stash]:not([hidden])');
       const original = await page.evaluate(() => JSON.stringify(Profile.data.stash));
+      const art=await cells.first().evaluate(e=>{const r=e.getBoundingClientRect(),i=e.querySelector('.item-icon').getBoundingClientRect();return {ratio:i.width/r.width,border:getComputedStyle(e).borderTopWidth};});
+      assert.ok(art.ratio>=.85,'Крупный предмет в ячейке: '+JSON.stringify(art));
+      assert.notEqual(art.border,'0px','Цветовая граница ячейки сохранена');
       await selects.nth(0).selectOption('shield');
       assert.equal(await cells.count(), 1);
       await selects.nth(1).selectOption('1');
       assert.equal(await cells.count(), 0);
       assert.equal(await panel.locator('.stash-summary').textContent(), 'Нет подходящих вещей');
+      assert.equal(await panel.locator('.stash-reset .ui-action-svg').count(),1);
+      assert.equal(await panel.locator('.stash-reset').getAttribute('aria-label'),'Сбросить фильтры');
       await panel.locator('.stash-reset').click();
       assert.equal(await cells.count(), 3);
       await selects.nth(2).selectOption('tier');
@@ -40,6 +52,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.evaluate(() => JSON.stringify(Profile.data.stash)), original);
       await panel.locator('[data-stash-view="list"]').click();
       assert.equal(await cells.locator('.stash-item-info:visible').count(),3);
+      assert.ok(await cells.locator('.stash-stat-list .ui-stat-icon:visible').count()>0,'Характеристики в списке имеют иллюстрации');
       await selects.nth(5).selectOption('protected');
       assert.equal(await cells.count(),0);
       await panel.locator('.stash-reset').click();

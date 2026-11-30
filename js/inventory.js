@@ -6,6 +6,18 @@ const I_PT = (typeof Pets !== 'undefined') ? Pets : require('./pets.js');
 const artVar = (name, key) => (typeof Art !== 'undefined' && Art.has(key)) ? `--${name}:url('${new URL(Art.url(key), location.href).href}');` : '';
 const cardArtVars = () => artVar('seal', 'ui/card-seal') + artVar('frame', 'ui/card-frame') + artVar('divider', 'ui/card-divider');
 
+// Общие пиктограммы служебных действий. Только фиксированные SVG, подписи локализованы.
+const uiActionIcon = (key) => {
+  const shapes = {grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',back:'<path d="M20 12H4m7-7-7 7 7 7"/>'};
+  return Object.prototype.hasOwnProperty.call(shapes,key) ? '<svg class="ui-action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shapes[key]+'</svg>' : '';
+};
+const uiIconButton = (btn,key,label) => {
+  btn.title=label; btn.setAttribute('aria-label',label);
+  const icon=uiActionIcon(key);
+  if(!icon){btn.textContent=label;return;}
+  btn.classList.add('ui-icon-button'); btn.innerHTML=icon;
+};
+
 const Profile = (() => {
   const KEY = 'gem-match-profile-v2';
   const OLD_KEY = 'gem-match-profile';
@@ -854,6 +866,10 @@ const fmtStat = (k, v) => ({
   initiative: _t("+{0}% Проворство", [v]), ricochet: _t("+{0}% Рикошет", [v]), block: _t("+{0}% Блок", [v]), fury: _t("+{0}% Ярость", [v]),
   cunning: _t("+{0}% Хитрость", [v]), venom: _t("+{0}% Отрава", [v]), leech: _t("+{0}% Шанс регенерации", [v]), leechPower: _t("+{0}% Сила регенерации", [v]),
 }[k]);
+// Общая иллюстрация характеристики: те же изображения, что в карточке героя.
+const uiStatIcon = (key, cls = 'ui-stat-icon') => typeof Art !== 'undefined' && Art.has('ui/stat-' + key) ? `<img class="${cls}" src="${Art.url('ui/stat-' + key)}" alt="" draggable="false">` : '';
+const uiStatUnit = (key) => ['power','health','defense'].includes(key) ? '' : '%';
+const uiStatDelta = (key, delta) => (delta > 0 ? '+' : '−') + num1(Math.abs(delta)) + uiStatUnit(key);
 const fmtBonus = (b) => Object.entries(b).map(([k, v]) => fmtStat(k, v)).join(', ');
 const statChips = (stats) => Object.entries(stats).map(([k, v]) => `<span class="chip">${fmtStat(k, v)}</span>`).join('');
 // Цвет 1–10 показывается как уровень на единой шкале с героем: цвет N — уровни N·10−9…N·10; существо начинает с низа диапазона и растёт внутри цвета.
@@ -989,10 +1005,10 @@ const ItemInfo = (() => {
     const keys = STAT_ORDER.filter((k) => (it.stats[k] || 0) || (cur && cur.stats[k]));
     const stats = keys.map((k) => {
       const v = it.stats[k] || 0, d = cur ? v - (cur.stats[k] || 0) : 0;
-      const delta = cur && d ? `<span class="ic-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${Math.abs(d)}</span>` : '';
+      const delta = cur && d ? `<span class="ic-d ${d > 0 ? 'up' : 'down'}">${uiStatDelta(k,d)}</span>` : '';
       const pct = Math.min(100, Math.round(v / STAT_SCALE[k] * 100));
       const help = k === 'defense' && v ? _t("вычитается из каждого удара: −{0} у вашего героя", [Combat.armorAt(v)]) : STAT_HELP[k];
-      return `<li class="ic-stat s-${k} ${v ? '' : 'zero'}" title="${String(help).replace(/"/g, '&quot;')}">${typeof Art !== 'undefined' && Art.has('ui/stat-' + k) ? `<img class="stat-ic" src="${Art.url('ui/stat-' + k)}" alt="" draggable="false">` : ''}<span class="ic-sv">${v ? fmtStat(k, v) : _t("{0}: нет", [Gear.STAT_NAMES[k]])}</span>${delta}
+      return `<li class="ic-stat s-${k} ${v ? '' : 'zero'}" title="${String(help).replace(/"/g, '&quot;')}">${uiStatIcon(k,'stat-ic')}<span class="ic-sv">${v ? fmtStat(k, v) : _t("{0}: нет", [Gear.STAT_NAMES[k]])}</span>${delta}
         <i class="ic-bar"><b style="width:${pct}%"></b></i><small>${k === 'defense' && v ? _t("вычитается из каждого удара: −{0} у вашего героя", [Combat.armorAt(v)]) : STAT_HELP[k]}</small></li>`;
     }).join('');
 
@@ -1584,7 +1600,7 @@ const Inventory = (() => {
     const condition = select('condition', _t("Состояние предмета"), [['',_t("Любое состояние")],['wear',_t("Можно надеть")],['repair',_t("Нужен ремонт")],['protected',_t("Защищённые вещи")]]);
     const views=document.createElement('div'); views.className='stash-views';
     for(const [id,label] of [['grid',_t("Значки")],['list',_t("Список")]]) {
-      const b=document.createElement('button'); b.type='button'; b.dataset.stashView=id; b.textContent=label;
+      const b=document.createElement('button'); b.type='button'; b.dataset.stashView=id; uiIconButton(b,id,label);
       b.addEventListener('click',()=>{stashFilters.view=id;apply();}); views.append(b);
     }
     panel.append(views);
@@ -1601,14 +1617,20 @@ const Inventory = (() => {
       const info=document.createElement('span'); info.className='stash-item-info';
       const name=document.createElement('b'); name.textContent=item.name; info.append(name);
       const meta=document.createElement('small'); meta.textContent=[Gear.TYPE_NAMES[item.type],Tiers.get(item.tier).name,item.set&&Gear.SETS[item.set]?.name].filter(Boolean).join(' · '); info.append(meta);
-      const stats=document.createElement('small'); stats.textContent=fmtBonus(item.stats); info.append(stats);
+      const stats=document.createElement('small'); stats.className='stash-stat-list';
+      for(const [key,value] of Object.entries(item.stats)){
+        const text=fmtStat(key,value); if(!text)continue;
+        const chip=document.createElement('span'); chip.className='ui-stat-label'; chip.innerHTML=uiStatIcon(key);
+        chip.append(document.createTextNode(text)); stats.append(chip);
+      }
+      info.append(stats);
       const durability=document.createElement('small'); durability.textContent=_t("Прочность {0}/{1}",[item.dur,item.maxDur]); if(item.dur<item.maxDur) durability.className='stash-wear'; info.append(durability);
       cell.append(info);
     }
     panel.append(filters);
     const summary = document.createElement('div'); summary.className = 'stash-summary'; summary.setAttribute('role', 'status');
-    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'stash-reset'; reset.textContent = _t("Сбросить фильтры");
-    panel.append(summary, reset);
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'stash-reset'; uiIconButton(reset,'reset',_t("Сбросить фильтры"));
+    const statusRow=document.createElement('div'); statusRow.className='stash-status-row'; statusRow.append(summary,reset); panel.append(statusRow);
     function apply() {
       const { q, type, tier, sort, favorite, set, condition, view } = stashFilters, query = q.trim().toLowerCase();
       const filtering = !!(query || type || tier || favorite || set || condition);

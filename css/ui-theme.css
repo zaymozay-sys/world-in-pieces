@@ -404,12 +404,12 @@ body.mode-map .map-card .mc-act button.primary {
 .overlay .to-map, .overlay .to-map:active { box-shadow: none; }
 .overlay .to-map { background: none; }
 /* тёмная кнопка для действий в карточках и на карте */
-.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need), body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary), .modal .reset > button:not(.primary):not(:disabled) {
+.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])), body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary), .modal .reset > button:not(.primary):not(:disabled):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])) {
   min-height: var(--ui-tap); padding: 6px 28px; color: var(--ui-gold-hi) !important; font-family: var(--ui-display); font-weight: 700; font-size: 14.5px; letter-spacing: .03em;
   background: none !important; border: 1px solid transparent !important; border-radius: 12px;
   border-image: url("../art/ui/btn-dark.webp") 30 70 fill / 12px 27px stretch !important; box-shadow: none !important; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5));
 }
-.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):hover, body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary):hover, .modal .reset > button:not(.primary):not(:disabled):hover { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) brightness(1.25); }
+.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])):hover, body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary):hover, .modal .reset > button:not(.primary):not(:disabled):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])):hover { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) brightness(1.25); }
 /* подсказка: рваная полоска пергамента с печатью */
 .modal .tip-box {
   background: none !important; border: 1px solid transparent; border-radius: 0; box-shadow: none;
@@ -1794,4 +1794,201 @@ body.mode-battle .fi-pop > div > b { text-align: right; font-variant-numeric: ta
 body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 @media (pointer: coarse) {
   body.mode-battle .fi-pop .fi-close { min-width: 44px; min-height: 44px; }
+}
+
+/* Ревизия кнопок: семантика действий, без смены размеров игровых ячеек и боевых пиктограмм.
+   Используем существующую золотую графику для основных действий и тёмно-красную
+   для необратимых операций; фильтры, обычный возврат и отмена остаются нейтральными. */
+.modal:not(.icard-modal) :is(button[data-craft], button[data-do-upgrade], button[data-do-refit], button[data-do-temper]):not(:disabled):not(.need) {
+  color: #2a1704 !important; background: none !important;
+  border: 1px solid transparent !important;
+  border-image: url("../art/ui/btn-gold.webp") 30 72 fill / 12px 24px stretch !important;
+  box-shadow: none !important; font-family: var(--ui-display); font-weight: 700;
+  min-height: 40px; text-shadow: 0 1px 0 #ffe9b0; padding-inline: 24px;
+  filter: saturate(.66) brightness(.97) sepia(.12);
+}
+.modal:not(.icard-modal) :is(button[data-craft], button[data-do-upgrade], button[data-do-refit], button[data-do-temper]):not(:disabled):not(.need):hover {
+  filter: saturate(.74) brightness(1.08) sepia(.12);
+}
+/* Не путать сброс прогресса с безопасным сбросом фильтров. */
+.modal:not(.icard-modal) :is(button[data-act="reset"], button[data-sell-item], button[data-sale-act="confirm"], button[data-junk-item], button[data-junk-all], button[data-preset-act="delete"]) {
+  color: #ffe2cc !important; background: linear-gradient(180deg,#743a2b,#49231c) !important;
+  border: 1px solid #b87557 !important; border-image: none !important;
+  border-radius: 8px; font-family: var(--ui-display); font-weight: 700; text-shadow: 0 1px 1px #28120d;
+  box-shadow: inset 0 1px 0 #ffc5a322, 0 2px 4px #0005 !important;
+  filter: none; min-height: 40px;
+}
+.modal:not(.icard-modal) :is(button[data-act="reset"], button[data-sell-item], button[data-sale-act="confirm"], button[data-junk-item], button[data-junk-all], button[data-preset-act="delete"]):hover:not(:disabled) {
+  background: linear-gradient(180deg,#914c38,#5b2e24) !important; border-color: #e1a17a !important;
+}
+.modal:not(.icard-modal) :is(.sale-actions, .card-act, .reset, .forge-detail) > button:disabled:not(.need),
+.modal:not(.icard-modal) .shop-product button.primary:disabled {
+  color: #c7bba5 !important; background: #332b22 !important;
+  border: 1px dashed #77664e !important; border-image: none !important;
+  box-shadow: none !important; text-shadow: none; opacity: 1; filter: none; cursor: not-allowed;
+}
+.modal:not(.icard-modal) :is(button[data-sale-pick], button[data-shop-section], button[data-shop-view], button[data-forge-ready])[aria-pressed="true"] {
+  outline: 2px solid #e3bd72; outline-offset: -3px;
+  color: #ffe7b3 !important;
+}
+.modal:not(.icard-modal) :is(.sale-actions, .card-act, .reset, .forge-detail) button:focus-visible,
+.modal:not(.icard-modal) button[data-preset-act]:focus-visible {
+  outline: 2px solid #ffe9b0; outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .modal:not(.icard-modal) :is(button[data-craft], button[data-do-upgrade], button[data-do-refit], button[data-do-temper], button[data-act="reset"], button[data-sell-item], button[data-sale-act], button[data-junk-item], button[data-junk-all], button[data-preset-act]) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal:not(.icard-modal) :is(.card-act, .reset, .sale-actions) button:not(:disabled):active { transform: none; }
+}
+
+/* Витрина: компактные пиктограммы для переключения вида и сброса фильтров. */
+.modal .ui-action-svg { display:block; width:21px; height:21px; flex:none; pointer-events:none; }
+.modal .shop-view-controls button.ui-icon-button,
+.modal.home-modal .stash-views button.ui-icon-button,
+.modal.home-modal button.stash-reset.ui-icon-button {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px;
+  padding:5px; border-radius:7px;
+}
+.modal.home-modal .stash-status-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.modal.home-modal .stash-status-row .stash-summary { min-width:0; overflow-wrap:anywhere; }
+.modal.home-modal .stash-status-row button[hidden] { display:none; }
+.modal .forge-back { gap:6px; }
+.modal .forge-back .ui-action-svg { width:18px; height:18px; }
+@media (pointer:coarse) {
+  .modal .forge-back { min-height:44px; }
+}
+
+/* Витрина и кузница: одна внешняя рамка карточки, изображение без внутреннего квадрата.
+   Цвет предмета, состояние выбора, отдельная печать и настоящие ячейки хранения сохранены. */
+.modal.shop-workshop .shop-grid-view > .card {
+  border-top: 2px solid var(--t,#b99760);
+  box-shadow: 0 3px 8px #0005;
+}
+.modal.shop-workshop .shop-grid-view > .card > .icon-wrap,
+.modal.forge-workshop .forge-detail > .card .icon-wrap,
+.modal.forge-workshop .craft-unit > .card .icon-wrap {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+}
+.modal.shop-workshop .shop-grid-view > .card > .icon-wrap {
+  width: min(100%,224px);
+}
+.modal.shop-workshop .shop-grid-view .shop-product .shop-comparison {
+  background: transparent; border-radius: 0; border-top: 1px solid #a8895940;
+  padding: 5px 0 0;
+}
+.modal.shop-workshop .shop-grid-view .shop-product .shop-owned,
+.modal.shop-workshop .shop-grid-view .shop-product .shop-set-progress {
+  border: 0; padding: 2px 4px;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash] {
+  box-shadow: none; border-color: var(--c,#888);
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash] > .item-icon {
+  width: 90%; height: 90%; max-height: 90%; object-fit: contain;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash]:hover {
+  box-shadow: inset 0 0 0 1px var(--c,#888);
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash]:focus-visible {
+  outline: 2px solid var(--ui-gold-hi); outline-offset: 1px;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash].drag-over {
+  outline: 2px dashed #ffd36a; outline-offset:-2px;
+}
+
+/* Характеристики: единый язык оригинальных иллюстраций, подписей и чисел.
+   На пергаменте оставляем тёмные контрастные значения; в тёмных окнах — светлые. */
+.ui-stat-icon { display:inline-block; width:20px; height:20px; object-fit:contain; flex:none; vertical-align:middle; }
+.ui-stat-label,.shop-workshop .shop-delta { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+.ui-stat-label > span,.shop-workshop .shop-delta > span { min-width:0; overflow-wrap:anywhere; }
+.home-modal .stash-list-view .stash-item-info .stash-stat-list { display:flex; flex-wrap:wrap; gap:3px 9px; }
+.home-modal .stash-list-view .stash-stat-list .ui-stat-icon { width:18px; height:18px; max-height:none; }
+.tryon-stats th .ui-stat-label { line-height:1.25; }
+.tryon-stats td { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.shop-workshop .shop-delta.up,.tryon-stats tr.up td:last-child { color:#b7e899; }
+.shop-workshop .shop-delta.down,.tryon-stats tr.down td:last-child { color:#ffa69a; }
+.icard .ic-stat .stat-ic { float:none; margin:0; }
+.icard .ic-stat .ic-d { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.icard .ic-stat .ic-d.up { color:#246318; }
+.icard .ic-stat .ic-d.down { color:#982c20; }
+body.mode-battle .fi-pop > div[data-stat] > .ui-stat-label { color:#e1cba6; }
+body.mode-battle .fi-pop > div[data-stat] > b { flex:none; color:#f5e2bc; }
+body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
+
+/* Питомник: показатели спутника отдельно от действий, иллюстрации без внутренних рамок. */
+.modal[data-scene="kennel"] .pet-overview { display:grid; gap:10px; padding:12px; min-width:0; }
+.pet-overview-head { display:flex; align-items:center; gap:12px; min-width:0; }
+.modal[data-scene="kennel"] .pet-overview .pet-ico { width:clamp(84px,22vw,132px); height:clamp(84px,22vw,132px); background:none; border:0; border-radius:0; box-shadow:none; }
+.pet-overview .pet-ico img,.pet-overview .pet-ico svg { object-fit:contain; }
+.pet-overview-head > div { min-width:0; overflow-wrap:anywhere; }
+.pet-ready { display:block; margin-top:5px; color:#c6e0a5; }
+.pet-ready.waiting { color:#efbb91; }
+.pet-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); gap:6px 14px; }
+.pet-metric { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 5px; border-bottom:1px solid #a8895940; padding:5px 0; }
+.pet-metric .ui-stat-label { color:#d6c3a0; font-size:13px; }
+.pet-metric b { color:#f3dcaf; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pet-metric progress { grid-column:1/-1; width:100%; height:5px; accent-color:#a5c57e; }
+.pet-overview-notes { margin:0; overflow-wrap:anywhere; }
+.modal[data-scene="kennel"] .pet-item-card { align-items:center; }
+.pet-item-art { flex:0 0 64px; width:64px; height:64px; display:grid; place-items:center; }
+.pet-item-art img { width:100%; height:100%; object-fit:contain; }
+@media(max-width:420px) {
+  .modal[data-scene="kennel"] .pet-overview { padding:8px; }
+  .pet-metrics { gap:6px 10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pet-metric { grid-template-columns:1fr; }
+  .pet-metric b { white-space:normal; }
+  .pet-item-art { flex-basis:56px; width:56px; height:56px; }
+}
+
+/* Таверна: выразительные статусы заданий, билет и награды; остальные сцены не меняются. */
+.modal[data-scene="tavern"] .npc-row { grid-template-columns:clamp(92px,25vw,148px) minmax(0,1fr); align-items:center; text-align:left; gap:14px; }
+.modal[data-scene="tavern"] .npc-portrait { width:100%; height:auto; aspect-ratio:1; }
+.modal[data-scene="tavern"] .npc-say { text-align:left; }
+.modal[data-scene="tavern"] .npc-say::before { left:-7px; top:50%; margin-left:0; transform:translateY(-50%) rotate(45deg); }
+.modal[data-scene="tavern"] [data-quest-state] { border-left-color:var(--quest-state,#cba56b); }
+.modal[data-scene="tavern"] [data-quest-state="available"] { --quest-state:#e7bc76; }
+.modal[data-scene="tavern"] [data-quest-state="active"] { --quest-state:#94bad9; }
+.modal[data-scene="tavern"] [data-quest-state="claimable"] { --quest-state:#a8d68b; }
+.modal[data-scene="tavern"] [data-quest-state="received"] { --quest-state:#9d9585; }
+.modal[data-scene="tavern"] .tavern-quest-state { display:block; color:var(--quest-state); font-size:11px; font-weight:600; margin-bottom:3px; }
+.modal[data-scene="tavern"] .quest-reward { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.modal[data-scene="tavern"] .quest-reward-icons { margin:0; gap:4px; }
+.modal[data-scene="tavern"] .quest-reward-icons .qr-ico { width:28px; height:28px; }
+.modal[data-scene="tavern"] .tavern-lottery { display:grid; grid-template-columns:78px minmax(0,1fr) auto; align-items:center; gap:10px; background:linear-gradient(125deg,#67432355,#1e1713e8); border-left-color:#e7bc76; }
+.modal[data-scene="tavern"] .tavern-ticket-art { display:grid; place-items:center; width:78px; min-width:0; }
+.modal[data-scene="tavern"] .tavern-ticket-art svg { width:100%; height:auto; }
+.modal[data-scene="tavern"] .tavern-lottery .card-body { min-width:0; }
+.modal[data-scene="tavern"] .tavern-lottery .card-act { min-width:0; }
+.modal[data-scene="tavern"] .tavern-lottery .card-act button { white-space:normal; min-height:44px; }
+.modal[data-scene="tavern"] .tavern-lottery[data-ticket-state="bought"] .tavern-ticket-art { opacity:.65; }
+@media(max-width:640px) {
+  .modal[data-scene="tavern"] .npc-row { grid-template-columns:84px minmax(0,1fr); justify-items:stretch; gap:10px; }
+  .modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:64px minmax(0,1fr); }
+  .modal[data-scene="tavern"] .tavern-ticket-art { width:64px; }
+  .modal[data-scene="tavern"] .tavern-lottery > .card-act { grid-column:1/-1; width:100%; margin:0; }
+  .modal[data-scene="tavern"] .tavern-lottery > .card-act button { width:100%; }
+}
+
+/* Алхимик: иллюстрации, наличие ингредиентов и читаемый заказ. */
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico { min-height:92px; align-items:center; }
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon { width:88px; height:88px; border:0; background:none; box-shadow:none; border-radius:0; }
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon img,.modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon svg { width:100%; height:100%; object-fit:contain; }
+.modal[data-scene="alchemist"] .alch-status { color:#a8d68b; font-size:12px; font-weight:600; }
+.modal[data-scene="alchemist"] [data-alch-state="res"] .alch-status,.modal[data-scene="alchemist"] [data-alch-state="coin"] .alch-status { color:#efbb91; }
+.modal[data-scene="alchemist"] .alch-ingredient { display:flex; align-items:center; gap:6px; min-width:0; color:#c6d8b0; font-size:12px; }
+.modal[data-scene="alchemist"] .alch-ingredient > :is(svg,img,.item-icon) { flex:none; width:28px; height:28px; }
+.modal[data-scene="alchemist"] .alch-ingredient > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.modal[data-scene="alchemist"] .alch-shelf .sh-foot { margin-top:auto; }
+.modal[data-scene="alchemist"] .alch-shelf .sh-qty .sh-btn { min-width:44px; min-height:44px; }
+.modal[data-scene="alchemist"] .card-list:has([data-brew]) > .card > .item-icon,.modal[data-scene="alchemist"] .alch-special-art { width:80px; height:80px; border:0; background:none; box-shadow:none; border-radius:0; }
+.modal[data-scene="alchemist"] .alch-special-art { display:grid; place-items:center; }
+.modal[data-scene="alchemist"] .alch-special-art img { width:100%; height:100%; object-fit:contain; }
+@media(max-width:420px) {
+  .modal[data-scene="alchemist"] .alch-shelf .sh-card { display:grid; grid-template-columns:76px minmax(0,1fr); gap:6px 10px; }
+  .modal[data-scene="alchemist"] .alch-shelf .sh-ico { grid-row:1/3; min-height:76px; align-self:start; }
+  .modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon { width:76px; height:76px; }
+  .modal[data-scene="alchemist"] .alch-shelf .sh-body { grid-column:2; }
+  .modal[data-scene="alchemist"] .alch-shelf :is(.alch-status,.alch-ingredient,.sh-foot) { grid-column:1/-1; }
 }

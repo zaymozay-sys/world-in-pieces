@@ -7,7 +7,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
   const browser = await launch();
   try {
     for (const width of [390, 1280]) {
-      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500 });
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, reducedMotion: 'reduce' });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(URL);
@@ -46,6 +46,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.xp = Hero.totalFor(21); Screens.close(); });
       await page.evaluate(() => Screens.open('shop'));
       assert.equal(await page.locator('.shop-catalog.shop-grid-view').count(), 1);
+      for(const key of ['grid','list','reset']){
+        const b=page.locator('[data-shop-view="'+key+'"]');
+        assert.ok(await b.getAttribute('aria-label'),'пиктограмма имеет доступное название');
+        assert.equal(await b.locator('svg').count(),1);
+        const rect=await b.evaluate(e=>({width:e.offsetWidth,height:e.offsetHeight}));
+        assert.ok(rect.width>=44&&rect.height>=44,'доступная кнопка вида: '+JSON.stringify({key,...rect}));
+      }
       assert.equal(await page.locator('.shop-section:not([hidden])').count(), 1);
       assert.equal(await page.locator('.shop-gear').isVisible(), true);
       await page.locator('[data-shop-section="resources"]').click();
@@ -74,17 +81,24 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       const beforeTry = await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins]));
       await page.locator('.shop-product [data-tryon]').first().click();
       assert.equal(await page.locator('.tryon-stats').count(),1);
+      assert.ok(await page.locator('.tryon-stats tr[data-stat]').count()>0);
+      assert.equal(await page.locator('.tryon-stats tr[data-stat] .ui-stat-icon').count(),await page.locator('.tryon-stats tr[data-stat]').count(),'Все строки сравнения имеют оригинальные значки');
       await page.locator('[data-act="tryon-close"]').click();
       assert.equal(await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins])), beforeTry);
       assert.ok(await page.locator('.shop-product .shop-unavailable').count() > 0, 'Нет монет — понятное объяснение');
+      const unavailable=await page.locator('.shop-product button.primary:disabled').first().evaluate(e=>{const c=getComputedStyle(e);return {opacity:c.opacity,cursor:c.cursor,border:c.borderTopStyle}});
+      assert.deepEqual(unavailable,{opacity:'1',cursor:'not-allowed',border:'dashed'},'Недоступная покупка читаема и визуально отличается');
       const art = await page.locator('.shop-grid-view > .card > .icon-wrap').first().evaluate(e => {
         const card = e.parentElement.getBoundingClientRect(), a = e.getBoundingClientRect();
         const icon = e.querySelector('.item-icon').getBoundingClientRect();
-        return {center: Math.abs((card.left+card.right-a.left-a.right)/2), size:a.width, icon:icon.width};
+        const style=getComputedStyle(e); return {center: Math.abs((card.left+card.right-a.left-a.right)/2), size:a.width, icon:icon.width, border:style.borderTopWidth, shadow:style.boxShadow, background:style.backgroundColor};
       });
       assert.ok(art.center <= 3, 'Изображение товара должно быть по центру: '+JSON.stringify(art));
       assert.ok(art.size >= (width === 390 ? 100 : 135), 'Витрина должна показывать крупный предмет: '+JSON.stringify(art));
-      assert.ok(art.icon >= art.size-16, 'Предмет должен занимать почти всю рамку');
+      assert.ok(art.icon >= art.size-4, 'Предмет должен занимать практически всю область изображения');
+      assert.equal(art.border,'0px','Нет лишней рамки вокруг изображения');
+      assert.equal(art.shadow,'none','Нет внутренней тени');
+      assert.equal(art.background,'rgba(0, 0, 0, 0)','Прозрачная подложка изображения');
       await page.evaluate(() => ItemInfo.open('base:sword-novice:1'));
       const seal = await page.locator('.scroll[style*="--seal"] .ic-close').evaluate(e => {
         const c=getComputedStyle(e); return [c.backgroundColor,c.backgroundImage,c.boxShadow,getComputedStyle(e,'::before').backgroundImage];
@@ -120,6 +134,15 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       for(const uid of sample.uids.slice(0,2)) await page.locator('[data-sale-pick="'+uid+'"]').click();
       await page.locator('[data-sale-act="review"]').click();
       assert.equal(await page.evaluate(()=>Profile.data.coins),sample.coins);
+      const actions=await page.evaluate(()=>{
+        const yes=document.querySelector('[data-sale-act="confirm"]'), no=document.querySelector('[data-sale-act="cancel"]');
+        const a=getComputedStyle(yes), b=getComputedStyle(no);
+        return {danger:a.backgroundImage,neutral:b.backgroundImage,border:a.borderImageSource,height:yes.getBoundingClientRect().height};
+      });
+      assert.match(actions.danger,/116, 58, 43/,'Подтверждение продажи имеет красный тон');
+      assert.notEqual(actions.danger,actions.neutral,'Отмена отличается от необратимого действия');
+      assert.equal(actions.border,'none','Золотая рамка не перекрывает опасное действие');
+      assert.ok(actions.height >= (width===390?44:40));
       await page.locator('[data-sale-act="cancel"]').click();
       assert.equal(await page.evaluate(()=>Profile.data.coins),sample.coins);
       await page.locator('[data-sale-act="review"]').click();
@@ -133,6 +156,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         Screens.open('forge');
       });
       await page.locator('[data-tab="craft"]').click();
+      assert.match(await page.locator('.craft-unit [data-craft]:enabled').first().evaluate(e=>getComputedStyle(e).borderImageSource),/btn-gold\.webp/,'Создание вещи — основное золотое действие');
       await page.locator('.craft-unit [data-craft]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.forge-spark').count(), 1);
       assert.deepEqual(errors, []);

@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.7': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Consistent action buttons, larger item artwork and illustrated stats in shops, armory and forge.' : 'Единые кнопки, крупные изображения предметов и иллюстрации характеристик в лавке, оружейной и кузнице.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The kennel has a larger pet portrait, six stat indicators and illustrated gear.' : 'В питомнике — крупный портрет, шесть показателей питомца и иллюстрации экипировки.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The tavern shows quest status, larger reward icons and a redesigned lottery ticket.' : 'В таверне — статусы заданий, крупные значки наград и оформленный лотерейный билет.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The alchemist shows larger elixirs, available ingredients and the full cost of an order.' : 'У алхимика — крупные эликсиры, доступные ингредиенты и полная стоимость заказа.',
+    ],
     '2.6.6': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'More compact game windows and item prices; browser tab icon.' : 'Компактные игровые окна и блоки цен предметов; иконка вкладки браузера.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Hero Legend: illustrated achievements, personal records, titles, trophies and shareable cards.' : 'Легенда героя: достижения, личные рекорды, титулы, трофеи и карточки для публикации.',
