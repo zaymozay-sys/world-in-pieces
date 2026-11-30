@@ -1859,3 +1859,41 @@ body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 @media (pointer:coarse) {
   .modal .forge-back { min-height:44px; }
 }
+
+/* Витрина и кузница: одна внешняя рамка карточки, изображение без внутреннего квадрата.
+   Цвет предмета, состояние выбора, отдельная печать и настоящие ячейки хранения сохранены. */
+.modal.shop-workshop .shop-grid-view > .card {
+  border-top: 2px solid var(--t,#b99760);
+  box-shadow: 0 3px 8px #0005;
+}
+.modal.shop-workshop .shop-grid-view > .card > .icon-wrap,
+.modal.forge-workshop .forge-detail > .card .icon-wrap,
+.modal.forge-workshop .craft-unit > .card .icon-wrap {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+}
+.modal.shop-workshop .shop-grid-view > .card > .icon-wrap {
+  width: min(100%,224px);
+}
+.modal.shop-workshop .shop-grid-view .shop-product .shop-comparison {
+  background: transparent; border-radius: 0; border-top: 1px solid #a8895940;
+  padding: 5px 0 0;
+}
+.modal.shop-workshop .shop-grid-view .shop-product .shop-owned,
+.modal.shop-workshop .shop-grid-view .shop-product .shop-set-progress {
+  border: 0; padding: 2px 4px;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash] {
+  box-shadow: none; border-color: var(--c,#888);
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash] > .item-icon {
+  width: 90%; height: 90%; max-height: 90%; object-fit: contain;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash]:hover {
+  box-shadow: inset 0 0 0 1px var(--c,#888);
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash]:focus-visible {
+  outline: 2px solid var(--ui-gold-hi); outline-offset: 1px;
+}
+.modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash].drag-over {
+  outline: 2px dashed #ffd36a; outline-offset:-2px;
+}

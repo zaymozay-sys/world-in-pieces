@@ -31,6 +31,9 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       }
       const selects = panel.locator('select'), cells = page.locator('.bag-gear [data-stash]:not([hidden])');
       const original = await page.evaluate(() => JSON.stringify(Profile.data.stash));
+      const art=await cells.first().evaluate(e=>{const r=e.getBoundingClientRect(),i=e.querySelector('.item-icon').getBoundingClientRect();return {ratio:i.width/r.width,border:getComputedStyle(e).borderTopWidth};});
+      assert.ok(art.ratio>=.85,'Крупный предмет в ячейке: '+JSON.stringify(art));
+      assert.notEqual(art.border,'0px','Цветовая граница ячейки сохранена');
       await selects.nth(0).selectOption('shield');
       assert.equal(await cells.count(), 1);
       await selects.nth(1).selectOption('1');
