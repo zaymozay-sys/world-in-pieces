@@ -2281,7 +2281,9 @@ const MapView = (() => {
     if (!saveWarning && Date.now() < saveWarningUntil) return;
     if (saveWarning) saveWarningUntil = Date.now() + (ms || 8000);
     const t = el['map-toast'];
+    if (!t) return;
     t.textContent = text;
+    t.classList.toggle('save-warning', saveWarning);
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3200);
@@ -2292,8 +2294,17 @@ const MapView = (() => {
     on('m-gear', () => Inventory.open('left'));
     on('m-legend', () => Screens.openLegend());
     on('m-legendsettings', () => Screens.openLegendSettings());
-    if (el['siege-strip']) el['siege-strip'].addEventListener('click', siegeFocus);
-    { const gs = document.getElementById('goal-strip'); if (gs) gs.addEventListener('click', whatNext); }
+    const bindMapAction = (node, action) => {
+      if (!node) return;
+      node.addEventListener('click', action);
+      node.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); e.stopPropagation();
+        if (!e.repeat) node.click();
+      });
+    };
+    bindMapAction(el['siege-strip'], siegeFocus);
+    bindMapAction(document.getElementById('goal-strip'), whatNext);
     const sx = document.getElementById('sky-x'); if (sx) sx.addEventListener('click', (e) => { e.stopPropagation(); setSkyWin(false); toast(_t("Окошко погоды скрыто: вернуть можно в меню ☰")); });
     if (el['sky-chip']) { el['sky-chip'].addEventListener('click', skyCard); el['sky-chip'].addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skyCard(); } }); }
     // 2.3.7: на телефоне в портрете кружок героя сворачивает длинную полоску прогресса — тап открывает/закрывает её;
@@ -2502,7 +2513,7 @@ const MapView = (() => {
   let siegeIv = null, siegeReadyAt = 0;
   const hallLevel = () => Village.lvl(Profile.data.village, 'hall');
   const fmtMs = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  const lootText = (l) => [l && l.coins > 0 ? MonsterArt.moneyHtml(l.coins) : '', l && l.res ? `${Bestiary.RESOURCES[l.res.kind].name} (${Tiers.get(l.res.tier).name}) ×${l.res.n}` : ''].filter(Boolean).join(' · ');
+  const lootText = (l, plain = false) => [l && l.coins > 0 ? (plain ? Tiers.moneyText(l.coins) : MonsterArt.moneyHtml(l.coins)) : '', l && l.res ? `${Bestiary.RESOURCES[l.res.kind].name} (${Tiers.get(l.res.tier).name}) ×${l.res.n}` : ''].filter(Boolean).join(' · ');
 
   // Враги на карте: [{ r, looter }]
   function siegeTargets() {
@@ -2663,7 +2674,7 @@ const MapView = (() => {
       if (loot) {
         if (loot.coins > 0) Profile.addCoins(loot.coins);
         if (loot.res) Profile.addRes(loot.res.kind, loot.res.tier, loot.res.n);
-        toast(_t("Добыча возвращена: {0}", [lootText(loot) || _t("ничего")]), 4500);
+        toast(_t("Добыча возвращена: {0}", [lootText(loot, true) || _t("ничего")]), 4500);
       }
       updateSiegeUi();
       return;
