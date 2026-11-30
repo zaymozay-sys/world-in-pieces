@@ -55,9 +55,9 @@ jobs:
           done
           WIP_URL=http://127.0.0.1:8766/index.html node tests/whatsnew209.e2e.js
           WIP_HERO_URL=http://127.0.0.1:8766/hero.html node tests/hero-legend.e2e.js
+          WIP_URL=http://127.0.0.1:8766/index.html node tests/onboarding.e2e.js
       - name: Боевая панель и новые интерфейсы
         run: |
-          node tests/onboarding.e2e.js
           for test in elixirs stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
             node "tests/$test.e2e.js"
           done
