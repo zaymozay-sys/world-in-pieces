@@ -81,6 +81,24 @@ function modalLayout() {
       });
       for (const [name, pass] of Object.entries(notices)) if (!pass) findings.push(`${width}x${height} map: уведомление/действие ${name}`);
       await p.waitForTimeout(120);
+      // Мини-карта: крайняя сохранённая позиция не перекрывает нижнее управление.
+      const mini = await p.evaluate(() => {
+        const c = document.getElementById('map-mini'), toggle = document.getElementById('m-mini');
+        const wasVisible = !c.hidden;
+        if (!c.hidden) toggle.click();
+        const previous = localStorage.getItem('wip-mini-pos');
+        localStorage.setItem('wip-mini-pos', JSON.stringify({x:1,y:1}));
+        toggle.click();
+        const r = c.getBoundingClientRect(), top = document.querySelector('#map-view .map-top').getBoundingClientRect(), bottom = document.querySelector('#map-view .map-bottom').getBoundingClientRect();
+        const fits = bottom.top - top.bottom >= r.height + 12;
+        const result = { visible: !c.hidden && toggle.getAttribute('aria-pressed') === 'true', bounds: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= top.bottom - 1 && r.bottom <= innerHeight + 1 && (!fits || r.bottom <= bottom.top + 1) };
+        toggle.click();
+        result.hidden = c.hidden && toggle.getAttribute('aria-pressed') === 'false';
+        if (previous === null) localStorage.removeItem('wip-mini-pos'); else localStorage.setItem('wip-mini-pos', previous);
+        if (wasVisible) toggle.click();
+        return result;
+      });
+      for (const [name, pass] of Object.entries(mini)) if (!pass) findings.push(`${width}x${height} map: мини-карта ${name}`);
       await p.locator('#m-more').click();
       await p.locator('#mm-map-filters').click();
       const filters = p.locator('#mm-sub-map [data-map-filter]:not([data-map-filter="all"])');
