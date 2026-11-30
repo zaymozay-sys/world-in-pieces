@@ -81,6 +81,23 @@ function modalLayout() {
       });
       for (const [name, pass] of Object.entries(notices)) if (!pass) findings.push(`${width}x${height} map: уведомление/действие ${name}`);
       await p.waitForTimeout(120);
+      // Название новой области помещается на экране, не перехватывает касания.
+      const regions = await p.evaluate(() => {
+        const map = MapView.map, start = MapView.state.pos;
+        const target = map.cells.find(c => c.d > HexMap.VILLAGE_R && HexMap.TERRAIN[c.terrain]?.pass && !c.building && c.terrain !== 'village');
+        if (!target) return { found: false };
+        MapView.devTeleport(target.idx, 1);
+        const banner = document.querySelector('.region-banner'), r = banner?.getBoundingClientRect();
+        const result = { found: true, region: banner?.dataset.region === target.terrain && banner.textContent === HexMap.TERRAIN[target.terrain].name, bounds: !!r && r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && getComputedStyle(banner).pointerEvents === 'none' };
+        MapView.devTeleport(start, 1);
+        const pin = document.getElementById('m-pin'), tip = document.getElementById('map-tip');
+        pin.click();
+        result.pinHint = tip.classList.contains('pin-hint') && tip.textContent.trim().length > 0;
+        pin.click();
+        result.normalHint = !tip.classList.contains('pin-hint') && tip.textContent.trim().length > 0;
+        return result;
+      });
+      for (const [name, pass] of Object.entries(regions)) if (!pass) findings.push(`${width}x${height} map: область/подсказка ${name}`);
       // Погода: разные состояния, отдельное предупреждение и сохранение настроек.
       const weather = await p.evaluate(() => {
         const night = Sky.pref('night'), wx = Sky.pref('weather');
