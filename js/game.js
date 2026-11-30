@@ -40,7 +40,7 @@ const timerEl = $('turn-timer');
 
 let grid = [];          // grid[r][c] = { type, ti, value, el } | null
 let moves = 0;
-let battleStyle = { spells: 0, elixirs: 0 };   // 1.6.2: для медалей за стиль боя
+let battleStyle = { spells: 0, elixirs: 0, kinds: new Set() };   // 1.6.2: для медалей за стиль боя
 let busy = false;       // идёт анимация или ход противника — ввод закрыт
 let over = false;
 let selected = null;
@@ -1650,7 +1650,7 @@ function useElixir(kind, tier) {
   if (why) { note(why); return false; }
   const f = fighters.left, K = Elixirs.KINDS[kind], mult = 1 + 0.05 * elxExtra();
   if (!Profile.takeElixir(kind, tier)) return false;
-  battleStyle.elixirs++;
+  battleStyle.elixirs++; battleStyle.kinds.add(kind);
   (f.itemsUsed || (f.itemsUsed = {}))['elx:' + kind] = true;
   const elxMedals = Profile.noteElixir(kind, tier);                      // 1.7.5: медали: за каждый вид эликсира и за число выпитых
   elxMedals.forEach((m, i) => {
@@ -2615,6 +2615,7 @@ function startGame() {
   rec = newRec();
   Object.assign(fighters.right, { stoneMode: true, mobTypes: MAGIC_TYPES, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, turnNo: 0, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, spores: 0, clonesMade: 0, clone: null, luck: 0, mirrorReady: false, tripleNext: false, doubleNext: false, magicPaid: 0, prepUsed: {} });
   Object.assign(fighters.left, { revived2: false, secondWind: false, elx: {}, elxCds: {}, elxUsed: {}, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, doubleNext: false, luck: 0, mirrorReady: false, tripleNext: false, magicPaid: 0, prepUsed: {} });
+  fighters.left.styleDamageTaken = 0; fighters.left.styleLethal = false;
   elxArm();                                          // 1.5.1: эффекты эликсиров на новый бой
   for (const s of ['left', 'right']) {
     fighters[s].buffs = [];
@@ -2659,7 +2660,7 @@ function startGame() {
   }
   moves = 0;
   if (host.main && !TUT() && !isTraining()) Profile.battleStart({recordEligible: !LIVE && !isArena() && !isChallenge() && testMult() === 1 && !fighters.right.levelOverride});     // 1.6.6: «бой идёт» — закрытие вкладки после первого хода считается поражением
-  battleStyle = { spells: 0, elixirs: 0 };
+  battleStyle = { spells: 0, elixirs: 0, kinds: new Set() };
   movesEl.textContent = 0;
   selected = null;
   invalidStreak = 0;
@@ -2799,7 +2800,13 @@ function rewardFor(f, first = true, opts = {}) {
   const shotMedal = first && shotKilledMonster ? Profile.registerShotKill(Hero.tierFor(Profile.level())) : null;
   const spellMedal = first && !opts.quick ? Profile.registerSpellWins(battleStyle.spells, Hero.tierFor(Profile.level())) : null;   // 2.0.4: «Чародей»
   const strikeMedal = first && strikeKilledMonster ? Profile.registerStrikeKill(Hero.tierFor(Profile.level())) : null;
-  const styleMedals = first && !opts.quick ? Profile.registerBattleStyle({ fullHp: fighters.left.hp >= fighters.left.max, moves, spells: battleStyle.spells, elixirs: battleStyle.elixirs }, Hero.tierFor(Profile.level())) : [];
+  const styleMedals = first && !opts.quick ? Profile.registerBattleStyle({
+    eligible: !LIVE && !TUT() && !isTraining() && !isArena() && !isChallenge() && testMult() === 1 && !fighters.left.hpEdited && !f.hpEdited && !f.levelOverride && !selection.stale,
+    species: f.monsterId, heroLevel: Hero.levelOf(battleStartXp ?? Profile.data.xp).level, enemyLevel: f.lvl,
+    damageTaken: fighters.left.styleDamageTaken, revived: !!fighters.left.styleLethal,
+    moves, spells: battleStyle.spells, elixirKinds: battleStyle.kinds.size, healElixir: battleStyle.kinds.has('health'),
+    boss: !!(f.guardian || selection.boss || selection.zone || Bestiary.MONSTERS[f.monsterId]?.boss),
+  }, Hero.tierFor(Profile.level())) : [];
   const secretMedals = first && !opts.quick ? Profile.noteSecret({ win: true, hpLeft: Math.round(fighters.left.hp), tier: f.tier, heroTier: Hero.tierFor(Profile.level()) }) : [];
   const chips = [];
   const duplicateLoot = new Set();
