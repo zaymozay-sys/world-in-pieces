@@ -177,6 +177,7 @@ const Combat = (() => {
     if (!blocked && target.shield > 0) { blocked = true; target.shield--; out.shieldUsed = true; }
     if (blocked) {
       out.kind = 'block';
+      out.blockedDamage = mitigate(amount, armorOf(target));
       // 1.3.8: заблокированный удар может ещё и отразиться — Рикошет проверяется независимо от Блока
       // (кубик Рикошета; урон отражается за вычетом Брони цели). Тогда kind = 'blockreflect'.
       if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {
