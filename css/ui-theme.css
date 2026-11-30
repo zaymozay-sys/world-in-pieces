@@ -2164,3 +2164,17 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
  .modal[data-scene="bank"] .bank-vault-art > :is(svg,img) { width:64px; height:64px; }
  .modal[data-scene="bank"] .bank-funds > div { padding:5px; }
 }
+
+/* Рюкзак — крупная иллюстрация, цвет количества и спокойные читаемые строки. */
+.home-modal .bag-grid .bag-cell.btile > :is(.item-icon,svg,img) { width:90%; height:90%; max-height:90%; object-fit:contain; }
+.home-modal .bag-grid .bag-cell .bc-n { min-width:18px; height:18px; line-height:16px; border-color:var(--c); background:color-mix(in srgb,var(--c) 32%,#131313); box-shadow:0 1px 3px #0009; }
+.home-modal .bag-pack .bag-row:not(.money-row) { min-width:0; padding:5px 2px; border-bottom:1px solid #9a7c4e40; gap:8px; }
+.home-modal .bag-pack .bag-row > :is(.item-icon,.rune-dot,.res-icon) { width:48px; height:48px; flex:0 0 48px; object-fit:contain; background:none; box-shadow:none; }
+.home-modal .bag-pack .bag-row > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.home-modal .bag-pack .bag-resource-count { flex:none; font-variant-numeric:tabular-nums; padding:3px 6px; border:1px solid var(--bag-tier); border-radius:8px; }
+.home-modal .bag-pack .bag-elixir-row { border-left:2px solid var(--bag-tier); padding-left:5px; }
+.home-modal .bag-pack .bag-row button { min-height:36px; flex:none; }
+@media(max-width:600px) {
+ .home-modal .bag-pack .bag-row > :is(.item-icon,.rune-dot,.res-icon) { width:40px; height:40px; flex-basis:40px; }
+ .home-modal .bag-grid .bag-cell .bc-n { font-size:10px; min-width:15px; height:15px; line-height:13px; padding:0 2px; right:1px; bottom:1px; }
+}
