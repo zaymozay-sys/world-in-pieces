@@ -109,7 +109,7 @@ const Screens = (() => {
     if (id.startsWith('drunk:')) return part('drunk', id.slice(6));
     if (id.startsWith('daily:')) return part('daily', id.slice(6));
     if (Medals.elixirKey(id)) return part('elixir');
-    if ((k = Medals.styleKey(id))) return part(k);
+    if ((k = Medals.styleKey(id))) return part(k === 'alchemist' ? 'tactics' : k);
     if ((k = Medals.worldKey(id)) === 'altars') return part('altars');
     if ((k = Medals.secretKey(id)) && got) return part(k);
     if (id.startsWith('m:')) { const mm = Medals.masterOf(id); return mm && ['cut', 'craft', 'depth', 'elite', 'hatch', 'arena', 'pvp', 'scorp'].includes(mm.s) ? part(mm.s, mm.n) : ''; }
@@ -134,7 +134,7 @@ const Screens = (() => {
     const species = Medals.killSpecies(id);
     if (species) glyph = (typeof MonsterArt !== 'undefined' && MonsterArt.bust(species, 1)) || `<span class="mg-num">${(Medals.nameFor(id).split(': ')[1] || '?').slice(0, 2)}</span>`;
     else if (medalSign(id, got)) glyph = medalSign(id, got);
-    else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '⚗', unbroken: '⛨' }[Medals.styleKey(id)] || '★'}</span>`;
+    else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '♜', unbroken: '⛨' }[Medals.styleKey(id)] || '★'}</span>`;
     else if (id.startsWith('daily:')) glyph = _t("<span class=\"mg-num\">{0}<small>дней</small></span>", [id.slice(6)]);
     else if (id.startsWith('spell:')) glyph = _t("<span class=\"mg-num\">{0}<small>закл.</small></span>", [id.slice(6) >= 1000 ? (id.slice(6) / 1000) + 'k' : id.slice(6)]);
     else if (id.startsWith('m:')) { const mm = Medals.masterOf(id); glyph = `<span class="mg-num">${mm ? mm.n : ''}<small>${{ craft: '⚒', depth: '▼', cut: '◆', rune: 'ᚱ', elite: '★', hatch: '🥚', arena: '⚔', pvp: '♛' }[mm && mm.s] || ''}</small></span>`; }
@@ -3833,7 +3833,7 @@ const credits = {
         medals: ordered.slice(0,36).map(m => {
           const id = m.id, species = Medals.killSpecies(id), mm = id.startsWith('m:') ? Medals.masterOf(id) : null;
           const k = Medals.styleKey(id) || Medals.worldKey(id) || Medals.secretKey(id) || (mm && mm.s) || (Medals.elixirKey(id) ? 'elixir' : id.startsWith('streak:') ? 'lines' : id.split(':')[0]);
-          const key = 'ui/medal-' + k, earned = earnedAll.find(e => e.id === id);
+          const key = 'ui/medal-' + (Medals.styleKey(id) === 'alchemist' ? 'tactics' : k), earned = earnedAll.find(e => e.id === id);
           const style = Medals.styleKey(id), world = Medals.worldKey(id), secret = Medals.secretKey(id);
           const def = (style && Medals.STYLE[style]) || (world && Medals.WORLD[world]) || (secret && Medals.SECRET[secret]);
           const rank = species ? Math.max(1,Medals.rankOf(species,Profile.data.bestiary)) : (earned ? earned.tier : 1);
