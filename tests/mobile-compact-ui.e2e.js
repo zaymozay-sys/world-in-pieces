@@ -59,7 +59,106 @@ function modalLayout() {
       await p.goto(base + '#dev-map-village');
       await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && document.body.classList.contains('mode-map'));
       await p.evaluate(() => { Profile.data.wins = 100; Profile.data.xp = Hero.totalFor(51); Profile.data.coins = 10001234; });
+      // Длинное сообщение помещается на экране, предупреждение не вытесняется обычным уведомлением.
+      const notices = await p.evaluate(() => {
+        const t = document.getElementById('map-toast');
+        const message = 'Проверка: ' + 'Добыча возвращена. '.repeat(6);
+        MapView.toast(message, 100);
+        const r = t.getBoundingClientRect();
+        const normal = t.textContent === message && !t.classList.contains('save-warning') && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && t.scrollWidth <= t.clientWidth + 2 && getComputedStyle(t).pointerEvents === 'none';
+        MapView.toast('Проверка сохранения', 100, true);
+        MapView.toast('Обычное сообщение', 100);
+        const warning = t.classList.contains('save-warning') && t.textContent === 'Проверка сохранения';
+        const keys = ['goal-strip', 'siege-strip'].every(id => {
+          const n = document.getElementById(id); let clicks = 0;
+          const capture = e => { e.stopImmediatePropagation(); clicks++; };
+          n.addEventListener('click', capture, true);
+          for (const key of ['Enter', ' ']) n.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+          n.removeEventListener('click', capture, true);
+          return clicks === 2;
+        });
+        return { normal, warning, keys };
+      });
+      for (const [name, pass] of Object.entries(notices)) if (!pass) findings.push(`${width}x${height} map: уведомление/действие ${name}`);
+      await p.waitForTimeout(120);
+      // Название новой области помещается на экране, не перехватывает касания.
+      const regions = await p.evaluate(() => {
+        const map = MapView.map, start = MapView.state.pos;
+        const target = map.cells.find(c => c.d > HexMap.VILLAGE_R && HexMap.TERRAIN[c.terrain]?.pass && !c.building && c.terrain !== 'village');
+        if (!target) return { found: false };
+        MapView.devTeleport(target.idx, 1);
+        const banner = document.querySelector('.region-banner'), r = banner?.getBoundingClientRect();
+        const result = { found: true, region: banner?.dataset.region === target.terrain && banner.textContent === HexMap.TERRAIN[target.terrain].name, bounds: !!r && r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && getComputedStyle(banner).pointerEvents === 'none' };
+        MapView.devTeleport(start, 1);
+        const pin = document.getElementById('m-pin'), tip = document.getElementById('map-tip');
+        pin.click();
+        result.pinHint = tip.classList.contains('pin-hint') && tip.textContent.trim().length > 0;
+        pin.click();
+        result.normalHint = !tip.classList.contains('pin-hint') && tip.textContent.trim().length > 0;
+        return result;
+      });
+      for (const [name, pass] of Object.entries(regions)) if (!pass) findings.push(`${width}x${height} map: область/подсказка ${name}`);
+      // Погода: разные состояния, отдельное предупреждение и сохранение настроек.
+      const weather = await p.evaluate(() => {
+        const night = Sky.pref('night'), wx = Sky.pref('weather');
+        const chip = document.getElementById('sky-chip'), win = document.getElementById('sky-win'), close = document.getElementById('sky-x'), toggle = document.getElementById('mm-skywin');
+        const visible = !document.body.classList.contains('no-skywin');
+        if (!visible) toggle.click();
+        Sky.setPref('night', true); Sky.setPref('weather', true);
+        MapView.devSky({hour:23,kind:'storm'});
+        const r = win.getBoundingClientRect();
+        const result = {
+          states: !chip.hidden && chip.dataset.phase === 'night' && !!chip.querySelector('.sky-part-phase') && !!chip.querySelector('.sky-part-weather') && !!chip.querySelector('.sky-part-warning') && chip.classList.contains('warn'),
+          bounds: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && chip.scrollWidth <= chip.clientWidth + 2,
+          close: close.getBoundingClientRect().width >= 43
+        };
+        close.click();
+        result.hidden = document.body.classList.contains('no-skywin') && localStorage.getItem('wip-skywin') === '0' && toggle.getAttribute('aria-pressed') === 'false';
+        toggle.click();
+        result.restored = !document.body.classList.contains('no-skywin') && toggle.getAttribute('aria-pressed') === 'true';
+        Sky.setPref('night', false); Sky.setPref('weather', false); MapView.skyRefresh();
+        result.disabled = chip.hidden;
+        Sky.setPref('night', night); Sky.setPref('weather', wx); MapView.devSky(null);
+        if (!visible) toggle.click();
+        return result;
+      });
+      for (const [name, pass] of Object.entries(weather)) if (!pass) findings.push(`${width}x${height} map: погода ${name}`);
+      // Мини-карта: крайняя сохранённая позиция не перекрывает нижнее управление.
+      const mini = await p.evaluate(() => {
+        const c = document.getElementById('map-mini'), toggle = document.getElementById('m-mini');
+        const wasVisible = !c.hidden;
+        if (!c.hidden) toggle.click();
+        const previous = localStorage.getItem('wip-mini-pos');
+        localStorage.setItem('wip-mini-pos', JSON.stringify({x:1,y:1}));
+        toggle.click();
+        const r = c.getBoundingClientRect(), top = document.querySelector('#map-view .map-top').getBoundingClientRect(), bottom = document.querySelector('#map-view .map-bottom').getBoundingClientRect();
+        const fits = bottom.top - top.bottom >= r.height + 12;
+        const result = { visible: !c.hidden && toggle.getAttribute('aria-pressed') === 'true', bounds: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= top.bottom - 1 && r.bottom <= innerHeight + 1 && (!fits || r.bottom <= bottom.top + 1) };
+        toggle.click();
+        result.hidden = c.hidden && toggle.getAttribute('aria-pressed') === 'false';
+        if (previous === null) localStorage.removeItem('wip-mini-pos'); else localStorage.setItem('wip-mini-pos', previous);
+        if (wasVisible) toggle.click();
+        return result;
+      });
+      for (const [name, pass] of Object.entries(mini)) if (!pass) findings.push(`${width}x${height} map: мини-карта ${name}`);
       await p.locator('#m-more').click();
+      await p.locator('#mm-map-filters').click();
+      const filters = p.locator('#mm-sub-map [data-map-filter]:not([data-map-filter="all"])');
+      assert.equal(await filters.count(), 6);
+      await p.locator('#mm-sub-map [data-map-filter="all"]').click();
+      const ordinary = p.locator('#mm-sub-map [data-map-filter="ordinary"]');
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'true');
+      await ordinary.click();
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'false');
+      assert.equal(await p.locator('#map-view').evaluate(e => e.classList.contains('hide-map-ordinary')), true);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('wip-map-filters')).ordinary), true);
+      for (const filter of await filters.all()) {
+        const layout = await filter.evaluate(e => ({ overflow: e.scrollWidth > e.clientWidth + 2, label: !!e.querySelector('.map-filter-label').textContent, state: !!e.querySelector('.map-filter-state').textContent }));
+        if (layout.overflow || !layout.label || !layout.state) findings.push(`${width}x${height} map: неверная компоновка фильтра`);
+      }
+      await p.locator('#mm-sub-map [data-map-filter="all"]').click();
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'true');
+      assert.equal(await p.locator('#map-view').evaluate(e => e.classList.contains('hide-map-ordinary')), false);
       await p.locator('#map-menu .mm-head.g-gfx').click();
       for (const selector of ['#map-menu .mm-main', '#map-menu .mm-side']) {
         const r = await p.locator(selector).boundingBox();

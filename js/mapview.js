@@ -25,7 +25,7 @@ const MapView = (() => {
     skyWinOn = !!on;
     try { localStorage.setItem(SKYWIN_KEY, skyWinOn ? '1' : '0'); } catch (e) { /* ничего */ }
     document.body.classList.toggle('no-skywin', !skyWinOn);
-    const b = document.getElementById('mm-skywin'); if (b) b.textContent = skyWinLabel();
+    const b = document.getElementById('mm-skywin'); if (b) { b.textContent = skyWinLabel(); b.setAttribute('aria-pressed', String(skyWinOn)); }
   }
   // 2.2.7: «Ускорение карты» — камера двигается CSS-преобразованием на отдельном слое (видеокарта сдвигает готовую картинку, а не рисует карту заново). По умолчанию выкл: на части устройств слой съедает память.
   const GPU_KEY = 'wip-gpumap';
@@ -185,6 +185,7 @@ const MapView = (() => {
       banner = document.createElement('div'); banner.className = 'region-banner';
       banner.setAttribute('role', 'status'); parent.append(banner);
     }
+    banner.dataset.region = r[0].split(':')[0];
     banner.textContent = r[1]; banner.classList.add('show');
     clearTimeout(regionTimer);
     regionTimer = setTimeout(() => banner.classList.remove('show'), 2200);
@@ -587,7 +588,13 @@ const MapView = (() => {
     for (const [k, label] of Object.entries(mapFilters)) {
       el['map-view'].classList.toggle('hide-map-' + k, !!mapHidden[k]);
       const b = panel?.querySelector('[data-map-filter="' + k + '"]');
-      if (b) { b.setAttribute('aria-pressed', String(!mapHidden[k])); b.textContent = label + ': ' + (mapHidden[k] ? _t("выкл") : _t("вкл")); }
+      if (b) {
+        const visible = !mapHidden[k];
+        b.setAttribute('aria-pressed', String(visible));
+        b.setAttribute('aria-label', label);
+        b.querySelector('.map-filter-label').textContent = label;
+        b.querySelector('.map-filter-state').textContent = visible ? _t("вкл") : _t("выкл");
+      }
     }
     const head = document.getElementById('mm-map-filters');
     if (head) head.textContent = _t("Фильтры карты") + (Object.values(mapHidden).some(Boolean) ? ' · ' + Object.values(mapHidden).filter(Boolean).length : '');
@@ -597,7 +604,10 @@ const MapView = (() => {
     const panel = document.getElementById('mm-sub-map');
     if (!panel) return;
     for (const k of Object.keys(mapFilters)) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.mapFilter = k; panel.append(b);
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.mapFilter = k;
+      const label = document.createElement('span'); label.className = 'map-filter-label';
+      const state = document.createElement('span'); state.className = 'map-filter-state'; state.setAttribute('aria-hidden', 'true');
+      b.append(label, state); panel.append(b);
     }
     const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.mapFilter = 'all'; reset.textContent = _t("Показать всё"); panel.append(reset);
     panel.addEventListener('click', e => {
@@ -1020,19 +1030,23 @@ const MapView = (() => {
     const lit = el['l-village'].querySelector('.bldg.lit');
     if (lit) lit.classList.remove('lit');
     el['map-svg'].classList.remove('over-bldg');
-    if (i < 0) { el['l-hover'].innerHTML = ''; return; }
-    const bid = map.cells[i].building;
+    if (i < 0) {
+      el['l-hover'].innerHTML = '';
+      if (!pinMode) el['map-tip'].textContent = _t("Нажмите на соту, чтобы идти. Нажмите на существо, чтобы узнать о нём и напасть.");
+      return;
+    }
+    const bid = known(i) && map.cells[i].building;
     if (bid && !monsterAt(i)) {
       const g = el['l-village'].querySelector(`.bldg[data-b="${bid}"]`);
       if (g) { g.classList.add('lit'); el['map-svg'].classList.add('over-bldg'); }
       el['l-hover'].innerHTML = '';
       const info = HexMap.BUILDINGS[bid];
-      el['map-tip'].innerHTML = _t("<b>{0}</b> — {1} Нажмите, чтобы войти.", [info.name, info.desc]);
+      if (!pinMode) el['map-tip'].innerHTML = _t("<b>{0}</b> — {1} Нажмите, чтобы войти.", [info.name, info.desc]);
       return;
     }
     const p = px(i);
     el['l-hover'].innerHTML = `<polygon points="${hexPts(p.x, p.y, 0.94)}" class="hover-hex"/>`;
-    el['map-tip'].innerHTML = describe(i);
+    if (!pinMode) el['map-tip'].innerHTML = describe(i);
   }
 
   // 2.3.6: заметная вспышка на сете (переход из журнала к метке/достопримечательности) — туман не трогает,
@@ -1065,8 +1079,8 @@ const MapView = (() => {
   function tap(i) {
     if (i < 0) return;
     closeCard();
+    if (pinMode) { setPinMode(false); el['map-tip'].innerHTML = describe(i); return togglePin(i); }
     el['map-tip'].innerHTML = describe(i);
-    if (pinMode) { setPinMode(false); return togglePin(i); }
     const sg = known(i) ? siegeAt(i) : null;
     if (sg) return showRaider(sg.r, sg.looter);
     const sp = known(i) ? monsterAt(i) : null;
@@ -1684,7 +1698,9 @@ const MapView = (() => {
     pinMode = !!on;
     document.getElementById('m-pin').classList.toggle('on', pinMode); syncToolsHead();
     el['map-svg'].classList.toggle('pin-mode', pinMode);
+    el['map-tip'].classList.toggle('pin-hint', pinMode);
     if (pinMode) el['map-tip'].textContent = _t("Нажмите на соту, чтобы поставить или снять метку.");
+    else el['map-tip'].innerHTML = hoverIdx >= 0 ? describe(hoverIdx) : _t("Нажмите на соту, чтобы идти. Нажмите на существо, чтобы узнать о нём и напасть.");
   }
   function togglePin(i) {
     if (i < 0) return;
@@ -1708,18 +1724,24 @@ const MapView = (() => {
   const miniClamp = (v, a, b) => Math.min(b, Math.max(a, v));
   // Где мини-карту можно ставить: весь экран карты, кроме верхней полосы с героем и кнопками (она выше мини-карты).
   function miniBounds() {
-    const c = mini.canvas, v = document.getElementById('map-view'), top = document.querySelector('#map-view .map-top');
-    const vr = v.getBoundingClientRect(), tb = top ? Math.ceil(top.getBoundingClientRect().bottom - vr.top) + 4 : MINI_GAP;
-    const w = c.offsetWidth, h = c.offsetHeight;
-    return { x0: MINI_GAP, y0: Math.max(MINI_GAP, tb), x1: Math.max(MINI_GAP, v.clientWidth - w - MINI_GAP), y1: Math.max(MINI_GAP, v.clientHeight - h - MINI_GAP) };
+    const c = mini.canvas, v = document.getElementById('map-view'), top = v.querySelector('.map-top'), bottom = v.querySelector('.map-bottom');
+    const vr = v.getBoundingClientRect(), tb = top ? Math.ceil(top.getBoundingClientRect().bottom - vr.top) + MINI_GAP : MINI_GAP;
+    const bb = bottom ? Math.floor(bottom.getBoundingClientRect().top - vr.top) : v.clientHeight;
+    const w = c.offsetWidth, h = c.offsetHeight, y0 = Math.max(MINI_GAP, tb);
+    return { x0: MINI_GAP, y0, x1: Math.max(MINI_GAP, v.clientWidth - w - MINI_GAP), y1: Math.max(y0, Math.min(v.clientHeight, bb) - h - MINI_GAP) };
   }
   function miniPlace() {
     const c = mini.canvas;
     if (!c || c.hidden) return;
     let pos = null;
     try { pos = JSON.parse(localStorage.getItem(MINI_POS_KEY) || 'null'); } catch (e) { /* без хранилища — на месте */ }
-    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') { c.style.left = c.style.top = c.style.right = ''; return; }
     const b = miniBounds();
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) {
+      c.style.left = c.style.top = c.style.right = '';
+      // Штатная позиция из CSS тоже ограничена свободной частью карты.
+      c.style.top = miniClamp(c.offsetTop, b.y0, b.y1) + 'px';
+      return;
+    }
     c.style.left = (b.x0 + miniClamp(pos.x, 0, 1) * (b.x1 - b.x0)).toFixed(0) + 'px';
     c.style.top = (b.y0 + miniClamp(pos.y, 0, 1) * (b.y1 - b.y0)).toFixed(0) + 'px';
     c.style.right = 'auto';
@@ -1731,7 +1753,7 @@ const MapView = (() => {
   }
   function miniReset() {
     try { localStorage.removeItem(MINI_POS_KEY); } catch (e) { /* не страшно */ }
-    mini.canvas.style.left = mini.canvas.style.top = mini.canvas.style.right = '';
+    miniPlace();
   }
   function initMini() {
     const c = document.createElement('canvas');
@@ -1766,7 +1788,9 @@ const MapView = (() => {
       if (now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { lastTap.t = 0; miniReset(); return; }   // двойное нажатие
       lastTap = { t: now, x: e.clientX, y: e.clientY };
       const r = c.getBoundingClientRect(), k = miniK();
-      centerOn({ x: ((e.clientX - r.left) / r.width * MINI - MINI / 2) / k, y: ((e.clientY - r.top) / r.height * MINI - MINI / 2) / k });
+      const x = miniClamp((e.clientX - r.left - c.clientLeft) / Math.max(1, c.clientWidth), 0, 1);
+      const y = miniClamp((e.clientY - r.top - c.clientTop) / Math.max(1, c.clientHeight), 0, 1);
+      centerOn({ x: (x * MINI - MINI / 2) / k, y: (y * MINI - MINI / 2) / k });
     };
     c.addEventListener('pointerup', (e) => finish(e, false));
     c.addEventListener('pointercancel', (e) => finish(e, true));
@@ -1779,7 +1803,8 @@ const MapView = (() => {
     const wide = view().width >= 700;
     const on = st.mini === undefined ? wide : !!st.mini;
     mini.canvas.hidden = !on;
-    document.getElementById('m-mini').classList.toggle('on', on); syncToolsHead();
+    const button = document.getElementById('m-mini');
+    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on)); syncToolsHead();
     if (on) { miniPlace(); mini.dirty = true; drawMini(); }
   }
   function drawMini() {
@@ -1805,8 +1830,14 @@ const MapView = (() => {
     for (const m of world.landmarks || []) if (!mapHidden.landmarks && known(m.idx)) dot(m.idx, st.found[m.id] ? '#6f8a7a' : '#7fd0ff', 2.2);
     for (const l of world.lairs) if (!mapHidden.landmarks && known(l.idx)) dot(l.idx, '#e0652f', 2.4);
     for (const t of siegeTargets()) dot(t.r.idx, t.looter ? '#ffb347' : '#ff3b2f', 3.2);
-    for (const i of st.pins) dot(i, '#ff4a36', 3);
-    dot(st.pos, '#fff', 3.4); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+    // Метки отличаются формой от событий и не раскрывают туман.
+    for (const i of st.pins) if (known(i)) {
+      const p = px(i), x = half + p.x * k, y = half + p.y * k;
+      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 3.5, y); ctx.closePath();
+      ctx.fillStyle = '#f5ae63'; ctx.fill(); ctx.strokeStyle = '#26170b'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    dot(st.pos, '#fff3c7', 4); ctx.strokeStyle = '#17100b'; ctx.lineWidth = 1.5; ctx.stroke();
+    dot(st.pos, '#fff', 1.5);
     const v = view();
     if (v.width) {
       const x0 = half + (-cam.x / cam.s) * k, y0 = half + (-cam.y / cam.s) * k, w = v.width / cam.s * k, h = v.height / cam.s * k;
@@ -2140,7 +2171,7 @@ const MapView = (() => {
     const dist = (sp) => HexMap.dist(map.cells[st.pos], map.cells[sp.idx]);
     const oak = oakSpot(), isOak = (sp) => !!(oak && sp.id === oak.spawn && !beaten(sp));
     cands.sort((a, b) => (isOak(b) - isOak(a)) || (beaten(a) - beaten(b)) || (dist(a) - dist(b)));
-    centerOn(cands[0].idx); showMonster(cands[0]);
+    centerOn(cands[0].idx); showMonster(cands[0]); highlightMapTarget(cands[0].idx);
   }
 
   // Летопись Бобра: показать стража осколка на карте (если место уже открыто) или подсказать направление.
@@ -2196,7 +2227,8 @@ const MapView = (() => {
     if (gs) {
       const gt = Unlocks.goal(d, Quests.list(d));
       if (gs.dataset.t !== gt) { gs.dataset.t = gt; gs.classList.remove('flash'); requestAnimationFrame(() => gs.classList.add('flash')); }   // 2.2.10: без принудительного пересчёта вёрстки (void offsetWidth)
-      gs.textContent = gt;
+      if (gs.textContent !== gt) gs.textContent = gt;
+      if (gt) gs.setAttribute('aria-label', gt); else gs.removeAttribute('aria-label');
     }
     if (!first && (d.wins || 0) >= 6 && !battleSpawn && Tips.fire(d, 'zone')) save();   // 2.2.7: после шестой победы — один раз подсказка про дальние зоны
     markNext(d);
@@ -2281,7 +2313,9 @@ const MapView = (() => {
     if (!saveWarning && Date.now() < saveWarningUntil) return;
     if (saveWarning) saveWarningUntil = Date.now() + (ms || 8000);
     const t = el['map-toast'];
+    if (!t) return;
     t.textContent = text;
+    t.classList.toggle('save-warning', saveWarning);
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3200);
@@ -2292,10 +2326,19 @@ const MapView = (() => {
     on('m-gear', () => Inventory.open('left'));
     on('m-legend', () => Screens.openLegend());
     on('m-legendsettings', () => Screens.openLegendSettings());
-    if (el['siege-strip']) el['siege-strip'].addEventListener('click', siegeFocus);
-    { const gs = document.getElementById('goal-strip'); if (gs) gs.addEventListener('click', whatNext); }
+    const bindMapAction = (node, action) => {
+      if (!node) return;
+      node.addEventListener('click', action);
+      node.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); e.stopPropagation();
+        if (!e.repeat) node.click();
+      });
+    };
+    bindMapAction(el['siege-strip'], siegeFocus);
+    bindMapAction(document.getElementById('goal-strip'), whatNext);
     const sx = document.getElementById('sky-x'); if (sx) sx.addEventListener('click', (e) => { e.stopPropagation(); setSkyWin(false); toast(_t("Окошко погоды скрыто: вернуть можно в меню ☰")); });
-    if (el['sky-chip']) { el['sky-chip'].addEventListener('click', skyCard); el['sky-chip'].addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skyCard(); } }); }
+    bindMapAction(el['sky-chip'], skyCard);
     // 2.3.7: на телефоне в портрете кружок героя сворачивает длинную полоску прогресса — тап открывает/закрывает её;
     // в остальных режимах (ландшафт, десктоп) полоска всегда видна, и клик по ней по-старому открывает Сумку.
     el['map-me'].style.cursor = 'pointer';
@@ -2502,7 +2545,7 @@ const MapView = (() => {
   let siegeIv = null, siegeReadyAt = 0;
   const hallLevel = () => Village.lvl(Profile.data.village, 'hall');
   const fmtMs = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  const lootText = (l) => [l && l.coins > 0 ? MonsterArt.moneyHtml(l.coins) : '', l && l.res ? `${Bestiary.RESOURCES[l.res.kind].name} (${Tiers.get(l.res.tier).name}) ×${l.res.n}` : ''].filter(Boolean).join(' · ');
+  const lootText = (l, plain = false) => [l && l.coins > 0 ? (plain ? Tiers.moneyText(l.coins) : MonsterArt.moneyHtml(l.coins)) : '', l && l.res ? `${Bestiary.RESOURCES[l.res.kind].name} (${Tiers.get(l.res.tier).name}) ×${l.res.n}` : ''].filter(Boolean).join(' · ');
 
   // Враги на карте: [{ r, looter }]
   function siegeTargets() {
@@ -2663,7 +2706,7 @@ const MapView = (() => {
       if (loot) {
         if (loot.coins > 0) Profile.addCoins(loot.coins);
         if (loot.res) Profile.addRes(loot.res.kind, loot.res.tier, loot.res.n);
-        toast(_t("Добыча возвращена: {0}", [lootText(loot) || _t("ничего")]), 4500);
+        toast(_t("Добыча возвращена: {0}", [lootText(loot, true) || _t("ничего")]), 4500);
       }
       updateSiegeUi();
       return;
@@ -2993,16 +3036,26 @@ const MapView = (() => {
     const chip = el['sky-chip'];
     if (chip) {
       const parts = [];
-      if (Sky.pref('night')) parts.push(PHASE_NAME[Sky.phase(t)]);
-      if (Sky.pref('weather')) parts.push(loc.name);
-      if (w) parts.push(`⚠ ${w.active ? _t("ещё {0}", [Sky.span(w.left)]) : `${Sky.NAMES[w.kind]} ${_t("через {0}", [Sky.span(w.minutes)])}`}`);
-      const txt = parts.join(' · ');
-      if (txt !== skyChip) {
-        skyChip = txt; chip.textContent = txt;
-        chip.title = Sky.effectLines(Sky.kindAt(t), night, loc.name).join('\n') || _t("Нажмите, чтобы узнать подробнее");
-        chip.classList.toggle('warn', !!w || loc.severe);
+      if (Sky.pref('night')) parts.push(['phase', PHASE_NAME[Sky.phase(t)]]);
+      if (Sky.pref('weather')) parts.push(['weather', loc.name]);
+      if (w) parts.push(['warning', w.active ? _t("ещё {0}", [Sky.span(w.left)]) : `${Sky.NAMES[w.kind]} ${_t("через {0}", [Sky.span(w.minutes)])}`]);
+      const key = JSON.stringify(parts);
+      if (key !== skyChip) {
+        skyChip = key;
+        chip.replaceChildren(...parts.map(([type, label]) => {
+          const span = document.createElement('span');
+          span.className = 'sky-part sky-part-' + type;
+          const icon = document.createElement('span'); icon.className = 'sky-part-icon'; icon.setAttribute('aria-hidden', 'true');
+          span.append(icon, document.createTextNode(label));
+          return span;
+        }));
       }
-      chip.hidden = !(Profile.data.wins >= 1) || !txt;
+      chip.dataset.phase = Sky.phase(t);
+      chip.dataset.weather = loc.vis;
+      chip.classList.toggle('warn', !!w || loc.severe);
+      chip.title = Sky.effectLines(Sky.kindAt(t), night, loc.name).join('\n') || _t("Нажмите, чтобы узнать подробнее");
+      chip.setAttribute('aria-label', parts.map(([type, label]) => type === 'warning' ? _t("Штормовое предупреждение") + ': ' + label : label).join(' · '));
+      chip.hidden = !(Profile.data.wins >= 1) || !parts.length;
     }
     if (syncGuests(night, force) && document.body.classList.contains('mode-map')) renderMonsters();
     // предупреждение всплывает один раз на каждую непогоду

@@ -2204,3 +2204,113 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
  .modal.quest-journal .journal-quest-progress { grid-column:1/-1; }
 }
 @media(max-width:380px) { .modal.quest-journal .journal-chains > div { grid-template-columns:1fr; } }
+
+/* Карта: компактные сообщения, отдельное оформление предупреждений и видимый фокус. */
+body.mode-map .map-toast {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(480px, calc(100% - 24px));
+  padding: 10px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  border-radius: 12px;
+  border-color: #a98a52;
+  background: linear-gradient(180deg, #292117f5, #16110df5);
+  box-shadow: 0 4px 14px #0009, inset 0 1px 0 #e6ca8226;
+}
+body.mode-map .map-toast.save-warning {
+  border-color: #e49c62;
+  color: #ffdfc0;
+  background: linear-gradient(180deg, #47281cf5, #211510f5);
+}
+body.mode-map :is(.goal-strip, .siege-strip):focus-visible {
+  outline: 2px solid #f7d78b;
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+@media (max-width: 700px), (max-height: 430px) {
+  body.mode-map .map-toast { font-size: 13px; padding: 8px 12px; }
+  body.phone.mode-map .map-toast { bottom: calc(clamp(80px, 25vh, 150px) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.mode-map .map-toast { transition: none; }
+}
+
+/* Читаемые переключатели: название не сливается с состоянием. */
+#mm-sub-map button[data-map-filter]:not([data-map-filter="all"]) {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  text-align: left; letter-spacing: 0; white-space: normal; min-width: 0;
+}
+#mm-sub-map .map-filter-label { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #e7d6b7; }
+#mm-sub-map .map-filter-state {
+  flex: none; min-width: 32px; padding: 3px 4px; text-align: center;
+  font-family: var(--ui-serif); font-size: 11px; font-weight: 700;
+  border: 1px solid #746449; border-radius: 5px; color: #c4b59d;
+  background: #201b15;
+}
+#mm-sub-map [aria-pressed="true"] .map-filter-state { color: #d1eac0; background: #263e29; border-color: #739363; }
+#mm-sub-map [data-map-filter="all"] { color: #f1d98a; border-color: #91754b; }
+#mm-sub-map button:focus-visible { outline: 2px solid #f7d78b; outline-offset: -2px; }
+body.mode-map .goal-strip:not(:empty)::before { content: "◇ "; font-weight: 700; color: #ffdb82; }
+body.mode-map .goal-strip:not(:empty) { color: #ffe5a3; text-shadow: 0 1px 2px #000; }
+body.mode-map #l-mon .mon.map-focus { filter: drop-shadow(0 0 3px #fff0b1) drop-shadow(0 0 6px #e5b747); }
+@media (pointer: coarse) { #mm-sub-map button[data-map-filter] { min-height: 44px; } }
+
+/* Мини-карта: тонкая бронзовая рамка, чёткие символы и компактный размер в альбомной ориентации. */
+body.mode-map .map-mini {
+  box-sizing: border-box;
+  border: 2px solid #a58856;
+  border-radius: 9px;
+  background: #171713;
+  box-shadow: 0 0 0 1px #20150a, 0 4px 12px #0009;
+}
+body.mode-map .map-mini.dragging { border-color: #ffe0a0; }
+@media (max-height: 430px) { body.mode-map .map-mini { width: 82px; height: 82px; } }
+
+/* Небо над картой: компактная панель с отдельными состояниями и предупреждением. */
+body.mode-map .sky-win {
+  box-sizing: border-box; max-width: calc(100vw - 24px);
+  background: linear-gradient(180deg,#30291e,#1b1b1d);
+  border-color: #8b754c; border-radius: 8px;
+}
+body.mode-map .sky-win .sky-chip:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  min-width: 0; padding: 6px 9px; background: transparent; border: 0;
+  font-size: 12px; line-height: 1.4; color: #e9ddc6;
+}
+body.mode-map .sky-part { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+body.mode-map .sky-part-icon { flex: none; width: 14px; text-align: center; color: #ebc987; }
+body.mode-map .sky-part-phase .sky-part-icon::before { content: "☀"; }
+body.mode-map .sky-chip[data-phase="night"] .sky-part-phase .sky-part-icon::before { content: "☾"; color: #c5d7f8; }
+body.mode-map .sky-chip:is([data-phase="dawn"],[data-phase="dusk"]) .sky-part-phase .sky-part-icon::before { content: "◐"; }
+body.mode-map .sky-part-weather .sky-part-icon::before { content: "☁"; color: #bcd6ee; }
+body.mode-map .sky-chip[data-weather="clear"] .sky-part-weather .sky-part-icon::before { content: "☀"; color: #ebc987; }
+body.mode-map .sky-chip[data-weather="storm"] .sky-part-weather .sky-part-icon::before { content: "ϟ"; color: #f6d17b; }
+body.mode-map .sky-part-warning { color: #ffce8d; font-weight: 700; }
+body.mode-map .sky-part-warning .sky-part-icon::before { content: "⚠"; }
+body.mode-map .sky-win:has(.sky-chip.warn) { border-color: #d59c51; }
+body.mode-map .sky-x { width: 32px; color: #e1c9a4; border-left-color: #78613c; }
+body.mode-map .sky-win :is(.sky-chip,.sky-x):focus-visible { outline: 2px solid #f7d78b; outline-offset: -2px; }
+@media (pointer: coarse) { body.mode-map .sky-x { width: 44px; min-height: 44px; } body.mode-map .sky-chip:not([hidden]) { min-height: 44px; box-sizing: border-box; } }
+@media (max-height: 430px) { body.mode-map .sky-win { max-width: min(360px,calc(100vw - 24px)); } }
+
+/* Области мира: краткая надпись в стиле путевого атласа, с акцентом местности. */
+.map-view .region-banner {
+  --region-accent: #ddbd79;
+  color: var(--region-accent);
+  padding: 9px clamp(20px,5vw,52px);
+  overflow-wrap: anywhere;
+  background: linear-gradient(90deg,transparent,#1b160fea 18%,#17130fed 82%,transparent);
+  border-image: linear-gradient(90deg,transparent,var(--region-accent),transparent) 1;
+  letter-spacing: .025em;
+}
+.map-view .region-banner:is([data-region="meadow"],[data-region="forest"],[data-region="field"],[data-region="darkwood"],[data-region="swamp"]) { --region-accent: #c7d79d; }
+.map-view .region-banner:is([data-region="island"],[data-region="beach"],[data-region="sea"],[data-region="river"],[data-region="water"]) { --region-accent: #b3d9e5; }
+.map-view .region-banner:is([data-region="tundra"],[data-region="snow"],[data-region="mountain"]) { --region-accent: #d6e3f4; }
+.map-view .region-banner:is([data-region="castle"],[data-region="tower"],[data-region="ash"]) { --region-accent: #d8b8a8; }
+.map-view .region-banner::before,.map-view .region-banner::after { content: "◆"; font-size: .42em; vertical-align: middle; margin-inline: .9em; opacity: .8; }
+body.mode-map .map-tip { line-height: 1.35; overflow-wrap: anywhere; }
+body.mode-map .map-tip b { color: #f0deb6; }
+body.mode-map .map-tip.pin-hint { color: #ffda8b; }
+@media (max-height: 430px) { .map-view .region-banner { top: 35%; font-size: 18px; padding-block: 6px; } }
