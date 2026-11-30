@@ -49,7 +49,7 @@ const Profile = (() => {
       village: {},                                 // 1.5.1: уровни улучшений зданий (js/village.js)
       cosmetics: { titles: [], frames: [], title: null, frame: null },   // 1.5.1: титулы и рамки портрета
       talents: {},                                 // 2.0.9: таланты — id → ступени (js/talents.js)
-      medals: { earned: [], fiveStreaks: 0, strikeKills: 0 },   // медали: полученные { id, tier }, счётчик линий из 5
+      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
                                                      // камней и счётчик добиваний Ударом (js/medals.js)
       monster: { id: 'rat', tier: 1 },             // текущий (последний) противник
       name: '',                                    // ник игрока; выбирается при первом запуске
@@ -96,6 +96,15 @@ const Profile = (() => {
     if (!saved.uiVer) d.ui = 'columns';               // с 1.1.8 оформление боя «колонки» — по умолчанию и для старых сохранений
     // старые сохранения могли не знать о счётчике добиваний Ударом (см. Medals.STRIKE_MILESTONES)
     d.medals = { earned: [], fiveStreaks: 0, strikeKills: 0, ...(saved.medals || {}) };
+    // Однократная миграция: не отнимаем уже заслуженную способность.
+    if (!d.medals.styleV2) {
+      const earned = Array.isArray(d.medals.earned) ? d.medals.earned : [];
+      if (Medals.STYLE_ORDER.slice(0,5).every(k => earned.some(m => m?.id === Medals.styleMedalId(k)))) {
+        d.medals.earned = earned.map(m => m?.id === 'style:alchemist' ? { ...m, legacyStyleComplete: true } : m);
+      }
+      d.medals.styleV2 = true;
+    }
+    d.medals.styleProgress = Medals.cleanStyleProgress(d.medals.styleProgress);
     d.talents = Talents.clean(saved.talents, Hero.levelOf(d.xp || 0).level);
     d.spells = Array.isArray(saved.spells) ? saved.spells.filter((k) => typeof k === 'string').slice(0, 12) : null;   // 2.0.9: магии, взятые в бой (null — подбор по умолчанию)
     d.elixirs = { active: {}, bag: {}, ...(saved.elixirs || {}) };
@@ -707,7 +716,10 @@ const Profile = (() => {
     dailyStreak: () => (data.medals.daily && data.medals.daily.n) || 0,
     worldStats: () => data.medals.world || { visited: {}, caches: 0, altars: 0 },
     registerBattleStyle(stats, tier) {
-      const out = Medals.checkStyleMedals(stats, data.medals.earned).map((id) => api.grantMedal(id, tier)).filter(Boolean);
+      const progress = data.medals.styleProgress = Medals.cleanStyleProgress(data.medals.styleProgress);
+      const before = JSON.stringify(progress);
+      const out = Medals.checkStyleMedals(stats, data.medals.earned, progress).map(id => api.grantMedal(id, tier)).filter(Boolean);
+      if (before !== JSON.stringify(progress)) save();
       return out;
     },
     // Суммарный постоянный бонус характеристик от всех полученных медалей (см. recalcStats в game.js).
