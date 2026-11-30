@@ -3012,14 +3012,18 @@ const credits = {
       const K = Elixirs.KINDS[k], key = k + ':' + et, res = elixStack(et, k), fee = Elixirs.price(et, k);
       const have = (Profile.elixirBag().find((e) => e.kind === k && e.tier === et) || {}).n || 0;
       const lock = K.noBrew ? (LOCK_NOTE[k] ? LOCK_NOTE[k]() : _t("Не варится")) : '';
+      const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
+      const status = state === 'locked' ? '' : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
+      const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
       return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: !res && !(b[key] > 0) && false });
+        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${status}</small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
       return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
-    const plan = planOrder(elixUnits(b));
-    return `<div class="sh-grid">${cards}</div>${basketPanel('alchemist', lines, money(plan.coins), plan.problem)}`;
+    const units = elixUnits(b), plan = planOrder(units);
+    const fullPrice = units.reduce((sum,u) => sum + u.fee, 0);
+    return `<div class="sh-grid alch-shelf">${cards}</div>${basketPanel('alchemist', lines, money(fullPrice), plan.problem)}`;
   }
   const alchemist = {
     html() {
@@ -3038,6 +3042,9 @@ const credits = {
       if (dd.diary && !dd.breath && !(dd.xchests && dd.xchests.obsidian)) {
         extra += _t("<div class=\"card\" style=\"--t:#4fa3d8\"><div class=\"card-body\"><span class=\"item-title\">Зелье подводного дыхания <span class=\"tag\" style=\"--c:#8fd08a\">по дневнику</span></span><span class=\"item-foot\">На один нырок к серебряному сундуку. Нужно: 2 ракушки одного цвета{0} + {1}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-brew-breath=\"1\" {2}>Сварить</button></div></div>", [bs ? _t(" (возьму из запаса: {0})", [resLabel(bs.kind, bs.tier)]) : _t(" — ракушек нет (выпадают из крабов и речных тварей)"), money(bfee), bs ? (dd.coins >= bfee ? '' : 'disabled data-why="coin"') : 'disabled data-why="res"']);
       }
+      const specialArt = (key) => typeof Art !== 'undefined' && Art.has(key) ? `<span class="alch-special-art"><img src="${Art.url(key)}" alt="" draggable="false"></span>` : '';
+      extra = extra.replace('style="--t:#37c46a"><div class="card-body">', 'style="--t:#37c46a">' + specialArt('items/key-emerald') + '<div class="card-body">')
+        .replace('style="--t:#4fa3d8"><div class="card-body">', 'style="--t:#4fa3d8">' + specialArt('items/potion-breath') + '<div class="card-body">');
       if (dd.breath) extra += _t("<p class=\"hint\">Зелье подводного дыхания готово — ныряйте у серебряного сундука.</p>");
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Алхимик\">{0}\n        <div class=\"screen-body tavern-body\"{1}><div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n          <div class=\"npc-say\"><b>Тётушка Жабка, алхимик</b><p class=\"hint\">{3}</p></div></div>\n          {4}\n          <div class=\"card-list\">{5}{6}</div>\n          <h3>Эликсиры</h3><p class=\"hint\">Эликсиры пьются в бою, в любой свой ход, бесплатно (ход не тратится): Сила — на один ход, перед ударом; Броня, Блок, Рикошет, Ярость и Хитрость — на 10 ходов; Жизнь — сразу, раз в ход; Камни и Превращение — сразу, раз в 3 хода. Нужно {7 одинаковый ресурс|одинаковых ресурса|одинаковых ресурсов} цвета эликсира и монеты за работу.</p>\n          {8}\n          <div class=\"card-list\">{9}</div></div></div>", [head(_t("Алхимик")), sceneStyle('alchemist'), npcPortrait('alchemist', '#6f8a4a', '#f2d24a'), s.msg || _t("Ква! Неси добычу — сварю такое, чего в Лавке не купишь."), tipBox('alchemist', _t("Здесь же варятся «Живой ключ» и зелье подводного дыхания — карточки появляются, когда они нужны по поручениям.")), extra, cards, Elixirs.need(1), tierPicker(Math.max(1, Hero.tierFor(Profile.level())), s.etier || 1, 'elix-tier'), elixShelf(s)]);
     },

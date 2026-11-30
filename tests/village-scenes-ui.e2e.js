@@ -39,6 +39,15 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.locator('[data-quest-state]').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
       assert.equal(await p.locator('[data-buy-ticket]').count(), Number(await p.evaluate(() => Daily.canBuyTicket(Profile.data))));
 
+      await p.evaluate(() => { Screens.close(); Screens.open('alchemist'); });
+      const shelf = p.locator('.alch-shelf');
+      assert.ok(await shelf.locator('[data-alch-state]').count());
+      assert.equal(await shelf.locator('.sh-card').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
+      const increment = shelf.locator('[data-sh="inc"]:enabled').first();
+      await increment.click();
+      assert.equal(await p.locator('.sh-basket .sh-line').count(), 1);
+      await p.locator('.sh-basket [data-sh="clear"]').click();
+      assert.equal(await p.locator('.sh-basket.empty').count(), 1);
       const expectedPet=await p.evaluate(()=>{
         Screens.close(); Profile.data.pet=Pets.makePet('wolf',5); Profile.data.pet.trust=65; Profile.setPetChoice('tamed'); const pet=Profile.pet(),f=Pets.petFighter(pet);
         Screens.open('kennel');
