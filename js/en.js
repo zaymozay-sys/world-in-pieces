@@ -4518,5 +4518,11 @@
   "Категории": "Categories",
   "Обновлена база знаний: иллюстрации, карточки существ и снаряжения, фильтры и поиск.": "The knowledge base has been updated: illustrations, creature and equipment cards, filters and search.",
   "Контекстная помощь открывается из игровых окон и позволяет вернуться на исходный экран.": "Contextual help opens from game windows and lets you return to the original screen.",
+  "Яростные удары героя: {0}, урон: {1}": "Hero critical hits: {0}, damage: {1}",
+  "Рикошеты героя: {0}, отражено урона: {1}": "Hero ricochets: {0}, reflected damage: {1}",
+  "Заблокировано ударов: {0}, предотвращено урона: {1}": "Hits blocked: {0}, damage prevented: {1}",
+  " Коллекция медалей «{0}» собрана: умение «{1}», реликвия «{2}»!": " Medal collection “{0}” completed: skill “{1}”, relic “{2}”!",
+  "<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Умение «{1}»: {2}. Реликвия: {3}": "<b class=\"lvlup\">Medal collection “{0}” completed!</b> Skill “{1}”: {2}. Relic: {3}",
+  "<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Реликвия: {1}": "<b class=\"lvlup\">Medal collection “{0}” completed!</b> Relic: {1}",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
