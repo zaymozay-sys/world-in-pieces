@@ -4254,6 +4254,8 @@
  "Точка у уровня показывает только разницу уровней, а прогноз победы учитывает характеристики.": "The level dot only shows the level difference; the combat estimate takes stats into account.",
  "Прогноз боя": "Combat estimate",
  "После огранки": "After cutting",
+ "Только одноручное оружие": "One-handed weapons only",
+ "Любая вещь с местом для руны": "Any item with a rune slot",
  "Запас стрелок": "Arrow capacity",
  "По силам": "Fair fights",
  "Подсветить существ, которые вам по силам (±3 уровня); остальные станут тусклыми": "Highlight creatures within 3 levels of you; the rest are dimmed",

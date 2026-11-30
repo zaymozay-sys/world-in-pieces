@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { launch } = require('../tools/browser.js');
 const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html#dev-map-village');
 const scenes = ['tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
-const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank', 'arena', 'valor', 'jeweler']);
+const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank', 'arena', 'valor', 'jeweler', 'artistWorkshop']);
 (async () => {
   const browser = await launch();
   try {
@@ -61,6 +61,24 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.locator('[data-gem-sell="4"]').click();
       assert.equal(await p.evaluate(()=>Profile.stones().bag[4]),beforeSell.n-1);
       assert.ok(await p.evaluate(()=>Profile.data.coins)>beforeSell.coins);
+      await p.evaluate(() => { Screens.close(); Screens.open('artistWorkshop'); });
+      assert.equal(await p.locator('.artist-rune .rune-icon').count(),await p.evaluate(()=>Runes.SHOP.length));
+      assert.equal(await p.locator('.artist-rune-effect').count(),await p.evaluate(()=>Runes.SHOP.length));
+      assert.equal(await p.locator('.artist-stone').count(),10);
+      assert.equal(await p.locator('.artist-rune').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
+      const runeBuy=p.locator('[data-buy-rune="rune-might"]:enabled');
+      const runeBefore=await p.evaluate(()=>Profile.rune('rune-might'));
+      await runeBuy.click();
+      assert.equal(await p.evaluate(()=>Profile.rune('rune-might')),runeBefore+1);
+      await p.evaluate(()=>{Profile.addRune('rune-might');Screens.close();Screens.open('artistWorkshop');});
+      const twinBefore=await p.evaluate(()=>Profile.rune('rune-might2'));
+      const mightBefore=await p.evaluate(()=>Profile.rune('rune-might'));
+      await p.locator('[data-fuse]:enabled').click();
+      assert.equal(await p.evaluate(()=>Profile.rune('rune-might2')),twinBefore+1);
+      assert.equal(await p.evaluate(()=>Profile.rune('rune-might')),mightBefore-2);
+      const punchBefore=await p.evaluate(()=>Profile.stones().punch);
+      await p.locator('[data-buy-punch]:enabled').click();
+      assert.equal(await p.evaluate(()=>Profile.stones().punch),punchBefore+1);
       await p.evaluate(() => { Screens.close(); Screens.open('alchemist'); });
       const shelf = p.locator('.alch-shelf');
       assert.ok(await shelf.locator('[data-alch-state]').count());
