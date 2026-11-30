@@ -1016,6 +1016,8 @@ async function cloneTurn() {
   if (over || !Combat.cloneAlive(f)) return;
   await sleep(450);
   const r = Combat.hit(f.clone, fighters.left, Combat.cloneAttackAmount(f.clone));
+  if (r.kind === 'block' || r.kind === 'blockreflect') { rec.blocks++; rec.blockedDamage += r.blockedDamage || 0; }
+  if (r.kind === 'reflect' || r.kind === 'blockreflect') { rec.ricochets++; rec.ricochetDamage += r.amount; }
   if (r.kind === 'block') {
     showFloat('left', _t("Блок!"), 'block');
     logEvent('right', _t("{0}: удар заблокирован", [CLONE_NAME]));
@@ -1127,7 +1129,7 @@ function toggleFighterInfo(side) {
   }
   const effects = battleEffects(f, side);
   for (const [kind, a] of Object.entries(f.elx || {})) {
-    if (a && a.left > 0 && Elixirs.KINDS[kind]) effects.push({ label: Elixirs.KINDS[kind].name, duration: a.left > 100 ? _t("До конца боя") : _nn(a.left, 'ход', 'хода', 'ходов'), tone: 'good' });
+    if (a && a.left > 0 && Elixirs.KINDS[kind]) effects.push({ label: Elixirs.KINDS[kind].name, duration: elxBadgeDuration(kind, a, side === 'left').text, tone: 'good' });
   }
   if (effects.length) rows.push(`<section class="fi-effects"><h3>${_t("Сейчас действует")}</h3>${effects.map(effect => `<div class="fi-effect ${effect.tone}"><span>${effectEscape(effect.label)}</span><b>${effectEscape(effect.duration || '—')}</b></div>`).join('')}</section>`);
   rows.push(`<button type="button" class="fi-more">${side === 'right' ? _t("Карточка существа") : _t("Ранец и экипировка")}</button>`);
@@ -2329,7 +2331,7 @@ function showOverlay(text, sub = '') {
   }
   countUpMoney(o);
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
-    const c = e.target.closest('.loot-chip'); if (!c) return;
+    const c = e.target.closest('.loot-chip') || e.target.closest('.result-loot-entry')?.querySelector('.loot-chip'); if (!c) return;
     if (c.dataset.uid && Profile.item(c.dataset.uid)) return ItemInfo.open(c.dataset.uid);
     if (c.dataset.rkind) { e.stopPropagation(); return ResInfo.open(c.dataset.rkind, c.dataset.rtier); }
     const cap = o.querySelector('.loot-cap'); if (cap) cap.textContent = c.dataset.cap || '';
