@@ -798,6 +798,7 @@ const ART_FILES = {
  "ui/bg-bag": "art/ui/bg-bag.webp",
  "ui/bg-bank": "art/ui/bg-bank.webp",
  "ui/bg-battle": "art/ui/bg-battle.webp",
+ "ui/bestiary-journal-cover": "art/ui/bestiary-journal-cover.webp",
  "ui/bg-best": "art/ui/bg-best.webp",
  "ui/bg-castle": "art/ui/bg-castle.webp",
  "ui/bg-chest": "art/ui/bg-chest.webp",

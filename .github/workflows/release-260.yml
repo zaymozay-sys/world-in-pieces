@@ -61,6 +61,11 @@ jobs:
           for test in elixirs stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
             node "tests/$test.e2e.js"
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bestiary-journal-preview
+          path: test-results/bestiary-journal/*.png
+          if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
           test "$(node -p "require('./package.json').version")" = "2.6.9"

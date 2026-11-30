@@ -5197,3 +5197,140 @@ body.phone #m-legend { background-image: url("data:image/svg+xml;utf8,<svg xmlns
 .beast-catalog-banner{min-height:174px;display:flex;align-items:center;padding:20px;border:2px solid #ad915c;background:linear-gradient(90deg,#101821e6,#10182155),url('../art/ui/hero-legend-landscape.webp') center 46%/cover;color:#e9d2ab}.beast-catalog-banner>div{width:min(420px,100%)}.beast-catalog-banner h3{font:700 clamp(25px,4vw,40px)/1.1 Georgia,serif!important;color:#fff0d1!important;margin:5px 0!important}.beast-catalog-banner b{display:block;font:700 28px Georgia,serif}.beast-catalog-banner small{display:block;color:#e5cba1}.beast-catalog-banner .beast-bar{margin-top:9px;height:8px}
 .beast-legend .beast-list{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}.beast-legend .beast-list .beast{position:relative;display:flex;min-height:0;padding:8px 6px;gap:5px;border-color:var(--species-color,#9d815365)}.beast-legend .beast-list .beast-art{max-width:160px;height:auto;aspect-ratio:1;background:url('../art/ui/hero-legend-niche.webp') center/contain no-repeat;display:grid;place-items:center}.beast-legend .beast-list .beast-art img,.beast-legend .beast-list .beast-art svg{width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 3px 5px #000a)}.beast-legend .beast-list .beast.locked .beast-art{filter:grayscale(1) brightness(.55)}.beast-legend .beast-list .beast b{font:700 15px/1.2 Georgia,serif;color:#f5dfb6;min-height:2.4em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}.beast-legend .beast-family{display:flex;align-items:center;justify-content:center;gap:4px;color:#d1bd9b;min-width:0;overflow-wrap:anywhere}.beast-family img,.beast-tier .fam-ic{width:20px;height:20px;object-fit:contain}.beast-tile-meta{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}.beast-legend .beast-result-count{margin:3px 0;color:#d9c199}.beast-legend .beast-detail{max-width:900px;margin:auto}.beast-legend .beast-legend-head{grid-template-columns:minmax(0,45%) minmax(0,1fr)}.beast-legend .beast-hero{max-width:350px}.beast-legend .beast-stat-grid,.beast-legend .beast-innate-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 @media(max-width:700px){.beast-catalog-banner{min-height:132px;padding:12px}.beast-catalog-banner h3{font-size:25px!important}.beast-catalog-banner b{font-size:22px}.beast-legend .beast-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.beast-legend .beast-list .beast b{font-size:14px}.beast-legend .beast-list .beast-art{max-width:145px}.beast-legend .beast-legend-head{grid-template-columns:1fr;gap:6px}.beast-legend .beast-hero{max-width:240px}.beast-legend .beast-identity{text-align:center}.beast-legend .beast-name{text-align:center}.beast-legend .beast-stat-grid,.beast-legend .beast-innate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.beast-legend .beast-ctl{padding:7px}}
+
+
+
+/* 2.7.0 — полевой журнал охотника: собственная обложка и крупные иллюстрации.
+   Все правила ограничены бестиарием и не меняют боевую раскладку. */
+.beast-modal .beast-field-journal {
+  --journal-gold:#cfab6f; --journal-ink:#f4e3c5; --journal-muted:#c4ad8a;
+  padding:clamp(8px,2vw,20px); background:
+    linear-gradient(155deg,#161b1ef5,#241b16eb),url('../art/ui/hero-legend-stone.webp') center/520px;
+}
+.beast-field-journal .beast-side {gap:12px}
+.beast-field-journal .beast-catalog-banner {
+  position:relative;isolation:isolate;min-height:clamp(185px,28vw,310px);padding:clamp(15px,3.5vw,38px);
+  border:3px double #af8a52;background:
+    linear-gradient(90deg,#151a1dd6 0%,#171b1ed0 25%,#1b1b1c12 72%),
+    url('../art/ui/bestiary-journal-cover.webp') right 49%/cover no-repeat;
+  box-shadow:inset 0 0 0 4px #1b1713a0,0 8px 20px #0008;overflow:hidden
+}
+.beast-field-journal .beast-cover-copy {width:min(52%,400px);position:relative;z-index:1}
+.beast-field-journal .beast-eyebrow {display:block;font:700 11px/1.4 Georgia,serif;letter-spacing:.13em;text-transform:uppercase;color:#e1bf80}
+.beast-field-journal .beast-catalog-banner h3 {font:700 clamp(30px,5vw,56px)/1.02 Georgia,serif!important;color:#ffe8bc!important;text-shadow:0 2px 8px #000;margin:7px 0!important}
+.beast-field-journal .beast-cover-copy p {font:clamp(12px,1.6vw,16px)/1.45 Georgia,serif;color:#f2d9b2;margin:8px 0 16px}
+.beast-field-journal .beast-cover-progress {max-width:270px;padding:10px 12px;border:1px solid #b38a4e90;background:#181d21b0;box-shadow:inset 0 1px 7px #0006}
+.beast-field-journal .beast-cover-progress b {font:700 clamp(22px,3.3vw,36px)/1.15 Georgia,serif;color:#ffe6b1}
+.beast-field-journal .beast-cover-progress .beast-bar {height:7px;border:1px solid #8e673d;border-radius:2px}
+.beast-field-journal .beast-ctl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px;border:3px double #9a774a;background:#191e21da}
+.beast-field-journal .beast-search-heading {grid-column:1/-1;color:#ddbd83;font:700 15px Georgia,serif;letter-spacing:.04em}
+.beast-field-journal .beast-ctl .beast-q,.beast-field-journal .beast-ctl .beast-chips {grid-column:1/-1;width:100%;min-width:0}
+.beast-field-journal .beast-ctl .fam-btn {grid-column:1/-1;min-width:0;width:100%;text-align:left}
+.beast-field-journal .beast-ctl .beast-sort {display:flex;flex-direction:column;align-items:stretch;margin:0;gap:4px;min-width:0}
+.beast-field-journal .beast-ctl .beast-sort select {flex:none;width:100%;min-height:42px}
+.beast-field-journal .beast-ctl [data-bfindres] {grid-column:1/-1}
+.beast-field-journal .beast-chips button {flex:1 1 auto;min-height:40px}
+.beast-field-journal .beast-list {grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.beast-field-journal .beast-list .beast {
+  gap:5px;padding:8px 8px 10px;border:2px solid #8e7049;border-radius:3px;
+  background:linear-gradient(160deg,#33302ae8,#171c20f5),url('../art/ui/hero-legend-stone.webp') center/300px;
+  box-shadow:inset 0 0 0 2px #101416,0 4px 9px #0007;min-width:0
+}
+.beast-field-journal .beast-list .beast:not(.locked) {border-color:var(--species-color,#c8a66e)}
+.beast-field-journal .beast-list .beast:not(.locked):hover,.beast-field-journal .beast-list .beast:not(.locked):focus-visible {border-color:#efd498;box-shadow:inset 0 0 0 2px #6d5434,0 0 12px #b3904d66}
+.beast-field-journal .beast-list .beast-art {
+  position:relative;max-width:190px;width:100%;aspect-ratio:1;border:1px solid #aa8e5d66;border-radius:2px;
+  background:radial-gradient(ellipse at 50% 49%,#b99d6642,#171c20a0 66%,#0f1419 100%);
+  box-shadow:inset 0 0 0 3px #161a1d8f;isolation:isolate
+}
+.beast-field-journal .beast-list .beast-art:before,.beast-field-journal .beast-list .beast-art:after {
+  content:'';position:absolute;width:12px;height:12px;z-index:1;pointer-events:none;border-color:#c1a474
+}
+.beast-field-journal .beast-list .beast-art:before {left:3px;top:3px;border-top:2px solid;border-left:2px solid}
+.beast-field-journal .beast-list .beast-art:after {right:3px;bottom:3px;border-bottom:2px solid;border-right:2px solid}
+.beast-field-journal .beast-list .beast-art img,.beast-field-journal .beast-list .beast-art svg {width:98%;height:98%;object-fit:contain;filter:drop-shadow(0 5px 5px #000b)}
+.beast-field-journal .beast-list .beast b {color:#f6deb5;min-height:2.4em}
+.beast-field-journal .beast-entry-state {font:700 10px/1.2 Georgia,serif;letter-spacing:.04em;color:#bbcfb0;padding:3px 6px;border:1px solid #74836a66;border-radius:2px;background:#243027}
+.beast-field-journal .beast-entry-state.encountered {color:#d3ad76;border-color:#8e704966;background:#31291e}
+.beast-field-journal .beast-list .beast.locked {opacity:.78;border-color:#625544;background:linear-gradient(#272725,#181c20)}
+.beast-field-journal .beast-list .beast.locked .beast-art {filter:none}
+.beast-field-journal .beast-list .beast.locked .beast-art svg,.beast-field-journal .beast-list .beast.locked .beast-art img {filter:brightness(0) drop-shadow(0 0 2px #a58d58);opacity:.72}
+.beast-field-journal .beast-detail {max-width:980px}
+.beast-field-journal .beast-nav {align-items:center;gap:8px;position:relative}
+.beast-field-journal .beast-nav [data-bback] {flex:1}
+.beast-field-journal .beast-page-index {min-width:54px;text-align:center;color:#ddbf8e;font:700 14px Georgia,serif}
+.beast-field-journal .beast-legend-head {position:relative;isolation:isolate;grid-template-columns:minmax(0,53%) minmax(0,1fr);gap:clamp(10px,2vw,22px);padding:clamp(10px,2vw,23px);min-height:320px;border:3px double var(--t,#af925b);background:radial-gradient(ellipse at 25% 45%,#b0965544,#191e22b8 57%,#141a20ee),url('../art/ui/hero-legend-stone.webp') center/480px;box-shadow:inset 0 0 0 4px #141617a0,0 7px 18px #0008}
+.beast-field-journal .beast-illustration {position:relative;min-width:0;display:grid;place-items:center;isolation:isolate;aspect-ratio:1.14}
+.beast-field-journal .beast-illustration:before {content:'';position:absolute;inset:5% 10% 8%;border:1px solid #b5986550;border-radius:50%;background:radial-gradient(ellipse,#a789522f,transparent 65%);box-shadow:0 0 0 9px #b5986510;z-index:-1}
+.beast-field-journal .beast-hero {width:100%;max-width:405px;aspect-ratio:1;margin:0;display:grid;place-items:center}
+.beast-field-journal .beast-hero img,.beast-field-journal .beast-hero svg {width:100%;height:100%;object-fit:contain}
+.beast-field-journal .beast-figure {position:absolute;right:0;bottom:0;width:34%;aspect-ratio:1;border:2px double #ad925f;border-radius:50%;background:radial-gradient(#7f6c4166,#11191e 72%);box-shadow:0 4px 10px #0009;display:grid;place-items:center}
+.beast-field-journal .beast-figure img {width:94%;height:94%;object-fit:contain;filter:drop-shadow(0 2px 4px #000)}
+.beast-field-journal .beast-identity {text-align:left;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.beast-field-journal .beast-name {font:700 clamp(27px,4vw,45px)/1.05 Georgia,serif!important;margin:0!important;color:#ffe4b6!important;text-align:left;overflow-wrap:anywhere}
+.beast-field-journal .beast-tier {display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#e1c8a2}
+.beast-field-journal .beast-tier .fam-ic {width:27px;height:27px}
+.beast-field-journal .beast-habitat {color:#c4d1b8;font-size:13px}
+.beast-field-journal .beast-identity p {font:15px/1.5 Georgia,serif;color:#e5d4b8;margin:0 0 3px}
+.beast-field-journal .beast-danger {width:100%;box-sizing:border-box;border:1px solid #a78b58;background:#0c1217b0;padding:9px 10px}
+.beast-field-journal .beast-danger>div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.beast-field-journal .beast-map-button {width:100%;min-height:44px;margin-top:3px}
+.beast-field-journal .beast-journal-section {margin-top:13px;padding:12px;border:3px double #8f744d;background:linear-gradient(#211e1cd8,#171d21e8),url('../art/ui/hero-legend-stone.webp') center/480px;min-width:0}
+.beast-field-journal .beast-section-title {display:flex;align-items:center;gap:10px;margin:0 0 10px!important;padding:0 0 8px!important;font:700 clamp(18px,2.5vw,25px)/1.2 Georgia,serif!important;color:#e9cca0!important}
+.beast-field-journal .beast-section-title:after {content:'';flex:1;height:1px;background:linear-gradient(90deg,#b7955d,transparent)}
+.beast-field-journal .beast-color-panel,.beast-field-journal .beast-loot {margin:0;padding:0;background:none;border:0}
+.beast-field-journal .tier-picker {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.beast-field-journal .tier-picker .tp {width:100%;min-width:0;min-height:38px;padding:0;border-radius:4px;box-shadow:inset 0 0 0 2px #0005,inset 0 1px 4px #fff5}
+.beast-field-journal .tier-picker .tp.on {outline:2px solid #ffe0a2;outline-offset:1px}
+.beast-field-journal .tier-picker .tp:disabled {opacity:.38;filter:saturate(.65)}
+.beast-field-journal .beast-stat-grid,.beast-field-journal .beast-innate-grid {margin:0;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}
+.beast-field-journal .beast-stat-tile {padding:11px;grid-template-columns:48px minmax(0,1fr);border:1px solid #a8895a70;background:linear-gradient(135deg,#3a332b90,#131a1fec);min-height:70px}
+.beast-field-journal .beast-stat-tile img,.beast-field-journal .beast-stat-fallback {width:48px;height:48px}
+.beast-field-journal .beast-stat-tile b {font-size:25px}
+.beast-field-journal .beast-ability {margin:10px 0 0;padding:12px 13px;border-left:3px solid var(--t,#bba36d);background:#121b21e8}
+.beast-field-journal .beast-reward-summary {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.beast-field-journal .beast-reward-summary>div {display:grid;gap:4px;align-content:center;padding:10px;border:1px solid #a68a5a77;background:#171c1e}
+.beast-field-journal .beast-reward-summary small {color:#d6be97}
+.beast-field-journal .beast-reward-summary b {font-size:20px;color:#f7dfb6}
+.beast-field-journal .beast-drop-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.beast-field-journal .beast-drop {display:grid;grid-template-columns:54px minmax(0,1fr);gap:7px;align-items:center;border:1px solid #9e825b75;padding:9px;background:#171d21;min-width:0}
+.beast-field-journal .beast-drop-icon {width:54px;height:54px;display:grid;place-items:center;background:radial-gradient(#816a3c55,transparent 70%)}
+.beast-field-journal .beast-drop-icon svg,.beast-field-journal .beast-drop-icon img {width:100%;height:100%}
+.beast-field-journal .beast-drop-copy {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.beast-field-journal .beast-drop-copy b {font:700 15px/1.25 Georgia,serif;color:#f0d6ad}
+.beast-field-journal .beast-drop-copy small,.beast-field-journal .beast-other-sources {font-size:12px;color:#c3bcad}
+.beast-field-journal .beast-other-sources {grid-column:1/-1;overflow-wrap:anywhere;line-height:1.4}
+.beast-field-journal .beast-drop-meter {height:5px;background:#0b1014;border-radius:2px;overflow:hidden}
+.beast-field-journal .beast-drop-meter i {display:block;height:100%;background:linear-gradient(90deg,#b08a4a,#e1c78a)}
+@media(max-width:700px){
+  .beast-field-journal .beast-catalog-banner {min-height:190px;padding:13px;background-position:63% 50%}
+  .beast-field-journal .beast-cover-copy {width:65%;max-width:240px}
+  .beast-field-journal .beast-catalog-banner h3 {font-size:32px!important}
+  .beast-field-journal .beast-cover-copy p {font-size:12px;margin:5px 0 8px}
+  .beast-field-journal .beast-cover-progress {padding:7px}
+  .beast-field-journal .beast-ctl {grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:7px}
+  .beast-field-journal .beast-ctl .beast-sort:last-child {grid-column:1/-1}
+  .beast-field-journal .beast-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .beast-field-journal .beast-list .beast {padding:6px 5px 9px}
+  .beast-field-journal .beast-list .beast-art {max-width:160px}
+  .beast-field-journal .beast-legend-head {grid-template-columns:1fr;padding:10px;min-height:0;gap:8px}
+  .beast-field-journal .beast-illustration {width:min(100%,320px);margin:auto;aspect-ratio:1.2}
+  .beast-field-journal .beast-hero {max-width:265px}
+  .beast-field-journal .beast-identity {align-items:center;text-align:center}
+  .beast-field-journal .beast-name {text-align:center;font-size:30px!important}
+  .beast-field-journal .beast-identity p {font-size:13px}
+  .beast-field-journal .beast-journal-section {padding:9px}
+  .beast-field-journal .tier-picker {grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .beast-field-journal .beast-stat-grid,.beast-field-journal .beast-innate-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .beast-field-journal .beast-stat-tile {grid-template-columns:34px minmax(0,1fr);padding:7px;gap:4px 6px;min-height:60px}
+  .beast-field-journal .beast-stat-tile img,.beast-field-journal .beast-stat-fallback {width:34px;height:34px}
+  .beast-field-journal .beast-stat-tile b {font-size:20px}
+  .beast-field-journal .beast-drop-grid {grid-template-columns:1fr}
+}
+@media(max-width:350px){
+  .beast-field-journal .beast-cover-copy {width:80%}
+  .beast-field-journal .beast-catalog-banner h3 {font-size:27px!important}
+  .beast-field-journal .beast-illustration {width:min(100%,260px)}
+  .beast-field-journal .beast-hero {max-width:215px}
+  .beast-field-journal .beast-stat-grid,.beast-field-journal .beast-innate-grid {grid-template-columns:1fr}
+}

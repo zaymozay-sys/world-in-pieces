@@ -42,6 +42,10 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.locator('.beast-catalog-banner').waitFor({state:'visible'});
       assert.equal(await p.locator('.beast-catalog-banner [role="progressbar"]').count(),1);
       assert.equal(await p.locator('.beast-side [role="progressbar"]').count(),1);
+      assert.ok(await p.locator('.beast-catalog-banner').evaluate(e=>getComputedStyle(e).backgroundImage.includes('bestiary-journal-cover.webp')));
+      await p.evaluate(async()=>{const im=new Image();im.src=Art.url('ui/bestiary-journal-cover');await im.decode();if(im.naturalWidth<1000)throw Error('bestiary cover missing');});
+      assert.equal(await p.locator('.beast-list .beast[data-species] .beast-entry-state').count(),2);
+      if(process.env.CI) { const dir=path.join(__dirname,'..','test-results','bestiary-journal');fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'catalog-'+width+'.png')}); }
       const wolfName=await p.evaluate(()=>Bestiary.MONSTERS.wolf.name);
       const search=p.locator('[data-bq]');
       await search.fill(wolfName);
@@ -51,6 +55,13 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.locator('.beast-legend-head').waitFor({state:'visible'});
       assert.equal(await p.locator('.beast-name').textContent(),await p.evaluate(()=>Bestiary.MONSTERS.rat.name));
       assert.equal(await p.locator('.beast-stat-grid .beast-stat-tile').count(),4);
+      await p.locator('.beast-portrait-art').evaluate(async e=>{await e.decode();if(e.naturalWidth<=0)throw Error('portrait missing');});
+      await p.locator('.beast-figure img').evaluate(async e=>{await e.decode();if(e.naturalWidth<=0)throw Error('figure missing');});
+      assert.ok(await p.locator('.beast-drop').count());
+      assert.equal(await p.locator('.beast-drop').count(),await p.locator('.beast-drop-meter').count());
+      assert.equal(await p.locator('[data-show="1"]').count(),1);
+      assert.equal(await p.locator('.beast-page-index').textContent(),'1 / 2');
+      if(process.env.CI) { const dir=path.join(__dirname,'..','test-results','bestiary-journal');fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'creature-'+width+'.png')}); }
       await p.locator('[data-bback]').click();
       assert.equal(await p.locator('[data-bq]').inputValue(),'');
       assert.equal(await p.locator('.beast-list [data-species="rat"]').count(),1);
