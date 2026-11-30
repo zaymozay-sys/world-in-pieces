@@ -2204,3 +2204,35 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
  .modal.quest-journal .journal-quest-progress { grid-column:1/-1; }
 }
 @media(max-width:380px) { .modal.quest-journal .journal-chains > div { grid-template-columns:1fr; } }
+
+/* Карта: компактные сообщения, отдельное оформление предупреждений и видимый фокус. */
+body.mode-map .map-toast {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(480px, calc(100% - 24px));
+  padding: 10px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  border-radius: 12px;
+  border-color: #a98a52;
+  background: linear-gradient(180deg, #292117f5, #16110df5);
+  box-shadow: 0 4px 14px #0009, inset 0 1px 0 #e6ca8226;
+}
+body.mode-map .map-toast.save-warning {
+  border-color: #e49c62;
+  color: #ffdfc0;
+  background: linear-gradient(180deg, #47281cf5, #211510f5);
+}
+body.mode-map :is(.goal-strip, .siege-strip):focus-visible {
+  outline: 2px solid #f7d78b;
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+@media (max-width: 700px), (max-height: 430px) {
+  body.mode-map .map-toast { font-size: 13px; padding: 8px 12px; }
+  body.phone.mode-map .map-toast { bottom: calc(clamp(80px, 25vh, 150px) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.mode-map .map-toast { transition: none; }
+}
