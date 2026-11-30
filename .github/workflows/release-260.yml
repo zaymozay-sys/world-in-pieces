@@ -1,4 +1,4 @@
-name: Выпуск 2.6.8
+name: Выпуск 2.6.9
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - 'js/**'
       - 'css/**'
       - 'index.html'
+      - 'hero.html'
       - 'server/**'
       - 'tools/**'
       - 'package*.json'
@@ -20,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-268-${{ github.ref }}
+  group: release-269-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,7 +54,7 @@ jobs:
             sleep 1
           done
           WIP_URL=http://127.0.0.1:8766/index.html node tests/whatsnew209.e2e.js
-          node tests/hero-legend.e2e.js
+          WIP_HERO_URL=http://127.0.0.1:8766/hero.html node tests/hero-legend.e2e.js
       - name: Боевая панель и новые интерфейсы
         run: |
           for test in elixirs stash-filters workshop-ui quest-journal battle-effects-ui battle-result-ui village-scenes-ui mobile-compact-ui; do
@@ -61,21 +62,21 @@ jobs:
           done
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.6.8"
+          test "$(node -p "require('./package.json').version")" = "2.6.9"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.6.8') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.6.9') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.6.8.zip
-          unzip -tq world-in-pieces-2.6.8.zip
-          sha256sum world-in-pieces-2.6.8.zip > world-in-pieces-2.6.8.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.6.9.zip
+          unzip -tq world-in-pieces-2.6.9.zip
+          sha256sum world-in-pieces-2.6.9.zip > world-in-pieces-2.6.9.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.6.8-candidate
+          name: world-in-pieces-2.6.9-candidate
           path: |
-            world-in-pieces-2.6.8.zip
-            world-in-pieces-2.6.8.zip.sha256
+            world-in-pieces-2.6.9.zip
+            world-in-pieces-2.6.9.zip.sha256
           if-no-files-found: error
 
 
@@ -89,20 +90,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.6.8-candidate
+          name: world-in-pieces-2.6.9-candidate
       - name: Опубликовать тестовый релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.6.8.zip
-          sha256sum -c world-in-pieces-2.6.8.zip.sha256
-          if gh release view v2.6.8 >/dev/null 2>&1; then
-            echo 'Релиз v2.6.8 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.6.9.zip
+          sha256sum -c world-in-pieces-2.6.9.zip.sha256
+          if gh release view v2.6.9 >/dev/null 2>&1; then
+            echo 'Релиз v2.6.9 уже существует; повторная публикация отменена.'
             exit 1
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.6.8" >/dev/null 2>&1; then
-            echo 'Тег v2.6.8 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.6.9" >/dev/null 2>&1; then
+            echo 'Тег v2.6.9 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.6.8 world-in-pieces-2.6.8.zip world-in-pieces-2.6.8.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.8" --notes "Художественно-функциональная ревизия: карточки существ, ювелир, мастерская художника, таверна, алхимик, арена, банк, рюкзак и журнал заданий. Исправлено выравнивание медалей в Легенде героя. Игровая механика, баланс и цены сохранены."
+          gh release create v2.6.9 world-in-pieces-2.6.9.zip world-in-pieces-2.6.9.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.6.9" --notes "Накопительная проверка интерфейсов: исправлено кэширование файлов, навигация бестиария и повторный индикатор прогресса. Дополнительные проверки Легенды героя, включая экспорт PNG. Архив и SHA256 подготовлены после полной регрессии."

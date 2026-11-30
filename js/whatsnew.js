@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.6.9': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Consistent asset versions prevent outdated interface files from being loaded after the update.' : 'Обновлены версии подключаемых файлов, чтобы старое оформление не оставалось в кэше.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Opening a creature directly now clears unrelated bestiary filters; the collection indicator is no longer duplicated.' : 'При прямом открытии существа сбрасываются посторонние фильтры бестиария; убран дублирующий индикатор коллекции.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Additional checks cover the Hero Legend image export and bestiary navigation.' : 'Расширены проверки экспорта Легенды героя и навигации бестиария.',
+    ],
     '2.6.8': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Larger creature portraits, illustrated stats and clearer combat estimates and rewards.' : 'Крупные портреты существ, иллюстрации характеристик, наглядный прогноз боя и награды.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Redesigned jeweler and artist workshop: illustrated gems and runes, bonus comparisons and collection progress.' : 'Обновлены ювелир и мастерская художника: самоцветы, руны, сравнение бонусов и коллекция камней.',

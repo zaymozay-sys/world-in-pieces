@@ -31,6 +31,35 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      // Бестиарий: реальный изолированный профиль с двумя открытыми видами.
+      await p.evaluate(() => {
+        Screens.close();
+        Profile.data.seen.rat = 3; Profile.data.seen.wolf = 3;
+        Profile.data.bestiary.rat = { wins: 7, tier: 3 };
+        Profile.data.bestiary.wolf = { wins: 2, tier: 3 };
+        Screens.openBestiary();
+      });
+      await p.locator('.beast-catalog-banner').waitFor({state:'visible'});
+      assert.equal(await p.locator('.beast-catalog-banner [role="progressbar"]').count(),1);
+      assert.equal(await p.locator('.beast-side [role="progressbar"]').count(),1);
+      const wolfName=await p.evaluate(()=>Bestiary.MONSTERS.wolf.name);
+      const search=p.locator('[data-bq]');
+      await search.fill(wolfName);
+      assert.equal(await p.locator('.beast-list [data-species="wolf"]').count(),1);
+      assert.equal(await p.locator('.beast-list [data-species="rat"]').count(),0);
+      await p.evaluate(()=>Screens.openBestiary('rat',3));
+      await p.locator('.beast-legend-head').waitFor({state:'visible'});
+      assert.equal(await p.locator('.beast-name').textContent(),await p.evaluate(()=>Bestiary.MONSTERS.rat.name));
+      assert.equal(await p.locator('.beast-stat-grid .beast-stat-tile').count(),4);
+      await p.locator('[data-bback]').click();
+      assert.equal(await p.locator('[data-bq]').inputValue(),'');
+      assert.equal(await p.locator('.beast-list [data-species="rat"]').count(),1);
+      await p.locator('.beast-list [data-species="wolf"]').click();
+      await p.locator('[data-bstep="1"]').click();
+      assert.ok(await p.locator('.beast-name').textContent());
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      assert.deepEqual(errors,[]);
+
       await p.evaluate(() => { Screens.close(); Screens.open('tavern'); });
       const lottery = p.locator('.tavern-lottery');
       assert.equal(await lottery.locator('.tavern-ticket-art svg').count(), 1);

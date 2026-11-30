@@ -6,6 +6,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'
 assert.strictEqual(V.GAME_VERSION, pkg.version, 'версия в js/version.js и package.json совпадает');
 assert.ok(/^\d{2}\.\d{2}\.\d{4}$/.test(V.GAME_UPDATED), 'дата вида ДД.ММ.ГГГГ');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+assert.ok([...html.matchAll(/(?:src|href)="(?:js|css)\/[^"]+[?&]v=(2\.\d+\.\d+)(?:&|")/g)].every(m=>m[1]===V.GAME_VERSION),'версии ресурсов совпадают с версией игры');
 assert.ok(html.indexOf('js/version.js') > 0 && html.indexOf('js/version.js') < html.indexOf('js/mapview.js'), 'version.js подключён до карты');
 // Контроль нумерации: версия растёт только последней цифрой (после x.y.9 — следующая средняя); номер один и тот же везде.
 const [ma, mi, pa] = V.GAME_VERSION.split('.').map(Number);

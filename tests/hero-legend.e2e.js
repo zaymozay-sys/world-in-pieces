@@ -39,6 +39,18 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
    });
    assert.equal(await page.locator('#medals .tile').count(),12);
    for(const row of medalRows)assert.ok(Math.max(...row)-Math.min(...row)<=1,'медали выровнены по верху: '+JSON.stringify(row));
+   await page.goto(base+'?demo=1&kind=dwarf-m');
+   await page.waitForFunction(()=>document.querySelector('#portrait')?.complete&&document.querySelector('#portrait').naturalWidth>0);
+   assert.ok((await page.locator('#portrait').getAttribute('src')).includes('legend-dwarf-m-v2.webp'));
+   assert.equal(await page.locator('#returnMap').getAttribute('href'),'index.html');
+   assert.ok((await page.locator('#recordGrid').textContent()).includes('Самая быстрая победа'));
+   if(width===1366 && /^https?:/.test(base)){
+     await page.locator('#socialImage').click();
+     await page.waitForFunction(()=>document.querySelector('#socialPreview').naturalWidth===1080&&document.querySelector('#socialPreview').naturalHeight===1080);
+     await page.locator('#socialStory').click();
+     await page.waitForFunction(()=>document.querySelector('#socialPreview').naturalWidth===1080&&document.querySelector('#socialPreview').naturalHeight===1920);
+     await page.locator('#socialClose').click();
+   }
    assert.deepEqual(errors,[]);
    await page.close();
   }
