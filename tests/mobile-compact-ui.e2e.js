@@ -59,6 +59,28 @@ function modalLayout() {
       await p.goto(base + '#dev-map-village');
       await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && document.body.classList.contains('mode-map'));
       await p.evaluate(() => { Profile.data.wins = 100; Profile.data.xp = Hero.totalFor(51); Profile.data.coins = 10001234; });
+      // Длинное сообщение помещается на экране, предупреждение не вытесняется обычным уведомлением.
+      const notices = await p.evaluate(() => {
+        const t = document.getElementById('map-toast');
+        const message = 'Проверка: ' + 'Добыча возвращена. '.repeat(6);
+        MapView.toast(message, 100);
+        const r = t.getBoundingClientRect();
+        const normal = t.textContent === message && !t.classList.contains('save-warning') && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && t.scrollWidth <= t.clientWidth + 2 && getComputedStyle(t).pointerEvents === 'none';
+        MapView.toast('Проверка сохранения', 100, true);
+        MapView.toast('Обычное сообщение', 100);
+        const warning = t.classList.contains('save-warning') && t.textContent === 'Проверка сохранения';
+        const keys = ['goal-strip', 'siege-strip'].every(id => {
+          const n = document.getElementById(id); let clicks = 0;
+          const capture = e => { e.stopImmediatePropagation(); clicks++; };
+          n.addEventListener('click', capture, true);
+          for (const key of ['Enter', ' ']) n.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+          n.removeEventListener('click', capture, true);
+          return clicks === 2;
+        });
+        return { normal, warning, keys };
+      });
+      for (const [name, pass] of Object.entries(notices)) if (!pass) findings.push(`${width}x${height} map: уведомление/действие ${name}`);
+      await p.waitForTimeout(120);
       await p.locator('#m-more').click();
       await p.locator('#map-menu .mm-head.g-gfx').click();
       for (const selector of ['#map-menu .mm-main', '#map-menu .mm-side']) {
