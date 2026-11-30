@@ -1717,18 +1717,24 @@ const MapView = (() => {
   const miniClamp = (v, a, b) => Math.min(b, Math.max(a, v));
   // Где мини-карту можно ставить: весь экран карты, кроме верхней полосы с героем и кнопками (она выше мини-карты).
   function miniBounds() {
-    const c = mini.canvas, v = document.getElementById('map-view'), top = document.querySelector('#map-view .map-top');
-    const vr = v.getBoundingClientRect(), tb = top ? Math.ceil(top.getBoundingClientRect().bottom - vr.top) + 4 : MINI_GAP;
-    const w = c.offsetWidth, h = c.offsetHeight;
-    return { x0: MINI_GAP, y0: Math.max(MINI_GAP, tb), x1: Math.max(MINI_GAP, v.clientWidth - w - MINI_GAP), y1: Math.max(MINI_GAP, v.clientHeight - h - MINI_GAP) };
+    const c = mini.canvas, v = document.getElementById('map-view'), top = v.querySelector('.map-top'), bottom = v.querySelector('.map-bottom');
+    const vr = v.getBoundingClientRect(), tb = top ? Math.ceil(top.getBoundingClientRect().bottom - vr.top) + MINI_GAP : MINI_GAP;
+    const bb = bottom ? Math.floor(bottom.getBoundingClientRect().top - vr.top) : v.clientHeight;
+    const w = c.offsetWidth, h = c.offsetHeight, y0 = Math.max(MINI_GAP, tb);
+    return { x0: MINI_GAP, y0, x1: Math.max(MINI_GAP, v.clientWidth - w - MINI_GAP), y1: Math.max(y0, Math.min(v.clientHeight, bb) - h - MINI_GAP) };
   }
   function miniPlace() {
     const c = mini.canvas;
     if (!c || c.hidden) return;
     let pos = null;
     try { pos = JSON.parse(localStorage.getItem(MINI_POS_KEY) || 'null'); } catch (e) { /* без хранилища — на месте */ }
-    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') { c.style.left = c.style.top = c.style.right = ''; return; }
     const b = miniBounds();
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) {
+      c.style.left = c.style.top = c.style.right = '';
+      // Штатная позиция из CSS тоже ограничена свободной частью карты.
+      c.style.top = miniClamp(c.offsetTop, b.y0, b.y1) + 'px';
+      return;
+    }
     c.style.left = (b.x0 + miniClamp(pos.x, 0, 1) * (b.x1 - b.x0)).toFixed(0) + 'px';
     c.style.top = (b.y0 + miniClamp(pos.y, 0, 1) * (b.y1 - b.y0)).toFixed(0) + 'px';
     c.style.right = 'auto';
@@ -1740,7 +1746,7 @@ const MapView = (() => {
   }
   function miniReset() {
     try { localStorage.removeItem(MINI_POS_KEY); } catch (e) { /* не страшно */ }
-    mini.canvas.style.left = mini.canvas.style.top = mini.canvas.style.right = '';
+    miniPlace();
   }
   function initMini() {
     const c = document.createElement('canvas');
@@ -1775,7 +1781,9 @@ const MapView = (() => {
       if (now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { lastTap.t = 0; miniReset(); return; }   // двойное нажатие
       lastTap = { t: now, x: e.clientX, y: e.clientY };
       const r = c.getBoundingClientRect(), k = miniK();
-      centerOn({ x: ((e.clientX - r.left) / r.width * MINI - MINI / 2) / k, y: ((e.clientY - r.top) / r.height * MINI - MINI / 2) / k });
+      const x = miniClamp((e.clientX - r.left - c.clientLeft) / Math.max(1, c.clientWidth), 0, 1);
+      const y = miniClamp((e.clientY - r.top - c.clientTop) / Math.max(1, c.clientHeight), 0, 1);
+      centerOn({ x: (x * MINI - MINI / 2) / k, y: (y * MINI - MINI / 2) / k });
     };
     c.addEventListener('pointerup', (e) => finish(e, false));
     c.addEventListener('pointercancel', (e) => finish(e, true));
@@ -1788,7 +1796,8 @@ const MapView = (() => {
     const wide = view().width >= 700;
     const on = st.mini === undefined ? wide : !!st.mini;
     mini.canvas.hidden = !on;
-    document.getElementById('m-mini').classList.toggle('on', on); syncToolsHead();
+    const button = document.getElementById('m-mini');
+    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on)); syncToolsHead();
     if (on) { miniPlace(); mini.dirty = true; drawMini(); }
   }
   function drawMini() {
@@ -1814,8 +1823,14 @@ const MapView = (() => {
     for (const m of world.landmarks || []) if (!mapHidden.landmarks && known(m.idx)) dot(m.idx, st.found[m.id] ? '#6f8a7a' : '#7fd0ff', 2.2);
     for (const l of world.lairs) if (!mapHidden.landmarks && known(l.idx)) dot(l.idx, '#e0652f', 2.4);
     for (const t of siegeTargets()) dot(t.r.idx, t.looter ? '#ffb347' : '#ff3b2f', 3.2);
-    for (const i of st.pins) dot(i, '#ff4a36', 3);
-    dot(st.pos, '#fff', 3.4); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+    // Метки отличаются формой от событий и не раскрывают туман.
+    for (const i of st.pins) if (known(i)) {
+      const p = px(i), x = half + p.x * k, y = half + p.y * k;
+      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 3.5, y); ctx.closePath();
+      ctx.fillStyle = '#f5ae63'; ctx.fill(); ctx.strokeStyle = '#26170b'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    dot(st.pos, '#fff3c7', 4); ctx.strokeStyle = '#17100b'; ctx.lineWidth = 1.5; ctx.stroke();
+    dot(st.pos, '#fff', 1.5);
     const v = view();
     if (v.width) {
       const x0 = half + (-cam.x / cam.s) * k, y0 = half + (-cam.y / cam.s) * k, w = v.width / cam.s * k, h = v.height / cam.s * k;
