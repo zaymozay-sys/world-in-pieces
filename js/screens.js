@@ -3746,7 +3746,15 @@ const credits = {
           gear:Pets.GEAR_IDS.filter(id=>Pets.gearTier(pet,id)>0).map(id=>{const t=Pets.gearTier(pet,id);return [String(Pets.GEAR[id].name),String(Tiers.get(t).name),'items/pet-gear-'+id,String(Pets.GEAR[id].desc)]}),
           amulet:am&&Pets.AMULETS[am]?[String(Pets.AMULETS[am].name),'items/pet-amulet-'+am,String(Pets.AMULETS[am].desc(charm))]:null };
       }
-      const snapshot = { v: 2, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', frame: frame ? frame.id : 'rank', titles: titleCollection, bg,
+      // Коллекции: сведения о действительно добытых трофеях и имеющихся предметах, без uid инвентаря.
+      const stoneState=Stones.clean(pd.stones), trophyCounts=new Map(Decor.trophies(pd).map(t=>[t.id,t.n]));
+      const rareTrophies=RareHunt.SPECIES.map(id=>[String((Bestiary.MONSTERS[id]||{}).name||id),'items/trophy-'+id,trophyCounts.get(id)||0]);
+      const collectedStones=Array.from({length:Stones.COLORS},(_,j)=>{const n=j+1;return [String(Stones.name(n)),'items/stone-'+n,!!stoneState.seen[n],Stones.HEX[j]]});
+      const epics=new Map();
+      for(const entry of Array.isArray(pd.items)?pd.items:[]){const it=Gear.item(entry);if(!it||it.rarity!=='epic')continue;const prev=epics.get(it.id);if(!prev||it.tier>prev.tier||(it.tier===prev.tier&&it.plus>prev.plus))epics.set(it.id,it)}
+      const epicItems=[...epics.values()].sort((a,b)=>b.tier-a.tier||b.plus-a.plus);
+      const collection={rare:rareTrophies,stones:collectedStones,epicTotal:epicItems.length,epics:epicItems.slice(0,8).map(it=>[it.id,String(it.base.name).slice(0,100),it.plus||0,String(Tiers.get(it.tier).name),Tiers.get(it.tier).color])};
+      const snapshot = { v: 2, collection, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', frame: frame ? frame.id : 'rank', titles: titleCollection, bg,
         wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
         gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.base && it.base.name || it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color, { type: String(Gear.TYPE_NAMES[it.type] || '').slice(0,80), set: it.set && Gear.SETS[it.set] ? String(Gear.SETS[it.set].name).slice(0,80) : '', stats: cardStats(it.stats), dur: it.dur, max: it.maxDur, broken: !!it.broken }]),
         medals: ordered.slice(0,36).map(m => {
@@ -3773,6 +3781,7 @@ const credits = {
       if(encoded.length>23000&&snapshot.pet&&snapshot.pet[4]){const q=snapshot.pet[4];q.traits.forEach(t=>t[1]='');q.talents.forEach(t=>t[2]='');q.gear.forEach(t=>t[3]='');encoded=encode();}
       while (encoded.length > 23000 && snapshot.titles.length > 1) { let n=snapshot.titles.length-1;while(n>=0&&snapshot.titles[n][2])n--; if(n<0)break; snapshot.titles.splice(n,1); encoded=encode(); }
       while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
+      while(encoded.length>23000&&snapshot.collection.epics.length){snapshot.collection.epics.pop();encoded=encode();}
       const publicUrl = 'hero.html#' + encoded;
       const cosmeticButton=(kind,id,label,on)=>'<button type="button" data-cardcos="'+kind+':'+id+'" class="'+(on?'on':'')+'" aria-pressed="'+(!!on)+'">'+label+'</button>';
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
