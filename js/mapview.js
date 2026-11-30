@@ -25,7 +25,7 @@ const MapView = (() => {
     skyWinOn = !!on;
     try { localStorage.setItem(SKYWIN_KEY, skyWinOn ? '1' : '0'); } catch (e) { /* ничего */ }
     document.body.classList.toggle('no-skywin', !skyWinOn);
-    const b = document.getElementById('mm-skywin'); if (b) b.textContent = skyWinLabel();
+    const b = document.getElementById('mm-skywin'); if (b) { b.textContent = skyWinLabel(); b.setAttribute('aria-pressed', String(skyWinOn)); }
   }
   // 2.2.7: «Ускорение карты» — камера двигается CSS-преобразованием на отдельном слое (видеокарта сдвигает готовую картинку, а не рисует карту заново). По умолчанию выкл: на части устройств слой съедает память.
   const GPU_KEY = 'wip-gpumap';
@@ -2331,7 +2331,7 @@ const MapView = (() => {
     bindMapAction(el['siege-strip'], siegeFocus);
     bindMapAction(document.getElementById('goal-strip'), whatNext);
     const sx = document.getElementById('sky-x'); if (sx) sx.addEventListener('click', (e) => { e.stopPropagation(); setSkyWin(false); toast(_t("Окошко погоды скрыто: вернуть можно в меню ☰")); });
-    if (el['sky-chip']) { el['sky-chip'].addEventListener('click', skyCard); el['sky-chip'].addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skyCard(); } }); }
+    bindMapAction(el['sky-chip'], skyCard);
     // 2.3.7: на телефоне в портрете кружок героя сворачивает длинную полоску прогресса — тап открывает/закрывает её;
     // в остальных режимах (ландшафт, десктоп) полоска всегда видна, и клик по ней по-старому открывает Сумку.
     el['map-me'].style.cursor = 'pointer';
@@ -3029,16 +3029,26 @@ const MapView = (() => {
     const chip = el['sky-chip'];
     if (chip) {
       const parts = [];
-      if (Sky.pref('night')) parts.push(PHASE_NAME[Sky.phase(t)]);
-      if (Sky.pref('weather')) parts.push(loc.name);
-      if (w) parts.push(`⚠ ${w.active ? _t("ещё {0}", [Sky.span(w.left)]) : `${Sky.NAMES[w.kind]} ${_t("через {0}", [Sky.span(w.minutes)])}`}`);
-      const txt = parts.join(' · ');
-      if (txt !== skyChip) {
-        skyChip = txt; chip.textContent = txt;
-        chip.title = Sky.effectLines(Sky.kindAt(t), night, loc.name).join('\n') || _t("Нажмите, чтобы узнать подробнее");
-        chip.classList.toggle('warn', !!w || loc.severe);
+      if (Sky.pref('night')) parts.push(['phase', PHASE_NAME[Sky.phase(t)]]);
+      if (Sky.pref('weather')) parts.push(['weather', loc.name]);
+      if (w) parts.push(['warning', w.active ? _t("ещё {0}", [Sky.span(w.left)]) : `${Sky.NAMES[w.kind]} ${_t("через {0}", [Sky.span(w.minutes)])}`]);
+      const key = JSON.stringify(parts);
+      if (key !== skyChip) {
+        skyChip = key;
+        chip.replaceChildren(...parts.map(([type, label]) => {
+          const span = document.createElement('span');
+          span.className = 'sky-part sky-part-' + type;
+          const icon = document.createElement('span'); icon.className = 'sky-part-icon'; icon.setAttribute('aria-hidden', 'true');
+          span.append(icon, document.createTextNode(label));
+          return span;
+        }));
       }
-      chip.hidden = !(Profile.data.wins >= 1) || !txt;
+      chip.dataset.phase = Sky.phase(t);
+      chip.dataset.weather = loc.vis;
+      chip.classList.toggle('warn', !!w || loc.severe);
+      chip.title = Sky.effectLines(Sky.kindAt(t), night, loc.name).join('\n') || _t("Нажмите, чтобы узнать подробнее");
+      chip.setAttribute('aria-label', parts.map(([type, label]) => type === 'warning' ? _t("Штормовое предупреждение") + ': ' + label : label).join(' · '));
+      chip.hidden = !(Profile.data.wins >= 1) || !parts.length;
     }
     if (syncGuests(night, force) && document.body.classList.contains('mode-map')) renderMonsters();
     // предупреждение всплывает один раз на каждую непогоду
