@@ -185,6 +185,7 @@ const MapView = (() => {
       banner = document.createElement('div'); banner.className = 'region-banner';
       banner.setAttribute('role', 'status'); parent.append(banner);
     }
+    banner.dataset.region = r[0].split(':')[0];
     banner.textContent = r[1]; banner.classList.add('show');
     clearTimeout(regionTimer);
     regionTimer = setTimeout(() => banner.classList.remove('show'), 2200);
@@ -1029,19 +1030,23 @@ const MapView = (() => {
     const lit = el['l-village'].querySelector('.bldg.lit');
     if (lit) lit.classList.remove('lit');
     el['map-svg'].classList.remove('over-bldg');
-    if (i < 0) { el['l-hover'].innerHTML = ''; return; }
-    const bid = map.cells[i].building;
+    if (i < 0) {
+      el['l-hover'].innerHTML = '';
+      if (!pinMode) el['map-tip'].textContent = _t("Нажмите на соту, чтобы идти. Нажмите на существо, чтобы узнать о нём и напасть.");
+      return;
+    }
+    const bid = known(i) && map.cells[i].building;
     if (bid && !monsterAt(i)) {
       const g = el['l-village'].querySelector(`.bldg[data-b="${bid}"]`);
       if (g) { g.classList.add('lit'); el['map-svg'].classList.add('over-bldg'); }
       el['l-hover'].innerHTML = '';
       const info = HexMap.BUILDINGS[bid];
-      el['map-tip'].innerHTML = _t("<b>{0}</b> — {1} Нажмите, чтобы войти.", [info.name, info.desc]);
+      if (!pinMode) el['map-tip'].innerHTML = _t("<b>{0}</b> — {1} Нажмите, чтобы войти.", [info.name, info.desc]);
       return;
     }
     const p = px(i);
     el['l-hover'].innerHTML = `<polygon points="${hexPts(p.x, p.y, 0.94)}" class="hover-hex"/>`;
-    el['map-tip'].innerHTML = describe(i);
+    if (!pinMode) el['map-tip'].innerHTML = describe(i);
   }
 
   // 2.3.6: заметная вспышка на сете (переход из журнала к метке/достопримечательности) — туман не трогает,
@@ -1074,8 +1079,8 @@ const MapView = (() => {
   function tap(i) {
     if (i < 0) return;
     closeCard();
+    if (pinMode) { setPinMode(false); el['map-tip'].innerHTML = describe(i); return togglePin(i); }
     el['map-tip'].innerHTML = describe(i);
-    if (pinMode) { setPinMode(false); return togglePin(i); }
     const sg = known(i) ? siegeAt(i) : null;
     if (sg) return showRaider(sg.r, sg.looter);
     const sp = known(i) ? monsterAt(i) : null;
@@ -1693,7 +1698,9 @@ const MapView = (() => {
     pinMode = !!on;
     document.getElementById('m-pin').classList.toggle('on', pinMode); syncToolsHead();
     el['map-svg'].classList.toggle('pin-mode', pinMode);
+    el['map-tip'].classList.toggle('pin-hint', pinMode);
     if (pinMode) el['map-tip'].textContent = _t("Нажмите на соту, чтобы поставить или снять метку.");
+    else el['map-tip'].innerHTML = hoverIdx >= 0 ? describe(hoverIdx) : _t("Нажмите на соту, чтобы идти. Нажмите на существо, чтобы узнать о нём и напасть.");
   }
   function togglePin(i) {
     if (i < 0) return;
