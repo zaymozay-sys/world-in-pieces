@@ -3455,20 +3455,29 @@ const credits = {
     return c;
   }
   const runState = () => { const r = Profile.data.run = Run.clean(Profile.data.run); return r; };
+  const arenaMetric = (key,label,value) => `<div class="arena-metric" data-arena-metric="${key}"><small>${label}</small><b>${value}</b></div>`;
+  const arenaRankPanel = (a) => {
+    const max = a.rank >= World.RANKS.length - 1;
+    const left = Math.max(0, World.ARENA_DAILY - a.fights);
+    return `<section class="arena-rank arena-rank-panel"><div class="arena-rank-art">${rankEmblem(a.rank)}</div><div class="arena-rank-copy"><b>${World.RANKS[a.rank]}</b>${max ? `<small>${_t("Максимальный ранг")}</small>` : `<span class="stars" aria-label="${a.stars}/${World.STARS}">${'★'.repeat(a.stars)}${'☆'.repeat(World.STARS - a.stars)}</span><small>${_t("Следующий ранг")}: ${World.RANKS[a.rank+1]}</small><progress max="${World.STARS}" value="${a.stars}" aria-label="${_t("Следующий ранг")}"></progress>`}</div><div class="arena-metrics">${arenaMetric('wins',_t("Победы"),a.wins)}${arenaMetric('losses',_t("Поражения"),a.losses)}${arenaMetric('reward',_t("Осталось боёв с наградой"),left+'/'+World.ARENA_DAILY)}</div></section>`;
+  };
+  const arenaFace = (faction,gender) => Figures.avatar(Factions.heroKind(faction, gender), null);
+  const arenaVersus = (nx) => {
+    const d = Profile.data, F = Factions.get(nx.faction), own = Factions.get(d.faction);
+    return `<section class="arena-versus"><div class="arena-fighter" data-side="hero"><span class="arena-fighter-label">${_t("Ваш герой")}</span><span class="arena-fig">${arenaFace(d.faction,d.gender)}</span><b>${escText(d.name || _t("Герой"))}</b><small>${own ? own.name : ''}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${Profile.level()}</b></span></div><span class="arena-vs" aria-hidden="true">VS</span><div class="arena-fighter" data-side="opponent"><span class="arena-fighter-label">${_t("Противник")}</span><span class="arena-fig">${arenaFace(nx.faction,nx.gender)}</span><b>${escText(nx.nick)}</b><small>${F.name}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${nx.level}</b></span><small>${_t("Ум")}: ${nx.ai}</small></div></section>`;
+  };
   const arena = {
     html() {
       const s = st.arena;
       let body;
       if (s.tab === 'shadows') {
-        const a = arenaState(), nx = a.next, F = Factions.get(nx.faction), rule = World.arenaRule(Daily.today());
+        const a = arenaState(), nx = a.next, rule = World.arenaRule(Daily.today());
         const rv = a.revenge, revLeft = World.REVENGE_DAILY - (a.revs || 0);
         const titles = Object.entries(World.RANK_TITLES).map(([r, id]) => `<li class="${a.best >= Number(r) ? 'ok' : ''}">${rankEmblem(Number(r))}${World.RANKS[r]} — «${Village.TITLES.find((t) => t.id === id).name}»</li>`).join('');
         body = `<p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p>
-          ${earlyGame() ? '' : `<div class="arena-rank">${rankEmblem(a.rank)}<b>${World.RANKS[a.rank]}</b> <span class="stars">${'★'.repeat(a.stars)}${'☆'.repeat(World.STARS - a.stars)}</span>
-            <small>${_t("Побед {0} · поражений {1} · боёв с наградой сегодня {2}/{3}", [a.wins, a.losses, a.fights, World.ARENA_DAILY])}</small></div>`}
-          <div class="arena-foe"><span class="arena-fig">${Figures.avatar(Factions.heroKind(nx.faction, nx.gender), null)}</span>
-            <div><b>${escText(nx.nick)}</b><small>${_t("Тень: {0} · уровень {1} · ум {2}", [F.name, nx.level, nx.ai])}</small></div></div>
-          <div class="arena-rule"><b>${rule.name}</b><small>${rule.desc}. ${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</small></div>
+          ${earlyGame() ? '' : arenaRankPanel(a)}
+          ${arenaVersus(nx)}
+          <div class="arena-rule"><span class="arena-rule-art">${MonsterArt.coinIcon('gold')}</span><div><b>${rule.name}</b><small>${rule.desc}</small><strong class="arena-rule-reward">${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</strong></div></div>
           <div class="arena-act"><button type="button" class="primary" data-arena="fight">${_t("В бой")}</button><button type="button" data-arena="reroll">${_t("Другой противник")}</button>
             ${rv ? `<button type="button" data-arena="revenge" ${revLeft > 0 ? '' : 'disabled'}>${_t("Реванш: {0} ({1})", [escText(rv.nick), revLeft])}</button>` : ''}</div>
           ${earlyGame() ? '' : `<h3>${_t("Титулы за ранги")}</h3><ul class="arena-list">${titles}</ul>`}`;

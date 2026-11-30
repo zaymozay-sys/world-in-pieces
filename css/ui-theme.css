@@ -2091,3 +2091,41 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .modal[data-scene="artistWorkshop"] .artist-rune .card-act { grid-column:1/-1; grid-row:auto; justify-content:flex-end; }
   .modal[data-scene="artistWorkshop"] .artist-collection { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* Арена: единый визуальный строй, реальные портреты и знаки рангов. */
+.modal[data-scene="arena"] .arena-rank-panel { display:grid; grid-template-columns:82px minmax(0,1fr); gap:8px 12px; align-items:center; background:radial-gradient(ellipse at 15% 25%,#9f752a30,transparent 70%),#211b16e8; border-color:#987443; }
+.modal[data-scene="arena"] .arena-rank-art { display:grid; place-items:center; }
+.modal[data-scene="arena"] .arena-rank-art .rank-emblem { width:78px; height:78px; object-fit:contain; }
+.modal[data-scene="arena"] .arena-rank-copy { display:grid; gap:4px; min-width:0; }
+.modal[data-scene="arena"] .arena-rank-copy progress { width:100%; height:8px; accent-color:#d9ad56; }
+.modal[data-scene="arena"] .arena-metrics { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.modal[data-scene="arena"] .arena-metric { display:grid; align-content:start; text-align:center; gap:4px; padding:6px 3px; min-width:0; background:#0e11119c; border-bottom:1px solid #a389544d; }
+.modal[data-scene="arena"] .arena-metric small { font-size:11px; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-metric b { font-size:18px; font-variant-numeric:tabular-nums; }
+.modal[data-scene="arena"] .arena-versus { display:grid; grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr); align-items:center; padding:12px 6px; gap:4px; background:linear-gradient(120deg,#36464b7a,#171514de 48%,#5932226b); border:1px solid #8f6b3b8c; border-radius:8px; }
+.modal[data-scene="arena"] .arena-fighter { display:grid; justify-items:center; align-content:start; gap:4px; min-width:0; text-align:center; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-fighter-label { color:#d1bd93; font-size:12px; font-weight:600; }
+.modal[data-scene="arena"] .arena-fighter .arena-fig { width:min(128px,100%); aspect-ratio:1; display:grid; place-items:center; overflow:hidden; border:1px solid #8e9c8f; border-radius:8px; background:radial-gradient(ellipse,#79846d30,#101415); }
+.modal[data-scene="arena"] .arena-fighter[data-side="opponent"] .arena-fig { border-color:#b38659; background:radial-gradient(ellipse,#c5844d30,#191110); }
+.modal[data-scene="arena"] .arena-fighter .arena-fig > :is(svg,img) { width:100%; height:100%; object-fit:contain; }
+.modal[data-scene="arena"] .arena-fighter-level { padding:3px 6px; border-radius:4px; background:#171511d9; font-size:12px; }
+.modal[data-scene="arena"] .arena-vs { text-align:center; font-family:var(--ui-display); font-weight:700; color:#d6b978; font-size:18px; text-shadow:0 2px 3px #000; }
+.modal[data-scene="arena"] .arena-rule { display:grid; grid-template-columns:42px minmax(0,1fr); gap:8px; align-items:center; }
+.modal[data-scene="arena"] .arena-rule-art { display:grid; place-items:center; }
+.modal[data-scene="arena"] .arena-rule-art .coin-icon { width:34px; height:34px; }
+.modal[data-scene="arena"] .arena-rule > div { display:grid; gap:4px; min-width:0; }
+.modal[data-scene="arena"] .arena-rule-reward { color:#f0cf85; font-size:12px; }
+.modal[data-scene="arena"] .arena-foe { padding:8px; border:1px solid #8a6a3c66; border-radius:8px; background:#181614a6; flex-wrap:wrap; }
+.modal[data-scene="arena"] .arena-foe .arena-fig { width:88px; height:88px; border-radius:8px; }
+.modal[data-scene="arena"] .arena-foe .arena-fig img { width:100%; height:100%; object-fit:contain; }
+.modal[data-scene="arena"] .arena-foe > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.modal[data-scene="arena"] .arena-act button { min-height:44px; white-space:normal; }
+.modal[data-scene="arena"] .arena-list .rank-emblem { width:32px; height:32px; vertical-align:middle; margin-right:5px; object-fit:contain; }
+@media(max-width:600px) {
+  .modal[data-scene="arena"] .arena-versus { grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); }
+  .modal[data-scene="arena"] .arena-vs { font-size:14px; }
+  .modal[data-scene="arena"] .arena-fighter .arena-fig { width:min(104px,100%); }
+  .modal[data-scene="arena"] .arena-rank-panel { grid-template-columns:64px minmax(0,1fr); }
+  .modal[data-scene="arena"] .arena-rank-art .rank-emblem { width:62px; height:62px; }
+  .modal[data-scene="arena"] .arena-act > button { flex:1 1 120px; }
+}

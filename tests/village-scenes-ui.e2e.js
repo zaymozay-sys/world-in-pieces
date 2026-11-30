@@ -123,6 +123,21 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.locator('[data-pet-stat="health"] b').textContent(), String(expectedPet.hp));
       assert.deepEqual(errors, []);
 
+      await p.evaluate(() => { Screens.close(); Screens.open('arena'); });
+      await p.locator('[data-tab="shadows"]').click();
+      const versus = p.locator('.arena-versus');
+      assert.equal(await versus.locator('.arena-fighter').count(),2);
+      assert.equal(await versus.locator('[data-side="hero"] .arena-fighter-level b').textContent(),String(await p.evaluate(()=>Profile.level())));
+      assert.equal(await versus.locator('[data-side="opponent"] .arena-fighter-level b').textContent(),String(await p.evaluate(()=>Profile.data.arena.next.level)));
+      assert.equal(await p.locator('[data-arena-metric="reward"] b').textContent(),await p.evaluate(()=>Math.max(0,World.ARENA_DAILY-Profile.data.arena.fights)+'/'+World.ARENA_DAILY));
+      assert.equal(await versus.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      assert.equal(await p.locator('.arena-rank-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      await p.locator('[data-tab="daily"]').click();
+      assert.equal(await p.locator('.arena-foe .arena-fig').count(),1);
+      await p.locator('[data-tab="results"]').click();
+      assert.equal(await p.locator('.arena-rank').count(),1);
+      await p.locator('[data-tab="shadows"]').click();
+      assert.equal(await p.locator('[data-arena="fight"]').count(),1);
       await p.evaluate(() => { Screens.close(); Screens.open('bank'); });
       const cap = await p.evaluate(() => Bank.capFor(Hero.priceScale(Profile.level())));
       assert.equal(Number(await p.locator('.bank-limit .money').getAttribute('data-n')), cap);
