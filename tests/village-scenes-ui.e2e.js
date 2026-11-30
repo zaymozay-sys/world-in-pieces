@@ -31,6 +31,23 @@ const screenshots = new Set(['library', 'alchemist', 'kennel', 'bank', 'arena', 
         }
       }
       assert.equal(colors.size, scenes.length);
+      const expectedPet=await p.evaluate(()=>{
+        Screens.close(); Profile.data.pet=Pets.makePet('wolf',5); Profile.data.pet.trust=65; Profile.setPetChoice('tamed'); const pet=Profile.pet(),f=Pets.petFighter(pet);
+        Screens.open('kennel');
+        return {hp:Math.round(f.max*Pets.boardHp(pet)),hit:Pets.petAttackAmount(f),trust:Pets.trustOf(pet)};
+      });
+      await p.locator('[data-tab="pet"]').click();
+      const metrics=p.locator('.pet-metrics');
+      assert.equal(await metrics.locator('.pet-metric').count(),6);
+      assert.equal(await metrics.locator('[data-pet-stat="health"] b').textContent(),String(expectedPet.hp));
+      assert.equal(await metrics.locator('[data-pet-stat="power"] b').textContent(),'≈ '+expectedPet.hit);
+      assert.equal(Number(await metrics.locator('[data-pet-stat="trust"] progress').getAttribute('value')),expectedPet.trust);
+      assert.equal(await metrics.locator('.ui-stat-icon').count(),2);
+      assert.ok(await p.locator('.pet-item-card .pet-item-art img').count()>=6);
+      assert.equal(await metrics.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      await p.locator('[data-tab="care"]').click();
+      assert.ok(await p.locator('[data-k-repair]').count());
+      
       await p.evaluate(() => { Screens.close(); Screens.open('bank'); });
       const cap = await p.evaluate(() => Bank.capFor(Hero.priceScale(Profile.level())));
       assert.equal(Number(await p.locator('.bank-limit .money').getAttribute('data-n')), cap);

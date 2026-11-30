@@ -1,6 +1,12 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Прочность": "Durability",
+  "Ум": "Intellect",
+  "Сыт ещё {0} {1}": "Fed for {0} more {1}",
+  "Готов к бою": "Ready for battle",
+  "Ещё не готов к бою: позанимайтесь в «Уходе»": "Not ready for battle yet: train in Care",
+  "Приём «{0}» (с ума {1})": "Ability “{0}” (from intellect {1})",
   "Самый сильный удар": "Strongest hit",
   "Урон за бой": "Damage in one battle",
   "Быстрейшая победа": "Fastest victory",

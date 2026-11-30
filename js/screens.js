@@ -2794,13 +2794,19 @@ const credits = {
       const hatch = (inc || eggKinds.length) ? _t("<h3>Инкубатор</h3><div class=\"card-list\">\n          {0}\n          {1}</div>", [inc ? _t("<div class=\"card\" style=\"--t:#e0b050\"><div class=\"card-body\"><span class=\"item-title\">{0}</span><span class=\"item-foot\">{1}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-k-collect=\"1\" {2}>Забрать</button></div></div>", [Pets.EGGS[inc.egg].name, inc.left > 0 ? _t("Согревается: ещё {0} {1}", [inc.left, inc.left === 1 ? _t("бой") : _t("боя")]) : _t("Вылупился: {0}!", [Pets.EGGS[inc.egg].chick]), inc.left > 0 ? 'disabled' : '']) : '', inc ? '' : eggKinds.map((k) => _t("<div class=\"card\" style=\"--t:#e0b050\"><div class=\"card-body\"><span class=\"item-title\">{0} × {1}</span><span class=\"item-foot\">Высидеть за {2 бой|боя|боёв}. Цена {3}. Вылупившийся питомец заменит прирученного.</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-k-hatch=\"{4}\" {5}>Высидеть</button></div></div>", [Pets.EGGS[k].name, eggs[k], Pets.HATCH_BATTLES, money(Pets.hatchCost(ht)), k, Profile.data.coins >= Pets.hatchCost(ht) ? '' : 'disabled'])).join('')]) : '';
       let petCard = '', care = '';
       if (!pet) {
-        petCard = _t("<p class=\"hint\">Питомец не выбран. {0}</p>", [home || tamed ? _t("Выберите, кто идёт в бой, кнопками выше.") : _t("Приручить можно зверя (крыса, волк, кабан, рысь, ёж…): победите вид {0 раз|раза|раз} — в бестиарии у Охотников появится кнопка «Приручить».", [Pets.TAME_WINS])]);
-        care = _t("<p class=\"hint\">Уход нужен питомцу, который идёт в бой. Выберите питомца на вкладке «Питомец».</p>");
-      } else {
-        const heroTier = Hero.tierFor(Profile.level());
-        const rc = Pets.repairCost(pet), fc = Pets.feedCost(pet), tc = Pets.trainCost(pet, heroTier);
-        const pf = Pets.petFighter(pet);
-        petCard = _t("<div class=\"card\" style=\"--t:{0}\"><span class=\"icon-wrap pet-ico\">{1}</span>\n            <div class=\"card-body\"><span class=\"item-title\">{2} {3}</span>\n              <span class=\"item-foot\">ХП {4} · удар ≈ {5} · прочность {6}/{7}{8}</span></div></div>", [tierColor(pet.tier), petArt(pet), Pets.petTitle(pet), colorChip(pet.tier), Math.round(pf.max * Pets.boardHp(pet)), Pets.petAttackAmount(pf), pet.durability, pet.maxDurability, (pet.fed > 0 ? _t(" · сыт ещё {0} {1}", [pet.fed, pet.fed === 1 ? _t("бой") : _t("боя")]) : '') + _t(" · ум {0}/100 · опыт {1}", [Pets.intellect(pet), pet.xp || 0]) + (Pets.battleReady(pet) ? '' : _t(" · ещё не готов к бою: позанимайтесь в «Уходе»")) + (pf.ability && typeof PET_ABILITIES !== 'undefined' && PET_ABILITIES.includes(pf.ability) && Bestiary.ability(Pets.donorOf(pet.speciesId)) ? _t(" · приём «{0}» (с ума {1})", [Bestiary.ability(Pets.donorOf(pet.speciesId)).name, 20]) : '')]);
+        const metric = (key,label,value,bar='') => `<div class="pet-metric" data-pet-stat="${key}"><span class="ui-stat-label">${uiStatIcon(key)}<span>${label}</span></span><b>${value}</b>${bar}</div>`;
+        const meter = (value,max,label) => `<progress value="${Math.max(0,Math.min(max,value))}" max="${Math.max(1,max)}" aria-label="${label}"></progress>`;
+        const trust=Pets.trustOf(pet), intel=Pets.intellect(pet), ready=Pets.battleReady(pet);
+        const details = [
+          metric('health',_t("Здоровье"),Math.round(pf.max * Pets.boardHp(pet))),
+          metric('power',_t("Удар"),'≈ '+Pets.petAttackAmount(pf)),
+          metric('durability',_t("Прочность"),pet.durability+'/'+pet.maxDurability,meter(pet.durability,pet.maxDurability,_t("Прочность"))),
+          metric('intellect',_t("Ум"),intel+'/100',meter(intel,100,_t("Ум"))),
+          metric('trust',_t("Доверие"),trust+'/'+Pets.TRUST_MAX,meter(trust,Pets.TRUST_MAX,_t("Доверие"))),
+          metric('xp',_t("Опыт"),pet.xp || 0)
+        ].join('');
+        const petNotes = [pet.fed > 0 ? _t("Сыт ещё {0} {1}",[pet.fed,pet.fed === 1 ? _t("бой") : _t("боя")]) : '', ready ? _t("Готов к бою") : _t("Ещё не готов к бою: позанимайтесь в «Уходе»"),pf.ability && typeof PET_ABILITIES !== 'undefined' && PET_ABILITIES.includes(pf.ability) && Bestiary.ability(Pets.donorOf(pet.speciesId)) ? _t("Приём «{0}» (с ума {1})",[Bestiary.ability(Pets.donorOf(pet.speciesId)).name,20]) : ''].filter(Boolean);
+        petCard = `<section class="card pet-overview" style="--t:${tierColor(pet.tier)}"><div class="pet-overview-head"><span class="pet-ico">${petArt(pet)}</span><div><span class="item-title">${escText(Pets.petTitle(pet))} ${colorChip(pet.tier)}</span><small class="pet-ready ${ready?'ready':'waiting'}">${petNotes[pet.fed>0?1:0]}</small></div></div><div class="pet-metrics">${details}</div><p class="hint pet-overview-notes">${escText(Pets.trustName(pet))}${petNotes.filter((_,i)=>i!==(pet.fed>0?1:0)).map(x=>' · '+escText(x)).join('')}</p></section>`;
         const sl = Pets.studyLeft(pet), canStudy = Pets.studyOpen(pet);
         const actCard = (k, title, foot, btn, dis, extra = '') => `<div class="card" style="--t:#8fc7a0"><div class="card-body"><span class="item-title">${k && Art.has('ui/act-' + k) ? `<img class="act-ic" src="${Art.url('ui/act-' + k)}" alt="">` : ''}${title}</span><span class="item-foot">${foot}</span></div><div class="card-act"><button type="button" ${extra} ${dis ? 'disabled' : ''}>${btn}</button></div></div>`;
         const ACT_NAME = { study: _t("Учёба"), ball: _t("Игра с мячом"), hunt: _t("Поиск клада"), drill: _t("Дрессировка"), rest: _t("Отдых"), scout: _t("Разведка") };
@@ -2819,6 +2825,7 @@ const credits = {
       }
       const eggTab = hatch || _t("<p class=\"hint\">Яйца редких питомцев падают с грифона, виверны и саламандры. Принесите яйцо — высидим здесь.</p>");
       const kt = s.tab || 'pet';
+      const petItemArt = key => typeof Art !== 'undefined' && Art.has(key) ? `<span class="pet-item-art"><img src="${Art.url(key)}" alt="" draggable="false"></span>` : '';
       const petExtra = (p) => {
         if (!p) return '';
         const tr = Pets.traitsOf(p);
@@ -2847,11 +2854,11 @@ const credits = {
             if (on) btn = up == null ? '' : `<button type="button" data-k-gear="charm" ${Profile.data.coins >= up ? '' : 'disabled'}>${_t("Улучшить")} ${money(up)}</button>`;
             else if (!cur) { const c = Pets.gearUpCost(p, 'charm'); btn = c == null ? '' : `<button type="button" data-k-amulet="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${_t("Сделать")} ${money(c)}</button>`; }
             else { const c = Pets.amuletSwapCost(p); btn = `<button type="button" data-k-amulet="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${_t("Сменить")} ${money(c)}</button>`; }
-            return `<div class="card" style="--t:${on ? '#e0b050' : '#c9b48a'}"><div class="card-body"><span class="item-title">${A.name} ${on ? colorChip(t) : ''}</span><span class="item-foot">${A.desc(shownT)}</span></div><div class="card-act">${btn}</div></div>`;
+            return `<div class="card pet-item-card" style="--t:${on ? '#e0b050' : '#c9b48a'}">${petItemArt('items/pet-amulet-'+id)}<div class="card-body"><span class="item-title">${A.name} ${on ? colorChip(t) : ''}</span><span class="item-foot">${A.desc(shownT)}</span></div><div class="card-act">${btn}</div></div>`;
           }).join('')}</div>`;
         })();
         const gearHtml = `<h3>${_t("Снаряжение питомца")}</h3><div class="card-list">${Pets.GEAR_IDS.filter((id) => id !== 'charm').map((id) => { const g = Pets.GEAR[id], t = Pets.gearTier(p, id), c = Pets.gearUpCost(p, id);
-          return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${g.name} ${t ? colorChip(t) : _t("нет")}</span><span class="item-foot">${g.desc}</span></div><div class="card-act">${c == null ? '' : `<button type="button" data-k-gear="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${t ? _t("Улучшить") : _t("Сделать")} ${money(c)}</button>`}</div></div>`; }).join('')}</div>`;
+          return `<div class="card pet-item-card" style="--t:#c9b48a">${petItemArt('items/pet-gear-'+id)}<div class="card-body"><span class="item-title">${g.name} ${t ? colorChip(t) : _t("нет")}</span><span class="item-foot">${g.desc}</span></div><div class="card-act">${c == null ? '' : `<button type="button" data-k-gear="${id}" ${Profile.data.coins >= c ? '' : 'disabled'}>${t ? _t("Улучшить") : _t("Сделать")} ${money(c)}</button>`}</div></div>`; }).join('')}</div>`;
         return `<h3>${_t("Кличка и черты")}</h3><div class="card-list"><div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${_t("Кличка")}: ${Pets.petTitle(p)}</span><span class="item-foot"><input id="k-name" class="pet-name-input" type="text" maxlength="${Pets.NAME_MAX}" placeholder="${_t("Новая кличка")}" value="${p.name || ''}"></span></div><div class="card-act"><button type="button" data-k-name="1">${_t("Сохранить")}</button></div></div>${traitCards}</div>${evoHtml}${gearHtml}${amuletHtml}${talents}`;
       };
       const zooHtml = () => {

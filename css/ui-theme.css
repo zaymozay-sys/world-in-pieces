@@ -1916,3 +1916,28 @@ body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 body.mode-battle .fi-pop > div[data-stat] > .ui-stat-label { color:#e1cba6; }
 body.mode-battle .fi-pop > div[data-stat] > b { flex:none; color:#f5e2bc; }
 body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
+
+/* Питомник: показатели спутника отдельно от действий, иллюстрации без внутренних рамок. */
+.modal[data-scene="kennel"] .pet-overview { display:grid; gap:10px; padding:12px; min-width:0; }
+.pet-overview-head { display:flex; align-items:center; gap:12px; min-width:0; }
+.modal[data-scene="kennel"] .pet-overview .pet-ico { width:clamp(84px,22vw,132px); height:clamp(84px,22vw,132px); background:none; border:0; border-radius:0; box-shadow:none; }
+.pet-overview .pet-ico img,.pet-overview .pet-ico svg { object-fit:contain; }
+.pet-overview-head > div { min-width:0; overflow-wrap:anywhere; }
+.pet-ready { display:block; margin-top:5px; color:#c6e0a5; }
+.pet-ready.waiting { color:#efbb91; }
+.pet-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); gap:6px 14px; }
+.pet-metric { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 5px; border-bottom:1px solid #a8895940; padding:5px 0; }
+.pet-metric .ui-stat-label { color:#d6c3a0; font-size:13px; }
+.pet-metric b { color:#f3dcaf; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pet-metric progress { grid-column:1/-1; width:100%; height:5px; accent-color:#a5c57e; }
+.pet-overview-notes { margin:0; overflow-wrap:anywhere; }
+.modal[data-scene="kennel"] .pet-item-card { align-items:center; }
+.pet-item-art { flex:0 0 64px; width:64px; height:64px; display:grid; place-items:center; }
+.pet-item-art img { width:100%; height:100%; object-fit:contain; }
+@media(max-width:420px) {
+  .modal[data-scene="kennel"] .pet-overview { padding:8px; }
+  .pet-metrics { gap:6px 10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pet-metric { grid-template-columns:1fr; }
+  .pet-metric b { white-space:normal; }
+  .pet-item-art { flex-basis:56px; width:56px; height:56px; }
+}
