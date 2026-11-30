@@ -2294,3 +2294,23 @@ body.mode-map .sky-x { width: 32px; color: #e1c9a4; border-left-color: #78613c; 
 body.mode-map .sky-win :is(.sky-chip,.sky-x):focus-visible { outline: 2px solid #f7d78b; outline-offset: -2px; }
 @media (pointer: coarse) { body.mode-map .sky-x { width: 44px; min-height: 44px; } body.mode-map .sky-chip:not([hidden]) { min-height: 44px; box-sizing: border-box; } }
 @media (max-height: 430px) { body.mode-map .sky-win { max-width: min(360px,calc(100vw - 24px)); } }
+
+/* Области мира: краткая надпись в стиле путевого атласа, с акцентом местности. */
+.map-view .region-banner {
+  --region-accent: #ddbd79;
+  color: var(--region-accent);
+  padding: 9px clamp(20px,5vw,52px);
+  overflow-wrap: anywhere;
+  background: linear-gradient(90deg,transparent,#1b160fea 18%,#17130fed 82%,transparent);
+  border-image: linear-gradient(90deg,transparent,var(--region-accent),transparent) 1;
+  letter-spacing: .025em;
+}
+.map-view .region-banner:is([data-region="meadow"],[data-region="forest"],[data-region="field"],[data-region="darkwood"],[data-region="swamp"]) { --region-accent: #c7d79d; }
+.map-view .region-banner:is([data-region="island"],[data-region="beach"],[data-region="sea"],[data-region="river"],[data-region="water"]) { --region-accent: #b3d9e5; }
+.map-view .region-banner:is([data-region="tundra"],[data-region="snow"],[data-region="mountain"]) { --region-accent: #d6e3f4; }
+.map-view .region-banner:is([data-region="castle"],[data-region="tower"],[data-region="ash"]) { --region-accent: #d8b8a8; }
+.map-view .region-banner::before,.map-view .region-banner::after { content: "◆"; font-size: .42em; vertical-align: middle; margin-inline: .9em; opacity: .8; }
+body.mode-map .map-tip { line-height: 1.35; overflow-wrap: anywhere; }
+body.mode-map .map-tip b { color: #f0deb6; }
+body.mode-map .map-tip.pin-hint { color: #ffda8b; }
+@media (max-height: 430px) { .map-view .region-banner { top: 35%; font-size: 18px; padding-block: 6px; } }
