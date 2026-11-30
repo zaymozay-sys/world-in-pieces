@@ -1329,7 +1329,7 @@ const MapView = (() => {
     const eliteNote = (elite ? _t("<p class=\"hint elite-note\">★ <b>Элитное существо</b>: свойство «{0}» — {1}. Крепче и злее, зато опыта ×{2} и монет ×{3}.</p>", [World.AFFIXES[World.affixFor(elite, m.ability)].name, World.AFFIXES[World.affixFor(elite, m.ability)].desc, World.ELITE.xp, World.ELITE.coins]) : '')
       + (G ? _t("<p class=\"hint elite-note\">👑 Особый приём стража — «{0}»: {1}.</p>", [G.name, G.desc]) : '');
     const xp = Math.round(Hero.xpReward(m, sp.tier, Profile.level(), HexMap.lvlOf(sp)) * (sp.scorp ? Balance.mobLevels.scorpReward : 1) * Growth.xpMul(Growth.steps(st, sp)) * (elite ? World.ELITE.xp : 1) * (Profile.perk('world') ? 1.15 : 1));
-    const abil = Object.entries(sc.stats).filter(([, v]) => v > 0).map(([k, v]) => `<span class="chip">${fmtStat(k, v)}</span>`).join('');
+    const abil = Object.entries(sc.stats).filter(([, v]) => v > 0).map(([k, v]) => `<span class="chip mc-stat" data-stat="${k}">${uiStatIcon(k)}<span>${fmtStat(k, v)}</span></span>`).join('');
     const weakRes = Bestiary.resourcesWeak(sp.tier, Hero.tierFor(Profile.level()));   // 1.6.6: слабее вашего цвета — ресурсов нет
     const drops = weakRes ? `<span class="hint">${_t("ресурсы и снаряжение не выпадают: существо слабее на 2 цвета и больше")}</span>` : m.drops.map(([kind]) => MonsterArt.resIcon(kind, sp.tier)).join('');
     const near = HexMap.dist(map.cells[st.pos], map.cells[sp.idx]) <= 1;
@@ -1349,10 +1349,10 @@ const MapView = (() => {
     }
     {                                                                // 2.4.0: словами — по силам ли существо; при первом показе объяснение точки
       const D = Balance.mobLevels.dot, dl = HexMap.lvlOf(sp) - Profile.level();
-      const word = dl <= D.weak ? _t("Слабее вас") : dl >= D.deadly ? _t("Смертельно опасно") : dl >= D.hard ? _t("Опасный противник") : _t("Равный вам");
+      const word = dl <= D.weak ? _t("Ниже вашего") : dl >= D.deadly ? _t("Намного выше вашего") : dl >= D.hard ? _t("Выше вашего") : _t("Близок к вашему");
       const lp = document.createElement('p'); lp.className = 'hint level-note'; lp.dataset.cmp = dl <= D.weak ? 'weak' : dl >= D.deadly ? 'deadly' : dl >= D.hard ? 'hard' : 'even';
-      lp.textContent = _t("{0} (уровень существа {1}, ваш {2}).", [word, HexMap.lvlOf(sp), Profile.level()]);
-      if (!Profile.data.dotHintSeen) { lp.textContent += ' ' + _t("Точка у значка уровня: серая — слабее вас, зелёная — равный вам, жёлтая — сильнее, красная — смертельно опасно."); Profile.data.dotHintSeen = 1; Profile.save(); }
+      lp.textContent = _t("Уровень: {0} (существо {1}, герой {2}).", [word, HexMap.lvlOf(sp), Profile.level()]);
+      if (!Profile.data.dotHintSeen) { lp.textContent += ' ' + _t("Точка у уровня показывает только разницу уровней, а прогноз победы учитывает характеристики."); Profile.data.dotHintSeen = 1; Profile.save(); }
       const nb = el['map-card'].querySelector('.mc-body'); if (nb) nb.insertBefore(lp, el['map-card'].querySelector('.mc-act'));
     }
     // 1.4.8: перед боем можно оставить питомца дома (он остаётся выбранным, просто не идёт в этот бой и следующие, пока галочка снята).
@@ -1384,6 +1384,12 @@ const MapView = (() => {
       while (!fits() && fs > 9.5) { fs -= 0.5; set(); }
       while (!fits() && ph < 144) { ph += 8; set(); }
     }
+    const chance = card.querySelector('.danger');
+    if (chance) { chance.insertAdjacentHTML('beforebegin', `<span class="mc-chance-label">${_t("Прогноз боя")}: </span>`); }
+    const hp = card.querySelector('.chips > .chip:first-child');
+    if (hp) { hp.classList.add('mc-stat'); hp.dataset.stat = 'health'; hp.insertAdjacentHTML('afterbegin', uiStatIcon('health')); }
+    const reward = card.querySelector('.mc-drops > .hint:last-child');
+    if (reward) reward.classList.add('mc-reward-summary');
     const ttl = card.querySelector('.mc-title');
     if (ttl && sp && sp.zone) ttl.insertAdjacentHTML('beforebegin', Art.zoneIcon(sp.zone));
     const body = card.querySelector('.mc-body'), drops = card.querySelector('.mc-drops');

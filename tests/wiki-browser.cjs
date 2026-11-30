@@ -50,6 +50,29 @@ const { chromium } = require('playwright');
         return !!document.querySelector('#map-card [data-act="attack"]') && !document.querySelector('#map-card [data-act="quick"]');
       });
       if (!normalOnly) throw new Error('Quick battle must remain disabled');
+      const cardCheck = await page.evaluate(() => {
+        const card = document.querySelector('#map-card .mcv');
+        if (!card) return false;
+        const original = ['a','b','c'].find(s => card.classList.contains('mcv-'+s));
+        const btn = card.querySelector('[data-mc-skin]');
+        const styles = new Set();
+        let portrait = false, fits = true;
+        for(let i=0;i<3;i++){
+          const mode=['a','b','c'].find(s=>card.classList.contains('mcv-'+s));
+          styles.add(mode);
+          if(mode==='b'){
+            const art=card.querySelector('.mc-art'), image=art.firstElementChild;
+            portrait=image.getBoundingClientRect().height>=art.getBoundingClientRect().height*.85;
+          }
+          const rect=card.getBoundingClientRect();
+          fits=fits&&rect.left>=-2&&rect.right<=innerWidth+2;
+          btn.click();
+        }
+        return styles.size===3&&card.classList.contains('mcv-'+original)&&portrait&&fits&&
+          !!card.querySelector('.mc-chance-label')&&!!card.querySelector('.level-note')&&
+          !!card.querySelector('[data-stat="health"] .ui-stat-icon')&&!!card.querySelector('.mc-reward-summary');
+      });
+      if(!cardCheck) throw new Error('Monster card: portrait, styles, stats or estimate layout failed');
       if (width === 320) {
         const mobile = await page.evaluate(() => {
           MapView.refreshMonsters();

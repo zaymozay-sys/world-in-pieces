@@ -1992,3 +1992,21 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .modal[data-scene="alchemist"] .alch-shelf .sh-body { grid-column:2; }
   .modal[data-scene="alchemist"] .alch-shelf :is(.alch-status,.alch-ingredient,.sh-foot) { grid-column:1/-1; }
 }
+
+/* 2.6.8 — карточки существ на карте: крупное искусство и отдельные уровни/прогноз. */
+.map-card.mcv-b .mc-art > * { top:52%; height:96%; width:auto; max-width:75%; object-fit:contain; }
+.map-card.mcv-b .mc-art > .dragon-art.sm { height:92%; width:auto; aspect-ratio:1; }
+.map-card.mcv-b .mc-art { min-height:110px; }
+.map-card.mcv-b { gap:3px; }
+.map-card.mcv .mc-chance-label { font-size:11px; color:#d6c3a0; }
+.map-card.mcv .mc-stat { display:inline-flex; align-items:center; gap:3px; }
+.map-card.mcv .mc-stat .ui-stat-icon { width:19px; height:19px; flex:none; object-fit:contain; }
+.map-card.mcv .mc-drops .res-icon { width:36px; height:36px; }
+.map-card.mcv .mc-reward-summary { flex-basis:100%; font-weight:600; color:#f0d39b; font-variant-numeric:tabular-nums; }
+.map-card.mcv .level-note { font-size:12px; overflow-wrap:anywhere; }
+.map-card.mcv-b .mc-drops { padding-top:22px; margin-top:8px; }
+@media(max-width:420px) {
+  .map-card.mcv-b .mc-art > * { max-width:72%; height:91%; }
+  .map-card.mcv .mc-stat .ui-stat-icon { width:17px; height:17px; }
+  .map-card.mcv .mc-drops .res-icon { width:32px; height:32px; }
+}
