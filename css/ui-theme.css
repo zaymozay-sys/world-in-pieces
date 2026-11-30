@@ -1843,11 +1843,19 @@ body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 }
 
 /* Витрина: компактные пиктограммы для переключения вида и сброса фильтров. */
-.modal .shop-view-controls button.shop-view-icon {
-  display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
-  width:40px; min-width:40px; min-height:40px; padding:5px; border-radius:7px;
+.modal .ui-action-svg { display:block; width:21px; height:21px; flex:none; pointer-events:none; }
+.modal .shop-view-controls button.ui-icon-button,
+.modal.home-modal .stash-views button.ui-icon-button,
+.modal.home-modal button.stash-reset.ui-icon-button {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px;
+  padding:5px; border-radius:7px;
 }
-.modal .shop-view-controls button.shop-view-icon svg { width:21px; height:21px; flex:none; pointer-events:none; }
+.modal.home-modal .stash-status-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.modal.home-modal .stash-status-row .stash-summary { min-width:0; overflow-wrap:anywhere; }
+.modal.home-modal .stash-status-row button[hidden] { display:none; }
+.modal .forge-back { gap:6px; }
+.modal .forge-back .ui-action-svg { width:18px; height:18px; }
 @media (pointer:coarse) {
-  .modal .shop-view-controls button.shop-view-icon { width:44px; min-width:44px; min-height:44px; }
+  .modal .forge-back { min-height:44px; }
 }

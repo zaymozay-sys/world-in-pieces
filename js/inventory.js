@@ -6,6 +6,18 @@ const I_PT = (typeof Pets !== 'undefined') ? Pets : require('./pets.js');
 const artVar = (name, key) => (typeof Art !== 'undefined' && Art.has(key)) ? `--${name}:url('${new URL(Art.url(key), location.href).href}');` : '';
 const cardArtVars = () => artVar('seal', 'ui/card-seal') + artVar('frame', 'ui/card-frame') + artVar('divider', 'ui/card-divider');
 
+// Общие пиктограммы служебных действий. Только фиксированные SVG, подписи локализованы.
+const uiActionIcon = (key) => {
+  const shapes = {grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',back:'<path d="M20 12H4m7-7-7 7 7 7"/>'};
+  return Object.prototype.hasOwnProperty.call(shapes,key) ? '<svg class="ui-action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shapes[key]+'</svg>' : '';
+};
+const uiIconButton = (btn,key,label) => {
+  btn.title=label; btn.setAttribute('aria-label',label);
+  const icon=uiActionIcon(key);
+  if(!icon){btn.textContent=label;return;}
+  btn.classList.add('ui-icon-button'); btn.innerHTML=icon;
+};
+
 const Profile = (() => {
   const KEY = 'gem-match-profile-v2';
   const OLD_KEY = 'gem-match-profile';
@@ -1584,7 +1596,7 @@ const Inventory = (() => {
     const condition = select('condition', _t("Состояние предмета"), [['',_t("Любое состояние")],['wear',_t("Можно надеть")],['repair',_t("Нужен ремонт")],['protected',_t("Защищённые вещи")]]);
     const views=document.createElement('div'); views.className='stash-views';
     for(const [id,label] of [['grid',_t("Значки")],['list',_t("Список")]]) {
-      const b=document.createElement('button'); b.type='button'; b.dataset.stashView=id; b.textContent=label;
+      const b=document.createElement('button'); b.type='button'; b.dataset.stashView=id; uiIconButton(b,id,label);
       b.addEventListener('click',()=>{stashFilters.view=id;apply();}); views.append(b);
     }
     panel.append(views);
@@ -1607,8 +1619,8 @@ const Inventory = (() => {
     }
     panel.append(filters);
     const summary = document.createElement('div'); summary.className = 'stash-summary'; summary.setAttribute('role', 'status');
-    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'stash-reset'; reset.textContent = _t("Сбросить фильтры");
-    panel.append(summary, reset);
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'stash-reset'; uiIconButton(reset,'reset',_t("Сбросить фильтры"));
+    const statusRow=document.createElement('div'); statusRow.className='stash-status-row'; statusRow.append(summary,reset); panel.append(statusRow);
     function apply() {
       const { q, type, tier, sort, favorite, set, condition, view } = stashFilters, query = q.trim().toLowerCase();
       const filtering = !!(query || type || tier || favorite || set || condition);

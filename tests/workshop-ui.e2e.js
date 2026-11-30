@@ -7,7 +7,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
   const browser = await launch();
   try {
     for (const width of [390, 1280]) {
-      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500 });
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, reducedMotion: 'reduce' });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(URL);
@@ -50,8 +50,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         const b=page.locator('[data-shop-view="'+key+'"]');
         assert.ok(await b.getAttribute('aria-label'),'пиктограмма имеет доступное название');
         assert.equal(await b.locator('svg').count(),1);
-        const rect=await b.boundingBox();
-        assert.ok(rect.width>=40&&rect.height>=40,'доступная кнопка вида');
+        const rect=await b.evaluate(e=>({width:e.offsetWidth,height:e.offsetHeight}));
+        assert.ok(rect.width>=44&&rect.height>=44,'доступная кнопка вида: '+JSON.stringify({key,...rect}));
       }
       assert.equal(await page.locator('.shop-section:not([hidden])').count(), 1);
       assert.equal(await page.locator('.shop-gear').isVisible(), true);
