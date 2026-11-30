@@ -44,7 +44,15 @@ jobs:
           node tests/startup261.e2e.js
           node tests/save.e2e.js
           node tests/wiki-sync.e2e.js
-          node tests/whatsnew209.e2e.js
+          # Check persistence on the actual deployment protocol; file:// storage is implementation-defined.
+          python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/wip-whatsnew-server.log 2>&1 &
+          WIP_HTTP_PID=$!
+          trap 'kill "$WIP_HTTP_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          WIP_URL=http://127.0.0.1:8766/index.html node tests/whatsnew209.e2e.js
           node tests/hero-legend.e2e.js
       - name: Боевая панель и новые интерфейсы
         run: |
