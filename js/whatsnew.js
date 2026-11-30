@@ -4,6 +4,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Whatsnew = (() => {
   const NOTES = {
     '2.6.9': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Clearer map notifications, filters, minimap, weather panel and keyboard navigation.' : 'Улучшены уведомления карты, фильтры, мини-карта, погода и управление с клавиатуры.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Consistent asset versions prevent outdated interface files from being loaded after the update.' : 'Обновлены версии подключаемых файлов, чтобы старое оформление не оставалось в кэше.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Opening a creature directly now clears unrelated bestiary filters; the collection indicator is no longer duplicated.' : 'При прямом открытии существа сбрасываются посторонние фильтры бестиария; убран дублирующий индикатор коллекции.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Additional checks cover the Hero Legend image export and bestiary navigation.' : 'Расширены проверки экспорта Легенды героя и навигации бестиария.',
