@@ -178,17 +178,43 @@ console.log('medals 1.6.2: комплекты ok');
 }
 console.log('medals 1.6.2: ступени ok');
 
-/* ---------- 1.6.2: медали за стиль боя ---------- */
+/* ---------- Накопительное мастерство ---------- */
 {
-  const ids = Medals.STYLE_ORDER.map(Medals.styleMedalId);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 9, spells: 4, elixirs: 0 }, []), []);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, []), ['style:flawless', 'style:swift', 'style:nomagic']);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 8, spells: 1, elixirs: 3 }, []), ['style:onespell', 'style:alchemist']);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, [{ id: 'style:flawless' }]), ['style:swift', 'style:nomagic'], 'уже полученная не выдаётся');
-  for (const id of ids) { assert.ok(Object.keys(Medals.bonusFor(id)).length === 1, id); assert.ok(Medals.nameFor(id) !== id, id); }
-  assert.strictEqual(Medals.groupDone('style', ids.map((id) => ({ id }))), true);
+  const ids = Medals.STYLE_ORDER.map(Medals.styleMedalId), progress = {};
+  const base = { eligible:true, heroLevel:30, enemyLevel:30, moves:3, spells:0, damageTaken:0, revived:false, elixirKinds:0, boss:false };
+  const check = (species, extra = {}) => Medals.checkStyleMedals({...base,species,...extra}, [], progress);
+  assert.deepStrictEqual(check('wolf',{enemyLevel:29}),[]);
+  assert.deepStrictEqual(check('wolf',{eligible:false}),[]);
+  assert.deepStrictEqual(check('wolf'),[]);
+  for(let i=0;i<20;i++) assert.deepStrictEqual(check('wolf'),[]);
+  assert.equal(progress.flawless.length,1);
+  for(const species of ['boar','troll','golem']) assert.deepStrictEqual(check(species),[]);
+  assert.deepStrictEqual(check('dragon'),['style:flawless','style:swift']);
+  assert.equal(progress.nomagic.length,5);
+  const bossProgress={};
+  const boss=(species, extra={})=>Medals.checkStyleMedals({...base,species,boss:true,moves:9,spells:3,damageTaken:15,...extra},[],bossProgress);
+  assert.deepStrictEqual(boss('boss1',{healElixir:true}),[]);
+  assert.deepStrictEqual(boss('boss1',{revived:true}),[]);
+  assert.deepStrictEqual(boss('boss1'),[]);
+  assert.deepStrictEqual(boss('boss1'),[]);
+  assert.deepStrictEqual(boss('boss2'),[]);
+  assert.deepStrictEqual(boss('boss3'),['style:unbroken']);
+  const old=ids.slice(0,5).map(id=>({id}));
+  assert.equal(Medals.groupDone('style',old),false);
+  old[4].legacyStyleComplete=true;
+  assert.equal(Medals.groupDone('style',old),true);
+  assert.equal(Medals.groupDone('style',ids.map(id=>({id}))),true);
+  assert.deepStrictEqual(Medals.cleanStyleProgress({flawless:['wolf','wolf',null,'<x>']}).flawless,['wolf']);
+  const other={};
+  const earned=[];
+  for(let i=0;i<5;i++){
+    const result=Medals.checkStyleMedals({...base,species:'type'+i,moves:8,damageTaken:5,spells:1,elixirKinds:3},earned,other);
+    if(i<4)assert.deepStrictEqual(result,[]);
+    else assert.deepStrictEqual(result,['style:onespell','style:alchemist']);
+  }
+  for(const id of ids)assert.notEqual(Medals.nameFor(id),id);
 }
-console.log('medals 1.6.2: стиль боя ok');
+console.log('medals: накопительное мастерство ok');
 
 /* ---------- 1.6.2: медали за мир ---------- */
 {
