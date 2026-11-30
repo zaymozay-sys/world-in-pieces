@@ -919,7 +919,7 @@ const ResInfo = (() => {
     const R = Bestiary.RESOURCES[kind]; if (!R) return;
     tier = Number(tier) || 1; curTier = tier;
     // 2.0.7: по решению владельца карточка ресурса не рассказывает, с кого он падает и для чего нужен — только название и цена
-    if (!pop) { pop = document.createElement('div'); pop.className = 'modal-back item-info-back'; pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-rc]')) { close(); return; }
+    if (!pop || !pop.isConnected) { pop = document.createElement('div'); pop.className = 'modal-back item-info-back resource-info-back'; pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-rc]')) { close(); return; }
       const lk = e.target.closest('[data-lk]');
       if (lk) { e.preventDefault(); const k = lk.dataset.lk, box = pop.querySelector('.res-tip'); if (!box) return;
         const same = box.dataset.k === k && !box.hidden; box.dataset.k = k; box.hidden = same;
@@ -927,6 +927,7 @@ const ResInfo = (() => {
     pop.innerHTML = `<div class="modal icard-modal res-card" role="dialog" aria-label="${esc(R.name)}" style="--t:${Tiers.get(tier).color};${typeof Art !== 'undefined' && Art.has('ui/parchment') ? `--parch:url('${new URL(Art.url('ui/parchment'), location.href).href}')` : ''}"><div class="loot-card"><span class="lc-ico">${MonsterArt.resIcon(kind, tier)}</span><b>${esc(R.name)} (${esc(Tiers.get(tier).name)})</b>
       <p><span class="hint">${_t("Цена в Лавке:")}</span> ${MonsterArt.moneyHtml(Bestiary.resPrice(kind, tier))}</p><p class="res-tip" hidden></p></div>
       <div class="reset"><button type="button" class="primary" data-rc="1">${_t("Закрыть")}</button></div></div>`;
+    pop.querySelector('[data-rc]').focus({preventScroll:true});
   }
   function close() { if (pop) { pop.remove(); pop = null; } }
   return { open, close };
