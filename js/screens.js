@@ -3713,17 +3713,28 @@ const credits = {
       const kind = (typeof Factions !== 'undefined') ? Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender) : null;
       const fig = (kind && typeof Figures !== 'undefined') ? `<div class="hc-fig figure-box">${Figures.figure(kind, Profile.gear())}</div>` : '';
       const level = Profile.level(), earnedAll = Profile.medals();
-      // Публичная визитка содержит только явно выбранные игровые сведения, без сохранения и идентификаторов.
-      const snapshot = { v: 1, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length,
-        gear: Gear.equipped(Profile.gear()).slice(0, 16).map(it => [it.id, String(it.name).slice(0, 100), it.plus || 0]),
-        medals: c.medals.slice(0, 18).map(m => {
+      // Публичная визитка: только игровой прогресс. Избранные медали идут первыми.
+      const fav = Profile.favMedals(), ordered = c.medals.slice().sort((a,b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0));
+      const chosen = Profile.data.cosmetics && Profile.data.cosmetics.title;
+      const title = Village.TITLES.find(t => t.id === chosen);
+      const pet = Profile.pet();
+      const bg = st.herocard.bg || 'splash-landscape';
+      const speciesCount = Object.values(Profile.data.bestiary || {}).filter(r => r && r.wins > 0).length;
+      const snapshot = { v: 2, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
+        wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
+        gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color]),
+        medals: ordered.slice(0,36).map(m => {
           const id = m.id, species = Medals.killSpecies(id), mm = id.startsWith('m:') ? Medals.masterOf(id) : null;
-          const k = Medals.styleKey(id) || Medals.worldKey(id) || Medals.secretKey(id) || (mm && mm.s) || (Medals.elixirKey(id) ? 'elixir' : id.split(':')[0]);
-          const key = 'ui/medal-' + k;
-          return [String(m.name).slice(0, 100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : '')];
+          const k = Medals.styleKey(id) || Medals.worldKey(id) || Medals.secretKey(id) || (mm && mm.s) || (Medals.elixirKey(id) ? 'elixir' : id.startsWith('streak:') ? 'lines' : id.split(':')[0]);
+          const key = 'ui/medal-' + k, earned = earnedAll.find(e => e.id === id);
+          return [String(m.name).slice(0,100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : ''), fav.includes(id) ? 'Избранная награда' : '', Tiers.get(earned ? earned.tier : 1).color];
         }),
-        merits: c.merits.slice(0, 16).map(m => String(HeroCard.meritText(m)).slice(0, 240)) };
-      const encoded = btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        merits: c.merits.slice(0,16).map(m => String(HeroCard.meritText(m)).slice(0,240)),
+        pet: pet ? [String(Pets.petTitle(pet)).slice(0,100), Art.has('pets/' + pet.speciesId) ? 'pets/' + pet.speciesId : 'monsters/' + Pets.donorOf(pet.speciesId), 'Цвет: ' + String(Tiers.get(pet.tier).name), Pets.intellect(pet)] : null,
+        chron: Chron.list(Profile.data).slice(0,8).map(e => [Chron.dateStr(e.t), String(Chron.text(e)).slice(0,220)]) };
+      const encode = () => btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      let encoded = encode();
+      while (encoded.length > 23000 && snapshot.medals.length > 3) { snapshot.medals.pop(); encoded = encode(); }
       const publicUrl = 'hero.html#' + encoded;
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
       const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
@@ -3738,10 +3749,15 @@ const credits = {
         <h3>${_t("Заслуги")}</h3><ul class="jr-list">${merits}</ul>
         <h3>${_t("Медали: {0}", [c.medals.length])}</h3>${medalGrid}
         ${giftsSection}
+        <h3>Оформление легенды</h3><div class="tabs">${[['splash-landscape','Мир'],['castle','Замок'],['village','Деревня'],['herocard','Летопись'],['lighthouse','Маяк']].map(([id,label]) => '<button type="button" class="'+(bg===id?'on':'')+'" data-cardbg="'+id+'">'+label+'</button>').join('')}</div>
+        <p class="hint">Титул берётся из Гардероба Ратуши, три избранные медали — из коллекции наград.</p>
         <div class="mc-act"><a href="${publicUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 16px;border:1px solid #ba965e;border-radius:6px;color:#f4d9ab;background:#292520;text-decoration:none">Открыть легенду героя ↗</a><button type="button" data-copylink="${encoded}">Скопировать ссылку</button><button type="button" data-copycard="1">${_t("Скопировать визитку")}</button></div>
         <p class="hint">${st.herocard.msg || 'Ссылка показывает достижения на момент создания. Ею можно поделиться с друзьями.'}</p></div></div>`;
     },
     click(b) {
+      if (b.dataset.cardbg && ['splash-landscape','castle','village','herocard','lighthouse'].includes(b.dataset.cardbg)) {
+        st.herocard.bg = b.dataset.cardbg; st.herocard.msg = ''; render(); return;
+      }
       if (b.dataset.copylink) {
         const url = new URL('hero.html#' + b.dataset.copylink, location.href).href;
         const ok = () => { st.herocard.msg = 'Ссылка скопирована.'; render(); };
