@@ -24,7 +24,7 @@ const Unlocks = (() => {
 
   // Одна строка-подсказка: что делать прямо сейчас. quests — Quests.list(data).
   function goal(d, quests) {
-    if (wins(d) < 1) return _t("Цель: победите первое существо — нажмите на любого зверя на карте.");
+    if (wins(d) < 1) return _t("Первая цель: победите ближайшее слабое существо. Нажмите на эту строку, чтобы найти его на карте.");
     const list = quests || [];
     const giverOk = (q) => !GIVERS[q.giver] || isOpen(d, GIVERS[q.giver][0]);
     const ready = list.find((q) => q.accepted && q.done && !q.claimed);

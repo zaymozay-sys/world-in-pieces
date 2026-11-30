@@ -570,8 +570,11 @@ const Screens = (() => {
     st.fac.name = e.target.value;
     const btn = root.querySelector('[data-act="start"]');
     if (btn) btn.disabled = !canStartGame();
+    const why = root.querySelector('.start-why');
+    if (why) { why.textContent = startStatus(); why.classList.toggle('ok', canStartGame()); }
   }
   const canStartGame = () => !!(st.fac.name && st.fac.name.trim() && st.fac.gender && st.fac.picked);
+  const startStatus = () => canStartGame() ? _t("Всё готово — нажмите «Начать игру!»") : !st.fac.name.trim() && !st.fac.gender ? _t("Введите ник и выберите пол героя") : !st.fac.name.trim() ? _t("Введите ник героя") : _t("Выберите пол героя");
   const head = (title) => `<header><h2>${title}</h2><span class="wallet-head">${money(Profile.data.coins)}</span>${wikiHelpTopics[cur] ? `<button type="button" class="wiki-context-help" data-act="wiki-context" title="${_t("Открыть статью в базе знаний")}" aria-label="${_t("Открыть статью в базе знаний")}">?</button>` : ''}<button type="button" class="close" data-act="close">${_t("Закрыть")}</button></header>`;
   const tabs = (items, active) => `<div class="tabs">${items.map((it) => !it ? '<span class="tab-sep" aria-hidden="true"></span>' : (([k, label]) => `<button type="button" class="${k === active ? 'on' : ''}" data-tab="${k}">${label}</button>`)(it)).join('')}</div>`;
   const tierPicker = (max, active, attr) => `<div class="tier-picker">${Tiers.LIST.map((t) => `<button type="button" class="tp ${t.id === active ? 'on' : ''}" data-tier="${t.id}" style="--t:${t.color};--ti:${t.ink}" ${t.id > max ? 'disabled' : ''} data-${attr}="${t.id}" title="${t.name}">${t.id}</button>`).join('')}</div>`;
@@ -1557,7 +1560,7 @@ const Screens = (() => {
         // 1.2.8: фон приветствия — иллюстрация деревни и округи (ui/map-overview), если есть
         const wscene = (typeof Art !== 'undefined' && Art.has('ui/map-overview'))
           ? ` style="background-image:linear-gradient(180deg, rgba(20,16,10,.25), rgba(20,16,10,.7)), url('${Art.url('ui/map-overview')}');background-size:cover;background-position:center"` : '';
-        return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Добро пожаловать!\"><header><h2>Добро пожаловать!</h2></header>\n          <div class=\"screen-body\"{0}>\n            <p class=\"hint\">Мир «Грань»: Великий кристалл раскололся, и народы спорят за его осколки — камни на поле боя. Выберите герб фракции, за которую хотите играть. В обучении вы вели временного героя-гнома: выбор заменит его, и награды обучения останутся с вами.</p>\n            <div class=\"fac-crest-grid\">{1}</div>\n          </div></div>", [wscene, cards]);
+        return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Добро пожаловать!\"><header><h2>Добро пожаловать!</h2></header>\n          <div class=\"screen-body\"{0}>\n            <p class=\"hint\">Мир «Грань»: Великий кристалл раскололся, и народы спорят за его осколки — камни на поле боя. Выберите герб фракции, за которую хотите играть. До выбора народа в обучении используется временный герой-гном. Полученные награды сохраняются.</p>\n            <div class=\"fac-crest-grid\">{1}</div>\n          </div></div>", [wscene, cards]);
       }
       const draftGender = s.first ? s.gender : Profile.data.gender;
       const ids = s.first ? [s.picked] : Factions.ORDER;
@@ -1579,7 +1582,7 @@ const Screens = (() => {
         : _t("Сменить фракцию можно в любой момент в Ратуше. Вещи чужой фракции при этом снимаются.");
       const backBtn = s.first ? _t("<button type=\"button\" class=\"close\" data-act=\"back\">← Назад к гербам</button>") : '';
       const reg = s.first ? _t("<div class=\"reg-row\">\n          <label class=\"reg-field\"><span>Ваш ник</span><input type=\"text\" maxlength=\"20\" placeholder=\"Как вас называть?\" value=\"{0}\" data-nick></label>\n          <button type=\"button\" class=\"link-btn\" data-random-name=\"1\">Не знаю, как назваться → случайное имя</button>\n        </div>", [escText(s.name)]) : '';
-      const startBtn = s.first ? _t("<div class=\"reset\">{1}<button type=\"button\" class=\"primary\" data-act=\"start\" {0}>Начать игру!</button></div>", [canStartGame() ? '' : 'disabled', canStartGame() ? `<small class="start-why ok">${_t("Всё готово — нажмите «Начать игру!»")}</small>` : `<small class="start-why">${_t("Введите ник и выберите пол героя")}</small>`]) : '';
+      const startBtn = s.first ? _t("<div class=\"reset\">{1}<button type=\"button\" class=\"primary\" data-act=\"start\" {0}>Начать игру!</button></div>", [canStartGame() ? '' : 'disabled', `<small class="start-why${canStartGame() ? ' ok' : ''}" role="status">${startStatus()}</small>`]) : '';
       return `<div class="modal" role="dialog" aria-label="${title}"><header>${backBtn}<h2>${title}</h2>${s.first ? '' : _t("<button type=\"button\" class=\"close\" data-act=\"close\">Закрыть</button>")}</header>
         <div class="screen-body"><p class="hint">${lead}</p>${reg}${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}<div class="fac-grid">${cards}</div>${startBtn}</div></div>`;
     },
