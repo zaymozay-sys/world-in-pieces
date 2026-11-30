@@ -558,6 +558,7 @@ const Screens = (() => {
       if (e.target.dataset.bq !== undefined) bs.q = e.target.value; else bs.fam = e.target.value;
       const lst = root.querySelector('.beast-list');
       if (lst) lst.innerHTML = bestTiles(bs, Profile.species());
+      const count=root.querySelector('.beast-result-count');if(count)count.textContent=_t("Найдено: {0}",[bestVisible(bs,Profile.species()).length]);
       return;
     }
     if (cur === 'wiki' && e.target.dataset.wq !== undefined) {
@@ -1445,8 +1446,10 @@ const Screens = (() => {
     if (!ids.length) return EmptyArt.html('paw', _t("Никого не нашлось"), _t("Измените поиск или фильтр."));
     return ids.map((id) => {
       const m = Bestiary.MONSTERS[id], open = known.includes(id);
+      const tier=Math.max(1,Profile.maxTier(id)||1),wins=Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0), key='map/mob-'+id;
+      const picture=typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
       return open
-        ? _t("<button type=\"button\" class=\"beast {0}\" data-species=\"{1}\" title=\"{3}\"><span class=\"beast-art\">{2}</span><b>{3}</b><small>открыт уровень {4}</small></button>", [s.sel === id ? 'on' : '', id, MonsterArt.has(id) ? MonsterArt.bust(id, Profile.maxTier(id)) : Figures.avatar('dragon', null), m.name, Profile.maxTier(id)])
+        ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
         : _t("<div class=\"beast locked\" title=\"{2}\"><span class=\"beast-art sil\">{0}</span><b>???</b><small>{1}</small></div>", [MonsterArt.has(id) ? MonsterArt.bust(id, 1) : Figures.avatar('dragon', null), (() => { const z = HexMap.SPAWN[id].tiers, lo = z[0], hi = z[z.length - 1]; const zone = lo === hi ? _t("зона {0}", [lo]) : _t("зоны {0}–{1}", [lo, hi]); return zone + '<br>' + whereHint(id); })(), _t("Ещё не встречен")]);
     }).join('');
   }
@@ -1458,8 +1461,8 @@ const Screens = (() => {
     // 1.6.9: список семейств — на свитке пергамента (раньше — системный выпадающий список белого цвета)
     const pop = s.famOpen ? `<div class="fam-pop"><button type="button" class="fam-back" data-bfampick="0" aria-label="${_t("Закрыть")}"></button><div class="fam-scroll${scrollImg ? ' img' : ''}" style="${bg}${scrollImg}" role="listbox" aria-label="${_t("Семейство")}"><div class="fam-in"><b class="fam-title">${_t("Семейство")}</b>
       <button type="button" class="fam-item ${s.fam ? '' : 'on'}" role="option" data-bfamval="">${_t("Все семейства")}</button>${fams.map((f) => `<button type="button" class="fam-item ${s.fam === f ? 'on' : ''}" role="option" data-bfamval="${escText(f)}">${escText(f)}</button>`).join('')}</div></div></div>` : '';
-    return `<div class="beast-ctl"><input type="search" class="beast-q" data-bq placeholder="${_t("Поиск по имени")}" value="${escText(s.q || '')}" aria-label="${_t("Поиск по имени")}">
-      <div class="beast-chips">${chips}</div><button type="button" class="fam-btn" data-bfampick="1" aria-haspopup="listbox">${s.fam ? escText(s.fam) : _t("Все семейства")} <span aria-hidden="true">▾</span></button>${pop}
+    return `<div class="beast-catalog-banner"><div><small>${_t("Хрупкий мир")}</small><h3>${_t("Бестиарий")}</h3><b>${known.length} / ${all.length}</b><small>${_t("Открыто {0} из {1}",[known.length,all.length])}</small><div class="beast-bar"><i style="width:${Math.round(100*known.length/Math.max(1,all.length))}%"></i></div></div></div><div class="beast-ctl"><input type="search" class="beast-q" data-bq placeholder="${_t("Поиск по имени")}" value="${escText(s.q || '')}" aria-label="${_t("Поиск по имени")}">
+      <div class="beast-chips">${chips}<button type="button" data-breset="1">${_t("Сбросить")}</button></div><button type="button" class="fam-btn" data-bfampick="1" aria-haspopup="listbox">${s.fam ? escText(s.fam) : _t("Все семейства")} <span aria-hidden="true">▾</span></button>${pop}
       <label class="beast-sort">${_t("Цвет поиска")} <select data-btier="1"><option value="">${_t("Все")}</option>${Array.from({length:10}, (_, i) => `<option value="${i+1}"${Number(s.findTier) === i+1 ? ' selected' : ''}>${i+1}</option>`).join('')}</select></label>
       <label class="beast-sort">${_t("Ресурс")} <select data-bres="1"><option value="">${_t("Все")}</option>${Object.entries(Bestiary.RESOURCES).map(([k,r]) => `<option value="${k}"${s.findRes === k ? ' selected' : ''}>${escText(r.name)}</option>`).join('')}</select></label>
       ${s.findRes && !inBattle ? `<button type="button" class="primary" data-bfindres="1">${_t("Найти источник на карте")}</button>` : ''}
@@ -1494,11 +1497,11 @@ const Screens = (() => {
       const pWin = Combat.winChance(Profile.battlePreview(), { max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, s.sel);
       const band=Combat.dangerBand(pWin),danger = { label: { easy: _t("Лёгкий"), even: _t("Равный"), hard: _t("Опасный"), deadly: _t("Смертельный") }[band], pct: Math.round(pWin * 100) };
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
-      const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins)].join('');
+      const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins), ...(sc.gearBudget?[statTile('ui/stat-defense',_t("Снаряжение"),sc.gearBudget,_t("очков: доспехи и оружие"))]:[])].join('');
       return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
-        <div class="screen-body two-col beast-layout beast-legend" data-view="${s.view}"${sceneStyle('hunter')}><div class="beast-side">${bestControls(s,known)}<div class="beast-list">${list}</div></div>
+        <div class="screen-body two-col beast-layout beast-legend" data-view="${s.view}"${sceneStyle('hunter')}><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
         <div class="beast-detail" style="--t:${tierColor(s.tier)}">
-          ${bestNav(s)}<div class="beast-legend-head"><div class="beast-hero">${art}</div><div class="beast-identity"><small>${_t("Бестиарий")} · ${escText(m.family)}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)}</div><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div></div></div>
+          ${bestNav(s)}<div class="beast-legend-head"><div class="beast-hero">${art}</div><div class="beast-identity"><small>${_t("Бестиарий")} · ${escText(m.family)}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}</div><small>${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div></div></div>
           <div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div>
           ${tameBox(s.sel)}
           <div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div>
@@ -1513,11 +1516,12 @@ const Screens = (() => {
       if (d.species) { s.sel = d.species; s.tier = Math.min(Number(s.findTier) || s.tier, Profile.maxTier(s.sel)); s.view = 'card'; return render(); }
       if (d.bfampick !== undefined) { s.famOpen = d.bfampick === '1'; return render(); }
       if (d.bfamval !== undefined) { s.fam = d.bfamval; s.famOpen = false; s.view = 'list'; return render(); }
+      if (d.breset) { Object.assign(s,{q:'',f:'all',fam:'',findTier:'',findRes:'',sort:'order',famOpen:false,view:'list'}); return render(); }
       if (d.bfilter) { s.f = d.bfilter; s.view = 'list'; return render(); }
       if (d.bback) { s.view = 'list'; return render(); }
       if (d.bstep) {   // соседнее открытое существо из текущего списка (поиск и фильтры учитываются)
-        const known = Profile.species(), ids = bestVisible(s, known).filter((x) => known.includes(x)), k = ids.indexOf(s.sel);
-        if (ids.length) { s.sel = ids[(k + Number(d.bstep) + ids.length) % ids.length]; s.tier = Math.min(s.tier, Profile.maxTier(s.sel)); }
+        const known = Profile.species(), ids = bestSorted(bestVisible(s, known),s,known).filter((x) => known.includes(x)), k = ids.indexOf(s.sel);
+        if (ids.length) { s.sel = ids[k<0?(Number(d.bstep)>0?0:ids.length-1):(k + Number(d.bstep) + ids.length) % ids.length]; s.tier = Math.min(s.tier, Profile.maxTier(s.sel)); }
         return render();
       }
       if (d.tier) { s.tier = Number(d.tier); return render(); }
