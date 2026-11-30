@@ -2046,3 +2046,19 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
 /* Карточка существа: различимые зоны без новых рамок поверх оригинальной. */
 .map-card.mcv .mc-chance-label { font-weight:600; letter-spacing:.02em; }
 .map-card.mcv .mc-reward-summary { padding:5px 8px; border-top:1px solid #ad88434d; background:linear-gradient(90deg,transparent,#c9a24a12,transparent); }
+
+/* Tavern / alchemist: legible illustrated statuses, original item art retained. */
+.village-state-icon { width:18px; height:18px; flex:none; display:inline-block; vertical-align:middle; }
+.modal[data-scene="tavern"] .tavern-quest-state,.modal[data-scene="alchemist"] .alch-status { display:inline-flex; align-items:center; gap:5px; justify-self:start; align-self:start; width:max-content; max-width:100%; box-sizing:border-box; padding:3px 7px; border:1px solid currentColor; border-radius:5px; background:#141714d9; line-height:1.25; white-space:normal; }
+.modal[data-scene="tavern"] [data-quest-state="received"] .tavern-quest-state { display:none; }
+.modal[data-scene="tavern"] .tavern-ticket-art svg { filter:drop-shadow(0 3px 4px #0009); transform:rotate(-6deg); }
+.modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:96px minmax(0,1fr) auto; }
+.modal[data-scene="tavern"] .tavern-ticket-art { width:96px; }
+.modal[data-scene="alchemist"] [data-alch-state="locked"] .alch-status { color:#c0b6a4; }
+.modal[data-scene="alchemist"] .alch-ingredient { padding:4px 5px; background:#171f16ad; border-bottom:1px solid #8eab6b3d; }
+.modal[data-scene="alchemist"] .alch-ingredient > :is(svg,img,.item-icon) { width:32px; height:32px; }
+.modal[data-scene="alchemist"] .sh-card[data-alch-state="ready"] .alch-status { color:#a8d68b; }
+@media(max-width:600px) {
+  .modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:76px minmax(0,1fr); }
+  .modal[data-scene="tavern"] .tavern-ticket-art { width:76px; }
+}

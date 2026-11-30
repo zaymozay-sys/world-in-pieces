@@ -36,6 +36,7 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await lottery.locator('.tavern-ticket-art svg').count(), 1);
       assert.equal(await lottery.evaluate(e => e.scrollWidth <= e.clientWidth + 2), true);
       assert.ok(await p.locator('[data-quest-state]').count());
+      assert.equal(await p.locator('[data-quest-state]').count(),await p.locator('[data-quest-state] .tavern-quest-state .village-state-icon').count());
       assert.equal(await p.locator('[data-quest-state]').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
       assert.equal(await p.locator('[data-buy-ticket]').count(), Number(await p.evaluate(() => Daily.canBuyTicket(Profile.data))));
 
@@ -63,6 +64,7 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.evaluate(() => { Screens.close(); Screens.open('alchemist'); });
       const shelf = p.locator('.alch-shelf');
       assert.ok(await shelf.locator('[data-alch-state]').count());
+      assert.equal(await shelf.locator('[data-alch-state]').count(),await shelf.locator('.alch-status .village-state-icon').count());
       assert.equal(await shelf.locator('.sh-card').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
       const increment = shelf.locator('[data-sh="inc"]:enabled').first();
       await increment.click();

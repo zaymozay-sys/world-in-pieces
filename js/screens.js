@@ -1611,6 +1611,20 @@ const Screens = (() => {
     _t("За частоколом неспокойно, но такому, как ты, найдётся, чем поживиться. Дам пару советов задаром."),
     _t("Кружку с дороги? А, снаряжения на кружку не хватает — тогда вот с чем могу помочь."),
   ];
+  // Small vector emblems are meaningful at game UI sizes; text remains the accessible status.
+  const villageStateIcon = (state) => {
+    const paths = {
+      available: '<path d="M12 4v10m0 4v2"/><path d="M6 4h12l2 3v12H4V7z" opacity=".55"/>',
+      active: '<path d="M6 3h12M6 21h12M8 3v4l4 5-4 5v4m8-18v4l-4 5 4 5v4"/>',
+      claimable: '<path d="M3 8h18v12H3zM2 5h20v4H2zM12 5v15"/><path d="M12 5C4 5 6-1 12 5c6-6 8 0 0 0"/>',
+      received: '<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+      ready: '<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',
+      res: '<path d="m12 3 8 7-8 11-8-11zM4 10h16M12 3l-3 7 3 11 3-11z"/>',
+      coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 9v6"/>',
+      locked: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
+    };
+    return '<svg class="village-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[state]||'')+'</svg>';
+  };
   const tavern = {
     html() {
       const s = st.tavern;
@@ -1628,7 +1642,7 @@ const Screens = (() => {
       const ticketAct = bought ? _t("<span class=\"badge done\">Билет на сегодня уже куплен</span>")
         : _t("<button type=\"button\" class=\"primary\" data-buy-ticket=\"1\" {0}>Купить билет</button>", [Profile.data.coins >= price ? '' : 'disabled']);
       const lottery = _t("<h3>Лотерея</h3><div class=\"cards\"><div class=\"card quest-card\">\n          <div class=\"card-body\"><span class=\"item-title\">Билет удачи</span>\n            <span class=\"item-foot\">Один билет в день — приз выпадает всегда: ресурсы, монеты, расходник, реже вещь, совсем редко — джекпот.</span>\n            <span class=\"item-foot quest-reward\">Цена: {0}</span></div>\n          <div class=\"card-act\">{1}</div></div></div>", [money(price), ticketAct]);
-      const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/></svg></span><div class="card-body">');
+      const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/><path d="M18 31l5 8-5 8-5-8zM82 31l5 8-5 8-5-8z" fill="#70441e" stroke="#f8e3ae" stroke-width=".7"/><path d="M31 20h38M31 58h38" stroke="#f8e3ae" stroke-width=".8"/><circle cx="50" cy="39" r="22" stroke="#70441e" stroke-width=".8" stroke-dasharray="1.5 2.5"/></svg></span><div class="card-body">');
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || GOBLIN_LINES[0], quests, lotteryCard]);
     },
     click(b) {
@@ -1685,8 +1699,8 @@ const Screens = (() => {
       else if (q.done) act = _t("<button type=\"button\" class=\"primary\" data-claim=\"{0}\">Забрать награду</button>", [q.id]);
       else act = `<span class="quest-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${q.goal}" aria-valuenow="${q.value}">${q.value} / ${q.goal}<i style="--p:${Math.round(100*q.value/q.goal)}%"></i></span>`;
       const state = q.claimed ? 'received' : !q.accepted ? 'available' : q.done ? 'claimable' : 'active';
-      const stateText = q.claimed ? '' : !q.accepted ? _t("Доступно") : q.done ? _t("К сдаче") : _t("В работе");
-      const stateBadge = giver === 'tavern' && stateText ? `<small class="tavern-quest-state">${stateText}</small>` : '';
+      const stateText = q.claimed ? _t("Получено") : !q.accepted ? _t("Доступно") : q.done ? _t("К сдаче") : _t("В работе");
+      const stateBadge = giver === 'tavern' && stateText ? `<small class="tavern-quest-state">${villageStateIcon(state)}<span>${stateText}</span></small>` : '';
       return `<div class="card quest-card ${q.claimed?'is-done':''}"${giver === 'tavern' ? ` data-quest-state="${state}"` : ''}><div class="card-body">${stateBadge}<span class="item-title">${q.title}</span><span class="item-foot">${q.desc}</span>${islandQuestDetails(q)}<span class="item-foot quest-reward">${questRewardIcons(q.reward)}${_t("Награда:")} ${q.rewardText}</span></div><div class="card-act">${act}</div></div>`;
     }).join('') + (hidden ? `<p class="hint">${_t("Остальные задания трактирщик покажет, когда справитесь с этими.")}</p>` : '');
   }
@@ -3019,11 +3033,11 @@ const credits = {
       const have = (Profile.elixirBag().find((e) => e.kind === k && e.tier === et) || {}).n || 0;
       const lock = K.noBrew ? (LOCK_NOTE[k] ? LOCK_NOTE[k]() : _t("Не варится")) : '';
       const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
-      const status = state === 'locked' ? '' : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
+      const status = state === 'locked' ? _t("Не варится") : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
       const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
       return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${status}</small>` : ''}${ingredient}<div class="sh-foot">`);
+        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
       return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
