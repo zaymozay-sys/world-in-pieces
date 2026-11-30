@@ -9,7 +9,13 @@ const { chromium } = require('playwright');
     try {
       await page.goto(process.env.WIKI_TEST_URL || 'http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded', timeout: 45000 });
       await page.waitForFunction(() => typeof Screens !== 'undefined' && typeof Wiki !== 'undefined', null, { timeout: 30000 });
-      await page.evaluate(() => { const splash = document.getElementById('splash'); if (splash) splash.remove(); Screens.open('wiki'); });
+      await page.evaluate(() => {
+        // This test covers wiki/map actions, not daily login rewards. Claim today's reward in the fixture
+        // before advancing the synthetic hero, so the scheduled login modal cannot interrupt clicks.
+        Profile.data.streak = { ...Streak.clean(Profile.data.streak), last: Daily.today(), claimed: Daily.today(), total: 1, pos: 1 };
+        const splash = document.getElementById('splash'); if (splash) splash.remove();
+        Screens.open('wiki');
+      });
       await page.locator('.wiki-filterbar [data-wfilter="m:"]').click();
       const creatureCount = await page.locator('.wiki-res [data-wart^="m:"]').count();
       if (!creatureCount) throw new Error('Creature filter returned no articles');
