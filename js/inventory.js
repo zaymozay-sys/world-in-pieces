@@ -96,6 +96,12 @@ const Profile = (() => {
     if (!saved.uiVer) d.ui = 'columns';               // с 1.1.8 оформление боя «колонки» — по умолчанию и для старых сохранений
     // старые сохранения могли не знать о счётчике добиваний Ударом (см. Medals.STRIKE_MILESTONES)
     d.medals = { earned: [], fiveStreaks: 0, strikeKills: 0, ...(saved.medals || {}) };
+    // Отмечаем именно завершённую старую коллекцию: отдельный старый «Алхимик»
+    // не заменяет нового «Тактика», но уже полученная стойка не исчезает.
+    if(Array.isArray(d.medals.earned)){
+      const old=d.medals.earned.find(m=>m&&m.id==='style:alchemist');
+      if(old&&old.legacyStyleComplete===undefined)old.legacyStyleComplete=['flawless','swift','nomagic','onespell','alchemist'].every(k=>d.medals.earned.some(m=>m&&m.id==='style:'+k));
+    }
     d.talents = Talents.clean(saved.talents, Hero.levelOf(d.xp || 0).level);
     d.spells = Array.isArray(saved.spells) ? saved.spells.filter((k) => typeof k === 'string').slice(0, 12) : null;   // 2.0.9: магии, взятые в бой (null — подбор по умолчанию)
     d.elixirs = { active: {}, bag: {}, ...(saved.elixirs || {}) };

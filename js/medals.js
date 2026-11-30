@@ -216,7 +216,7 @@ const Medals = (() => {
   const groupDone = (key, earned = []) => {
     const p = groupProgress(key, earned);
     // Собранная до обновления «Боевая стойка» не отнимается при замене старой медали.
-    if(key==='style' && ['flawless','swift','nomagic','onespell','alchemist'].every(k=>earned.some(m=>m.id===styleMedalId(k))))return true;
+    if(key==='style' && earned.find(m=>m.id==='style:alchemist')?.legacyStyleComplete!==false && ['flawless','swift','nomagic','onespell','alchemist'].every(k=>earned.some(m=>m.id===styleMedalId(k))))return true;
     return p.total > 0 && p.done >= p.total;
   };
 

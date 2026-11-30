@@ -201,6 +201,7 @@ console.log('medals 1.6.2: стиль боя ok');
   assert.ok(!Medals.checkStyleMedals({tacticianCount:4},[]).includes('style:tactician'));
   const old=['flawless','swift','nomagic','onespell','alchemist'].map(k=>({id:'style:'+k}));
   assert.ok(Medals.groupDone('style',old),'старый комплект сохраняет стойку');
+  assert.equal(Medals.groupDone('style',old.map(m=>m.id==='style:alchemist'?{...m,legacyStyleComplete:false}:m)),false,'незавершённая ранее коллекция требует Тактика');
   assert.equal(Medals.bonusStats([...old,{id:'style:tactician'}]).health,Medals.bonusStats(old).health,'старая и новая награда не суммируются');
   console.log('Тактик: пять разных видов, ограничения и сохранение прежней стойки — OK');
 }

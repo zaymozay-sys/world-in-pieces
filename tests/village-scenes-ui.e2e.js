@@ -80,11 +80,13 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.locator('[data-chest-kind="emerald"]').getAttribute('aria-current'),'true');
       assert.equal(await p.locator('[data-chest-kind="obsidian"]').getAttribute('data-chest-state'),'blocked');
       assert.equal(await p.locator('.chest-track-art img').count(),4);
+      if(process.env.CI){const dir=path.join(__dirname,'..','test-results','ui-scenes');fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'chests-'+width+'.png'),animations:'disabled'});}
       await p.evaluate(async()=>{const im=new Image();im.src=Art.url('ui/medal-tactician');await im.decode();if(im.naturalWidth<400)throw Error('tactician medal missing');});
       await p.evaluate(()=>{Screens.close();Screens.open('valor');});
       assert.equal(await p.locator('[data-medal="style:tactician"] img').count(),1);
       await p.locator('[data-medal="style:tactician"]').click();
       assert.equal(await p.locator('.medal-detail-art img').count(),1);
+      if(process.env.CI){const dir=path.join(__dirname,'..','test-results','ui-scenes');fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'tactician-'+width+'.png'),animations:'disabled'});}
       await p.evaluate(()=>Screens.close());
       await p.evaluate(() => { Screens.close(); Screens.open('tavern'); });
       const lottery = p.locator('.tavern-lottery');
