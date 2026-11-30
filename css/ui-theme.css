@@ -404,12 +404,12 @@ body.mode-map .map-card .mc-act button.primary {
 .overlay .to-map, .overlay .to-map:active { box-shadow: none; }
 .overlay .to-map { background: none; }
 /* тёмная кнопка для действий в карточках и на карте */
-.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need), body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary), .modal .reset > button:not(.primary):not(:disabled) {
+.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])), body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary), .modal .reset > button:not(.primary):not(:disabled):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])) {
   min-height: var(--ui-tap); padding: 6px 28px; color: var(--ui-gold-hi) !important; font-family: var(--ui-display); font-weight: 700; font-size: 14.5px; letter-spacing: .03em;
   background: none !important; border: 1px solid transparent !important; border-radius: 12px;
   border-image: url("../art/ui/btn-dark.webp") 30 70 fill / 12px 27px stretch !important; box-shadow: none !important; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5));
 }
-.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):hover, body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary):hover, .modal .reset > button:not(.primary):not(:disabled):hover { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) brightness(1.25); }
+.modal .card-act > button:not(.primary):not(:disabled):not(.sh-btn):not(.need):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])):hover, body.mode-map .map-card:not(.mcv) .mc-act button:not(.primary):hover, .modal .reset > button:not(.primary):not(:disabled):not(:where([data-craft],[data-do-upgrade],[data-do-refit],[data-do-temper],[data-act="reset"],[data-sell-item],[data-sale-act="confirm"],[data-junk-item],[data-junk-all],[data-preset-act="delete"])):hover { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) brightness(1.25); }
 /* подсказка: рваная полоска пергамента с печатью */
 .modal .tip-box {
   background: none !important; border: 1px solid transparent; border-radius: 0; box-shadow: none;
@@ -1840,4 +1840,14 @@ body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .modal:not(.icard-modal) :is(.card-act, .reset, .sale-actions) button:not(:disabled):active { transform: none; }
+}
+
+/* Витрина: компактные пиктограммы для переключения вида и сброса фильтров. */
+.modal .shop-view-controls button.shop-view-icon {
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+  width:40px; min-width:40px; min-height:40px; padding:5px; border-radius:7px;
+}
+.modal .shop-view-controls button.shop-view-icon svg { width:21px; height:21px; flex:none; pointer-events:none; }
+@media (pointer:coarse) {
+  .modal .shop-view-controls button.shop-view-icon { width:44px; min-width:44px; min-height:44px; }
 }

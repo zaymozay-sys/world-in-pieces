@@ -46,6 +46,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.xp = Hero.totalFor(21); Screens.close(); });
       await page.evaluate(() => Screens.open('shop'));
       assert.equal(await page.locator('.shop-catalog.shop-grid-view').count(), 1);
+      for(const key of ['grid','list','reset']){
+        const b=page.locator('[data-shop-view="'+key+'"]');
+        assert.ok(await b.getAttribute('aria-label'),'пиктограмма имеет доступное название');
+        assert.equal(await b.locator('svg').count(),1);
+        const rect=await b.boundingBox();
+        assert.ok(rect.width>=40&&rect.height>=40,'доступная кнопка вида');
+      }
       assert.equal(await page.locator('.shop-section:not([hidden])').count(), 1);
       assert.equal(await page.locator('.shop-gear').isVisible(), true);
       await page.locator('[data-shop-section="resources"]').click();

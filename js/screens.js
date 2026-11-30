@@ -398,8 +398,15 @@ const Screens = (() => {
       catalog.classList.add('shop-catalog');
       catalog.classList.toggle('shop-grid-view', st.shop.catalogView !== 'list');
       const bar = document.createElement('div'); bar.className = 'shop-view-controls';
+      const viewIcon = (btn, key, label) => {
+        const shapes = {grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>'};
+        btn.title = label; btn.setAttribute('aria-label', label);
+        if (!shapes[key]) { btn.textContent = label; return; }
+        btn.classList.add('shop-view-icon');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shapes[key]+'</svg>';
+      };
       for (const [key, label] of [['grid', _t("Витрина")], ['list', _t("Список")], ['affordable', _t("По карману")]]) {
-        const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.shopView = key; btn.textContent = label;
+        const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.shopView = key; viewIcon(btn,key,label);
         const active = key === 'affordable' ? !!st.shop.affordable : (st.shop.catalogView || 'grid') === key;
         btn.classList.toggle('on', active); btn.setAttribute('aria-pressed', String(active)); bar.append(btn);
       }
@@ -407,7 +414,7 @@ const Screens = (() => {
       const select = document.createElement('select'); select.dataset.catsel = 'sort';
       for (const [value, name] of [['order', _t("По порядку")], ['name', _t("По названию")], ['price', _t("По стоимости") + ' ↑'], ['price-desc', _t("По стоимости") + ' ↓']]) { const opt = document.createElement('option'); opt.value = value; opt.textContent = name; select.append(opt); }
       select.value = st.shop.sort || 'order'; sort.append(select); bar.append(sort);
-      const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.shopView = 'reset'; reset.textContent = _t("Сбросить фильтры"); bar.append(reset);
+      const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.shopView = 'reset'; viewIcon(reset,'reset',_t("Сбросить фильтры")); bar.append(reset);
       list.after(bar); applyShopQuery();
     }
   }
