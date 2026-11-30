@@ -23,6 +23,22 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
           const n = Number(await progress.getAttribute('value'));
           assert.ok(n >= 0 && n <= 100);
         }
+        if (outcome === 'win') {
+          // Детерминированная проверка независимо от случайной добычи.
+          await p.evaluate(() => {
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'loot-chip'; button.dataset.rkind = 'essence'; button.dataset.rtier = '6'; button.textContent = 'Essence';
+            document.querySelector('.battle-result .result-panel').prepend(button);
+          });
+          await panel.locator('[data-rkind="essence"][data-rtier="6"]').first().click();
+          const card = p.locator('.resource-info-back .res-card');
+          await card.waitFor({state:'visible'});
+          assert.ok(await card.locator('.lc-ico').count());
+          assert.equal(await card.locator('[data-rc]').evaluate(e => { const r=e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)); }), true);
+          await card.locator('[data-rc]').click();
+          await card.waitFor({state:'detached'});
+          assert.equal(await panel.isVisible(),true);
+          await p.evaluate(() => document.querySelector('.battle-result .result-panel > button[data-rkind="essence"]')?.remove());
+        }
         const more = panel.locator('.rw-more-btn');
         if (await more.count()) {
           await more.click();
@@ -37,6 +53,7 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
           assert.equal(await buttons.locator('svg').count(), await buttons.count());
           await buttons.first().click();
           assert.equal(await details.locator('.analysis').isVisible(), true);
+          assert.ok(await details.locator('.analysis li').count() >= 6);
           await buttons.first().click();
           assert.equal(await details.locator('.analysis').isVisible(), false);
           await buttons.nth(1).click();
