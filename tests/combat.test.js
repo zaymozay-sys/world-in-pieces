@@ -25,6 +25,7 @@ assert.strictEqual(r.amount, 7); assert.strictEqual(t.hp, 93);
 // блок гасит удар целиком
 t = fighter({ stats: { block: 30 } }); r = Combat.hit(a, t, 10, false, always);
 assert.strictEqual(r.kind, 'block'); assert.strictEqual(t.hp, 100);
+assert.strictEqual(r.blockedDamage, Combat.mitigate(Math.ceil(10 + Combat.power(a)), Combat.armorOf(t)));
 // рикошет: удар отлетает в нападающего, цель ничего не теряет
 a = fighter(); t = fighter({ stats: { ricochet: 100 } }); r = Combat.hit(a, t, 10, false, always);
 assert.strictEqual(r.kind, 'reflect'); assert.strictEqual(t.hp, 100); assert.strictEqual(a.hp, 90);
