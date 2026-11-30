@@ -101,6 +101,11 @@ const Combat = (() => {
 
   // Снимает ХП. «Неупокоенный» один раз встаёт вместо смерти. Возвращает true, если боец восстал.
   function loseHp(f, amount) {
+    // Локальный счётчик мастерства: лечение не стирает факт получения урона.
+    if (Number.isFinite(f.styleDamageTaken) && amount > 0) {
+      f.styleDamageTaken += amount;
+      if (f.hp - amount <= 0) f.styleLethal = true;
+    }
     if (f.ability === 'undying' && !f.revived && f.hp - amount <= 0 && (!paidMode(f) || canPay(f))) {
       if (paidMode(f)) payStones(f);
       f.revived = true;
