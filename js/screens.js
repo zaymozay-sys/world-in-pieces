@@ -3909,18 +3909,18 @@ const credits = {
         <div class="screen-body tavern-body">
           <p class="hint">${s.msg || _t("Добро пожаловать. Если играете каждый день, ставка медленно растёт. Пропустили день — ставка снова 0.")}</p>
           <section class="bank-vault"><h3>${_t("Вклад")}</h3>
-            <div class="bank-balance"><span>${_t("На счёте")}</span><b>${money(dep)}</b></div>
+            <div class="bank-account"><div class="bank-vault-art">${Art.has('map/chest') ? Art.icon('map/chest','bank-chest-art') : MonsterArt.coinIcon('gold')}</div><div class="bank-balance"><span>${_t("На счёте")}</span><b>${money(dep)}</b></div></div>
             <div class="bank-limit"><span>${_t("Лимит вклада")}: ${money(cap)}</span><span>${percent}%</span></div>
             <progress max="100" value="${percent}" aria-label="${_t("Лимит вклада")}"></progress>
             <div class="bank-metrics">
               <div><span>${_t("Дней подряд")}</span><b>${b.streak}</b></div>
               <div><span>${_t("Ставка сегодня")}</span><b>${pct(Bank.rate(b.streak))}%</b><small>${_t("Максимум")}: ${pct(Bank.RATE_MAX)}%</small></div>
-              <div><span>${_t("Проценты завтра")}</span><b>${money(Bank.tomorrow(b, cap))}</b></div>
-            </div>
+              <div><span>${_t("Проценты завтра")}</span><b>${money(Bank.tomorrow(b, cap))}</b><small>${_t("При заходе завтра")}</small></div>
+            </div><div class="bank-funds"><div data-bank-fund="wallet">${MonsterArt.coinIcon('gold')}<span>${_t("В кошельке")}<b>${money(coins)}</b></span></div><div data-bank-fund="room"><span>${_t("Свободно до лимита")}<b>${money(room)}</b></span></div></div>
           </section>
           <div class="bank-operations">
-            <section><h3>${_t("Пополнить вклад")}</h3><div class="bank-buttons">${deposits}</div></section>
-            <section><h3>${_t("Снять монеты")}</h3><div class="bank-buttons">${withdrawals}</div></section>
+            <section class="bank-deposit"><h3><span class="bank-transfer-icon" aria-hidden="true">↓</span>${_t("Пополнить вклад")}</h3><p class="bank-available">${_t("Доступно для вклада")}: <b>${money(Math.min(coins,room))}</b></p><div class="bank-buttons">${deposits}</div></section>
+            <section class="bank-withdraw"><h3><span class="bank-transfer-icon" aria-hidden="true">↑</span>${_t("Снять монеты")}</h3><p class="bank-available">${_t("Доступно для снятия")}: <b>${money(dep)}</b></p><div class="bank-buttons">${withdrawals}</div></section>
           </div>
         </div></div>`;
     },

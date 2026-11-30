@@ -142,6 +142,9 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       const cap = await p.evaluate(() => Bank.capFor(Hero.priceScale(Profile.level())));
       assert.equal(Number(await p.locator('.bank-limit .money').getAttribute('data-n')), cap);
       const before = await p.evaluate(() => ({ dep: Profile.data.bank.dep, coins: Profile.data.coins }));
+      assert.equal(Number(await p.locator('[data-bank-fund="wallet"] .money').getAttribute('data-n')),before.coins);
+      assert.equal(Number(await p.locator('[data-bank-fund="room"] .money').getAttribute('data-n')),cap-before.dep);
+      assert.equal(await p.locator('.bank-account').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
       const button = p.locator('.bank-buttons [data-bank="dep"]:enabled').first();
       const n = Number(await button.getAttribute('data-n'));
       await button.click();
@@ -149,6 +152,10 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(after.dep, before.dep + n);
       assert.equal(after.coins, before.coins - n);
       assert.equal(Number(await p.locator('.bank-balance .money').getAttribute('data-n')), after.dep);
+      assert.equal(Number(await p.locator('[data-bank-fund="wallet"] .money').getAttribute('data-n')),after.coins);
+      await p.locator('[data-bank="wd"]:enabled').last().click();
+      assert.equal(await p.evaluate(()=>Profile.data.bank.dep),0);
+      assert.equal(await p.evaluate(()=>Profile.data.coins),after.coins+after.dep);
       assert.deepEqual(errors, []);
       await ctx.close();
       console.log(`Деревня: ${scenes.length} окон, банк, ${width}px — OK`);

@@ -2139,3 +2139,28 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
 .modal[data-scene="artistWorkshop"] .card .card-act button { white-space:normal; max-width:100%; min-width:0; }
 .modal[data-scene="artistWorkshop"] .card-body { min-width:0; overflow-wrap:anywhere; }
 @media(max-width:600px) { .modal[data-scene="artistWorkshop"] .artist-rune { grid-template-columns:minmax(0,62px) minmax(0,1fr); } }
+
+/* Банк: вклад, кошелёк и операции различаются визуально. */
+.modal[data-scene="bank"] .bank-account { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:center; gap:10px; margin:0 0 12px; padding:8px; background:radial-gradient(ellipse at 12% 40%,#cfa65326,transparent 65%),#141311a0; border-bottom:1px solid #b18d484f; border-radius:8px; }
+.modal[data-scene="bank"] .bank-vault-art { display:grid; place-items:center; }
+.modal[data-scene="bank"] .bank-vault-art > :is(svg,img) { width:86px; height:86px; max-width:100%; object-fit:contain; filter:drop-shadow(0 3px 5px #0009); }
+.modal[data-scene="bank"] .bank-account .bank-balance { min-width:0; padding:0; text-align:left; }
+.modal[data-scene="bank"] .bank-balance .money { display:inline-flex; flex-wrap:wrap; justify-content:flex-start; }
+.modal[data-scene="bank"] .bank-funds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.modal[data-scene="bank"] .bank-funds > div { display:flex; align-items:center; gap:6px; min-width:0; padding:7px; background:#101411a6; border:1px solid #a68b5040; border-radius:6px; }
+.modal[data-scene="bank"] .bank-funds > div > .coin-icon { width:28px; height:28px; flex:none; }
+.modal[data-scene="bank"] .bank-funds > div > span { display:grid; gap:4px; min-width:0; font-size:12px; color:var(--ui-muted); overflow-wrap:anywhere; }
+.modal[data-scene="bank"] .bank-funds b { font-size:14px; color:#ecd39c; }
+.modal[data-scene="bank"] .bank-funds .money,.modal[data-scene="bank"] .bank-available .money { display:inline-flex; flex-wrap:wrap; }
+.modal[data-scene="bank"] .bank-operations h3 { display:flex; gap:6px; align-items:center; }
+.modal[data-scene="bank"] .bank-transfer-icon { display:grid; place-items:center; width:26px; height:26px; border:1px solid currentColor; border-radius:50%; flex:none; font-size:19px; }
+.modal[data-scene="bank"] .bank-deposit .bank-transfer-icon { color:#a8d68b; }
+.modal[data-scene="bank"] .bank-withdraw .bank-transfer-icon { color:#ddbb8b; }
+.modal[data-scene="bank"] .bank-available { font-size:12px; color:var(--ui-muted); margin:0 0 8px; overflow-wrap:anywhere; }
+.modal[data-scene="bank"] .bank-available b { color:#ecd39c; }
+.modal[data-scene="bank"] .bank-buttons > button { min-height:58px; }
+@media(max-width:600px) {
+ .modal[data-scene="bank"] .bank-account { grid-template-columns:68px minmax(0,1fr); }
+ .modal[data-scene="bank"] .bank-vault-art > :is(svg,img) { width:64px; height:64px; }
+ .modal[data-scene="bank"] .bank-funds > div { padding:5px; }
+}
