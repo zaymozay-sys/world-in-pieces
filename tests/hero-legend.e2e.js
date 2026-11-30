@@ -5,7 +5,7 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
 (async()=>{
  const browser=await launch();
  try {
-  for(const [width,height] of [[390,844],[1366,900]]) {
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1366,900]]) {
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'?demo=1');
