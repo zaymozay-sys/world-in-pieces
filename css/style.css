@@ -5334,3 +5334,29 @@ body.phone #m-legend { background-image: url("data:image/svg+xml;utf8,<svg xmlns
   .beast-field-journal .beast-hero {max-width:215px}
   .beast-field-journal .beast-stat-grid,.beast-field-journal .beast-innate-grid {grid-template-columns:1fr}
 }
+
+/* Первый экран каталога: обложка остаётся выразительной, но не вытесняет коллекцию. */
+.beast-field-journal .beast-catalog-banner {min-height:clamp(176px,22vw,235px);padding:clamp(12px,2.5vw,26px)}
+.beast-field-journal .beast-catalog-banner h3 {font-size:clamp(30px,4.5vw,49px)!important}
+.beast-field-journal .beast-cover-copy p {margin:4px 0 9px}
+.beast-field-journal .beast-cover-progress {padding:7px 10px}
+.beast-field-journal .beast-ctl {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding:9px}
+.beast-field-journal .beast-ctl .beast-q {grid-column:span 2}
+.beast-field-journal .beast-ctl .beast-chips {grid-column:span 2}
+.beast-field-journal .beast-ctl .fam-btn {grid-column:auto;align-self:end;min-height:42px}
+.beast-field-journal .beast-ctl .beast-sort {align-self:end}
+.beast-field-journal .beast-ctl .beast-chips button {min-height:38px;padding-inline:5px}
+@media(max-width:700px){
+  .beast-field-journal .beast-catalog-banner {min-height:160px;padding:10px;background-position:62% 49%}
+  .beast-field-journal .beast-catalog-banner h3 {font-size:29px!important}
+  .beast-field-journal .beast-cover-copy p {font-size:11px;line-height:1.25;margin:3px 0 7px}
+  .beast-field-journal .beast-cover-progress {padding:5px 7px}
+  .beast-field-journal .beast-cover-progress b {font-size:21px}
+  .beast-field-journal .beast-ctl {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;padding:7px}
+  .beast-field-journal .beast-ctl .beast-q,.beast-field-journal .beast-ctl .beast-chips {grid-column:1/-1}
+  .beast-field-journal .beast-ctl .fam-btn {grid-column:auto}
+  .beast-field-journal .beast-ctl .beast-sort:last-child {grid-column:auto}
+  .beast-field-journal .beast-ctl .beast-sort select {min-height:38px}
+  .beast-field-journal .beast-ctl .beast-sort {font-size:11px;gap:2px}
+  .beast-field-journal .beast-search-heading {font-size:13px}
+}
