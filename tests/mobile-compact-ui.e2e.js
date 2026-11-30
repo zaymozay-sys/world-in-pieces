@@ -65,6 +65,12 @@ function modalLayout() {
       if (await gear.isVisible()) await gear.click();
       for (const issue of await p.evaluate(modalLayout)) findings.push(`${width}x${height} armory: ${issue}`);
       await p.evaluate(() => Inventory.close());
+      await p.evaluate(() => ItemInfo.open('base:sword-novice:1'));
+      await p.locator('.icard .ic-nums').waitFor({state:'visible'});
+      const prices=await p.locator('.icard .ic-nums').evaluate(e=>({count:e.children.length, cols:getComputedStyle(e).gridTemplateColumns.split(' ').length, overflow:e.scrollWidth>e.clientWidth+2}));
+      if (prices.cols>prices.count || prices.overflow) findings.push(`${width}x${height} item: пустая колонка или переполнение ${JSON.stringify(prices)}`);
+      await p.locator('.icard .ic-close').click();
+      await p.locator('.item-info-back').waitFor({state:'detached'});
       for (const dock of ['old', 'new']) {
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
@@ -77,6 +83,15 @@ function modalLayout() {
           return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
         });
         if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
+        for (const side of ['left','right']) {
+          await p.locator('#fighter-'+side+' .avatar').click();
+          const info=p.locator('.fi-pop.at-card');
+          await info.waitFor({state:'visible'});
+          const r=await info.boundingBox();
+          if(!r || r.x<2 || r.y<2 || r.x+r.width>width+1 || r.y+r.height>height+1) findings.push(`${width}x${height} battle/${dock}: карточка ${side} за экраном ${JSON.stringify(r)}`);
+          await info.locator('.fi-close').click();
+          await info.waitFor({state:'detached'});
+        }
         const board = await p.locator('#board').boundingBox();
         if (!board || board.width < 120 || Math.abs(board.width - board.height) > 3 || board.x < -2 || board.y < -2 || board.x + board.width > width + 2 || board.y + board.height > height + 2) {
           findings.push(`${width}x${height} battle/${dock}: поле вне экрана ${JSON.stringify(board)}`);

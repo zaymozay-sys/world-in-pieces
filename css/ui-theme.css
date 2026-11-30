@@ -1729,3 +1729,33 @@ body.mode-battle .fighter.right .ability-line.ability-spent { opacity: .7; }
 }
 body.mode-battle .fi-pop.at-card { background: linear-gradient(145deg,#38291c,#17100b); border: 1px solid #bf9959; box-shadow: 0 8px 25px #000b; border-radius: 9px; }
 body.mode-battle .fi-pop .fi-heading { color:#f6d79b; }
+
+/* Компактные информационные окна — пергамент и существующие изображения сохраняются. */
+.icard-modal:not(.res-card) .icard .ic-nums {
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 6px; margin-top: 4px;
+}
+.icard-modal:not(.res-card) .icard .ic-nums > span { min-width: 0; padding: 6px 8px; }
+.icard-modal:not(.res-card) .icard .ic-nums > span > small { font-size: 12px; letter-spacing: 0; line-height: 1.25; }
+.icard-modal:not(.res-card) .icard .ic-nums > span > b { flex-wrap: wrap; }
+.icard-modal:not(.res-card) .icard .ic-title { gap: 6px; }
+.icard-modal:not(.res-card) .icard .ic-title h2 { overflow-wrap: anywhere; }
+.icard-modal:not(.res-card) .icard .ic-title button.ic-favorite { margin-top: 4px; align-self: flex-start; }
+.icard-modal:not(.res-card) .icard .ic-act { flex-wrap: wrap; }
+.icard-modal:not(.res-card) .icard .ic-act button { max-width: 100%; white-space: normal; }
+@media (max-width: 600px) {
+  .icard-modal:not(.res-card) { padding-inline: 8px; }
+  .icard-modal:not(.res-card) .ic-head { gap: 10px; padding: 14px 14px 8px; }
+  .icard-modal:not(.res-card) .ic-body { padding: 0 14px 10px; }
+  .icard-modal:not(.res-card) .icard .ic-title h2 { font-size: clamp(20px, 5.4vw, 26px); }
+}
+body.mode-battle .fi-pop.at-card { overscroll-behavior: contain; scrollbar-width: thin; }
+body.mode-battle .fi-pop .fi-heading { position: sticky; top: 0; z-index: 1; background: #302216; border-radius: 4px; }
+body.mode-battle .fi-pop .fi-heading > b { min-width: 0; overflow-wrap: anywhere; }
+body.mode-battle .fi-pop .fi-close { flex: none; padding: 0; line-height: 1; }
+body.mode-battle .fi-pop > div > span { min-width: 0; overflow-wrap: anywhere; }
+body.mode-battle .fi-pop > div > b { text-align: right; font-variant-numeric: tabular-nums; }
+body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
+@media (pointer: coarse) {
+  body.mode-battle .fi-pop .fi-close { min-width: 44px; min-height: 44px; }
+}
