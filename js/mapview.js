@@ -587,7 +587,13 @@ const MapView = (() => {
     for (const [k, label] of Object.entries(mapFilters)) {
       el['map-view'].classList.toggle('hide-map-' + k, !!mapHidden[k]);
       const b = panel?.querySelector('[data-map-filter="' + k + '"]');
-      if (b) { b.setAttribute('aria-pressed', String(!mapHidden[k])); b.textContent = label + ': ' + (mapHidden[k] ? _t("выкл") : _t("вкл")); }
+      if (b) {
+        const visible = !mapHidden[k];
+        b.setAttribute('aria-pressed', String(visible));
+        b.setAttribute('aria-label', label);
+        b.querySelector('.map-filter-label').textContent = label;
+        b.querySelector('.map-filter-state').textContent = visible ? _t("вкл") : _t("выкл");
+      }
     }
     const head = document.getElementById('mm-map-filters');
     if (head) head.textContent = _t("Фильтры карты") + (Object.values(mapHidden).some(Boolean) ? ' · ' + Object.values(mapHidden).filter(Boolean).length : '');
@@ -597,7 +603,10 @@ const MapView = (() => {
     const panel = document.getElementById('mm-sub-map');
     if (!panel) return;
     for (const k of Object.keys(mapFilters)) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.mapFilter = k; panel.append(b);
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.mapFilter = k;
+      const label = document.createElement('span'); label.className = 'map-filter-label';
+      const state = document.createElement('span'); state.className = 'map-filter-state'; state.setAttribute('aria-hidden', 'true');
+      b.append(label, state); panel.append(b);
     }
     const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.mapFilter = 'all'; reset.textContent = _t("Показать всё"); panel.append(reset);
     panel.addEventListener('click', e => {
@@ -2140,7 +2149,7 @@ const MapView = (() => {
     const dist = (sp) => HexMap.dist(map.cells[st.pos], map.cells[sp.idx]);
     const oak = oakSpot(), isOak = (sp) => !!(oak && sp.id === oak.spawn && !beaten(sp));
     cands.sort((a, b) => (isOak(b) - isOak(a)) || (beaten(a) - beaten(b)) || (dist(a) - dist(b)));
-    centerOn(cands[0].idx); showMonster(cands[0]);
+    centerOn(cands[0].idx); showMonster(cands[0]); highlightMapTarget(cands[0].idx);
   }
 
   // Летопись Бобра: показать стража осколка на карте (если место уже открыто) или подсказать направление.
@@ -2196,7 +2205,8 @@ const MapView = (() => {
     if (gs) {
       const gt = Unlocks.goal(d, Quests.list(d));
       if (gs.dataset.t !== gt) { gs.dataset.t = gt; gs.classList.remove('flash'); requestAnimationFrame(() => gs.classList.add('flash')); }   // 2.2.10: без принудительного пересчёта вёрстки (void offsetWidth)
-      gs.textContent = gt;
+      if (gs.textContent !== gt) gs.textContent = gt;
+      if (gt) gs.setAttribute('aria-label', gt); else gs.removeAttribute('aria-label');
     }
     if (!first && (d.wins || 0) >= 6 && !battleSpawn && Tips.fire(d, 'zone')) save();   // 2.2.7: после шестой победы — один раз подсказка про дальние зоны
     markNext(d);
