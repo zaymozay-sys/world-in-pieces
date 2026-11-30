@@ -18,7 +18,8 @@ function modalLayout() {
   else {
     const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
     if (!hit || !close.contains(hit)) errors.push('крестик перекрыт');
-    if (cr.width < 43 || cr.height < 43) errors.push('маленький крестик');
+    const minClose = matchMedia('(pointer: coarse)').matches ? 43 : 37;
+    if (cr.width < minClose || cr.height < minClose) errors.push('маленький крестик');
   }
   if (title && title.textContent.trim().length > 14 && bounds(title).width < 65) errors.push('слишком узкий заголовок: ' + Math.round(bounds(title).width));
   // Кошелёк, заголовок и кнопки не должны перекрывать друг друга.
