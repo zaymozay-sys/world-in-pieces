@@ -48,7 +48,7 @@ let aiming = false;      // игрок выбирает центр Огненн�
 let aimKind = null;      // какое заклинание наводится: 'fire' | 'transmute'
 // 1.7.3: «Анализ боя» — счётчики за бой (кнопка в окне итога). dmgTag помечает источник урона по герою (штраф, яд, стая).
 let rec = null, dmgTag = '', battleStartXp = null;
-function newRec() { return { turns: 0, maxHit: 0, personalRecorded: false, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
+function newRec() { return { turns: 0, maxHit: 0, personalRecorded: false, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, blockedDamage: 0, critHits: 0, critDamage: 0, ricochets: 0, ricochetDamage: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
 rec = newRec();
 let turnDamage = { target: null, amount: 0 };
 let turnEvents = { block: 0, blockTarget: null, reflected: 0, attacker: null };   // блоки и рикошеты за ход   // урон, нанесённый за текущий ход
@@ -1652,7 +1652,7 @@ function useElixir(kind, tier) {
   (f.itemsUsed || (f.itemsUsed = {}))['elx:' + kind] = true;
   const elxMedals = Profile.noteElixir(kind, tier);                      // 1.7.5: медали: за каждый вид эликсира и за число выпитых
   elxMedals.forEach((m, i) => {
-    const rl = m.relic ? _t(" Комплект собран: умение «{0}», реликвия «{1}»!", [Medals.PERKS.elixir.name, Gear.item({ id: m.relic, tier: 1 }).name]) : '';
+    const rl = m.relic ? _t(" Коллекция медалей «{0}» собрана: умение «{1}», реликвия «{2}»!", [Medals.GROUPS.elixir.name, Medals.PERKS.elixir.name, Gear.item({ id: m.relic, tier: 1 }).name]) : '';
     setTimeout(() => { note(_t("Медаль! {0}", [Medals.nameFor(m.id)]) + rl); logEvent('left', _t("Медаль! {0}", [Medals.nameFor(m.id)]) + rl); }, 600 + i * 1400);
   });
   if (K.mode === 'instant') {
@@ -1709,19 +1709,28 @@ function elxTurnEnd() {                                    // конец ход�
   if (!f.elx.fury) f.critExtra = 0;
   elxRecalc();
 }
+// Служебное число ходов для эффекта на весь бой не показываем игроку.
+function elxBadgeDuration(kind, active, player) {
+  if (Elixirs.KINDS[kind].road) {
+    const n = player ? 1 + Math.max(0, Number(Profile.data.elixirs?.road?.fights) || 0) : 0;
+    return { text: player ? _nn(n, 'бой', 'боя', 'боёв') : _t("До конца боя"), badge: player ? n + '⚔' : '∞' };
+  }
+  if (active.left > 100) return { text: _t("До конца боя"), badge: '∞' };
+  return { text: _nn(active.left, 'ход', 'хода', 'ходов'), badge: active.left };
+}
 let elxBadgeKey = '';
 function renderElxBadges() {
   if (!host.main) return;
   const box = fEl('left'); if (!box) return;
   const used = fighters.left.elxUsed || {}, el = fighters.left.elx || {};
   const act = Elixirs.ORDER.filter((k) => el[k] && el[k].left > 0);
-  const key = act.map((k) => k + el[k].tier + ':' + el[k].left + (used[k] ? 'u' : '')).join('|');
+  const key = act.map((k) => k + el[k].tier + ':' + elxBadgeDuration(k, el[k], true).badge + (used[k] ? 'u' : '')).join('|');
   if (key === elxBadgeKey && box.querySelector('.elx-badges')) return;
   elxBadgeKey = key;
   let row = box.querySelector('.elx-badges');
   if (!act.length) { if (row) row.remove(); return; }
   if (!row) { row = document.createElement('div'); row.className = 'elx-badges'; box.appendChild(row); }
-  row.innerHTML = act.map((k) => `<span class="elx-badge${used[k] ? ' used' : ''}" title="${Elixirs.KINDS[k].name}: ${Elixirs.describe(k, el[k].tier)} · ${_t("осталось: {0}", [_nn(el[k].left, 'ход', 'хода', 'ходов')])}${used[k] ? ' — ' + _t("уже сработал") : ''}">${Elixirs.icon(k, el[k].tier)}<i>${el[k].left}</i></span>`).join('');
+  row.innerHTML = act.map((k) => `<span class="elx-badge${used[k] ? ' used' : ''}" title="${Elixirs.KINDS[k].name}: ${Elixirs.describe(k, el[k].tier)} · ${_t("осталось: {0}", [elxBadgeDuration(k, el[k], true).text])}${used[k] ? ' — ' + _t("уже сработал") : ''}">${Elixirs.icon(k, el[k].tier)}<i>${elxBadgeDuration(k, el[k], true).badge}</i></span>`).join('');
 }
 // Эликсиры существа: что ещё несёт (отнято у героя) и что действует сейчас; видны под его портретом.
 let enemyElxKey = '';
@@ -1738,7 +1747,7 @@ function renderEnemyElx() {
   if (key === '|') { if (row) row.remove(); return; }
   if (!row) { row = document.createElement('div'); row.className = 'elx-badges elx-enemy'; box.appendChild(row); }
   const held = stash.map((k) => { const { kind, tier } = Trophy.split(k); return `<span class="elx-badge held" title="${_t("{0}: отнят у героя, победите существо — вернётся", [Elixirs.KINDS[kind].name])}">${Elixirs.icon(kind, tier)}<i>${loot[k]}</i></span>`; });
-  const on = act.map((k) => `<span class="elx-badge" title="${Elixirs.KINDS[k].name}: ${Elixirs.describe(k, el[k].tier)} · ${_t("осталось: {0}", [_nn(el[k].left, 'ход', 'хода', 'ходов')])}">${Elixirs.icon(k, el[k].tier)}<i>${el[k].left}</i></span>`);
+  const on = act.map((k) => `<span class="elx-badge" title="${Elixirs.KINDS[k].name}: ${Elixirs.describe(k, el[k].tier)} · ${_t("осталось: {0}", [elxBadgeDuration(k, el[k], false).text])}">${Elixirs.icon(k, el[k].tier)}<i>${elxBadgeDuration(k, el[k], false).badge}</i></span>`);
   row.innerHTML = held.concat(on).join('');
 }
 // Меню эликсиров в бою: кнопка-флакон в панели сумки открывает список всех эликсиров из сумки.
@@ -1781,6 +1790,9 @@ function dealDamage(target, amount, raw = false, cover = true, mult = 1) {
     const fx = elxFire('defense'); if (fx) mult *= Math.max(0.01, 1 - fx.v / 100);
   }
   const r = Combat.hit(attacker, victim, amount, raw, undefined, mult);
+  if (target === 'left' && (r.kind === 'block' || r.kind === 'blockreflect')) rec.blockedDamage += r.blockedDamage || 0;
+  if (target === 'left' && (r.kind === 'reflect' || r.kind === 'blockreflect')) { rec.ricochets++; rec.ricochetDamage += r.amount; }
+  if (attackerSide === 'left' && r.crit && r.kind === 'hit' && r.amount > 0) { rec.critHits++; rec.critDamage += r.amount; }
   if (r.charged) showFloat(attackerSide, _t("Натиск!"), 'buff');
   if (r.pierceBlock) showFloat(attackerSide, _t("Пробивной болт!"), 'buff');
   if (target === 'left' && (r.kind === 'block' || r.kind === 'blockreflect')) {     // эликсир блока: контрудар
@@ -2165,7 +2177,9 @@ function battleAnalysis(result) {
     if (rec.pen > 0) parts.push(_t("штрафами за неверные ходы {0}", [rec.pen]));
     if (parts.length > 1 || (parts.length === 1 && !(rec.taken + rec.pack > 0))) li.push(_t("Из полученного: {0}", [parts.join(', ')]));
   }
-  if (rec.blocks) li.push(_t("Заблокировано ударов: {0}", [rec.blocks]));
+  li.push(_t("Яростные удары героя: {0}, урон: {1}", [rec.critHits, rec.critDamage]));
+  li.push(_t("Рикошеты героя: {0}, отражено урона: {1}", [rec.ricochets, rec.ricochetDamage]));
+  li.push(_t("Заблокировано ударов: {0}, предотвращено урона: {1}", [rec.blocks, rec.blockedDamage]));
   if (rec.absorbed) li.push(_t("Щит противника принял урона: {0}", [rec.absorbed]));
   if (rec.stuns || rec.stunResist) li.push(_t("Оглушений: {0} (устояли: {1})", [rec.stuns, rec.stunResist]));
   let verdict;
@@ -2317,8 +2331,8 @@ function showOverlay(text, sub = '') {
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
     const c = e.target.closest('.loot-chip'); if (!c) return;
     if (c.dataset.uid && Profile.item(c.dataset.uid)) return ItemInfo.open(c.dataset.uid);
+    if (c.dataset.rkind) { e.stopPropagation(); return ResInfo.open(c.dataset.rkind, c.dataset.rtier); }
     const cap = o.querySelector('.loot-cap'); if (cap) cap.textContent = c.dataset.cap || '';
-    if (c.dataset.rkind) return ResInfo.open(c.dataset.rkind, c.dataset.rtier);
   });
   over = true;
   // Поражение с питомцем в бою (взят в бой, хоть бы уже и павшим по ходу схватки) — питомец теряет
@@ -2798,7 +2812,7 @@ function rewardFor(f, first = true, opts = {}) {
   for (const sm of secretMedals) lines.push(_t("<b class=\"lvlup\">Секретная медаль!</b> {0}", [Medals.nameFor(sm.id)]));
   for (const sm of styleMedals) lines.push(_t("<b class=\"lvlup\">Медаль!</b> {0}", [Medals.nameFor(sm.id)]));
   for (const m of [killMedal, shotMedal, strikeMedal, spellMedal, ...secretMedals, ...styleMedals]) {      // 1.6.3: собран комплект — умение и реликвия
-    if (m && m.relic) { const gk = m.relic.slice(6); lines.push(Medals.PERKS[gk] ? _t("<b class=\"lvlup\">Комплект собран!</b> Умение «{0}»: {1}. Реликвия: {2}", [Medals.PERKS[gk].name, Medals.PERKS[gk].desc, Gear.item({ id: m.relic, tier: 1 }).name]) : _t("<b class=\"lvlup\">Комплект собран!</b> Реликвия: {0}", [Gear.item({ id: m.relic, tier: 1 }).name])); }
+    if (m && m.relic) { const gk = m.relic.slice(6); lines.push(Medals.PERKS[gk] ? _t("<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Умение «{1}»: {2}. Реликвия: {3}", [Medals.GROUPS[gk].name, Medals.PERKS[gk].name, Medals.PERKS[gk].desc, Gear.item({ id: m.relic, tier: 1 }).name]) : _t("<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Реликвия: {1}", [Medals.GROUPS[gk].name, Gear.item({ id: m.relic, tier: 1 }).name])); }
   }
   for (const m of [killMedal, shotMedal, strikeMedal, spellMedal, ...secretMedals, ...styleMedals]) {        // 1.8.5: медаль — картинкой в добыче, по нажатию/наведению — суть
     if (!m) continue;
