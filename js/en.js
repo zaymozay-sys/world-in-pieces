@@ -1,6 +1,20 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Самый сильный удар": "Strongest hit",
+  "Урон за бой": "Damage in one battle",
+  "Быстрейшая победа": "Fastest victory",
+  "Серия побед": "Winning streak",
+  "Опыт за бой": "XP in one battle",
+  "Блоки за бой": "Blocks in one battle",
+  "Уровень побеждённого противника": "Defeated enemy level",
+  "Новый личный рекорд:": "New personal record:",
+  "Победы": "Victories",
+  "ХП": "HP",
+  "Уровень ИИ": "AI level",
+  "Врождённые свойства": "Innate traits",
+  "Монеты": "Coins",
+  "Фон": "Background",
   "Эликсиры и расходники в бою прокручиваются влево и вправо; порядок настраивается в сумке до боя.": "Elixirs and consumables scroll horizontally in battle; arrange them in your bag before battle.",
   "На карте появились фильтры объектов, названия областей и навигация к заданиям и источникам материалов.": "The map now has object filters, region names, and navigation to quests and material sources.",
   "В оружейной можно сохранять комплекты экипировки и защищать избранные вещи от продажи.": "Save equipment loadouts and protect favorite items from sale in the armory.",
