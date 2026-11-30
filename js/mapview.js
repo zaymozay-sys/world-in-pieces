@@ -1848,7 +1848,7 @@ const MapView = (() => {
       <b class="jr-h">${_t("Метки: {0} из {1}", [st.pins.length, PIN_MAX])}</b><ul class="jr-list">${pinRows}</ul>
       ${rareSp ? `<b class="jr-h">${_t("Охота за редким зверем")}</b><p class="hint">${rareHint()}</p>` : ''}
       <b class="jr-h">${_t("Журнал судьбы героя")}</b><p class="hint">${_t("Всего боёв: {0}", [Math.max((Profile.data.stats && Profile.data.stats.battles) || 0, Profile.data.wins || 0)])}</p><ul class="jr-list jr-chron">${chronRows}</ul>
-      <div class="mc-act"><button type="button" data-act="herocard">${_t("Визитка героя")}</button><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
+      <div class="mc-act"><button type="button" data-act="herocard">${_t("Легенда героя")}</button><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
 
   /* ---------- 1.6.9: живой фон карты (дым, огни, облака) ---------- */
@@ -2284,6 +2284,8 @@ const MapView = (() => {
   function bindHud() {
     const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
     on('m-gear', () => Inventory.open('left'));
+    on('m-legend', () => Screens.openLegend());
+    on('m-legendsettings', () => Screens.openLegendSettings());
     if (el['siege-strip']) el['siege-strip'].addEventListener('click', siegeFocus);
     { const gs = document.getElementById('goal-strip'); if (gs) gs.addEventListener('click', whatNext); }
     const sx = document.getElementById('sky-x'); if (sx) sx.addEventListener('click', (e) => { e.stopPropagation(); setSkyWin(false); toast(_t("Окошко погоды скрыто: вернуть можно в меню ☰")); });
@@ -2452,7 +2454,7 @@ const MapView = (() => {
       if (b.dataset.act === 'lord') fightLord();
       if (b.dataset.act === 'isl-chest') takeIslandChest();
       if (b.dataset.islandSignal) answerIslandSignal(b.dataset.islandSignal);
-      if (b.dataset.act === 'herocard') { closeCard(); Screens.openHeroCard(); }
+      if (b.dataset.act === 'herocard') { closeCard(); Screens.openLegend(); }
       if (b.dataset.act === 'hq-accept') { Quests.accept('hn-belt'); showHunter(); }
       if (b.dataset.act === 'hq-claim') { if (Quests.claim('hn-belt')) { Profile.chron('belt', 1); toast(_t("Вы получили Пояс охотника!"), 3500); Profile.save(); } showHunter(); }
       if (b.dataset.act === 'hq-open') { closeCard(); Screens.openBestiary(); }

@@ -3704,15 +3704,12 @@ const credits = {
   const rankEmblem = (i) => (typeof Art !== 'undefined' && Art.has('ui/rank-' + (i + 1))) ? `<img class="rank-emblem" src="${Art.url('ui/rank-' + (i + 1))}" alt="">` : '';
   const bankCap = () => Bank.capFor(Hero.priceScale(Profile.level()));   // потолок вклада растёт с ценами цвета героя
   const bankState = () => { const b = Profile.data.bank = Bank.clean(Profile.data.bank, bankCap()); return b; };
-  // 1.8.8: «Визитка героя» — сводка для показа другим игрокам (пока копируется текстом; на сервере те же данные покажем онлайн)
-  const herocard = {
-    html() {
+  // Легенда: один источник данных для прямого открытия и настроек оформления.
+  function legendSnapshot() {
       const c = HeroCard.build(Profile.data, { level: Profile.level(), medalName: (id) => Medals.nameFor(id) });
       const fac = (typeof Factions !== 'undefined' && Factions.get(c.faction)) ? Factions.get(c.faction).name : '';
-      const merits = c.merits.length ? c.merits.map((m) => `<li>${HeroCard.meritText(m)}</li>`).join('') : `<li class="jr-unk">${_t("Заслуг пока нет: победите стража или спуститесь в подземелье.")}</li>`;
-      const kind = (typeof Factions !== 'undefined') ? Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender) : null;
-      const fig = (kind && typeof Figures !== 'undefined') ? `<div class="hc-fig figure-box">${Figures.figure(kind, Profile.gear())}</div>` : '';
-      const level = Profile.level(), earnedAll = Profile.medals();
+       const kind = (typeof Factions !== 'undefined') ? Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender) : null;
+       const level = Profile.level(), earnedAll = Profile.medals();
       // Публичная визитка: только игровой прогресс. Избранные медали идут первыми.
       const fav = Profile.favMedals(), ordered = c.medals.slice().sort((a,b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0));
       const cosmetics = Profile.data.cosmetics || Village.fresh();
@@ -3722,7 +3719,7 @@ const credits = {
       const frame = ownedFrames.find(f => f.id === cosmetics.frame);
       const titleCollection = ownedTitles.map(t => [String(t.name),String(t.how || (t.arena || t.tourney || t.season ? 'Награда арены' : 'Гардероб')),t.id===cosmetics.title]);
       const pet = Profile.pet();
-      const bg = st.herocard.bg || 'splash-landscape';
+      const bg = ['splash-landscape','castle','village','herocard','lighthouse'].includes(cosmetics.legendBg) ? cosmetics.legendBg : 'splash-landscape';
       const speciesCount = Object.values(Profile.data.bestiary || {}).filter(r => r && r.wins > 0).length;
       const battle = Combat.heroPreview(Hero.baseHp(level), Hero.dmgMult(level), Profile.totalStats(Profile.gear()), 1);
       const cardStats = obj => Object.fromEntries(Object.entries(obj || {}).filter(([k,v]) => Object.prototype.hasOwnProperty.call(Gear.STAT_NAMES,k) && Number.isFinite(v)).map(([k,v]) => [k,Math.round(v*100)/100]));
@@ -3782,38 +3779,36 @@ const credits = {
       while (encoded.length > 23000 && snapshot.titles.length > 1) { let n=snapshot.titles.length-1;while(n>=0&&snapshot.titles[n][2])n--; if(n<0)break; snapshot.titles.splice(n,1); encoded=encode(); }
       while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
       while(encoded.length>23000&&snapshot.collection.epics.length){snapshot.collection.epics.pop();encoded=encode();}
-      const publicUrl = 'hero.html#' + encoded;
+      return {encoded,publicUrl:'hero.html#'+encoded,ownedTitles,ownedFrames,title,frame,bg};
+  }
+  function openLegend() {
+    const {publicUrl}=legendSnapshot();
+    const a=document.createElement('a');a.href=publicUrl;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
+  }
+  const herocard = {
+    html() {
+      const {encoded,publicUrl,ownedTitles,ownedFrames,title,frame,bg}=legendSnapshot();
       const cosmeticButton=(kind,id,label,on)=>'<button type="button" data-cardcos="'+kind+':'+id+'" class="'+(on?'on':'')+'" aria-pressed="'+(!!on)+'">'+label+'</button>';
-      const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
-      const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
-        const note = gd.note[it.id] ? Gifts.BY_NOTE[gd.note[it.id]].text() : '';
-        return `<span class="gift-tile" title="${it.name()}${note ? ' — ' + note : ''}">${giftIc(it)}</span>`;
-      }).join('');
-      const giftsSection = `<h3>${_t("Подарки: {0}", [Object.keys(gd.own).length])}</h3><div class="gift-row">${giftTiles || `<p class="hint">${_t("Пока ни одного.")}</p>`}</div>`;
-      return `<div class="modal" role="dialog" aria-label="${_t("Визитка героя")}">${head(_t("Визитка героя"))}<div class="screen-body tavern-body">
-        <div class="hc-top">${fig}<div class="hc-info">
-          <h3>${c.name || Profile.heroName()}</h3><p class="hint">${fac ? fac + ' · ' : ''}${_t("уровень {0}", [c.level])}</p>
-          <p>${_t("Боёв: {0}", [c.battles])}</p></div></div>
-        <h3>${_t("Заслуги")}</h3><ul class="jr-list">${merits}</ul>
-        <h3>${_t("Медали: {0}", [c.medals.length])}</h3>${medalGrid}
-        ${giftsSection}
-        <h3>Оформление легенды</h3><div class="tabs">${[['splash-landscape','Мир'],['castle','Замок'],['village','Деревня'],['herocard','Летопись'],['lighthouse','Маяк']].map(([id,label]) => '<button type="button" class="'+(bg===id?'on':'')+'" data-cardbg="'+id+'">'+label+'</button>').join('')}</div>
-        <details class="card-style"><summary>Титул · ${title ? title.name : 'Без титула'}</summary><div class="tabs">${cosmeticButton('titles','','Без титула',!title)}${ownedTitles.map(t=>cosmeticButton('titles',t.id,t.name,t===title)).join('')}</div><p class="hint">Доступны только полученные титулы. Выбор также меняет титул в гардеробе.</p></details>
-        <details class="card-style"><summary>Рамка · ${frame ? frame.name : 'Цвет героя'}</summary><div class="tabs">${cosmeticButton('frames','','Цвет героя',!frame)}${ownedFrames.map(f=>cosmeticButton('frames',f.id,f.name,f===frame)).join('')}</div><p class="hint">Цвет героя автоматически меняется с каждым десятком уровней. Другие рамки доступны после покупки в гардеробе.</p></details>
+      return `<div class="modal" role="dialog" aria-label="${_t("Оформление легенды")}">${head(_t("Оформление легенды"))}<div class="screen-body tavern-body">
+        <div class="legend-settings-hero"><img src="art/gems/sapphire.webp" alt=""><div><h3>${_t("Легенда героя")}</h3><p class="hint">${_t("Настройте внешний вид легенды. Медали и избранные награды остаются на Стене доблести.")}</p></div></div>
+        <div class="mc-act legend-settings-actions"><a href="${publicUrl}" target="_blank" rel="noopener" class="legend-open-link">${_t("Открыть легенду героя")} ↗</a><button type="button" data-copylink="${encoded}">${_t("Скопировать ссылку")}</button><button type="button" data-legendvalor="1">${_t("Стена доблести")}</button></div>
+        <h3>${_t("Фон")}</h3><div class="tabs">${[['splash-landscape','Мир'],['castle','Замок'],['village','Деревня'],['herocard','Летопись'],['lighthouse','Маяк']].map(([id,label]) => '<button type="button" class="'+(bg===id?'on':'')+'" data-cardbg="'+id+'">'+label+'</button>').join('')}</div>
+        <details class="card-style"${st.herocard.openKind==='titles'?' open':''}><summary>Титул · ${title ? title.name : 'Без титула'}</summary><div class="tabs">${cosmeticButton('titles','','Без титула',!title)}${ownedTitles.map(t=>cosmeticButton('titles',t.id,t.name,t===title)).join('')}</div><p class="hint">Доступны только полученные титулы. Выбор также меняет титул в гардеробе.</p></details>
+        <details class="card-style"${st.herocard.openKind==='frames'?' open':''}><summary>Рамка · ${frame ? frame.name : 'Цвет героя'}</summary><div class="tabs">${cosmeticButton('frames','','Цвет героя',!frame)}${ownedFrames.map(f=>cosmeticButton('frames',f.id,f.name,f===frame)).join('')}</div><p class="hint">Цвет героя автоматически меняется с каждым десятком уровней. Другие рамки доступны после покупки в гардеробе.</p></details>
         <p class="hint">Три избранные медали берутся из коллекции наград.</p>
-        <div class="mc-act"><a href="${publicUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 16px;border:1px solid #ba965e;border-radius:6px;color:#f4d9ab;background:#292520;text-decoration:none">Открыть легенду героя ↗</a><button type="button" data-copylink="${encoded}">Скопировать ссылку</button><button type="button" data-copycard="1">${_t("Скопировать визитку")}</button></div>
-        <p class="hint">${st.herocard.msg || 'Ссылка показывает достижения на момент создания. Ею можно поделиться с друзьями.'}</p></div></div>`;
+         <p class="hint">${st.herocard.msg || 'Ссылка показывает достижения на момент создания. Ею можно поделиться с друзьями.'}</p></div></div>`;
     },
     click(b) {
+      if (b.dataset.legendvalor) return open('valor');
       if (b.dataset.cardcos) {
         const [kind,id]=b.dataset.cardcos.split(':');
         const list=kind==='titles'?Village.TITLES:kind==='frames'?Village.FRAMES:null;
         if (!list || (id && !list.some(x=>x.id===id))) return;
-        if (Profile.equipCosmetic(kind,id||null)) { st.herocard.msg='Оформление сохранено.'; if(typeof onEconomyChanged==='function')onEconomyChanged(); render(); }
+        if (Profile.equipCosmetic(kind,id||null)) { st.herocard.openKind=kind; st.herocard.msg='Оформление сохранено.'; if(typeof onEconomyChanged==='function')onEconomyChanged(); render(); }
         return;
       }
       if (b.dataset.cardbg && ['splash-landscape','castle','village','herocard','lighthouse'].includes(b.dataset.cardbg)) {
-        st.herocard.bg = b.dataset.cardbg; st.herocard.msg = ''; render(); return;
+        Profile.data.cosmetics = Profile.data.cosmetics || Village.fresh(); Profile.data.cosmetics.legendBg=b.dataset.cardbg; Profile.save(); st.herocard.msg = 'Оформление сохранено.'; render(); return;
       }
       if (b.dataset.copylink) {
         const url = new URL('hero.html#' + b.dataset.copylink, location.href).href;
@@ -3822,10 +3817,7 @@ const credits = {
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
         return;
       }
-      if (!b.dataset.copycard) return;
-      const t = HeroCard.text(HeroCard.build(Profile.data, { level: Profile.level(), medalName: (id) => Medals.nameFor(id) }));
-      const ok = () => { st.herocard.msg = _t("Визитка скопирована."); render(); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => { st.herocard.msg = t; render(); }); else { st.herocard.msg = t; render(); }
+
     },
   };
   const bank = {
@@ -4094,7 +4086,7 @@ const credits = {
     openSparks: async () => { st.sparkshop.msg = ''; open('sparkshop'); await Spark.refresh(); if (cur === 'sparkshop') render(); },
     openMail: () => { st.village.tab = 'mail'; st.village.msg = ''; open('village'); },
     openLighthouse: () => { st.lighthouse.msg = ''; st.lighthouse.tab = 'quests'; st.lighthouse.game = null; open('lighthouse'); },
-    openHeroCard: () => open('herocard'),
+    openLegend, openLegendSettings: () => open('herocard'), openHeroCard: openLegend,
     openWreck: () => { st.wreck.msg = ''; open('wreck'); },
     openChest: (kind) => { st.chest.msg = ''; st.chest.kind = kind || 'sapphire'; open('chest'); },
     deepReward,
