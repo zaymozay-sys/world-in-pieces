@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { launch } = require('../tools/browser.js');
 const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html#dev-map-village');
 const scenes = ['tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
-const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank', 'arena', 'valor']);
+const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank', 'arena', 'valor', 'jeweler']);
 (async () => {
   const browser = await launch();
   try {
@@ -39,6 +39,27 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.locator('[data-quest-state]').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
       assert.equal(await p.locator('[data-buy-ticket]').count(), Number(await p.evaluate(() => Daily.canBuyTicket(Profile.data))));
 
+      await p.evaluate(() => { Screens.close(); Stones.add(Profile.stones(), 4, 5); Screens.open('jeweler'); });
+      assert.equal(await p.locator('.jew-stone .jew-stone-art').count(), 10);
+      await p.locator('[data-cut-color="4"]').click();
+      const cut = p.locator('[data-cut-do]:enabled').first();
+      const uid = await cut.getAttribute('data-cut-do');
+      assert.ok(await p.locator('.jew-cut .jew-compare em').count());
+      assert.equal(await p.locator('.jew-row').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
+      if(process.env.CI) { const dir=path.join(__dirname,'..','test-results','ui-scenes');fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'jeweler-selected-'+width+'.png')}); }
+      const beforeCut = await p.evaluate(()=>Profile.stones().bag[4]);
+      await cut.click();
+      assert.equal(await p.evaluate(uid=>Profile.item(uid).cut,uid),4);
+      assert.equal(await p.evaluate(()=>Profile.stones().bag[4]),beforeCut-1);
+      await p.locator('[data-tab="seals"]').click();
+      const seals = await p.evaluate(()=>Profile.stones().seals[4]);
+      await p.locator('[data-seal-make="4"]').click();
+      assert.equal(await p.evaluate(()=>Profile.stones().seals[4]),seals+1);
+      await p.locator('[data-tab="sell"]').click();
+      const beforeSell = await p.evaluate(()=>({n:Profile.stones().bag[4],coins:Profile.data.coins}));
+      await p.locator('[data-gem-sell="4"]').click();
+      assert.equal(await p.evaluate(()=>Profile.stones().bag[4]),beforeSell.n-1);
+      assert.ok(await p.evaluate(()=>Profile.data.coins)>beforeSell.coins);
       await p.evaluate(() => { Screens.close(); Screens.open('alchemist'); });
       const shelf = p.locator('.alch-shelf');
       assert.ok(await shelf.locator('[data-alch-state]').count());

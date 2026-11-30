@@ -2010,3 +2010,39 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .map-card.mcv .mc-stat .ui-stat-icon { width:17px; height:17px; }
   .map-card.mcv .mc-drops .res-icon { width:32px; height:32px; }
 }
+
+/* Ювелир — витрина существующих иллюстраций, сравнение именно бонуса огранки. */
+.modal[data-scene="jeweler"] .jew-stones { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:10px 0 14px; }
+.modal[data-scene="jeweler"] .jew-stone { position:relative; display:grid; justify-items:center; align-content:start; min-width:0; min-height:108px; padding:5px 3px; gap:2px; background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--stone) 22%,transparent),transparent 70%),#201c19; border:1px solid #8a73564d; border-radius:8px; color:#e9d8bc; font-size:11px; overflow-wrap:anywhere; }
+.modal[data-scene="jeweler"] .jew-stone.on { border-color:var(--stone); box-shadow:inset 0 0 0 1px var(--stone); }
+.modal[data-scene="jeweler"] .jew-stone:disabled { opacity:.55; }
+.modal[data-scene="jeweler"] .jew-stone .jew-stone-art { width:62px; max-width:100%; height:62px; }
+.modal[data-scene="jeweler"] .jew-stone b { color:#f1dab0; font-size:13px; }
+.modal[data-scene="jeweler"] .jew-row { display:grid; grid-template-columns:76px minmax(0,1fr) auto; gap:10px; align-items:center; border-left:2px solid var(--stone); }
+.modal[data-scene="jeweler"] .jew-art { display:grid; place-items:center; width:76px; }
+.modal[data-scene="jeweler"] .jew-art > :is(svg,.item-icon,.jew-seal-art) { width:72px; height:72px; background:none; border:0; box-shadow:none; }
+.modal[data-scene="jeweler"] .jew-seal-art { position:relative; display:grid; place-items:center; }
+.modal[data-scene="jeweler"] .jew-seal-art > svg:first-child { width:100%; height:100%; }
+.modal[data-scene="jeweler"] .jew-seal-art > svg:last-child:not(:first-child) { position:absolute; width:30%; height:30%; bottom:2px; right:2px; filter:drop-shadow(0 1px 3px #000); }
+.modal[data-scene="jeweler"] .jew-compare { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:6px; align-items:center; margin-top:6px; }
+.modal[data-scene="jeweler"] .jew-compare > div { display:grid; gap:3px; padding:5px; border-radius:5px; background:#1118; min-width:0; overflow-wrap:anywhere; }
+.modal[data-scene="jeweler"] .jew-compare small { color:#c1b49d; font-size:11px; }
+.modal[data-scene="jeweler"] .jew-compare b { font-size:12px; font-weight:600; }
+.modal[data-scene="jeweler"] .jew-compare .jew-stone-art,.modal[data-scene="jeweler"] .jew-need .jew-stone-art { width:25px; height:25px; vertical-align:middle; flex:none; }
+.modal[data-scene="jeweler"] .jew-arrow { color:#dfc17b; }
+.modal[data-scene="jeweler"] .jew-compare em { font-style:normal; color:#c4b69c; }
+.modal[data-scene="jeweler"] .jew-compare em[data-delta="up"],.modal[data-scene="jeweler"] .jew-need[data-ready="true"] { color:#a5d699; }
+.modal[data-scene="jeweler"] .jew-compare em[data-delta="down"],.modal[data-scene="jeweler"] .jew-need[data-ready="false"] { color:#f2a39b; }
+.modal[data-scene="jeweler"] .jew-need { display:inline-flex; align-items:center; gap:3px; font-size:12px; }
+.modal[data-scene="jeweler"] .jew-row .card-act { display:grid; gap:4px; justify-items:center; }
+.modal[data-scene="jeweler"] .jew-row button { min-height:44px; }
+@media(max-width:600px) {
+  .modal[data-scene="jeweler"] .jew-stones { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .modal[data-scene="jeweler"] .jew-row { grid-template-columns:56px minmax(0,1fr); gap:6px; }
+  .modal[data-scene="jeweler"] .jew-art { width:56px; }
+  .modal[data-scene="jeweler"] .jew-art > :is(svg,.item-icon,.jew-seal-art) { width:54px; height:54px; }
+  .modal[data-scene="jeweler"] .jew-row .card-act { grid-column:1/-1; display:flex; justify-content:flex-end; align-items:center; }
+}
+/* Карточка существа: различимые зоны без новых рамок поверх оригинальной. */
+.map-card.mcv .mc-chance-label { font-weight:600; letter-spacing:.02em; }
+.map-card.mcv .mc-reward-summary { padding:5px 8px; border-top:1px solid #ad88434d; background:linear-gradient(90deg,transparent,#c9a24a12,transparent); }

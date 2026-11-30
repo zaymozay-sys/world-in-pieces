@@ -4253,6 +4253,8 @@
  "Уровень: {0} (существо {1}, герой {2}).": "Level: {0} (creature {1}, hero {2}).",
  "Точка у уровня показывает только разницу уровней, а прогноз победы учитывает характеристики.": "The level dot only shows the level difference; the combat estimate takes stats into account.",
  "Прогноз боя": "Combat estimate",
+ "После огранки": "After cutting",
+ "Запас стрелок": "Arrow capacity",
  "По силам": "Fair fights",
  "Подсветить существ, которые вам по силам (±3 уровня); остальные станут тусклыми": "Highlight creatures within 3 levels of you; the rest are dimmed",
  "Существо на {0} выше вас. Найдите противника по силам — кнопка «По силам» на карте.": "The creature is {0} above you. Find a fair opponent — use the \"Fair fights\" button on the map.",

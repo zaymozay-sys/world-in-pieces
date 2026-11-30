@@ -1072,24 +1072,30 @@ const Screens = (() => {
 
   /* =============== 1.8.9: самоцветы стражей (Кузница «Огранка»), js/stones.js =============== */
   const gemDot = (c) => `<i class="gem-dot" style="background:${Stones.HEX[c - 1]}"></i>`;
+  const jewStoneArt = (c) => Stones.valid(c) && Art.has('items/stone-' + c) ? Art.icon('items/stone-' + c, 'jew-stone-art') : gemDot(c);
+  const jewSealArt = (c) => `<span class="jew-seal-art" style="--stone:${Stones.HEX[c - 1]}">${Art.has('items/seal-stone') ? Art.icon('items/seal-stone', 'jew-stone-art') : ''}${jewStoneArt(c)}</span>`;
   function jewelerBody(tab) {
     const S = Profile.stones(), J = st.jeweler, gear = Profile.gear(), P = unitP();
     const all = Array.from({ length: Stones.COLORS }, (_, i) => i + 1);
     if (tab === 'seals') {
-      return `<p class="hint">${_t("Печать стража сплавляется из трёх самоцветов одного цвета. У двери подземелья она переносит сразу на этаж стража — если вы там уже бывали.")}</p><div class="card-list">${all.map((k) => `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${gemDot(k)} ${_t("Печать «{0}»", [Stones.name(k)])} · ${_t("есть {0}", [S.seals[k]])}</span><span class="item-foot">${_t("{0 самоцвет|самоцвета|самоцветов} → этаж {1} подземелья", [Stones.SEAL_COST, Stones.sealFloor(k)])} · ${Stones.name(k)} × ${S.bag[k]}</span></div><div class="card-act"><button type="button" ${S.bag[k] >= Stones.SEAL_COST ? '' : 'disabled'} data-seal-make="${k}">${_t("Сплавить")}</button></div></div>`).join('')}</div>`;
+      return `<p class="hint">${_t("Печать стража сплавляется из трёх самоцветов одного цвета. У двери подземелья она переносит сразу на этаж стража — если вы там уже бывали.")}</p><div class="card-list jew-list">${all.map((k) => `<div class="card jew-row" style="--stone:${Stones.HEX[k - 1]}"><div class="jew-art">${jewSealArt(k)}</div><div class="card-body"><span class="item-title">${_t("Печать «{0}»", [Stones.name(k)])} · ${_t("есть {0}", [S.seals[k]])}</span><span class="item-foot">${_t("{0 самоцвет|самоцвета|самоцветов} → этаж {1} подземелья", [Stones.SEAL_COST, Stones.sealFloor(k)])}</span><span class="jew-need" data-ready="${S.bag[k] >= Stones.SEAL_COST}">${jewStoneArt(k)} ${S.bag[k]} / ${Stones.SEAL_COST}</span></div><div class="card-act"><button type="button" ${S.bag[k] >= Stones.SEAL_COST ? '' : 'disabled'} data-seal-make="${k}">${_t("Сплавить")}</button></div></div>`).join('')}</div>`;
     }
     if (tab === 'sell') {
-      const rows = all.filter((c) => S.bag[c] > 0).map((c) => `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${gemDot(c)} ${Stones.name(c)} × ${S.bag[c]}</span><span class="item-foot">${_t("Цена за штуку: {0}", [money(Stones.sellPrice(c, P))])}</span></div><div class="card-act"><button type="button" data-gem-sell="${c}">${_t("Продать 1")}</button></div></div>`).join('');
-      return rows ? `<div class="card-list">${rows}</div>` : `<p class="hint">${_t("Самоцветов нет. Их роняют каменные стражи подземелья.")}</p>`;
+      const rows = all.filter((c) => S.bag[c] > 0).map((c) => `<div class="card jew-row" style="--stone:${Stones.HEX[c - 1]}"><div class="jew-art">${jewStoneArt(c)}</div><div class="card-body"><span class="item-title">${Stones.name(c)} × ${S.bag[c]}</span><span class="item-foot">${_t("Цена за штуку: {0}", [money(Stones.sellPrice(c, P))])}</span></div><div class="card-act"><button type="button" data-gem-sell="${c}">${_t("Продать 1")}</button></div></div>`).join('');
+      return rows ? `<div class="card-list jew-list">${rows}</div>` : `<p class="hint">${_t("Самоцветов нет. Их роняют каменные стражи подземелья.")}</p>`;
     }
-    const bag = all.map((c) => `<span class="stone-chip ${J.cutColor === c ? 'on' : ''}"><button type="button" data-cut-color="${c}" ${S.bag[c] > 0 ? '' : 'disabled'}>${gemDot(c)} ${Stones.name(c)} × ${S.bag[c]}</button></span>`).join('');
-    const c = J.cutColor | 0;
+    const c = J.cutColor | 0, selected = Stones.valid(c);
+    const bag = all.map((k) => `<button type="button" class="jew-stone ${c === k ? 'on' : ''}" style="--stone:${Stones.HEX[k - 1]}" data-cut-color="${k}" aria-pressed="${c === k}" ${S.bag[k] > 0 ? '' : 'disabled'}>${jewStoneArt(k)}<span>${Stones.name(k)}</span><b>${S.bag[k]}</b></button>`).join('');
     const rows = Object.entries(gear).filter(([, it]) => it && it.uid).map(([slot, it]) => {
-      const cur = it.cut ? `${gemDot(it.cut)} ${Stones.name(it.cut)}` : _t("без огранки");
-      const hint = slot === 'belt' ? _t("запас стрелок +{0}", [Stones.beltCap(c || it.cut)]) : (c || it.cut ? Object.entries(Stones.cutBonus(c || it.cut)).map(([k, v]) => `${Gear.STAT_NAMES[k]} +${v}`).join(', ') : '');
-      return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${(Gear.item(it) || {}).name || it.id}</span><span class="item-foot">${cur}${hint ? ' · ' + hint : ''}</span></div><div class="card-act"><button type="button" ${Stones.valid(c) && S.bag[c] > 0 && it.cut !== c ? '' : 'disabled'} data-cut-do="${it.uid}">${_t("Огранить")}</button></div></div>`;
+      const current = it.cut || 0, belt = slot === 'belt', key = belt ? null : 'power';
+      const value = k => belt ? Stones.beltCap(k) : (Stones.cutBonus(k) || {}).power || 0;
+      const before = value(current), after = selected ? value(c) : before, delta = after - before;
+      const label = belt ? _t("Запас стрелок") : Gear.STAT_NAMES.power;
+      const status = !selected ? 'choose' : current === c ? 'same' : S.bag[c] < Stones.cutCost(c) ? 'missing' : 'ready';
+      const item = Gear.item(it) || it;
+      return `<div class="card jew-row jew-cut" data-cut-state="${status}" style="--stone:${selected ? Stones.HEX[c - 1] : '#c9b48a'}"><div class="jew-art">${itemIcon(item.type, '', item.id)}</div><div class="card-body"><span class="item-title">${item.name || it.id}</span><div class="jew-compare"><div><small>${_t("Сейчас")}</small><span>${current ? jewStoneArt(current) + Stones.name(current) : _t("без огранки")}</span><b>${key ? uiStatIcon(key) : ''}${label} +${before}</b></div>${selected ? `<span class="jew-arrow" aria-hidden="true">→</span><div><small>${_t("После огранки")}</small><span>${jewStoneArt(c)}${Stones.name(c)}</span><b>${key ? uiStatIcon(key) : ''}${label} +${after} <em data-delta="${delta > 0 ? 'up' : delta < 0 ? 'down' : 'same'}">${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)}</em></b></div>` : ''}</div></div><div class="card-act">${selected ? `<span class="jew-need" data-ready="${S.bag[c] >= Stones.cutCost(c)}">${jewStoneArt(c)} ${S.bag[c]} / ${Stones.cutCost(c)}</span>` : ''}<button type="button" ${status === 'ready' ? '' : 'disabled'} data-cut-do="${it.uid}">${_t("Огранить")}</button></div></div>`;
     }).join('');
-    return `<p class="hint">${_t("Выберите самоцвет, затем надетую вещь. Одна грань на вещь; новая заменяет старую, камень не возвращается. Пояс получает больший запас стрелок.")}</p><div class="stone-bag">${bag}</div><div class="card-list">${rows}</div>`;
+    return `<p class="hint">${_t("Выберите самоцвет, затем надетую вещь. Одна грань на вещь; новая заменяет старую, камень не возвращается. Пояс получает больший запас стрелок.")}</p><div class="jew-stones">${bag}</div><div class="card-list jew-list">${rows}</div>`;
   }
   function stoneCut(uid) {
     const S = Profile.stones(), c = st.jeweler.cutColor | 0, e = Profile.data.items.find((i) => i.uid === uid);
