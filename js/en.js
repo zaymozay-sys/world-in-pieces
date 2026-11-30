@@ -1392,6 +1392,8 @@
  "Ходы:": "Moves:",
  "Побеждено": "Defeated",
  "Встречено": "Encountered",
+ "Предыдущий": "Previous",
+ "Следующий": "Next",
  "Полевой журнал": "Field journal",
  "Следы, встречи и трофеи Хрупкого мира": "Tracks, encounters and trophies of World in Pieces",
  "Поиск и фильтры": "Search and filters",
