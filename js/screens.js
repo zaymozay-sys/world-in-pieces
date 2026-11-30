@@ -3722,7 +3722,27 @@ const credits = {
       const speciesCount = Object.values(Profile.data.bestiary || {}).filter(r => r && r.wins > 0).length;
       const battle = Combat.heroPreview(Hero.baseHp(level), Hero.dmgMult(level), Profile.totalStats(Profile.gear()), 1);
       const cardStats = obj => Object.fromEntries(Object.entries(obj || {}).filter(([k,v]) => Object.prototype.hasOwnProperty.call(Gear.STAT_NAMES,k) && Number.isFinite(v)).map(([k,v]) => [k,Math.round(v*100)/100]));
-      const snapshot = { v: 2, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
+      // Атлас: только уже сохранённый прогресс, без координат персонажа и seed карты.
+      const pd = Profile.data, countTrue = obj => Object.values(obj || {}).filter(Boolean).length;
+      const countCells = area => area && Array.isArray(area.revealed) ? new Set(area.revealed.filter(n=>Number.isInteger(n)&&n>=0)).size : 0;
+      const mapNow = typeof MapView !== 'undefined' && MapView.state === pd.map && MapView.map;
+      const worldStats = Profile.worldStats();
+      const exploration = { tiles:countCells(pd.map), total:mapNow&&Array.isArray(mapNow.cells)?mapNow.cells.length:0, landmarks:countTrue(pd.map&&pd.map.found), landmarkTotal:mapNow&&MapView.world&&Array.isArray(MapView.world.landmarks)?MapView.world.landmarks.length:0,
+        seen:countTrue(pd.seen), visits:countTrue(worldStats.visited), caches:Number(worldStats.caches)||0, altars:Number(worldStats.altars)||0, cycle:Number(Story.cycle(pd.story))||0,
+        castle:countCells(pd.castle), lord:Array.isArray(pd.chron)&&pd.chron.some(e=>e&&e.k==='lord'),
+        island:countCells(pd.island), chest:!!(pd.island&&pd.island.chestTaken), floor:Number(pd.tower&&pd.tower.best)||0,
+        bosses:[...Story.CHAPTERS.map(b=>[b.tier,String(b.title), 'map/boss-'+b.id, !!(pd.story&&pd.story.shards&&pd.story.shards[b.id]), 'Страж осколка']), ...World.ZONE_IDS.map(id=>{const b=World.ZONE_BOSSES[id];return [b.tier,String(b.title),'map/boss-'+id,!!(pd.zoneWon&&pd.zoneWon[id]),'Хозяин зоны']})].sort((a,b)=>a[0]-b[0]) };
+      let petDetails = null;
+      if(pet){
+        const pf=Pets.petFighter(pet), am=Pets.amuletId(pet), charm=Pets.gearTier(pet,'charm');
+        petDetails={species:String(Pets.petDisplayName(pet.speciesId)).slice(0,100), xp:Math.max(0,Math.round(Number(pet.xp)||0)), trust:Pets.trustOf(pet), trustName:String(Pets.trustName(pet)), durability:pet.durability,maxDurability:pet.maxDurability,
+          health:Math.round(pf.max*Pets.boardHp(pet)), attack:Pets.petAttackAmount(pf), rare:Pets.isRare(pet),ready:Pets.battleReady(pet)&&Pets.isUsable(pet),evolution:String(Pets.evoTitle(pet)||'').slice(0,100),
+          traits:Pets.traitsOf(pet).map(id=>[String(Pets.TRAITS[id].name),String(Pets.TRAITS[id].desc)]),
+          talents:Pets.TALENT_IDS.filter(id=>Pets.talentRank(pet,id)>0).map(id=>[String(Pets.TALENTS[id].name),Pets.talentRank(pet,id),String(Pets.TALENTS[id].desc)]),
+          gear:Pets.GEAR_IDS.filter(id=>Pets.gearTier(pet,id)>0).map(id=>{const t=Pets.gearTier(pet,id);return [String(Pets.GEAR[id].name),String(Tiers.get(t).name),'items/pet-gear-'+id,String(Pets.GEAR[id].desc)]}),
+          amulet:am&&Pets.AMULETS[am]?[String(Pets.AMULETS[am].name),'items/pet-amulet-'+am,String(Pets.AMULETS[am].desc(charm))]:null };
+      }
+      const snapshot = { v: 2, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
         wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
         gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.base && it.base.name || it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color, { type: String(Gear.TYPE_NAMES[it.type] || '').slice(0,80), set: it.set && Gear.SETS[it.set] ? String(Gear.SETS[it.set].name).slice(0,80) : '', stats: cardStats(it.stats), dur: it.dur, max: it.maxDur, broken: !!it.broken }]),
         medals: ordered.slice(0,36).map(m => {
@@ -3738,13 +3758,15 @@ const credits = {
           return [String(m.name).slice(0,100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : ''), fav.includes(id) ? 'Избранная награда' : '', Tiers.get(rank).color, { condition: condition.slice(0,180), rank: String(Tiers.get(rank).name), bonus: cardStats(Medals.bonusFor(id,Profile.data.bestiary)), unlock: Medals.tierUnlockLevel(id), wins: species ? wins : undefined, next: nextRank || undefined }];
         }),
         merits: c.merits.slice(0,16).map(m => String(HeroCard.meritText(m)).slice(0,240)),
-        pet: pet ? [String(Pets.petTitle(pet)).slice(0,100), Art.has('pets/' + pet.speciesId) ? 'pets/' + pet.speciesId : 'monsters/' + Pets.donorOf(pet.speciesId), 'Цвет: ' + String(Tiers.get(pet.tier).name), Pets.intellect(pet)] : null,
+        pet: pet ? [String(Pets.petTitle(pet)).slice(0,100), Art.has('pets/' + pet.speciesId) ? 'pets/' + pet.speciesId : 'monsters/' + Pets.donorOf(pet.speciesId), 'Цвет: ' + String(Tiers.get(pet.tier).name), Pets.intellect(pet), petDetails] : null,
         chron: Chron.list(Profile.data).slice(0,8).map(e => [Chron.dateStr(e.t), String(Chron.text(e)).slice(0,220)]) };
       const encode = () => btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       let encoded = encode();
       for (let i=snapshot.medals.length-1; encoded.length>23000 && i>=3; i--) { snapshot.medals[i].length=4; encoded=encode(); }
       while (encoded.length > 23000 && snapshot.medals.length > 3) { snapshot.medals.pop(); encoded=encode(); }
       while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
+      while (encoded.length > 23000 && snapshot.merits.length) { snapshot.merits.pop(); encoded=encode(); }
+      if(encoded.length>23000&&snapshot.pet&&snapshot.pet[4]){const q=snapshot.pet[4];q.traits.forEach(t=>t[1]='');q.talents.forEach(t=>t[2]='');q.gear.forEach(t=>t[3]='');encoded=encode();}
       const publicUrl = 'hero.html#' + encoded;
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
       const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
