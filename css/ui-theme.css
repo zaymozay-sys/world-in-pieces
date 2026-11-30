@@ -2267,3 +2267,30 @@ body.mode-map .map-mini {
 }
 body.mode-map .map-mini.dragging { border-color: #ffe0a0; }
 @media (max-height: 430px) { body.mode-map .map-mini { width: 82px; height: 82px; } }
+
+/* Небо над картой: компактная панель с отдельными состояниями и предупреждением. */
+body.mode-map .sky-win {
+  box-sizing: border-box; max-width: calc(100vw - 24px);
+  background: linear-gradient(180deg,#30291e,#1b1b1d);
+  border-color: #8b754c; border-radius: 8px;
+}
+body.mode-map .sky-win .sky-chip:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  min-width: 0; padding: 6px 9px; background: transparent; border: 0;
+  font-size: 12px; line-height: 1.4; color: #e9ddc6;
+}
+body.mode-map .sky-part { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+body.mode-map .sky-part-icon { flex: none; width: 14px; text-align: center; color: #ebc987; }
+body.mode-map .sky-part-phase .sky-part-icon::before { content: "☀"; }
+body.mode-map .sky-chip[data-phase="night"] .sky-part-phase .sky-part-icon::before { content: "☾"; color: #c5d7f8; }
+body.mode-map .sky-chip:is([data-phase="dawn"],[data-phase="dusk"]) .sky-part-phase .sky-part-icon::before { content: "◐"; }
+body.mode-map .sky-part-weather .sky-part-icon::before { content: "☁"; color: #bcd6ee; }
+body.mode-map .sky-chip[data-weather="clear"] .sky-part-weather .sky-part-icon::before { content: "☀"; color: #ebc987; }
+body.mode-map .sky-chip[data-weather="storm"] .sky-part-weather .sky-part-icon::before { content: "ϟ"; color: #f6d17b; }
+body.mode-map .sky-part-warning { color: #ffce8d; font-weight: 700; }
+body.mode-map .sky-part-warning .sky-part-icon::before { content: "⚠"; }
+body.mode-map .sky-win:has(.sky-chip.warn) { border-color: #d59c51; }
+body.mode-map .sky-x { width: 32px; color: #e1c9a4; border-left-color: #78613c; }
+body.mode-map .sky-win :is(.sky-chip,.sky-x):focus-visible { outline: 2px solid #f7d78b; outline-offset: -2px; }
+@media (pointer: coarse) { body.mode-map .sky-x { width: 44px; min-height: 44px; } body.mode-map .sky-chip:not([hidden]) { min-height: 44px; box-sizing: border-box; } }
+@media (max-height: 430px) { body.mode-map .sky-win { max-width: min(360px,calc(100vw - 24px)); } }
