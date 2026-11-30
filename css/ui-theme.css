@@ -1941,3 +1941,32 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .pet-metric b { white-space:normal; }
   .pet-item-art { flex-basis:56px; width:56px; height:56px; }
 }
+
+/* Таверна: выразительные статусы заданий, билет и награды; остальные сцены не меняются. */
+.modal[data-scene="tavern"] .npc-row { grid-template-columns:clamp(92px,25vw,148px) minmax(0,1fr); align-items:center; text-align:left; gap:14px; }
+.modal[data-scene="tavern"] .npc-portrait { width:100%; height:auto; aspect-ratio:1; }
+.modal[data-scene="tavern"] .npc-say { text-align:left; }
+.modal[data-scene="tavern"] .npc-say::before { left:-7px; top:50%; margin-left:0; transform:translateY(-50%) rotate(45deg); }
+.modal[data-scene="tavern"] [data-quest-state] { border-left-color:var(--quest-state,#cba56b); }
+.modal[data-scene="tavern"] [data-quest-state="available"] { --quest-state:#e7bc76; }
+.modal[data-scene="tavern"] [data-quest-state="active"] { --quest-state:#94bad9; }
+.modal[data-scene="tavern"] [data-quest-state="claimable"] { --quest-state:#a8d68b; }
+.modal[data-scene="tavern"] [data-quest-state="received"] { --quest-state:#9d9585; }
+.modal[data-scene="tavern"] .tavern-quest-state { display:block; color:var(--quest-state); font-size:11px; font-weight:600; margin-bottom:3px; }
+.modal[data-scene="tavern"] .quest-reward { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.modal[data-scene="tavern"] .quest-reward-icons { margin:0; gap:4px; }
+.modal[data-scene="tavern"] .quest-reward-icons .qr-ico { width:28px; height:28px; }
+.modal[data-scene="tavern"] .tavern-lottery { display:grid; grid-template-columns:78px minmax(0,1fr) auto; align-items:center; gap:10px; background:linear-gradient(125deg,#67432355,#1e1713e8); border-left-color:#e7bc76; }
+.modal[data-scene="tavern"] .tavern-ticket-art { display:grid; place-items:center; width:78px; min-width:0; }
+.modal[data-scene="tavern"] .tavern-ticket-art svg { width:100%; height:auto; }
+.modal[data-scene="tavern"] .tavern-lottery .card-body { min-width:0; }
+.modal[data-scene="tavern"] .tavern-lottery .card-act { min-width:0; }
+.modal[data-scene="tavern"] .tavern-lottery .card-act button { white-space:normal; min-height:44px; }
+.modal[data-scene="tavern"] .tavern-lottery[data-ticket-state="bought"] .tavern-ticket-art { opacity:.65; }
+@media(max-width:640px) {
+  .modal[data-scene="tavern"] .npc-row { grid-template-columns:84px minmax(0,1fr); justify-items:stretch; gap:10px; }
+  .modal[data-scene="tavern"] .tavern-lottery { grid-template-columns:64px minmax(0,1fr); }
+  .modal[data-scene="tavern"] .tavern-ticket-art { width:64px; }
+  .modal[data-scene="tavern"] .tavern-lottery > .card-act { grid-column:1/-1; width:100%; margin:0; }
+  .modal[data-scene="tavern"] .tavern-lottery > .card-act button { width:100%; }
+}

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { launch } = require('../tools/browser.js');
 const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html#dev-map-village');
 const scenes = ['tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
-const screenshots = new Set(['library', 'alchemist', 'kennel', 'bank', 'arena', 'valor']);
+const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank', 'arena', 'valor']);
 (async () => {
   const browser = await launch();
   try {
@@ -31,6 +31,14 @@ const screenshots = new Set(['library', 'alchemist', 'kennel', 'bank', 'arena', 
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(() => { Screens.close(); Screens.open('tavern'); });
+      const lottery = p.locator('.tavern-lottery');
+      assert.equal(await lottery.locator('.tavern-ticket-art svg').count(), 1);
+      assert.equal(await lottery.evaluate(e => e.scrollWidth <= e.clientWidth + 2), true);
+      assert.ok(await p.locator('[data-quest-state]').count());
+      assert.equal(await p.locator('[data-quest-state]').evaluateAll(es => es.every(e => e.scrollWidth <= e.clientWidth + 2)), true);
+      assert.equal(await p.locator('[data-buy-ticket]').count(), Number(await p.evaluate(() => Daily.canBuyTicket(Profile.data))));
+
       const expectedPet=await p.evaluate(()=>{
         Screens.close(); Profile.data.pet=Pets.makePet('wolf',5); Profile.data.pet.trust=65; Profile.setPetChoice('tamed'); const pet=Profile.pet(),f=Pets.petFighter(pet);
         Screens.open('kennel');
