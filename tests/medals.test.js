@@ -208,7 +208,7 @@ console.log('medals 1.6.2: ступени ok');
   const other={};
   const earned=[];
   for(let i=0;i<5;i++){
-    const result=Medals.checkStyleMedals({...base,species:'type'+i,moves:8,damageTaken:5,spells:1,elixirKinds:3},earned,other);
+    const result=Medals.checkStyleMedals({...base,species:'type'+i,moves:8,damageTaken:5,spells:1,elixirKinds:0,enemyLevel:35},earned,other);
     if(i<4)assert.deepStrictEqual(result,[]);
     else assert.deepStrictEqual(result,['style:onespell','style:alchemist']);
   }
@@ -314,4 +314,22 @@ console.log('medals 2.3.8: регресс линии из 6+ — ok');
   const pv = Medals.MASTER.pvp.ms.map((n) => ({ id: Medals.masterMedalId('pvp', n), tier: 1 }));
   assert.strictEqual(Medals.bonusStats(pv).power, 10, 'Сила pvp: 6 за медали + 4 за комплект');
   console.log('medals 2.3.8: pvp ok');
+}
+
+// Перенос старых порогов стрелка: ни одной дублирующейся награды, прогресс сохраняется.
+{
+  assert.equal(Medals.SHOT_MILESTONES.at(-1),300);
+  const m={shotKills:300,earned:[{id:'shot:100',tier:4},{id:'shot:220',tier:5}],fav:['shot:220']};
+  Medals.migrateShotMedals(m,6);
+  assert.equal(m.shotKills,300);
+  assert.equal(m.earned.filter(e=>e.id.startsWith('shot:')).length,10);
+  assert.equal(m.earned.find(e=>e.id==='shot:90').tier,5);
+  assert.deepEqual(m.fav,['shot:90']);
+  assert.equal(Medals.groupDone('shot',m.earned),true);
+  const tactic=Medals.STYLE.alchemist.test;
+  assert.equal(tactic({heroLevel:30,enemyLevel:34,elixirKinds:0,revived:false}),false);
+  assert.equal(tactic({heroLevel:30,enemyLevel:35,elixirKinds:1,revived:false}),false);
+  assert.equal(tactic({heroLevel:30,enemyLevel:35,elixirKinds:0,revived:true}),false);
+  assert.equal(tactic({heroLevel:30,enemyLevel:35,elixirKinds:0,revived:false}),true);
+  assert.equal(tactic({heroLevel:100,enemyLevel:100,elixirKinds:0,revived:false}),true);
 }
