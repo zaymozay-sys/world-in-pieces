@@ -134,7 +134,7 @@ const Screens = (() => {
     const species = Medals.killSpecies(id);
     if (species) glyph = (typeof MonsterArt !== 'undefined' && MonsterArt.bust(species, 1)) || `<span class="mg-num">${(Medals.nameFor(id).split(': ')[1] || '?').slice(0, 2)}</span>`;
     else if (medalSign(id, got)) glyph = medalSign(id, got);
-    else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '⚗' }[Medals.styleKey(id)] || '★'}</span>`;
+    else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '⚗', unbroken: '⛨' }[Medals.styleKey(id)] || '★'}</span>`;
     else if (id.startsWith('daily:')) glyph = _t("<span class=\"mg-num\">{0}<small>дней</small></span>", [id.slice(6)]);
     else if (id.startsWith('spell:')) glyph = _t("<span class=\"mg-num\">{0}<small>закл.</small></span>", [id.slice(6) >= 1000 ? (id.slice(6) / 1000) + 'k' : id.slice(6)]);
     else if (id.startsWith('m:')) { const mm = Medals.masterOf(id); glyph = `<span class="mg-num">${mm ? mm.n : ''}<small>${{ craft: '⚒', depth: '▼', cut: '◆', rune: 'ᚱ', elite: '★', hatch: '🥚', arena: '⚔', pvp: '♛' }[mm && mm.s] || ''}</small></span>`; }
@@ -173,7 +173,7 @@ const Screens = (() => {
     const species = Medals.killSpecies(id), n = id.slice(id.indexOf(':') + 1);
     const mm = Medals.masterOf(id);
     if (mm) return mm.s === 'craft' ? _t("Выдаётся за {0 изделие|изделия|изделий}, созданных и закалённых в Кузнице, за всё время игры.", [mm.n]) : mm.s === 'depth' ? _t("Выдаётся за достижение {0}-го этажа подземелья.", [mm.n]) : mm.s === 'cut' ? _t("Выдаётся за {0 огранка|огранки|огранок} камней и самоцветов, вставленных в гнёзда вещей.", [mm.n]) : _t("Выдаётся за {0 руна|руны|рун}, нанесённых на вещи и обновлённых у Журавля.", [mm.n]);
-    return id.startsWith('spell:') ? _t("Выдаётся за {0 заклинание|заклинания|заклинаний}, применённых в победных боях, за всё время игры.", [n]) : id.startsWith('drunk:') ? _t("Выдаётся за {0 выпитый в бою эликсир|выпитых в боях эликсира|выпитых в боях эликсиров} любого вида за всё время игры.", [n]) : Medals.elixirKey(id) ? _t("Выдаётся один раз — за первый выпитый в бою «{0}».", [Elixirs.KINDS[Medals.elixirKey(id)].name]) : id.startsWith('daily:') ? _t("Выдаётся за {0 день|дня|дней} подряд, в каждый из которых вы победили в «Испытании дня».", [n]) : Medals.secretKey(id) ? (got ? _t("Секретная медаль: {0}.", [Medals.SECRET[Medals.secretKey(id)].desc]) : _t("Скрытая медаль. Условие не известно: её нужно открыть самому.")) : Medals.worldKey(id) ? _t("Выдаётся один раз: {0}.", [Medals.WORLD[Medals.worldKey(id)].desc]) : Medals.styleKey(id) ? _t("Выдаётся один раз: {0} (обычный бой с существом).", [Medals.STYLE[Medals.styleKey(id)].desc]) : species ? _t("Выдаётся один раз — за первую победу над существом «{0}».", [(Medals.nameFor(id).split(': ')[1] || species)])
+    return id.startsWith('spell:') ? _t("Выдаётся за {0 заклинание|заклинания|заклинаний}, применённых в победных боях, за всё время игры.", [n]) : id.startsWith('drunk:') ? _t("Выдаётся за {0 выпитый в бою эликсир|выпитых в боях эликсира|выпитых в боях эликсиров} любого вида за всё время игры.", [n]) : Medals.elixirKey(id) ? _t("Выдаётся один раз — за первый выпитый в бою «{0}».", [Elixirs.KINDS[Medals.elixirKey(id)].name]) : id.startsWith('daily:') ? _t("Выдаётся за {0 день|дня|дней} подряд, в каждый из которых вы победили в «Испытании дня».", [n]) : Medals.secretKey(id) ? (got ? _t("Секретная медаль: {0}.", [Medals.SECRET[Medals.secretKey(id)].desc]) : _t("Скрытая медаль. Условие не известно: её нужно открыть самому.")) : Medals.worldKey(id) ? _t("Выдаётся один раз: {0}.", [Medals.WORLD[Medals.worldKey(id)].desc]) : Medals.styleKey(id) ? _t("{0}. Засчитываются разные виды противников не ниже уровня героя, только полноценные победы.", [Medals.STYLE[Medals.styleKey(id)].desc]) : species ? _t("Выдаётся один раз — за первую победу над существом «{0}».", [(Medals.nameFor(id).split(': ')[1] || species)])
       : id.startsWith('strike:') ? _t("Выдаётся за {0 добивание|добивания|добиваний} противника заклинанием «Удар» за всё время игры.", [n])
       : id.startsWith('shot:') ? _t("Выдаётся за {0 добивание|добивания|добиваний} противника Выстрелом (боеприпасом) за всё время игры.", [n])
       : _t("Выдаётся за {0 собранную линию|собранные линии|собранных линий} из 5 камней за всё время игры.", [n]);
@@ -2613,14 +2613,16 @@ const Screens = (() => {
       const groupLine = (key) => {
         const g = Medals.GROUPS[key], pr = Medals.groupProgress(key, earned), done = Medals.groupDone(key, earned);
         const bonus = Object.entries(g.bonus).map(([k, v]) => `+${v} ${Gear.STAT_NAMES[k] || k}`).join(', ');
-        return `<p class="hint group-line ${done ? 'done' : ''}">${done ? '✓ ' : ''}${_t("Комплект «{0}»: {1}", [g.name, bonus])} — ${done ? _t("собран") : _t("осталось {0}", [pr.total - pr.done])}</p><p class="hint group-perk ${done ? 'done' : ''}">${Medals.PERKS[key] ? _t("Умение «{0}»: {1}. Реликвия: {2}", [Medals.PERKS[key].name, Medals.PERKS[key].desc, Gear.item({ id: Medals.relicId(key), tier: 1 }).name]) : _t("Реликвия: {0}", [Gear.item({ id: Medals.relicId(key), tier: 1 }).name])}</p>`;
+        return `<p class="hint group-line ${done ? 'done' : ''}">${done ? '✓ ' : ''}${_t("Комплект «{0}»: {1}", [g.name, bonus])} — ${done ? (key === 'style' && pr.done < pr.total ? _t("награда сохранена по прежним правилам") : _t("собран")) : _t("осталось {0}", [pr.total - pr.done])}</p><p class="hint group-perk ${done ? 'done' : ''}">${Medals.PERKS[key] ? _t("Умение «{0}»: {1}. Реликвия: {2}", [Medals.PERKS[key].name, Medals.PERKS[key].desc, Gear.item({ id: Medals.relicId(key), tier: 1 }).name]) : _t("Реликвия: {0}", [Gear.item({ id: Medals.relicId(key), tier: 1 }).name])}</p>`;
       };
       const nearList = Medals.nearest(Profile.data, 3);
       const nearBlock = nearList.length ? `<h3>${_t("Ближайшие медали")}</h3><ul class="medal-near">${nearList.map((e) => `<li>${e.text} <progress value="${e.cur}" max="${e.need}"></progress> <small>${e.cur} / ${e.need}</small></li>`).join('')}</ul>` : '';
       const favLine = Profile.favMedals().length ? `<p class="hint">${_t("Избранные медали (видны рядом с именем героя): {0}", [Profile.favMedals().map((id) => Medals.nameFor(id)).join(', ')])}</p>` : `<p class="hint">${_t("Нажмите на полученную медаль и выберите «В избранное» — до трёх значков будут стоять рядом с именем героя.")}</p>`;
       const styleTiles = Medals.STYLE_ORDER.map((k) => {
         const mid = Medals.styleMedalId(k);
-        return medalTile(mid, earnedFor(mid), level, 0, 1);
+        const need = Medals.STYLE[k].need, got = earnedFor(mid);
+        const progress = got ? need : (Profile.data.medals.styleProgress?.[k]?.length || 0);
+        return medalTile(mid, got, level, progress, need);
       });
       const collRows = Medals.collections().map((c) => {
         const n = Medals.collectionProgress(c, earned), done = n === c.species.length;
