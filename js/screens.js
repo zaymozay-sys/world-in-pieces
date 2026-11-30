@@ -3371,7 +3371,7 @@ const credits = {
     Profile.addCoins(p.coins);
     let msg = _t("Итог сезона {0}: лучший ранг — {1}. Награда: {2}", [World.seasonLabel(p.season), World.RANKS[p.best], money(p.coins)]);
     if (p.title) {
-      const C = Profile.data.cosmetics = Profile.data.cosmetics || Village.fresh();
+      const C = Profile.data.cosmetics = Profile.data.cosmetics || {titles:[],frames:[],title:null,frame:null};
       if (!C.titles.includes('seasonChamp')) { C.titles.push('seasonChamp'); msg += ' ' + _t("Титул «{0}» — в Гардеробе Ратуши", [Village.TITLES.find((t) => t.id === 'seasonChamp').name]); }
     }
     st.arena.msg = msg; Profile.save();
@@ -3715,8 +3715,12 @@ const credits = {
       const level = Profile.level(), earnedAll = Profile.medals();
       // Публичная визитка: только игровой прогресс. Избранные медали идут первыми.
       const fav = Profile.favMedals(), ordered = c.medals.slice().sort((a,b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0));
-      const chosen = Profile.data.cosmetics && Profile.data.cosmetics.title;
-      const title = Village.TITLES.find(t => t.id === chosen);
+      const cosmetics = Profile.data.cosmetics || Village.fresh();
+      const ownedTitles = Village.TITLES.filter(t => Village.owns(cosmetics,'titles',t.id));
+      const ownedFrames = Village.FRAMES.filter(f => Village.owns(cosmetics,'frames',f.id));
+      const title = ownedTitles.find(t => t.id === cosmetics.title);
+      const frame = ownedFrames.find(f => f.id === cosmetics.frame);
+      const titleCollection = ownedTitles.map(t => [String(t.name),String(t.how || (t.arena || t.tourney || t.season ? 'Награда арены' : 'Гардероб')),t.id===cosmetics.title]);
       const pet = Profile.pet();
       const bg = st.herocard.bg || 'splash-landscape';
       const speciesCount = Object.values(Profile.data.bestiary || {}).filter(r => r && r.wins > 0).length;
@@ -3742,7 +3746,7 @@ const credits = {
           gear:Pets.GEAR_IDS.filter(id=>Pets.gearTier(pet,id)>0).map(id=>{const t=Pets.gearTier(pet,id);return [String(Pets.GEAR[id].name),String(Tiers.get(t).name),'items/pet-gear-'+id,String(Pets.GEAR[id].desc)]}),
           amulet:am&&Pets.AMULETS[am]?[String(Pets.AMULETS[am].name),'items/pet-amulet-'+am,String(Pets.AMULETS[am].desc(charm))]:null };
       }
-      const snapshot = { v: 2, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', bg,
+      const snapshot = { v: 2, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', frame: frame ? frame.id : 'rank', titles: titleCollection, bg,
         wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
         gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.base && it.base.name || it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color, { type: String(Gear.TYPE_NAMES[it.type] || '').slice(0,80), set: it.set && Gear.SETS[it.set] ? String(Gear.SETS[it.set].name).slice(0,80) : '', stats: cardStats(it.stats), dur: it.dur, max: it.maxDur, broken: !!it.broken }]),
         medals: ordered.slice(0,36).map(m => {
@@ -3759,15 +3763,18 @@ const credits = {
         }),
         merits: c.merits.slice(0,16).map(m => String(HeroCard.meritText(m)).slice(0,240)),
         pet: pet ? [String(Pets.petTitle(pet)).slice(0,100), Art.has('pets/' + pet.speciesId) ? 'pets/' + pet.speciesId : 'monsters/' + Pets.donorOf(pet.speciesId), 'Цвет: ' + String(Tiers.get(pet.tier).name), Pets.intellect(pet), petDetails] : null,
-        chron: Chron.list(Profile.data).slice(0,8).map(e => [Chron.dateStr(e.t), String(Chron.text(e)).slice(0,220)]) };
+        chronTotal: Chron.list(Profile.data).length, chron: Chron.list(Profile.data).slice(0,24).map(e => [Chron.dateStr(e.t), String(Chron.text(e)).slice(0,220), e.k]) };
       const encode = () => btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       let encoded = encode();
       for (let i=snapshot.medals.length-1; encoded.length>23000 && i>=3; i--) { snapshot.medals[i].length=4; encoded=encode(); }
       while (encoded.length > 23000 && snapshot.medals.length > 3) { snapshot.medals.pop(); encoded=encode(); }
-      while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
+      while (encoded.length > 23000 && snapshot.chron.length > 4) { snapshot.chron.pop(); encoded=encode(); }
       while (encoded.length > 23000 && snapshot.merits.length) { snapshot.merits.pop(); encoded=encode(); }
       if(encoded.length>23000&&snapshot.pet&&snapshot.pet[4]){const q=snapshot.pet[4];q.traits.forEach(t=>t[1]='');q.talents.forEach(t=>t[2]='');q.gear.forEach(t=>t[3]='');encoded=encode();}
+      while (encoded.length > 23000 && snapshot.titles.length > 1) { let n=snapshot.titles.length-1;while(n>=0&&snapshot.titles[n][2])n--; if(n<0)break; snapshot.titles.splice(n,1); encoded=encode(); }
+      while (encoded.length > 23000 && snapshot.chron.length) { snapshot.chron.pop(); encoded=encode(); }
       const publicUrl = 'hero.html#' + encoded;
+      const cosmeticButton=(kind,id,label,on)=>'<button type="button" data-cardcos="'+kind+':'+id+'" class="'+(on?'on':'')+'" aria-pressed="'+(!!on)+'">'+label+'</button>';
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
       const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
         const note = gd.note[it.id] ? Gifts.BY_NOTE[gd.note[it.id]].text() : '';
@@ -3782,11 +3789,20 @@ const credits = {
         <h3>${_t("Медали: {0}", [c.medals.length])}</h3>${medalGrid}
         ${giftsSection}
         <h3>Оформление легенды</h3><div class="tabs">${[['splash-landscape','Мир'],['castle','Замок'],['village','Деревня'],['herocard','Летопись'],['lighthouse','Маяк']].map(([id,label]) => '<button type="button" class="'+(bg===id?'on':'')+'" data-cardbg="'+id+'">'+label+'</button>').join('')}</div>
-        <p class="hint">Титул берётся из Гардероба Ратуши, три избранные медали — из коллекции наград.</p>
+        <details class="card-style"><summary>Титул · ${title ? title.name : 'Без титула'}</summary><div class="tabs">${cosmeticButton('titles','','Без титула',!title)}${ownedTitles.map(t=>cosmeticButton('titles',t.id,t.name,t===title)).join('')}</div><p class="hint">Доступны только полученные титулы. Выбор также меняет титул в гардеробе.</p></details>
+        <details class="card-style"><summary>Рамка · ${frame ? frame.name : 'Цвет героя'}</summary><div class="tabs">${cosmeticButton('frames','','Цвет героя',!frame)}${ownedFrames.map(f=>cosmeticButton('frames',f.id,f.name,f===frame)).join('')}</div><p class="hint">Цвет героя автоматически меняется с каждым десятком уровней. Другие рамки доступны после покупки в гардеробе.</p></details>
+        <p class="hint">Три избранные медали берутся из коллекции наград.</p>
         <div class="mc-act"><a href="${publicUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 16px;border:1px solid #ba965e;border-radius:6px;color:#f4d9ab;background:#292520;text-decoration:none">Открыть легенду героя ↗</a><button type="button" data-copylink="${encoded}">Скопировать ссылку</button><button type="button" data-copycard="1">${_t("Скопировать визитку")}</button></div>
         <p class="hint">${st.herocard.msg || 'Ссылка показывает достижения на момент создания. Ею можно поделиться с друзьями.'}</p></div></div>`;
     },
     click(b) {
+      if (b.dataset.cardcos) {
+        const [kind,id]=b.dataset.cardcos.split(':');
+        const list=kind==='titles'?Village.TITLES:kind==='frames'?Village.FRAMES:null;
+        if (!list || (id && !list.some(x=>x.id===id))) return;
+        if (Profile.equipCosmetic(kind,id||null)) { st.herocard.msg='Оформление сохранено.'; if(typeof onEconomyChanged==='function')onEconomyChanged(); render(); }
+        return;
+      }
       if (b.dataset.cardbg && ['splash-landscape','castle','village','herocard','lighthouse'].includes(b.dataset.cardbg)) {
         st.herocard.bg = b.dataset.cardbg; st.herocard.msg = ''; render(); return;
       }
