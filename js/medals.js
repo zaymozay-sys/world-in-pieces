@@ -213,24 +213,36 @@ const Medals = (() => {
   const relicId = (k) => 'relic-' + k;
   const GROUP_ORDER = ['kill', 'streak', 'strike', 'shot', 'style', 'world', 'secret', 'daily', 'elixir'];
   const groupProgress = (key, earned = []) => { const ids = GROUPS[key].ids(); return { done: ids.filter((id) => earned.some((m) => m.id === id)).length, total: ids.length }; };
-  const groupDone = (key, earned = []) => { const p = groupProgress(key, earned); return p.total > 0 && p.done >= p.total; };
+  const groupDone = (key, earned = []) => { const p = groupProgress(key, earned); return (key === 'style' && styleLegacy(earned)) || (p.total > 0 && p.done >= p.total); };
 
-  /* 1.6.2: медали за СТИЛЬ боя — выдаются за победу над обычным существом (не учебный, не арена). Выдаются один раз.
-     stats боя: { fullHp: герой цел, moves: ходов, spells: заклинаний, elixirs: эликсиров }. */
+  // Коллекция мастерства: накопительные победы над разными видами не слабее героя.
   const STYLE = {
-    flawless:  { name: _t("Без единой царапины"),  desc: _t("победить, не потеряв ни одного ХП"),               bonus: { block: 2 },     test: (s) => s.fullHp },
-    swift:     { name: _t("Молниеносная победа"),  desc: _t("победить не больше чем за 4 хода"),                bonus: { power: P(2) },     test: (s) => s.moves <= 4 },
-    nomagic:   { name: _t("Чистые руки"),          desc: _t("победить без единого заклинания"),                  bonus: { defense: 2 },   test: (s) => s.spells === 0 },
-    onespell:  { name: _t("Один выстрел"),         desc: _t("победить, использовав ровно одно заклинание"),      bonus: { fury: 2 },      test: (s) => s.spells === 1 },
-    alchemist: { name: _t("Алхимик боя"),          desc: _t("победить, выпив в одном бою не меньше трёх эликсиров"), bonus: { health: 8 }, test: (s) => s.elixirs >= 3 },
+    flawless: { name: _t("Без единой царапины"), desc: _t("5 побед без получения урона"), bonus: { block: 2 }, need: 5, test: s => s.damageTaken === 0 && !s.revived },
+    swift: { name: _t("Молниеносная победа"), desc: _t("5 побед не более чем за 4 хода"), bonus: { power: P(2) }, need: 5, test: s => s.moves > 0 && s.moves <= 4 },
+    nomagic: { name: _t("Чистые руки"), desc: _t("10 побед без заклинаний"), bonus: { defense: 2 }, need: 10, test: s => s.spells === 0 },
+    onespell: { name: _t("Один выстрел"), desc: _t("5 побед с ровно одним заклинанием"), bonus: { fury: 2 }, need: 5, test: s => s.spells === 1 },
+    alchemist: { name: _t("Алхимик боя"), desc: _t("5 побед с тремя разными видами эликсиров в каждом бою"), bonus: { health: 8 }, need: 5, test: s => s.elixirKinds >= 3 },
+    unbroken: { name: _t("Несокрушимый воин"), desc: _t("Победить 3 разных боссов без эликсиров жизни и воскрешения"), bonus: {}, need: 3, test: s => s.boss === true && !s.healElixir && !s.revived },
   };
-  const STYLE_ORDER = ['flawless', 'swift', 'nomagic', 'onespell', 'alchemist'];
-  const styleMedalId = (k) => 'style:' + style0(k);
-  const style0 = (k) => k;
-  const styleKey = (id) => (id.startsWith('style:') ? id.slice(6) : null);
-  // Какие медали стиля заслужены этим боем и ещё не получены (id).
-  function checkStyleMedals(stats, earned = []) {
-    return STYLE_ORDER.filter((k) => STYLE[k].test(stats || {}) && !earned.some((m) => m.id === styleMedalId(k))).map(styleMedalId);
+  const STYLE_ORDER = ['flawless', 'swift', 'nomagic', 'onespell', 'alchemist', 'unbroken'];
+  const styleMedalId = k => 'style:' + k;
+  const styleKey = id => id.startsWith('style:') ? id.slice(6) : null;
+  const styleLegacy = earned => STYLE_ORDER.slice(0,5).every(k => earned.some(m => m.id === styleMedalId(k))) && earned.some(m => m.id === 'style:alchemist' && m.legacyStyleComplete === true);
+  function cleanStyleProgress(raw) {
+    const out = {};
+    for (const k of STYLE_ORDER) out[k] = [...new Set((Array.isArray(raw?.[k]) ? raw[k] : []).filter(v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v)))].slice(0, STYLE[k].need);
+    return out;
+  }
+  function checkStyleMedals(stats, earned = [], progress = {}) {
+    if (!stats || stats.eligible !== true || !Number.isFinite(stats.heroLevel) || !Number.isFinite(stats.enemyLevel) || stats.enemyLevel < stats.heroLevel || typeof stats.species !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(stats.species)) return [];
+    const won = [];
+    for (const k of STYLE_ORDER) {
+      if (earned.some(m => m.id === styleMedalId(k)) || !STYLE[k].test(stats)) continue;
+      const list = progress[k] = Array.isArray(progress[k]) ? progress[k] : [];
+      if (!list.includes(stats.species) && list.length < STYLE[k].need) list.push(stats.species);
+      if (list.length >= STYLE[k].need) won.push(styleMedalId(k));
+    }
+    return won;
   }
 
   /* 1.6.2: медали за мир — обойти здания, открыть все четыре сундука, найти тайники, получить благословения.
@@ -382,7 +394,7 @@ const Medals = (() => {
     return id;
   }
 
-  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, checkStyleMedals, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
+  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, styleLegacy, cleanStyleProgress, checkStyleMedals, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
     strikeMedalId, checkKillMedal, checkFiveStreakMedal, checkStrikeMedal, bonusFor, bonusStats, nameFor, nearest, tierUnlockLevel };
 })();
 
