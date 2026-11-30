@@ -1241,7 +1241,8 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 }
 
 /* Узкий сенсорный экран: заголовок не конкурирует с кошельком и дополнительными действиями. */
-@media (max-width: 370px) and (orientation: portrait) {
+@media (max-width: 520px) and (orientation: portrait) {
+  body.phone .modal:not(.icard-modal) > header { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
   .modal:not(.icard-modal) > header:has(.wallet-head) {
     display: grid; grid-template-columns: minmax(0,1fr) auto auto;
     gap: 5px 7px; align-items: center;
@@ -1260,6 +1261,41 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 }
 @media (pointer: coarse) {
   .modal header button.close[data-act="close"] { --ui-tap: 44px; }
+}
+/* Общие игровые окна с кошельком: заголовок участвует в раскладке, а не лежит поверх кнопок.
+   Не меняем окна без кошелька, карточку предмета, поле боя и отдельную публичную страницу героя. */
+@media (min-width: 720px) {
+  .modal:not(.icard-modal) > header:has(.wallet-head) {
+    gap: 8px; min-height: 58px; padding-block: 7px;
+  }
+  .modal:not(.icard-modal) > header:has(.wallet-head)::before { display: none; }
+  .modal:not(.icard-modal) > header:has(.wallet-head) h2 {
+    position: static; transform: none; order: 0; flex: 1 1 0;
+    max-width: none; min-width: 0; margin: 0; padding: 0 3px;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere;
+    text-overflow: clip; text-align: center; font-size: clamp(17px, 2.5vmin, 23px);
+    line-height: 1.15; letter-spacing: .02em;
+  }
+  .modal:not(.icard-modal) > header:has(.wallet-head) .wallet-head {
+    order: -1; margin: 0; min-width: 0; max-width: 38%; padding: 4px 9px;
+  }
+  .modal:not(.icard-modal) > header:has(.wallet-head) .money { flex-wrap: wrap; white-space: normal; }
+  .modal:not(.icard-modal) > header:has(.wallet-head) .valor-link {
+    order: 1; margin: 0; flex: 0 1 auto; min-width: 0; max-width: 25%; white-space: normal;
+  }
+  .modal:not(.icard-modal) > header:has(.wallet-head) .wiki-context-help { order: 2; margin: 0; }
+  .modal:not(.icard-modal) > header:has(.wallet-head) button.close[data-act="close"] { order: 3; margin: 0; }
+}
+@media (min-width: 720px) and (max-height: 500px) {
+  .modal:not(.icard-modal) > header:has(.wallet-head) { min-height: 50px; padding-block: 4px; }
+}
+.modal:not(.icard-modal) > header :is(button.close[data-act="close"], .wiki-context-help, .valor-link):focus-visible {
+  outline: 2px solid var(--ui-gold-hi); outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .modal:not(.icard-modal) > header .wiki-context-help {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  }
 }
 /* Размытие создаёт собственную систему координат для position:fixed.
    У открытого меню карта и окно браузера должны иметь один отсчёт. */
@@ -1729,3 +1765,33 @@ body.mode-battle .fighter.right .ability-line.ability-spent { opacity: .7; }
 }
 body.mode-battle .fi-pop.at-card { background: linear-gradient(145deg,#38291c,#17100b); border: 1px solid #bf9959; box-shadow: 0 8px 25px #000b; border-radius: 9px; }
 body.mode-battle .fi-pop .fi-heading { color:#f6d79b; }
+
+/* Компактные информационные окна — пергамент и существующие изображения сохраняются. */
+.icard-modal:not(.res-card) .icard .ic-nums {
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 6px; margin-top: 4px;
+}
+.icard-modal:not(.res-card) .icard .ic-nums > span { min-width: 0; padding: 6px 8px; }
+.icard-modal:not(.res-card) .icard .ic-nums > span > small { font-size: 12px; letter-spacing: 0; line-height: 1.25; }
+.icard-modal:not(.res-card) .icard .ic-nums > span > b { flex-wrap: wrap; }
+.icard-modal:not(.res-card) .icard .ic-title { gap: 6px; }
+.icard-modal:not(.res-card) .icard .ic-title h2 { overflow-wrap: anywhere; }
+.icard-modal:not(.res-card) .icard .ic-title button.ic-favorite { margin-top: 4px; align-self: flex-start; }
+.icard-modal:not(.res-card) .icard .ic-act { flex-wrap: wrap; }
+.icard-modal:not(.res-card) .icard .ic-act button { max-width: 100%; white-space: normal; }
+@media (max-width: 600px) {
+  .icard-modal:not(.res-card) { padding-inline: 8px; }
+  .icard-modal:not(.res-card) .ic-head { gap: 10px; padding: 14px 14px 8px; }
+  .icard-modal:not(.res-card) .ic-body { padding: 0 14px 10px; }
+  .icard-modal:not(.res-card) .icard .ic-title h2 { font-size: clamp(20px, 5.4vw, 26px); }
+}
+body.mode-battle .fi-pop.at-card { overscroll-behavior: contain; scrollbar-width: thin; }
+body.mode-battle .fi-pop .fi-heading { position: sticky; top: 0; z-index: 1; background: #302216; border-radius: 4px; }
+body.mode-battle .fi-pop .fi-heading > b { min-width: 0; overflow-wrap: anywhere; }
+body.mode-battle .fi-pop .fi-close { flex: none; padding: 0; line-height: 1; }
+body.mode-battle .fi-pop > div > span { min-width: 0; overflow-wrap: anywhere; }
+body.mode-battle .fi-pop > div > b { text-align: right; font-variant-numeric: tabular-nums; }
+body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
+@media (pointer: coarse) {
+  body.mode-battle .fi-pop .fi-close { min-width: 44px; min-height: 44px; }
+}

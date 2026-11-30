@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { launch } = require('../tools/browser.js');
 const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html');
-const sizes = [[320, 568], [568, 320], [844, 390], [768, 1024]];
+const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024]];
 const scenes = ['shop', 'forge', 'questJournal', 'today', 'tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
 function modalLayout() {
   const modal = document.querySelector('.modal-back > .modal');
@@ -18,9 +18,21 @@ function modalLayout() {
   else {
     const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
     if (!hit || !close.contains(hit)) errors.push('крестик перекрыт');
-    if (cr.width < 43 || cr.height < 43) errors.push('маленький крестик');
+    const minClose = matchMedia('(pointer: coarse)').matches ? 43 : 37;
+    if (cr.width < minClose || cr.height < minClose) errors.push('маленький крестик');
   }
   if (title && title.textContent.trim().length > 14 && bounds(title).width < 65) errors.push('слишком узкий заголовок: ' + Math.round(bounds(title).width));
+  // Кошелёк, заголовок и кнопки не должны перекрывать друг друга.
+  if (header.querySelector('.wallet-head')) {
+    const items = [...header.querySelectorAll('h2, .wallet-head, .wiki-context-help, .valor-link, button.close')].filter(e => {
+      const r = bounds(e); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    });
+    for (let i=0;i<items.length;i++) for (let j=i+1;j<items.length;j++) {
+      const a=bounds(items[i]), b=bounds(items[j]);
+      if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>2 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)
+        errors.push('пересечение в шапке: '+(items[i].className||items[i].tagName)+' / '+(items[j].className||items[j].tagName));
+    }
+  }
   if (body) {
     if (body.clientHeight < 55) errors.push('нет места для содержимого: ' + body.clientHeight);
     if (body.scrollWidth > body.clientWidth + 3) {
@@ -65,6 +77,12 @@ function modalLayout() {
       if (await gear.isVisible()) await gear.click();
       for (const issue of await p.evaluate(modalLayout)) findings.push(`${width}x${height} armory: ${issue}`);
       await p.evaluate(() => Inventory.close());
+      await p.evaluate(() => ItemInfo.open('base:sword-novice:1'));
+      await p.locator('.icard .ic-nums').waitFor({state:'visible'});
+      const prices=await p.locator('.icard .ic-nums').evaluate(e=>({count:e.children.length, cols:getComputedStyle(e).gridTemplateColumns.split(' ').length, overflow:e.scrollWidth>e.clientWidth+2}));
+      if (prices.cols>prices.count || prices.overflow) findings.push(`${width}x${height} item: пустая колонка или переполнение ${JSON.stringify(prices)}`);
+      await p.locator('.icard .ic-close').click();
+      await p.locator('.item-info-back').waitFor({state:'detached'});
       for (const dock of ['old', 'new']) {
         await p.goto(base + '?audit=' + dock + '#dev-fight-wolf-1-solo');
         await p.waitForFunction(() => document.body.classList.contains('mode-battle') && !!document.querySelector('#board .tile'));
@@ -77,6 +95,15 @@ function modalLayout() {
           return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
         });
         if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
+        for (const side of ['left','right']) {
+          await p.locator('#fighter-'+side+' .avatar').click();
+          const info=p.locator('.fi-pop.at-card');
+          await info.waitFor({state:'visible'});
+          const r=await info.boundingBox();
+          if(!r || r.x<2 || r.y<2 || r.x+r.width>width+1 || r.y+r.height>height+1) findings.push(`${width}x${height} battle/${dock}: карточка ${side} за экраном ${JSON.stringify(r)}`);
+          await info.locator('.fi-close').click();
+          await info.waitFor({state:'detached'});
+        }
         const board = await p.locator('#board').boundingBox();
         if (!board || board.width < 120 || Math.abs(board.width - board.height) > 3 || board.x < -2 || board.y < -2 || board.x + board.width > width + 2 || board.y + board.height > height + 2) {
           findings.push(`${width}x${height} battle/${dock}: поле вне экрана ${JSON.stringify(board)}`);
@@ -129,6 +156,17 @@ function modalLayout() {
     }
     const desk = await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce'});
     const p = await desk.newPage();
+    await p.goto(base+'#dev-map-village');
+    await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && document.body.classList.contains('mode-map'));
+    await p.evaluate(() => { Profile.data.wins = 100; Profile.data.xp = Hero.totalFor(51); Profile.data.coins = 10001234; });
+    for (const scene of ['shop','forge','bank','valor','best']) {
+      await p.evaluate(id => { Screens.close(); Screens.open(id); }, scene);
+      await p.locator('.modal-back > .modal').waitFor({state:'visible'});
+      for (const issue of await p.evaluate(modalLayout)) findings.push('1366x900 '+scene+': '+issue);
+    }
+    await p.evaluate(() => { Screens.close(); Inventory.open('left', { armory:true }); });
+    for (const issue of await p.evaluate(modalLayout)) findings.push('1366x900 armory: '+issue);
+    await p.evaluate(() => Inventory.close());
     await p.goto(base+'#dev-fight-wolf-3-solo');
     await p.waitForFunction(()=>document.body.classList.contains('mode-battle') && !document.body.classList.contains('phone') && Profile.data.testX10 === true && !!document.querySelector('#board .tile'));
     await p.evaluate(() => {

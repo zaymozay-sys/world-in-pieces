@@ -1133,7 +1133,7 @@ function toggleFighterInfo(side) {
   pop = document.createElement('div'); pop.className = 'fi-pop at-card'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label',f.name || _t("Статистика героя")); pop.innerHTML = heading+rows.join('');
   pop.addEventListener('click', (e) => {
     e.stopPropagation();
-    if(e.target.closest('.fi-close')) {pop.remove();return;}
+    if(e.target.closest('.fi-close')) {pop.remove();el.querySelector('.avatar')?.focus({preventScroll:true});return;}
     if (e.target.closest && e.target.closest('.fi-more')) { pop.remove();
       if (side === 'right' && f.monsterId && Bestiary.MONSTERS[f.monsterId]) { Profile.data.seen = Profile.data.seen || {}; Profile.data.seen[f.monsterId] = 1; Screens.openBestiary(f.monsterId, f.tier); }
       else Inventory.open(side);
@@ -1142,15 +1142,17 @@ function toggleFighterInfo(side) {
   document.body.appendChild(pop);
   { // 2.4.7: сведения раскрываются на месте карточки бойца (под ней, а если снизу тесно — над ней)
     const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-    const w = Math.min(Math.max(r.width, 230), vw - 8);
+    const w = Math.min(Math.max(r.width, 250), 360, vw - 8);
     pop.style.width = w + 'px'; pop.style.left = Math.max(4, Math.min(r.left, vw - w - 4)) + 'px';
-    const h = pop.offsetHeight, below = r.bottom + 4;
-    pop.style.top = (below + h <= vh - 4 ? below : Math.max(4, r.top - h - 4)) + 'px';
-    pop.style.maxHeight = Math.max(120, vh - 16) + 'px';
+    // Сначала ограничиваем высоту, затем измеряем итоговое окно и выбираем место.
+    pop.style.maxHeight = Math.max(0, vh - 8) + 'px';
+    const h = pop.getBoundingClientRect().height, below = r.bottom + 4, above = r.top - h - 4;
+    const y = below + h <= vh - 4 ? below : above >= 4 ? above : r.top;
+    pop.style.top = Math.max(4, Math.min(y, vh - h - 4)) + 'px';
   }
   setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 0);
   pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();pop.remove();el.querySelector('.avatar')?.focus();}});
-  pop.querySelector('.fi-close')?.focus();
+  pop.querySelector('.fi-close')?.focus({preventScroll:true});
 }
 
 const effectEscape = (text) => String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
