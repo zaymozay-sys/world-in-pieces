@@ -3,7 +3,7 @@ import os, re, shutil, zipfile, hashlib, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'dist')
 shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
-for n in ('index.html', 'manifest.webmanifest', 'LICENSE'):
+for n in ('index.html', 'hero.html', 'manifest.webmanifest', 'LICENSE'):
     shutil.copy(os.path.join(ROOT, n), D)
 for d in ('js', 'css', 'art', 'icons', 'fonts'):
     shutil.copytree(os.path.join(ROOT, d), os.path.join(D, d))
@@ -33,6 +33,11 @@ html = open(os.path.join(D, 'index.html'), encoding='utf-8').read()
 js_re = r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>'
 files, jsname = bundle(html, js_re, 'js', 'js')
 enname = write_hashed(minify(open(os.path.join(ROOT, LAZY_EN), encoding='utf-8').read(), 'js'), 'js', 'en', 'js')
+# Публичная визитка не загружает игровой пакет: только отдельный индекс графики.
+heroart = write_hashed(minify(open(os.path.join(ROOT, 'js/art-files.js'), encoding='utf-8').read(), 'js'), 'js', 'hero-art', 'js')
+hero_path = os.path.join(D, 'hero.html')
+hero_html = open(hero_path, encoding='utf-8').read().replace('js/art-files.js', heroart)
+open(hero_path, 'w', encoding='utf-8').write(hero_html)
 # выбор языка — та же логика, что в js/i18n.js (detect): сохранённый выбор → имя окна → язык браузера
 EN_LOADER = ("<script>(function(){var l;try{l=localStorage.getItem('wip-lang')}catch(e){}"
              "if(l!=='ru'&&l!=='en'){var m=/^wip-lang:(ru|en)$/.exec(window.name||'');"
@@ -60,6 +65,8 @@ self.addEventListener('fetch', (e) => {
   if (u.pathname.endsWith('/version.json')) return;                 // 2.5.3: проверка обновления — всегда напрямую из сети
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
     e.respondWith(caches.open('wip-art').then((c) => c.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) c.put(r, x.clone()); return x; }))));
+  } else if (u.pathname.endsWith('/hero.html')) {   // отдельная страница: не затирает кеш игры
+    e.respondWith(fetch(r, { cache: 'no-store' }).then((x) => { if (x.ok) { const k = x.clone(); caches.open(V).then((c) => c.put(r, k)); } return x; }).catch(() => caches.match(r)));
   } else if (r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('index.html')) {   // страница: сеть, иначе сохранённая
     e.respondWith(fetch(r, { cache: 'no-store' }).then((x) => { if (x.ok) { const k = x.clone(); caches.open(V).then((c) => c.put('./', k)); } return x; }).catch(() => caches.match('./')));
   } else {                                                          // скрипты и стили с хешем или короткий кеш: сохранённое, иначе сеть
@@ -73,7 +80,7 @@ open(os.path.join(D, 'version.json'), 'w', encoding='utf-8').write('{"v":"%s"}' 
 html = html.replace('</body>', "<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>\n</body>", 1)
 open(os.path.join(D, 'index.html'), 'w', encoding='utf-8').write(html)
 for f in os.listdir(os.path.join(D, 'js')):
-    if f not in (os.path.basename(jsname), os.path.basename(enname)): os.remove(os.path.join(D, 'js', f))
+    if f not in (os.path.basename(jsname), os.path.basename(enname), os.path.basename(heroart)): os.remove(os.path.join(D, 'js', f))
 print('пакет:', jsname, len(files), 'скриптов')
 open(os.path.join(D, '_headers'), 'w').write("""/art/*
   Cache-Control: public, max-age=2592000
@@ -84,6 +91,8 @@ open(os.path.join(D, '_headers'), 'w').write("""/art/*
 /css/*
   Cache-Control: public, max-age=300
 /index.html
+  Cache-Control: no-cache
+/hero.html
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
