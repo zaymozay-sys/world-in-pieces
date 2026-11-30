@@ -2735,7 +2735,7 @@ function grantRewardsBase() {
 }
 // Награда за одного поверженного противника f (в бою вдвоём — за каждого убитого своя).
 function rewardFor(f, first = true, opts = {}) {
-  const R = Balance.rewards, selection = opts.quick ? (opts.selection || {}) : selNow();
+  const R = Balance.rewards, selection = opts.quick ? (opts.selection || {}) : selNow(), heroBeforeReward=Profile.level();
   // 1.5.4: элитное — опыт и монеты больше; быстрый бой — половина, без вещей и находок
   const k = (opts.quick ? World.QUICK.share : 1), ke = f.elite ? World.ELITE : null;
   const xp = Math.round(Hero.xpReward(Bestiary.MONSTERS[f.monsterId], f.tier, Profile.level(), f.lvl) * k * (f.scorp ? Balance.mobLevels.scorpReward : 1) * Growth.xpMul(selection.grow) * (ke ? ke.xp : 1) * ((opts.quick || !isChallenge()) && Profile.perk('world') ? 1.15 : 1));
@@ -2783,7 +2783,7 @@ function rewardFor(f, first = true, opts = {}) {
   const shotMedal = first && shotKilledMonster ? Profile.registerShotKill(Hero.tierFor(Profile.level())) : null;
   const spellMedal = first && !opts.quick ? Profile.registerSpellWins(battleStyle.spells, Hero.tierFor(Profile.level())) : null;   // 2.0.4: «Чародей»
   const strikeMedal = first && strikeKilledMonster ? Profile.registerStrikeKill(Hero.tierFor(Profile.level())) : null;
-  const styleMedals = first && !opts.quick ? Profile.registerBattleStyle({ fullHp: fighters.left.hp >= fighters.left.max, moves, spells: battleStyle.spells, elixirs: battleStyle.elixirs }, Hero.tierFor(Profile.level())) : [];
+  const styleMedals = first && !opts.quick ? Profile.registerBattleStyle({ fullHp: fighters.left.hp >= fighters.left.max, moves, spells: battleStyle.spells, elixirs: battleStyle.elixirs, species:f.monsterId, heroLevel:heroBeforeReward, enemyLevel:f.lvl||Tiers.firstLevel(f.tier), revived:!!(fighters.left.revived||fighters.left.revived2), eligible:!LIVE&&!TUT()&&!isTraining()&&!isArena()&&!isChallenge()&&testMult()===1&&!fighters.right.levelOverride&&!fighters.left.hpEdited&&!fighters.right.hpEdited }, Hero.tierFor(Profile.level())) : [];
   const secretMedals = first && !opts.quick ? Profile.noteSecret({ win: true, hpLeft: Math.round(fighters.left.hp), tier: f.tier, heroTier: Hero.tierFor(Profile.level()) }) : [];
   const chips = [];
   const duplicateLoot = new Set();

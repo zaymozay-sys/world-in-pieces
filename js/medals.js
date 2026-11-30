@@ -213,7 +213,12 @@ const Medals = (() => {
   const relicId = (k) => 'relic-' + k;
   const GROUP_ORDER = ['kill', 'streak', 'strike', 'shot', 'style', 'world', 'secret', 'daily', 'elixir'];
   const groupProgress = (key, earned = []) => { const ids = GROUPS[key].ids(); return { done: ids.filter((id) => earned.some((m) => m.id === id)).length, total: ids.length }; };
-  const groupDone = (key, earned = []) => { const p = groupProgress(key, earned); return p.total > 0 && p.done >= p.total; };
+  const groupDone = (key, earned = []) => {
+    const p = groupProgress(key, earned);
+    // Собранная до обновления «Боевая стойка» не отнимается при замене старой медали.
+    if(key==='style' && ['flawless','swift','nomagic','onespell','alchemist'].every(k=>earned.some(m=>m.id===styleMedalId(k))))return true;
+    return p.total > 0 && p.done >= p.total;
+  };
 
   /* 1.6.2: медали за СТИЛЬ боя — выдаются за победу над обычным существом (не учебный, не арена). Выдаются один раз.
      stats боя: { fullHp: герой цел, moves: ходов, spells: заклинаний, elixirs: эликсиров }. */
@@ -222,9 +227,17 @@ const Medals = (() => {
     swift:     { name: _t("Молниеносная победа"),  desc: _t("победить не больше чем за 4 хода"),                bonus: { power: P(2) },     test: (s) => s.moves <= 4 },
     nomagic:   { name: _t("Чистые руки"),          desc: _t("победить без единого заклинания"),                  bonus: { defense: 2 },   test: (s) => s.spells === 0 },
     onespell:  { name: _t("Один выстрел"),         desc: _t("победить, использовав ровно одно заклинание"),      bonus: { fury: 2 },      test: (s) => s.spells === 1 },
-    alchemist: { name: _t("Алхимик боя"),          desc: _t("победить, выпив в одном бою не меньше трёх эликсиров"), bonus: { health: 8 }, test: (s) => s.elixirs >= 3 },
+    alchemist: { name: _t("Алхимик боя"), desc: _t("победить, выпив в одном бою не меньше трёх эликсиров"), bonus: { health: 8 }, test: () => false }, // сохранена для прежних наград
+    tactician: { name: _t("Тактик"), desc: _t("победить пять разных существ минимум на 5 уровней выше героя, без эликсиров и воскрешения; при приближении к 100-му уровню — существ 100-го уровня"), bonus: { health: 8 }, test: (s) => s.tacticianCount >= 5 },
   };
-  const STYLE_ORDER = ['flawless', 'swift', 'nomagic', 'onespell', 'alchemist'];
+  const STYLE_ORDER = ['flawless', 'swift', 'nomagic', 'onespell', 'tactician'];
+  const tacticianSpecies = (medals) => [...new Set((Array.isArray(medals?.tactician)?medals.tactician:[]).filter(id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(ME_B.MONSTERS,id)))].slice(0,5);
+  const tacticianCount = medals => tacticianSpecies(medals).length;
+  function tacticianStep(medals, stats) {
+    const ids=tacticianSpecies(medals);
+    if(!stats || !stats.eligible || stats.elixirs!==0 || stats.revived || !Number.isInteger(stats.heroLevel) || !Number.isInteger(stats.enemyLevel) || stats.heroLevel<1 || stats.heroLevel>100 || stats.enemyLevel<Math.min(100,stats.heroLevel+5) || stats.enemyLevel>100 || !Object.prototype.hasOwnProperty.call(ME_B.MONSTERS,stats.species) || ids.includes(stats.species) || ids.length>=5)return ids;
+    return [...ids,stats.species];
+  }
   const styleMedalId = (k) => 'style:' + style0(k);
   const style0 = (k) => k;
   const styleKey = (id) => (id.startsWith('style:') ? id.slice(6) : null);
@@ -337,7 +350,11 @@ const Medals = (() => {
   // Суммарный бонус всех полученных медалей — combine-совместимый объект характеристик (см. Gear.combine).
   function bonusStats(earned = [], bestiary) {
     let s = ME_G.blankStats();
-    for (const m of earned.filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i)) s = ME_G.combine(s, bonusFor(m.id, bestiary));
+    for (const m of earned.filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i)) {
+      // Замена награды: +8 здоровья остаётся, но две версии медали не суммируются.
+      if(m.id==='style:alchemist' && earned.some(x=>x.id==='style:tactician'))continue;
+      s = ME_G.combine(s, bonusFor(m.id, bestiary));
+    }
     for (const k of GROUP_ORDER) if (groupDone(k, earned)) s = ME_G.combine(s, GROUPS[k].bonus);
     for (const k of MASTER_ORDER) if (masterDone(k, earned)) s = ME_G.combine(s, { ...ME_G.blankStats(), ...MASTER[k].group });
     for (const k in MEDAL_CAPS) if (s[k] > MEDAL_CAPS[k]) s[k] = MEDAL_CAPS[k];   // 2.0.7 (D2): потолок вещей остаётся вещам
@@ -382,7 +399,7 @@ const Medals = (() => {
     return id;
   }
 
-  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, checkStyleMedals, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
+  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, checkStyleMedals, tacticianCount, tacticianStep, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
     strikeMedalId, checkKillMedal, checkFiveStreakMedal, checkStrikeMedal, bonusFor, bonusStats, nameFor, nearest, tierUnlockLevel };
 })();
 

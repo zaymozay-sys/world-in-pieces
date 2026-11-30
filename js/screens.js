@@ -195,7 +195,7 @@ const Screens = (() => {
     const favBtn = (mid) => { const isFav = Profile.favMedals().includes(mid), full = !isFav && Profile.favMedals().length >= 3; return `<button type="button" data-act="medal-fav" data-mid="${mid}" ${full ? 'disabled' : ''}>${isFav ? _t("Убрать из избранного") : full ? _t("Избранное занято (3 из 3)") : _t("★ В избранное")}</button> `; };
     const lock = got && level < unlockLvl ? `<p class="hint">${_t("Цвет значка откроется на уровне {0} (сейчас {1}).", [unlockLvl, level])}</p>` : '';
     const html = `<div class="medal-pop-back"><div class="medal-pop" role="dialog" aria-label="${Medals.nameFor(id).replace(/"/g, '&quot;')}">
-        <h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
+        ${id==='style:tactician'&&medalIco('tactician')?`<div class="medal-detail-art">${medalIco('tactician')}</div>`:''}<h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
         <p class="mp-status ${got ? 'got' : ''}">${status}</p>${lock}${got ? favBtn(id) : ''}<button type="button" data-act="medal-close">${_t("Понятно")}</button></div></div>`;
     const old = root.querySelector('.medal-pop-back'); if (old) old.remove();
     root.querySelector('.modal').insertAdjacentHTML('beforeend', html);
@@ -575,7 +575,7 @@ const Screens = (() => {
   }
   const canStartGame = () => !!(st.fac.name && st.fac.name.trim() && st.fac.gender && st.fac.picked);
   const startStatus = () => canStartGame() ? _t("Всё готово — нажмите «Начать игру!»") : !st.fac.name.trim() && !st.fac.gender ? _t("Введите ник и выберите пол героя") : !st.fac.name.trim() ? _t("Введите ник героя") : _t("Выберите пол героя");
-  const head = (title) => `<header><h2>${title}</h2><span class="wallet-head">${money(Profile.data.coins)}</span>${wikiHelpTopics[cur] ? `<button type="button" class="wiki-context-help" data-act="wiki-context" title="${_t("Открыть статью в базе знаний")}" aria-label="${_t("Открыть статью в базе знаний")}">?</button>` : ''}<button type="button" class="close" data-act="close">${_t("Закрыть")}</button></header>`;
+  const head = (title, wallet=money(Profile.data.coins)) => `<header class="window-head"><div class="window-head-left"><span class="wallet-head">${wallet}</span></div><h2>${title}</h2><div class="window-head-right">${wikiHelpTopics[cur] ? `<button type="button" class="wiki-context-help" data-act="wiki-context" title="${_t("Открыть статью в базе знаний")}" aria-label="${_t("Открыть статью в базе знаний")}">?</button>` : ''}<button type="button" class="close" data-act="close">${_t("Закрыть")}</button></div></header>`;
   const tabs = (items, active) => `<div class="tabs">${items.map((it) => !it ? '<span class="tab-sep" aria-hidden="true"></span>' : (([k, label]) => `<button type="button" class="${k === active ? 'on' : ''}" data-tab="${k}">${label}</button>`)(it)).join('')}</div>`;
   const tierPicker = (max, active, attr) => `<div class="tier-picker">${Tiers.LIST.map((t) => `<button type="button" class="tp ${t.id === active ? 'on' : ''}" data-tier="${t.id}" style="--t:${t.color};--ti:${t.ink}" ${t.id > max ? 'disabled' : ''} data-${attr}="${t.id}" title="${t.name}">${t.id}</button>`).join('')}</div>`;
   // Короткая подсказка при первом открытии окна; гаснет по кнопке «Понятно» (Profile.data.tips)
@@ -2221,10 +2221,28 @@ const Screens = (() => {
       reward: { coins: 1500, items: ['hammer', 'compass-star', 'leash-silver'], cons: { elixir: 2 }, egg: 'dragon' } },
   };
   // Сводка по четырём сундукам: что уже открыто и что делать дальше
-  function chestTracker() {
-    const d = Profile.data;
-    const row = (k, title, next) => `<div class="card quest-card ${chestOpenedOf(k) ? 'is-done' : ''}"><div class="card-body"><span class="item-title">${title}</span><span class="item-foot">${chestOpenedOf(k) ? _t("Открыт") : next}</span></div></div>`;
-    return _t("<h3>Сундуки побережья</h3><div class=\"cards\">\n      {0}\n      {1}\n      {2}\n      {3}</div>", [row('sapphire', _t("Сапфировый (у бригантины)"), d.chestKey ? _t("Ключ есть — откройте сундук") : _t("Ключ у тюленя-смотрителя на маяке")), row('ruby', _t("Рубиновый (восточные камни)"), chestHasKey('ruby') ? _t("Ключ есть — откройте сундук") : _t("Ключ мастерит старьёвщик за 10 проданных вещей")), row('emerald', _t("Изумрудный (у маяка)"), chestHasKey('emerald') ? _t("Ключ есть — откройте сундук") : _t("«Живой ключ» варит алхимик")), row('obsidian', _t("Серебряный (на дне)"), chestsOpenedCount() < 3 ? _t("Сначала откройте три цветных") : !d.diary ? _t("Нужен дневник Капитана") : !d.breath ? _t("Сварите зелье подводного дыхания") : _t("Готово к нырку"))]);
+  const chestColor = {sapphire:'#68a8e3',ruby:'#db7168',emerald:'#78d394',obsidian:'#c5d0dd'};
+  const chestArtKey = k => k==='sapphire'?'map/chest':'map/chest-'+k;
+  const chestArt = k => typeof Art!=='undefined'&&Art.has(chestArtKey(k))?`<img src="${Art.url(chestArtKey(k))}" alt="" draggable="false">`:'<span aria-hidden="true">◆</span>';
+  function chestState(k) {
+    const d=Profile.data;
+    if(chestOpenedOf(k)) return ['opened',_t("Открыт"),_t("Награда уже получена")];
+    if(k==='obsidian'){
+      if(chestsOpenedCount()<3)return ['blocked',_t("Недоступен"),_t("Сначала откройте три цветных")];
+      if(!d.diary)return ['blocked',_t("Недоступен"),_t("Нужен дневник Капитана")];
+      if(!d.breath)return ['blocked',_t("Недоступен"),_t("Сварите зелье подводного дыхания")];
+      return ['ready',_t("Готово к нырку"),_t("Последний сундук")];
+    }
+    if(chestHasKey(k))return ['key',_t("Ключ получен"),_t("Ключ есть — откройте сундук")];
+    return ['missing',_t("Ключ не получен"),{sapphire:_t("Ключ у тюленя-смотрителя на маяке"),ruby:_t("Ключ мастерит старьёвщик за 10 проданных вещей"),emerald:_t("«Живой ключ» варит алхимик")}[k]];
+  }
+  function chestTracker(current) {
+    const labels={sapphire:_t("Сапфировый (у бригантины)"),ruby:_t("Рубиновый (восточные камни)"),emerald:_t("Изумрудный (у маяка)"),obsidian:_t("Серебряный (на дне)")};
+    const rows=Object.keys(labels).map(k=>{
+      const [state,label,next]=chestState(k),active=k===current;
+      return `<article class="chest-track-card${active?' current':''}" data-chest-kind="${k}" data-chest-state="${state}" ${active?'aria-current="true"':''} style="--chest-accent:${chestColor[k]}"><div class="chest-track-art">${chestArt(k)}</div><div class="chest-track-copy"><b>${labels[k]}</b><span class="chest-track-status">${label}</span><small>${next}</small></div>${active?`<span class="chest-current-tag">${_t("Текущий")}</span>`:''}</article>`;
+    }).join('');
+    return `<section class="chest-tracker"><div class="chest-tracker-head"><h3>${_t("Сундуки побережья")}</h3><b>${Object.keys(labels).filter(chestOpenedOf).length} / 4</b></div><div class="chest-track-grid">${rows}</div></section>`;
   }
   const chestOpenedOf = (k) => { const d = Profile.data; return k === 'sapphire' ? !!d.chestOpened : !!(d.xchests && d.xchests[k]); };
   const chestHasKey = (k) => { const d = Profile.data; return k === 'sapphire' ? !!d.chestKey : !!(d.xkeys && d.xkeys[k]); };
@@ -2253,7 +2271,7 @@ const Screens = (() => {
       else body = _t("<p class=\"hint\">Ключ подходит к замку.</p><div class=\"mc-act\"><button type=\"button\" class=\"primary\" data-chest=\"1\">Открыть сундук</button></div>");
       const scene = (typeof Art !== 'undefined' && Art.hasScene('wreck'))
         ? ` style="background-image:linear-gradient(180deg, rgba(14,14,20,.5), rgba(14,14,20,.85)), url('${Art.sceneUrl('wreck')}');background-size:cover;background-position:center"` : '';
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Сундук\">{0}\n        <div class=\"screen-body tavern-body\"{1}>{2}<p class=\"hint\">{3}</p>{4}{5}</div></div>", [head(K.title), scene, tipBox('chests', _t("На берегу четыре сундука: сапфировый, рубиновый, изумрудный и серебряный на дне. Ключи достаются за поручения тюленя, старьёвщика и алхимика. Состояние всех сундуков — ниже.")), s.msg || K.hold, body, chestTracker()]);
+      return `<div class="modal chest-modal" role="dialog" aria-label="${K.title}">${head(K.title)}<div class="screen-body tavern-body chest-codex"${scene}>${tipBox('chests',_t("На берегу четыре сундука: сапфировый, рубиновый, изумрудный и серебряный на дне.")+' '+_t("Ключи достаются за поручения тюленя, старьёвщика и алхимика."))}<section class="chest-hero" style="--chest-accent:${chestColor[k]}"><div class="chest-hero-art">${chestArt(k)}</div><div class="chest-hero-copy"><span class="chest-track-status">${chestState(k)[1]}</span><p>${s.msg||K.hold}</p>${body}</div></section>${chestTracker(k)}</div></div>`;
     },
     click(b) {
       const s = st.chest, d = Profile.data, k = s.kind || 'sapphire';
@@ -2629,7 +2647,7 @@ const Screens = (() => {
       const favLine = Profile.favMedals().length ? `<p class="hint">${_t("Избранные медали (видны рядом с именем героя): {0}", [Profile.favMedals().map((id) => Medals.nameFor(id)).join(', ')])}</p>` : `<p class="hint">${_t("Нажмите на полученную медаль и выберите «В избранное» — до трёх значков будут стоять рядом с именем героя.")}</p>`;
       const styleTiles = Medals.STYLE_ORDER.map((k) => {
         const mid = Medals.styleMedalId(k);
-        return medalTile(mid, earnedFor(mid), level, 0, 1);
+        return medalTile(mid, earnedFor(mid), level, k==='tactician'?Medals.tacticianCount(Profile.data.medals):0, k==='tactician'?5:1);
       });
       const collRows = Medals.collections().map((c) => {
         const n = Medals.collectionProgress(c, earned), done = n === c.species.length;
@@ -4065,7 +4083,7 @@ const credits = {
       }).join('');
       const pots = Object.entries(Gear.CONSUMABLES).filter(([, c]) => c.alchemy).map(([k, c]) => { const sp = Spark.sparksFor(Profile.consumablePrice(k)); return `<div class="card" style="--t:#c9b48a">${itemIcon(k)}<div class="card-body"><span class="item-title">${c.name}</span><span class="item-foot">${c.desc} · ${_t("в ранце: {0}", [Profile.data.backpack[k] || 0])}</span></div><div class="card-act"><button type="button" data-sp-pot="${k}" data-sp="${sp}" ${online && S.balance >= sp && !s.busy ? '' : 'disabled'}>${Spark.html(sp)}</button></div></div>`; }).join('');
       const test = S.testGrant ? `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${_t("Тестовые искры")}</span><span class="item-foot">${_t("Для тестировщиков: раз в сутки. На запуске этой кнопки не будет.")}</span></div><div class="card-act"><button type="button" data-sp-test="1" ${s.busy ? 'disabled' : ''}>${_t("Получить")}</button></div></div>` : '';
-      return `<div class="modal" role="dialog" aria-label="${_t("Лавка искр")}"><header><h2>${_t("Лавка искр")}</h2><span class="wallet-head">${Spark.html(S.balance)} ${money(Profile.data.coins)}</span><button type="button" class="close" data-act="close">${_t("Закрыть")}</button></header>
+      return `<div class="modal" role="dialog" aria-label="${_t("Лавка искр")}">${head(_t("Лавка искр"), Spark.html(S.balance)+' '+money(Profile.data.coins))}
         <div class="screen-body">${s.msg ? `<p class="hint">${s.msg}</p>` : ''}
         ${online ? '' : `<p class="hint">${_t("Искры работают только при подключении к серверу игры. Войдите в сеть, чтобы пользоваться лавкой.")}</p>`}
         <p class="hint">${_t("Искры Сердца ускоряют развитие: их можно обменять на монеты. Сильнейшие комплекты («Молот», «Бастион», «Легенда Подземелий») за искры не продаются: их добывают в игре.")}</p>

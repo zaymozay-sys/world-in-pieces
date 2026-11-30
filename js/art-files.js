@@ -884,6 +884,7 @@ const ART_FILES = {
  "ui/medal-altars": "art/ui/medal-altars.webp",
  "ui/medal-arena": "art/ui/medal-arena.webp",
  "ui/medal-caches": "art/ui/medal-caches.webp",
+ "ui/medal-tactician": "art/ui/medal-tactician.webp",
  "ui/medal-chests": "art/ui/medal-chests.webp",
  "ui/medal-craft": "art/ui/medal-craft.webp",
  "ui/medal-cut": "art/ui/medal-cut.webp",

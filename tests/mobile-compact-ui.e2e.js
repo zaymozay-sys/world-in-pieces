@@ -4,7 +4,7 @@ const path = require('node:path');
 const { launch } = require('../tools/browser.js');
 const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index.html');
 const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024]];
-const scenes = ['shop', 'forge', 'questJournal', 'today', 'tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best'];
+const scenes = ['shop', 'forge', 'questJournal', 'today', 'tavern', 'mill', 'lighthouse', 'library', 'artistWorkshop', 'jeweler', 'junker', 'kennel', 'alchemist', 'market', 'village', 'arena', 'bank', 'valor', 'best', 'chest'];
 function modalLayout() {
   const modal = document.querySelector('.modal-back > .modal');
   const header = modal.querySelector('header'), close = header.querySelector('button.close'), title = header.querySelector('h2');
@@ -21,6 +21,7 @@ function modalLayout() {
     const minClose = matchMedia('(pointer: coarse)').matches ? 43 : 37;
     if (cr.width < minClose || cr.height < minClose) errors.push('маленький крестик');
   }
+  if(header.classList.contains('window-head') && title && Math.abs((bounds(header).left+bounds(header).right-bounds(title).left-bounds(title).right)/2)>2)errors.push('заголовок не по центру');
   if (title && title.textContent.trim().length > 14 && bounds(title).width < 65) errors.push('слишком узкий заголовок: ' + Math.round(bounds(title).width));
   // Кошелёк, заголовок и кнопки не должны перекрывать друг друга.
   if (header.querySelector('.wallet-head')) {

@@ -2314,3 +2314,72 @@ body.mode-map .map-tip { line-height: 1.35; overflow-wrap: anywhere; }
 body.mode-map .map-tip b { color: #f0deb6; }
 body.mode-map .map-tip.pin-hint { color: #ffda8b; }
 @media (max-height: 430px) { .map-view .region-banner { top: 35%; font-size: 18px; padding-block: 6px; } }
+
+
+/* Единая симметричная шапка: заголовок центрируется по всей ширине окна. */
+.modal:not(.icard-modal) > header.window-head:has(.wallet-head) {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
+  grid-template-rows:auto;align-items:center;gap:6px;padding:9px 12px;position:relative;
+}
+.modal:not(.icard-modal) > header.window-head:has(.wallet-head)::before {display:none}
+.modal:not(.icard-modal) > header.window-head:has(.wallet-head) h2 {
+  grid-column:2;grid-row:1;position:static;top:auto;left:auto;transform:none;max-width:none;
+  min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;margin:0;padding:0;
+  font-size:clamp(15px,2.6vw,22px);line-height:1.16;align-self:center;justify-self:stretch;
+}
+.modal:not(.icard-modal) > header.window-head .window-head-left {
+  grid-column:1;grid-row:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;
+}
+.modal:not(.icard-modal) > header.window-head:has(.wallet-head) .wallet-head {margin:0;min-width:0;max-width:100%;padding:3px 5px}
+.modal:not(.icard-modal) > header.window-head .window-head-right {
+  grid-column:3;grid-row:1;display:flex;min-width:0;align-items:center;justify-content:flex-end;gap:4px;position:relative;z-index:1;
+}
+.modal:not(.icard-modal) > header.window-head .window-head-right :is(.close,.wiki-context-help) {margin:0;flex:none}
+@media(max-width:520px){
+  .modal:not(.icard-modal) > header.window-head:has(.wallet-head) {grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);padding:7px 8px;gap:4px}
+  .modal:not(.icard-modal) > header.window-head:has(.wallet-head) h2 {font-size:clamp(14px,4vw,18px)}
+  .modal:not(.icard-modal) > header.window-head .window-head-right {flex-wrap:wrap;gap:3px}
+  .modal:not(.icard-modal) > header.window-head .wallet-head .money {white-space:normal;flex-wrap:wrap}
+}
+@media(max-width:350px){
+  .modal:not(.icard-modal) > header.window-head:has(.wallet-head) {grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr)}
+  .modal:not(.icard-modal) > header.window-head .window-head-left {font-size:11px}
+}
+
+/* Сундуки побережья — атлас сокровищ, реальные статусы из профиля. */
+.chest-modal .chest-codex {padding:clamp(10px,2vw,20px)}
+.chest-modal .chest-hero {display:grid;grid-template-columns:minmax(90px,32%) minmax(0,1fr);align-items:center;gap:14px;margin:10px 0 14px;padding:12px;border:3px double var(--chest-accent);background:radial-gradient(ellipse at 20% 50%,color-mix(in srgb,var(--chest-accent) 20%,#161a1e),#15191fea 68%);box-shadow:0 5px 14px #0009}
+.chest-modal .chest-hero-art {width:100%;aspect-ratio:1;display:grid;place-items:center;max-width:200px;margin:auto}
+.chest-modal .chest-hero-art img,.chest-modal .chest-track-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.chest-modal .chest-hero-copy {min-width:0;overflow-wrap:anywhere}
+.chest-modal .chest-hero-copy>p {font:15px/1.4 Georgia,serif;color:#f2e2c5;margin:7px 0}
+.chest-modal .chest-tracker {padding:12px;border:3px double #a98a52;background:linear-gradient(#28231fe8,#151a1ef5)}
+.chest-modal .chest-tracker-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.chest-modal .chest-tracker-head h3 {margin:0;text-align:left;flex:1;min-width:0}
+.chest-modal .chest-tracker-head>b {color:#e6c486;font:700 17px Georgia,serif;white-space:nowrap}
+.chest-modal .chest-track-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.chest-modal .chest-track-card {position:relative;display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:9px;border:1px solid #806c4e;border-left:3px solid var(--chest-accent);background:linear-gradient(130deg,#292820,#151b20);border-radius:5px}
+.chest-modal .chest-track-card.current {border-color:var(--chest-accent);box-shadow:inset 0 0 16px color-mix(in srgb,var(--chest-accent) 18%,transparent),0 0 9px color-mix(in srgb,var(--chest-accent) 22%,transparent)}
+.chest-modal .chest-track-card[data-chest-state="opened"] {background:linear-gradient(130deg,#26352b,#161c20)}
+.chest-modal .chest-track-art {width:72px;aspect-ratio:1;display:grid;place-items:center;min-width:0;background:radial-gradient(color-mix(in srgb,var(--chest-accent) 22%,transparent),transparent 70%)}
+.chest-modal .chest-track-copy {display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;overflow-wrap:anywhere}
+.chest-modal .chest-track-copy>b {color:#f5dfba;font:700 15px/1.2 Georgia,serif}
+.chest-modal .chest-track-copy>small {font-size:12px;color:#c8baa3;line-height:1.35}
+.chest-modal .chest-track-status,.chest-modal .chest-current-tag {display:inline-block;font-weight:700;font-size:11px;color:var(--chest-accent);padding:3px 6px;border:1px solid var(--chest-accent);border-radius:3px;background:#16191c}
+.chest-modal .chest-current-tag {grid-column:2;justify-self:start;font-size:10px}
+.chest-modal .chest-track-card[data-chest-state="opened"] .chest-track-status {color:#a6d78c;border-color:#759867}
+.chest-modal .chest-track-card[data-chest-state="blocked"] .chest-track-status,.chest-modal .chest-track-card[data-chest-state="missing"] .chest-track-status {color:#dfbd8d;border-color:#9d7c50}
+.chest-modal .tip-box {margin-bottom:8px;line-height:1.4}
+.chest-modal .tip-box button {min-height:38px;padding:5px 12px}
+.medal-pop .medal-detail-art {width:min(120px,45%);aspect-ratio:1;margin:auto;display:grid;place-items:center}
+.medal-pop .medal-detail-art img {width:100%;height:100%;object-fit:contain;border-radius:50%}
+.medal-pop:has(.medal-detail-art) h3 {text-align:center}
+.medal-round img[src*="medal-tactician"] {width:88%;border-radius:50%}
+@media(max-width:700px){
+  .chest-modal .chest-track-grid {grid-template-columns:1fr}
+  .chest-modal .chest-track-card {grid-template-columns:60px minmax(0,1fr);gap:8px;padding:8px}
+  .chest-modal .chest-track-art {width:60px}
+  .chest-modal .chest-hero {gap:9px;padding:9px}
+  .chest-modal .chest-hero-copy>p {font-size:13px}
+  .chest-modal .chest-tracker {padding:8px}
+}

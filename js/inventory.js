@@ -707,7 +707,10 @@ const Profile = (() => {
     dailyStreak: () => (data.medals.daily && data.medals.daily.n) || 0,
     worldStats: () => data.medals.world || { visited: {}, caches: 0, altars: 0 },
     registerBattleStyle(stats, tier) {
-      const out = Medals.checkStyleMedals(stats, data.medals.earned).map((id) => api.grantMedal(id, tier)).filter(Boolean);
+      const prev=Medals.tacticianCount(data.medals);
+      data.medals.tactician=Medals.tacticianStep(data.medals,stats);
+      const out = Medals.checkStyleMedals({...stats,tacticianCount:data.medals.tactician.length}, data.medals.earned).map((id) => api.grantMedal(id, tier)).filter(Boolean);
+      if(data.medals.tactician.length!==prev)save();
       return out;
     },
     // Суммарный постоянный бонус характеристик от всех полученных медалей (см. recalcStats в game.js).

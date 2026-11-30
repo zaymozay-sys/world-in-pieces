@@ -71,6 +71,21 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       assert.deepEqual(errors,[]);
 
+      // Сундуки: реальные состояния и выбранная карточка, без получения наград.
+      await p.evaluate(()=>{Screens.close();Profile.data.chestOpened=true;Profile.data.xkeys={ruby:true};Profile.data.xchests={};Profile.data.diary=false;Profile.data.breath=false;Screens.openChest('emerald');});
+      await p.locator('.chest-modal').waitFor({state:'visible'});
+      assert.equal(await p.locator('.chest-track-card').count(),4);
+      assert.equal(await p.locator('[data-chest-kind="sapphire"]').getAttribute('data-chest-state'),'opened');
+      assert.equal(await p.locator('[data-chest-kind="ruby"]').getAttribute('data-chest-state'),'key');
+      assert.equal(await p.locator('[data-chest-kind="emerald"]').getAttribute('aria-current'),'true');
+      assert.equal(await p.locator('[data-chest-kind="obsidian"]').getAttribute('data-chest-state'),'blocked');
+      assert.equal(await p.locator('.chest-track-art img').count(),4);
+      await p.evaluate(async()=>{const im=new Image();im.src=Art.url('ui/medal-tactician');await im.decode();if(im.naturalWidth<400)throw Error('tactician medal missing');});
+      await p.evaluate(()=>{Screens.close();Screens.open('valor');});
+      assert.equal(await p.locator('[data-medal="style:tactician"] img').count(),1);
+      await p.locator('[data-medal="style:tactician"]').click();
+      assert.equal(await p.locator('.medal-detail-art img').count(),1);
+      await p.evaluate(()=>Screens.close());
       await p.evaluate(() => { Screens.close(); Screens.open('tavern'); });
       const lottery = p.locator('.tavern-lottery');
       assert.equal(await lottery.locator('.tavern-ticket-art svg').count(), 1);
