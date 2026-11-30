@@ -3713,6 +3713,18 @@ const credits = {
       const kind = (typeof Factions !== 'undefined') ? Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender) : null;
       const fig = (kind && typeof Figures !== 'undefined') ? `<div class="hc-fig figure-box">${Figures.figure(kind, Profile.gear())}</div>` : '';
       const level = Profile.level(), earnedAll = Profile.medals();
+      // Публичная визитка содержит только явно выбранные игровые сведения, без сохранения и идентификаторов.
+      const snapshot = { v: 1, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length,
+        gear: Gear.equipped(Profile.gear()).slice(0, 16).map(it => [it.id, String(it.name).slice(0, 100), it.plus || 0]),
+        medals: c.medals.slice(0, 18).map(m => {
+          const id = m.id, species = Medals.killSpecies(id), mm = id.startsWith('m:') ? Medals.masterOf(id) : null;
+          const k = Medals.styleKey(id) || Medals.worldKey(id) || Medals.secretKey(id) || (mm && mm.s) || (Medals.elixirKey(id) ? 'elixir' : id.split(':')[0]);
+          const key = 'ui/medal-' + k;
+          return [String(m.name).slice(0, 100), Art.has(key) ? key : (species && Art.has('monsters/' + species) ? 'monsters/' + species : '')];
+        }),
+        merits: c.merits.slice(0, 16).map(m => String(HeroCard.meritText(m)).slice(0, 240)) };
+      const encoded = btoa(Array.from(new TextEncoder().encode(JSON.stringify(snapshot)), x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const publicUrl = 'hero.html#' + encoded;
       const medalGrid = earnedAll.length ? `<div class="medal-grid">${earnedAll.map((m) => medalTile(m.id, m, level, 0, 0)).join('')}</div>` : `<p class="hint">${_t("Медалей пока нет.")}</p>`;
       const gd = giftsState(), giftTiles = Gifts.ITEMS.filter((it) => Gifts.owns(gd, it.id)).map((it) => {
         const note = gd.note[it.id] ? Gifts.BY_NOTE[gd.note[it.id]].text() : '';
@@ -3726,10 +3738,17 @@ const credits = {
         <h3>${_t("Заслуги")}</h3><ul class="jr-list">${merits}</ul>
         <h3>${_t("Медали: {0}", [c.medals.length])}</h3>${medalGrid}
         ${giftsSection}
-        <div class="mc-act"><button type="button" data-copycard="1">${_t("Скопировать визитку")}</button></div>
-        <p class="hint">${st.herocard.msg || _t("Когда появится сервер, эту визитку смогут увидеть другие игроки.")}</p></div></div>`;
+        <div class="mc-act"><a href="${publicUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 16px;border:1px solid #ba965e;border-radius:6px;color:#f4d9ab;background:#292520;text-decoration:none">Открыть легенду героя ↗</a><button type="button" data-copylink="${encoded}">Скопировать ссылку</button><button type="button" data-copycard="1">${_t("Скопировать визитку")}</button></div>
+        <p class="hint">${st.herocard.msg || 'Ссылка показывает достижения на момент создания. Ею можно поделиться с друзьями.'}</p></div></div>`;
     },
     click(b) {
+      if (b.dataset.copylink) {
+        const url = new URL('hero.html#' + b.dataset.copylink, location.href).href;
+        const ok = () => { st.herocard.msg = 'Ссылка скопирована.'; render(); };
+        const fallback = () => window.prompt('Скопируйте ссылку', url);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
+        return;
+      }
       if (!b.dataset.copycard) return;
       const t = HeroCard.text(HeroCard.build(Profile.data, { level: Profile.level(), medalName: (id) => Medals.nameFor(id) }));
       const ok = () => { st.herocard.msg = _t("Визитка скопирована."); render(); };
