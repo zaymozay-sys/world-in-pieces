@@ -15,12 +15,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     Profile.data.streak = { ...Streak.clean(Profile.data.streak), last: Daily.today(), claimed: Daily.today(), total: 1, pos: 1 };
     return Profile.exportSave();
   });
-  await ctx.addInitScript(save => { if (!sessionStorage.getItem('whatsnew-fixture')) { localStorage.setItem('gem-match-profile-v2',save); sessionStorage.setItem('whatsnew-fixture','1'); } }, fixture);
+  // Seed only once, on the same page origin; no init script may restore the old save on reload.
+  await p.evaluate(save => localStorage.setItem('gem-match-profile-v2', save), fixture);
   await p.goto(URL + '?whatsnew=1');
   await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.seenVersion === GAME_VERSION && Screens.screen === 'whatsnew');
   ok(await p.evaluate(() => Screens.screen === 'whatsnew'), 'после обновления окно открылось само');
   ok(await p.evaluate(() => document.querySelectorAll('.modal li').length >= 4), 'в окне есть пункты');
   ok(await p.evaluate(() => Profile.data.seenVersion === GAME_VERSION), 'версия запомнена');
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('gem-match-profile-v2')).seenVersion === GAME_VERSION), 'версия записана в постоянное сохранение');
   await p.reload(); await p.waitForFunction(() => typeof Profile !== 'undefined' && !!MapView.map); await sleep(2500);
   ok(await p.evaluate(() => Screens.screen !== 'whatsnew'), 'второй раз само не открывается');
   await p.evaluate(() => document.getElementById('m-whatsnew').click()); await sleep(200);
