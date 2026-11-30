@@ -79,7 +79,7 @@ function modalLayout() {
       await p.evaluate(() => Inventory.close());
       await p.evaluate(() => ItemInfo.open('base:sword-novice:1'));
       await p.locator('.icard .ic-nums').waitFor({state:'visible'});
-      const prices=await p.locator('.icard .ic-nums').evaluate(e=>({count:e.children.length, cols:getComputedStyle(e).gridTemplateColumns.split(' ').length, overflow:e.scrollWidth>e.clientWidth+2}));
+      const prices=await p.locator('.icard .ic-nums').evaluate(e=>({count:e.children.length, cols:getComputedStyle(e).gridTemplateColumns.split(/\s+/).filter(track=>parseFloat(track)>0.5).length, overflow:e.scrollWidth>e.clientWidth+2}));
       if (prices.cols>prices.count || prices.overflow) findings.push(`${width}x${height} item: пустая колонка или переполнение ${JSON.stringify(prices)}`);
       await p.locator('.icard .ic-close').click();
       await p.locator('.item-info-back').waitFor({state:'detached'});

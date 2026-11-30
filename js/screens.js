@@ -1497,7 +1497,7 @@ const Screens = (() => {
       const pWin = Combat.winChance(Profile.battlePreview(), { max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, s.sel);
       const band=Combat.dangerBand(pWin),danger = { label: { easy: _t("Лёгкий"), even: _t("Равный"), hard: _t("Опасный"), deadly: _t("Смертельный") }[band], pct: Math.round(pWin * 100) };
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
-      const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins), ...(sc.gearBudget?[statTile('ui/stat-defense',_t("Снаряжение"),sc.gearBudget,_t("очков: доспехи и оружие"))]:[])].join('');
+      const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins) ].join('');
       return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
         <div class="screen-body two-col beast-layout beast-legend" data-view="${s.view}"${sceneStyle('hunter')}><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
         <div class="beast-detail" style="--t:${tierColor(s.tier)}">

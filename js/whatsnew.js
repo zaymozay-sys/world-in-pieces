@@ -4,10 +4,10 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Whatsnew = (() => {
   const NOTES = {
     '2.6.6': () => [
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Hero Legend: achievements, personal records and shareable images.' : 'Легенда героя: достижения, личные рекорды и изображения для публикации.',
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'More compact game windows and item prices.' : 'Компактные игровые окна и блоки цен предметов.',
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Combatant detail panels stay within the screen.' : 'Информационные карточки бойцов помещаются на экране.',
-      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Browser icon and improved bestiary navigation.' : 'Иконка браузера и улучшенная навигация бестиария.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'More compact game windows and item prices; browser tab icon.' : 'Компактные игровые окна и блоки цен предметов; иконка вкладки браузера.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Hero Legend: illustrated achievements, personal records, titles, trophies and shareable cards.' : 'Легенда героя: достижения, личные рекорды, титулы, трофеи и карточки для публикации.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'A redesigned bestiary with an illustrated creature gallery and detailed stat cards.' : 'Новый бестиарий: художественная галерея существ и иллюстрированные характеристики.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved fighter information cards and return to the map from Hero Legend.' : 'Улучшены информационные карточки бойцов и возврат из легенды на карту.',
     ],
     '2.6.5': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Refined combatant portraits, health bars and gem counters.' : 'Обновлены портреты бойцов, полосы здоровья и счётчики камней.',
