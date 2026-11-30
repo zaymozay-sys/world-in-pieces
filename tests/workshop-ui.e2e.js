@@ -81,6 +81,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       const beforeTry = await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins]));
       await page.locator('.shop-product [data-tryon]').first().click();
       assert.equal(await page.locator('.tryon-stats').count(),1);
+      assert.ok(await page.locator('.tryon-stats tr[data-stat]').count()>0);
+      assert.equal(await page.locator('.tryon-stats tr[data-stat] .ui-stat-icon').count(),await page.locator('.tryon-stats tr[data-stat]').count(),'Все строки сравнения имеют оригинальные значки');
       await page.locator('[data-act="tryon-close"]').click();
       assert.equal(await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins])), beforeTry);
       assert.ok(await page.locator('.shop-product .shop-unavailable').count() > 0, 'Нет монет — понятное объяснение');

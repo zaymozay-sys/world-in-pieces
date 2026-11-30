@@ -662,7 +662,7 @@ const Screens = (() => {
       const changes = keys.filter(k => Gear.STAT_NAMES[k] && (after[k] || 0) !== (before[k] || 0)).map(k => {
         const d = (after[k] || 0) - (before[k] || 0);
         const unit = (TRY_STATS.find(([key]) => key === k) || [k,''])[1];
-        return `<span class="shop-delta ${d > 0 ? 'up' : 'down'}" data-stat="${k}" data-delta="${d}">${Gear.STAT_NAMES[k]} ${d > 0 ? '+' : '−'}${Math.abs(d)}${unit}</span>`;
+        return `<span class="shop-delta ${d > 0 ? 'up' : 'down'}" data-stat="${k}" data-delta="${d}">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]} ${uiStatDelta(k,d)}</span></span>`;
       });
       const comparison = check.ok
         ? `<span class="shop-compare-label">${_t("Изменение характеристик героя")}</span><span class="shop-deltas">${changes.slice(0,3).join('') || _t("Характеристики не изменятся")}${changes.length > 3 ? '<span>…</span>' : ''}</span>`
@@ -703,7 +703,7 @@ const Screens = (() => {
     const used0 = Gear.totalCost(gear), used1 = Gear.totalCost(next), budget = Profile.budget();
     const rows = TRY_STATS.filter(([k]) => before[k] || after[k]).map(([k, u]) => {
       const d = after[k] - before[k], cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-      return `<tr class="${cls}"><th>${Gear.STAT_NAMES[k]}</th><td>${before[k]}${u}</td><td>→</td><td>${after[k]}${u}</td><td>${d ? (d > 0 ? '+' : '−') + Math.abs(d) + u : ''}</td></tr>`;
+      return `<tr class="${cls}" data-stat="${k}"><th><span class="ui-stat-label">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]}</span></span></th><td>${before[k]}${u}</td><td>→</td><td>${after[k]}${u}</td><td>${d ? uiStatDelta(k,d) : ''}</td></tr>`;
     }).join('');
     const sets0 = Object.fromEntries(Gear.setProgress(gear).map((p) => [p.id, p])), sets1 = Gear.setProgress(next);
     const setLines = sets1.filter((p) => !sets0[p.id] || sets0[p.id].count !== p.count || sets0[p.id].active.length !== p.active.length).map((p) => {

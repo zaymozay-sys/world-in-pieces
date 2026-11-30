@@ -99,6 +99,10 @@ function modalLayout() {
           await p.locator('#fighter-'+side+' .avatar').click();
           const info=p.locator('.fi-pop.at-card');
           await info.waitFor({state:'visible'});
+          for(const stat of ['health','power','defense','block','ricochet','initiative']){
+            const label=info.locator('[data-stat="'+stat+'"] .ui-stat-icon');
+            if(await label.count()!==1)findings.push(`${width}x${height} battle/${dock}: отсутствует значок ${stat}`);
+          }
           const r=await info.boundingBox();
           if(!r || r.x<2 || r.y<2 || r.x+r.width>width+1 || r.y+r.height>height+1) findings.push(`${width}x${height} battle/${dock}: карточка ${side} за экраном ${JSON.stringify(r)}`);
           await info.locator('.fi-close').click();

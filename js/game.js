@@ -1107,15 +1107,16 @@ function toggleFighterInfo(side) {
   if (pop) { pop.remove(); return; }
   const f = fighters[side], st = f.stats || {}, rows = [];
   const heading = `<header class="fi-heading"><b>${effectEscape(f.name || '')}</b><button type="button" class="fi-close" aria-label="${_t("Закрыть")}">×</button></header>`;
-  const row = (k, v) => rows.push(`<div><span>${k}</span><b>${v}</b></div>`);
-  row(_t("Здоровье"), `${Math.max(0, f.hp)} / ${f.max}`);
+  const row = (k, v, stat) => rows.push(`<div${stat?` data-stat="${stat}"`:''}><span class="ui-stat-label">${stat?uiStatIcon(stat):''}<span>${k}</span></span><b>${v}</b></div>`);
+  row(_t("Здоровье"), `${Math.max(0, f.hp)} / ${f.max}`, 'health');
   rows.push(`<progress class="fi-health" max="${Math.max(1,f.max)}" value="${Math.max(0,f.hp)}" aria-label="${_t("Здоровье")}"></progress>`);
-  row(_t("Сила"), '+' + Math.round(Combat.power(f)));
-  row(_t("Броня"), st.defense ? '' + Combat.armorOf(f) : '0');
-  row(_t("Блок"), (st.block || 0) + '%'); row(_t("Рикошет"), (st.ricochet || 0) + '%'); row(_t("Проворство"), (st.initiative || 0) + '%');
-  if (st.cunning) row(_t("Хитрость"), st.cunning + '%');
-  if (st.leech && st.leechPower) row(_t("Регенерация"), st.leech + '% / ' + st.leechPower + '%');
-  if (st.fury) row(_t("Ярость"), st.fury + '%');
+  row(_t("Сила"), '+' + Math.round(Combat.power(f)), 'power');
+  row(_t("Броня"), st.defense ? '' + Combat.armorOf(f) : '0', 'defense');
+  row(_t("Блок"), (st.block || 0) + '%', 'block'); row(_t("Рикошет"), (st.ricochet || 0) + '%', 'ricochet'); row(_t("Проворство"), (st.initiative || 0) + '%', 'initiative');
+  if (st.cunning) row(_t("Хитрость"), st.cunning + '%', 'cunning');
+  if (st.leech && st.leechPower) { row(Gear.STAT_NAMES.leech, st.leech + '%', 'leech'); row(Gear.STAT_NAMES.leechPower, st.leechPower + '%', 'leechPower'); }
+  if (st.fury) row(_t("Ярость"), st.fury + '%', 'fury');
+  if (st.venom) row(Gear.STAT_NAMES.venom, st.venom + '%', 'venom');
   if (side === 'right') {
     const mon = Bestiary.MONSTERS[f.monsterId], ea = enemyAbility(f);
     if (mon) { row(_t("Уровень существа"), String(f.lvl || Tiers.firstLevel(f.tier))); row(_t("Семейство"), mon.family); }

@@ -1897,3 +1897,22 @@ body.mode-battle .fi-pop .fi-more { white-space: normal; line-height: 1.2; }
 .modal.home-modal .bag-gear .stash-grid:not(.stash-list-view) .stash-cell.btile[data-stash].drag-over {
   outline: 2px dashed #ffd36a; outline-offset:-2px;
 }
+
+/* Характеристики: единый язык оригинальных иллюстраций, подписей и чисел.
+   На пергаменте оставляем тёмные контрастные значения; в тёмных окнах — светлые. */
+.ui-stat-icon { display:inline-block; width:20px; height:20px; object-fit:contain; flex:none; vertical-align:middle; }
+.ui-stat-label,.shop-workshop .shop-delta { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+.ui-stat-label > span,.shop-workshop .shop-delta > span { min-width:0; overflow-wrap:anywhere; }
+.home-modal .stash-list-view .stash-item-info .stash-stat-list { display:flex; flex-wrap:wrap; gap:3px 9px; }
+.home-modal .stash-list-view .stash-stat-list .ui-stat-icon { width:18px; height:18px; max-height:none; }
+.tryon-stats th .ui-stat-label { line-height:1.25; }
+.tryon-stats td { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.shop-workshop .shop-delta.up,.tryon-stats tr.up td:last-child { color:#b7e899; }
+.shop-workshop .shop-delta.down,.tryon-stats tr.down td:last-child { color:#ffa69a; }
+.icard .ic-stat .stat-ic { float:none; margin:0; }
+.icard .ic-stat .ic-d { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.icard .ic-stat .ic-d.up { color:#246318; }
+.icard .ic-stat .ic-d.down { color:#982c20; }
+body.mode-battle .fi-pop > div[data-stat] > .ui-stat-label { color:#e1cba6; }
+body.mode-battle .fi-pop > div[data-stat] > b { flex:none; color:#f5e2bc; }
+body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }

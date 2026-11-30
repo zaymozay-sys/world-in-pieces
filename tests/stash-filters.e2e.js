@@ -52,6 +52,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.evaluate(() => JSON.stringify(Profile.data.stash)), original);
       await panel.locator('[data-stash-view="list"]').click();
       assert.equal(await cells.locator('.stash-item-info:visible').count(),3);
+      assert.ok(await cells.locator('.stash-stat-list .ui-stat-icon:visible').count()>0,'Характеристики в списке имеют иллюстрации');
       await selects.nth(5).selectOption('protected');
       assert.equal(await cells.count(),0);
       await panel.locator('.stash-reset').click();
