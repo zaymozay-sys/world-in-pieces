@@ -82,6 +82,23 @@ function modalLayout() {
       for (const [name, pass] of Object.entries(notices)) if (!pass) findings.push(`${width}x${height} map: уведомление/действие ${name}`);
       await p.waitForTimeout(120);
       await p.locator('#m-more').click();
+      await p.locator('#mm-map-filters').click();
+      const filters = p.locator('#mm-sub-map [data-map-filter]:not([data-map-filter="all"])');
+      assert.equal(await filters.count(), 6);
+      await p.locator('#mm-sub-map [data-map-filter="all"]').click();
+      const ordinary = p.locator('#mm-sub-map [data-map-filter="ordinary"]');
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'true');
+      await ordinary.click();
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'false');
+      assert.equal(await p.locator('#map-view').evaluate(e => e.classList.contains('hide-map-ordinary')), true);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('wip-map-filters')).ordinary), true);
+      for (const filter of await filters.all()) {
+        const layout = await filter.evaluate(e => ({ overflow: e.scrollWidth > e.clientWidth + 2, label: !!e.querySelector('.map-filter-label').textContent, state: !!e.querySelector('.map-filter-state').textContent }));
+        if (layout.overflow || !layout.label || !layout.state) findings.push(`${width}x${height} map: неверная компоновка фильтра`);
+      }
+      await p.locator('#mm-sub-map [data-map-filter="all"]').click();
+      assert.equal(await ordinary.getAttribute('aria-pressed'), 'true');
+      assert.equal(await p.locator('#map-view').evaluate(e => e.classList.contains('hide-map-ordinary')), false);
       await p.locator('#map-menu .mm-head.g-gfx').click();
       for (const selector of ['#map-menu .mm-main', '#map-menu .mm-side']) {
         const r = await p.locator(selector).boundingBox();
