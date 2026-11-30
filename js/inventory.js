@@ -49,7 +49,7 @@ const Profile = (() => {
       village: {},                                 // 1.5.1: уровни улучшений зданий (js/village.js)
       cosmetics: { titles: [], frames: [], title: null, frame: null },   // 1.5.1: титулы и рамки портрета
       talents: {},                                 // 2.0.9: таланты — id → ступени (js/talents.js)
-      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
+      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV2: true, tacticsV1: true, shotV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
                                                      // камней и счётчик добиваний Ударом (js/medals.js)
       monster: { id: 'rat', tier: 1 },             // текущий (последний) противник
       name: '',                                    // ник игрока; выбирается при первом запуске
@@ -105,6 +105,10 @@ const Profile = (() => {
       d.medals.styleV2 = true;
     }
     d.medals.styleProgress = Medals.cleanStyleProgress(d.medals.styleProgress);
+    if (!d.medals.tacticsV1) {
+      d.medals.styleProgress.alchemist = []; // старые выпитые эликсиры не считаются тактическими победами
+      d.medals.tacticsV1 = true;
+    }
     d.talents = Talents.clean(saved.talents, Hero.levelOf(d.xp || 0).level);
     d.spells = Array.isArray(saved.spells) ? saved.spells.filter((k) => typeof k === 'string').slice(0, 12) : null;   // 2.0.9: магии, взятые в бой (null — подбор по умолчанию)
     d.elixirs = { active: {}, bag: {}, ...(saved.elixirs || {}) };
@@ -117,6 +121,15 @@ const Profile = (() => {
     d.cosmetics = { titles: [], frames: [], title: null, frame: null, ...(saved.cosmetics || {}) };
     // прогресс из версии без уровней: опыт по числу побед (примерно 4 победы на уровень)
     if (saved.xp === undefined) d.xp = Hero.totalFor(1 + Math.floor((saved.wins || 0) / 4));
+    if (!d.medals.shotV2) {
+      const tier = Hero.tierFor(Hero.levelOf(d.xp || 0).level);
+      Medals.migrateShotMedals(d.medals, tier);
+      if (Medals.groupDone('shot', d.medals.earned)) {
+        d.medals.relics = d.medals.relics || {};
+        if (!d.medals.relics.shot && Array.isArray(d.items) && !d.items.some(e => e.id === 'relic-shot')) d.items.push(Gear.makeEntry('relic-shot', tier));
+        d.medals.relics.shot = true;
+      }
+    }
     return d;
   }
 
