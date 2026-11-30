@@ -84,7 +84,7 @@ function modalLayout() {
         });
         if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
         for (const side of ['left','right']) {
-          await p.evaluate(side=>toggleFighterInfo(side),side);
+          await p.locator('#fighter-'+side+' .avatar').click();
           const info=p.locator('.fi-pop.at-card');
           await info.waitFor({state:'visible'});
           const r=await info.boundingBox();
