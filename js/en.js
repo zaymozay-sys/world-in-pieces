@@ -4524,5 +4524,14 @@
   " Коллекция медалей «{0}» собрана: умение «{1}», реликвия «{2}»!": " Medal collection “{0}” completed: skill “{1}”, relic “{2}”!",
   "<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Умение «{1}»: {2}. Реликвия: {3}": "<b class=\"lvlup\">Medal collection “{0}” completed!</b> Skill “{1}”: {2}. Relic: {3}",
   "<b class=\"lvlup\">Коллекция медалей «{0}» собрана!</b> Реликвия: {1}": "<b class=\"lvlup\">Medal collection “{0}” completed!</b> Relic: {1}",
+  "5 побед без получения урона": "5 victories without taking damage",
+  "5 побед не более чем за 4 хода": "5 victories in at most 4 turns",
+  "10 побед без заклинаний": "10 victories without spells",
+  "5 побед с ровно одним заклинанием": "5 victories using exactly one spell",
+  "5 побед с тремя разными видами эликсиров в каждом бою": "5 victories using three different types of elixir in each battle",
+  "Несокрушимый воин": "Unbreakable Warrior",
+  "Победить 3 разных боссов без эликсиров жизни и воскрешения": "Defeat 3 different bosses without health elixirs or revival",
+  "{0}. Засчитываются разные виды противников не ниже уровня героя, только полноценные победы.": "{0}. Only full victories against different enemy species at or above the hero's level count.",
+  "награда сохранена по прежним правилам": "reward retained under the previous rules",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
