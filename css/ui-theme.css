@@ -2314,3 +2314,8 @@ body.mode-map .map-tip { line-height: 1.35; overflow-wrap: anywhere; }
 body.mode-map .map-tip b { color: #f0deb6; }
 body.mode-map .map-tip.pin-hint { color: #ffda8b; }
 @media (max-height: 430px) { .map-view .region-banner { top: 35%; font-size: 18px; padding-block: 6px; } }
+
+/* Карточка ресурса открывается поверх результата, а не под ним. */
+body.mode-battle .resource-info-back { z-index: 1600; }
+.overlay.battle-result .result-loot-entry:has([data-rkind]) { cursor: pointer; }
+.overlay.battle-result .result-loot-entry:has([data-rkind]):hover .result-loot-name { color: #ffe4ad; }
