@@ -1184,7 +1184,8 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 .modal[data-scene="library"] .library-heart-progress>div {min-width:0;display:grid;gap:6px;overflow-wrap:anywhere;color:#e7d3a7}
 .modal[data-scene="library"] .library-heart-progress b {font:700 clamp(24px,5vw,38px)/1 Georgia,serif;color:#f4d78f}
 .modal[data-scene="library"] .library-heart-progress progress {width:100%;height:9px;accent-color:#d4aa69}
-.modal[data-scene="library"] .story-card {display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;min-width:0;background:linear-gradient(120deg,#332a21,#1c1d22);border-left:3px solid var(--t,#b99a61)}
+.modal[data-scene="library"] .card-list:has(> .story-card) {grid-template-columns:minmax(0,1fr);min-width:0;align-items:start}
+.modal[data-scene="library"] .story-card {display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;min-width:0;height:auto;text-align:left;background:linear-gradient(120deg,#332a21,#1c1d22);border-left:3px solid var(--t,#b99a61)}
 .modal[data-scene="library"] .story-card .icon-wrap {width:84px;height:84px;border:0;border-radius:0;background:radial-gradient(#b5a57429,transparent 70%);overflow:visible}
 .modal[data-scene="library"] .story-card .icon-wrap img {object-fit:contain}
 .modal[data-scene="library"] .story-card .card-body {min-width:0;overflow-wrap:anywhere}
