@@ -2159,6 +2159,24 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
 .modal[data-scene="arena"] .arena-foe > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .modal[data-scene="arena"] .arena-act button { min-height:44px; white-space:normal; }
 .modal[data-scene="arena"] .arena-list .rank-emblem { width:32px; height:32px; vertical-align:middle; margin-right:5px; object-fit:contain; }
+/* Панели дисциплин арены: крупные гербы, прогресс и компактная статистика. */
+.modal[data-scene="arena"] .arena-mode-panel {display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px 14px;padding:12px;border:3px double #aa8953;background:radial-gradient(ellipse at 15% 45%,#a47d3f38,transparent 70%),linear-gradient(125deg,#30271e,#151a20);box-shadow:0 4px 12px #0008}
+.modal[data-scene="arena"] .arena-mode-art {width:90px;aspect-ratio:1;display:grid;place-items:center}
+.modal[data-scene="arena"] .arena-mode-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.modal[data-scene="arena"] .arena-mode-copy {min-width:0;display:grid;gap:8px;overflow-wrap:anywhere}
+.modal[data-scene="arena"] .arena-mode-copy>b {font:700 clamp(19px,3vw,25px)/1.25 Georgia,serif;color:#f0d7a6}
+.modal[data-scene="arena"] .arena-mode-copy small {color:#e0d2ba;line-height:1.4}
+.modal[data-scene="arena"] .arena-mode-copy progress {width:100%;height:10px;accent-color:#d6b26c}
+.modal[data-scene="arena"] .arena-mode-panel[data-arena-mode="puzzle"] {border-color:#a69bc3;background:radial-gradient(ellipse at 15% 45%,#9271b43d,transparent 70%),linear-gradient(125deg,#30283e,#161b21)}
+.modal[data-scene="arena"] .arena-mode-panel[data-arena-mode="daily"] {border-color:#d1a85d}
+.modal[data-scene="arena"] .arena-mode-panel .arena-metric {border:1px solid #a98b5066;border-radius:4px;background:#171a1c}
+.modal[data-scene="arena"] .arena-mods {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.modal[data-scene="arena"] .arena-mod {min-width:0;min-height:76px;white-space:normal;overflow-wrap:anywhere;padding:10px;border:1px solid #856d4a;background:linear-gradient(145deg,#3b3023,#1d1b19)}
+.modal[data-scene="arena"] .arena-mod.on {border-color:#e1bc70;box-shadow:inset 0 0 0 1px #e1bc70;background:linear-gradient(145deg,#554020,#29251a)}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list {list-style:none;padding:0}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list li {padding:8px 10px;border-left:2px solid #927b52;background:#191a1cdd;border-bottom:1px solid #a3895440;line-height:1.4;color:#dfd1b8;overflow-wrap:anywhere}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list li.ok {border-left-color:#9bcf81;color:#c6e2ad}
+@media(max-width:600px){.modal[data-scene="arena"] .arena-mode-panel {grid-template-columns:64px minmax(0,1fr);gap:8px;padding:9px}.modal[data-scene="arena"] .arena-mode-art{width:64px}.modal[data-scene="arena"] .arena-mods{grid-template-columns:1fr}.modal[data-scene="arena"] .arena-mode-copy>b{font-size:19px}}
 @media(max-width:600px) {
   .modal[data-scene="arena"] .arena-versus { grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); }
   .modal[data-scene="arena"] .arena-vs { font-size:14px; }

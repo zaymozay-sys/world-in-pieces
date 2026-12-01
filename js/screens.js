@@ -3568,6 +3568,8 @@ const credits = {
   }
   const runState = () => { const r = Profile.data.run = Run.clean(Profile.data.run); return r; };
   const arenaMetric = (key,label,value) => `<div class="arena-metric" data-arena-metric="${key}"><small>${label}</small><b>${value}</b></div>`;
+  const arenaModePanel = (kind,art,title,detail,metrics,progress='') => `<section class="arena-rank arena-mode-panel" data-arena-mode="${kind}"><div class="arena-mode-art"><img src="art/ui/${art}.webp" alt=""></div><div class="arena-mode-copy"><b>${title}</b>${detail ? `<small>${detail}</small>` : ''}${progress}</div>${metrics ? `<div class="arena-metrics">${metrics}</div>` : ''}</section>`;
+  const arenaProgress = (value,max,label) => `<progress value="${Math.max(0,Math.min(max,value))}" max="${Math.max(1,max)}" aria-label="${escText(label)}"></progress>`;
   const arenaRankPanel = (a) => {
     const max = a.rank >= World.RANKS.length - 1;
     const left = Math.max(0, World.ARENA_DAILY - a.fights);
@@ -3683,9 +3685,8 @@ const credits = {
         const r = runState(), T = Hero.tierFor(Profile.level()), nxt = r.on ? Run.shadow(r, Profile.level(), (Profile.data.map && Profile.data.map.seed) | 0, Factions.ORDER) : null;
         const money1 = (n) => MonsterArt.moneyHtml(n);
         body = `<p class="hint">${_t("Забег — серия боёв с тенями подряд, каждая сильнее предыдущей. За каждую победу в копилку идут монеты: после волны можно продолжить или забрать. Поражение или бегство отнимают {0}% копилки.", [Math.round((1 - Run.LOSS_KEEP) * 100)])}</p>
-          <div class="arena-rank"><b>${r.on ? _t("Волна {0} из {1}", [r.wave, Run.MAX_WAVE]) : _t("Забег не начат")}</b>
-            <small>${_t("Рекорд: волна {0} · наибольшая копилка: {1} · забегов: {2}", [r.best || '—', r.bestPot ? money1(r.bestPot) : '—', r.runs])}</small>
-            ${Profile.level()>=Run.MASTER_LEVEL||r.masterBest?`<small>${_t("Рекорд мастера: волна {0}",[r.masterBest||'—'])}</small>`:''}</div>
+          ${arenaModePanel('run','medal-depth',r.on ? _t("Волна {0} из {1}", [r.wave, Run.MAX_WAVE]) : _t("Забег не начат"),_t("Рекорд: волна {0} · наибольшая копилка: {1} · забегов: {2}", [r.best || '—', r.bestPot ? money1(r.bestPot) : '—', r.runs]),'',r.on ? arenaProgress(r.wave-1,Run.MAX_WAVE,_t("Волна {0} из {1}",[r.wave,Run.MAX_WAVE])) : '')}
+          ${Profile.level()>=Run.MASTER_LEVEL||r.masterBest?`<p class="hint">${_t("Рекорд мастера: волна {0}",[r.masterBest||'—'])}</p>`:''}
           ${r.on&&r.mod==='master'?`<p class="hint">${_t("Забег мастера")} · ${World.ARENA_RULES.find(x=>x.id===nxt.rule).name} · ${_t("ХП ×{0}, урон ×{1}",[nxt.master.hp.toFixed(2),nxt.master.dmg.toFixed(2)])}</p>`:''}
           ${r.on ? `<p>${_t("В копилке: {0}", [money1(r.pot)])}</p><div class="arena-foe"><span class="arena-fig">${Figures.avatar(Factions.heroKind(nxt.faction, nxt.gender), null)}</span>
             <div><b>${escText(nxt.nick)}</b><small>${_t("Тень: {0} · уровень {1} · ум {2}", [Factions.get(nxt.faction).name, nxt.level, Math.round(nxt.ai)])}</small></div></div>
@@ -3700,7 +3701,7 @@ const credits = {
         for (let i = 0; i < 36; i++) cells.push(`<button type="button" class="lh-cell${s.pzSel === i ? ' sel' : ''}${lhAnim({ preview: s.pzPreview, fall: s.pzFall }, i)}" data-pzcell="${i}" ${pz.done || s.pzPreview || s.pzFall ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${lhStone(s.pzPreview ? s.pzPreview.typ[i] : g.typ[i], s.pzPreview ? s.pzPreview.sp[i] : g.sp[i])}</button>`);
         const star = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
         body = `<p class="hint">${_t("Головоломка дня: одно поле на всех, всего {0 ход|хода|ходов}. Набирайте очки — линии из 4 дают взрывной камень ✸, из 5 — линейный ✦. Звёзды: {1} / {2} / {3 очко|очка|очков}; за каждую новую звезду — монеты (раз в день).", [Puzzle.movesOf(pz), Puzzle.STARS[0], Puzzle.STARS[1], Puzzle.STARS[2]])}</p>
-          <div class="arena-rank"><b>${star(pz.stars)}</b> <small>${_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total])}</small></div>
+          ${arenaModePanel('puzzle','medal-lines',star(pz.stars),_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total]),'',arenaProgress(Puzzle.movesLeft(pz),Puzzle.movesOf(pz),_t("Ходов осталось: {0}",[Puzzle.movesLeft(pz)])))}
           ${pz.moves.length || pz.done ? '' : `<div class="arena-rank">${[1, 2, 3].map((n) => `<button type="button" class="${pz.lvl === n ? 'primary' : ''}" data-pzlvl="${n}">${[_t("Лёгкая: 10 ходов"), _t("Обычная: 8 ходов"), _t("Трудная: 6 ходов, награда ×1,6")][n - 1]}</button>`).join(' ')}</div>`}
           <div class="lh-board">${cells.join('')}</div>
           ${pz.done ? `<p class="hint">${_t("На сегодня всё. Новая головоломка — завтра.")}</p>` : ''}`;
@@ -3710,8 +3711,7 @@ const credits = {
         const hist = (a.history || []).map((h) => `<li>${World.seasonLabel(h.s)}: <b>${World.RANKS[h.best]}</b> · ${_t("побед {0} · поражений {1}", [h.w, h.l])}</li>`).join('');
         const log = (a.log || []).map((e) => `<li class="${e.win ? 'ok' : ''}">${e.day} · ${e.win ? '✔' : '✘'} ${escText(e.nick || '')}${e.rule ? ' · ' + ruleName(e.rule) : ''}${e.rev ? ' · ' + _t("реванш") : ''}</li>`).join('');
         body = `<p class="hint">${_t("Сезон длится неделю (с понедельника). В конце недели ранг опускается на 2 ступени, а за лучший ранг сезона — монеты; с ранга «{0}» ещё и титул.", [World.RANKS[World.SEASON_TITLE_RANK]])}</p>
-          <div class="arena-rank"><b>${_t("Сезон {0}", [World.seasonLabel(a.season)])}</b>
-            <small>${_t("Лучший ранг: {0} · побед {1} · поражений {2}", [World.RANKS[a.sBest || 0], a.sWins || 0, a.sLosses || 0])}</small></div>
+          ${arenaModePanel('results','medal-arena',_t("Сезон {0}", [World.seasonLabel(a.season)]),_t("Лучший ранг: {0} · побед {1} · поражений {2}", [World.RANKS[a.sBest || 0], a.sWins || 0, a.sLosses || 0]),arenaMetric('wins',_t("Победы"),a.wins)+arenaMetric('losses',_t("Поражения"),a.losses)+arenaMetric('rate','%',pct+'%'))}
           <ul class="arena-list"><li>${_t("Всего: побед {0}, поражений {1} ({2}%)", [a.wins, a.losses, pct])}</li>
             <li>${_t("Серия побед: {0} · лучшая серия: {1}", [a.streak || 0, a.bestStreak || 0])}</li>
             <li>${_t("Лучший ранг за всё время: {0}", [World.RANKS[a.best]])}</li></ul>
@@ -3723,7 +3723,7 @@ const credits = {
         body = `<p class="hint">${_t("Одно испытание на всех в этот день: то же поле, тот же противник и одинаковый герой 30-го уровня — без вещей, зелий, эликсиров и питомца. Заклинания — те, что вы уже открыли. Очки: победа — 1000, плюс за оставшееся ХП и за скорость.")}</p>
           <div class="arena-foe"><span class="arena-fig">${MonsterArt.bust(ch.species, ch.tier)}</span>
             <div><b>${m.name}</b> ${tierChip(ch.tier)}<small>${_t("Испытание {0}", [/^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day.split("-").reverse().join(".") : c.day])}</small></div></div>
-          <p>${_t("Попыток сегодня: {0} из {1} · лучший результат: {2}", [left, World.CH_TRIES, c.best || '—'])}</p>
+          ${arenaModePanel('daily','medal-daily',_t("Испытание дня"),_t("Попыток сегодня: {0} из {1} · лучший результат: {2}", [left, World.CH_TRIES, c.best || '—']),'',arenaProgress(left,World.CH_TRIES,_t("Попыток сегодня: {0} из {1} · лучший результат: {2}",[left,World.CH_TRIES,c.best||'—'])))}
           <div class="arena-act"><button type="button" class="primary" data-arena="challenge" ${left > 0 ? '' : 'disabled'}>${left > 0 ? _t("Начать попытку") : _t("Попытки закончились — до завтра")}</button><button type="button" data-arena="share" ${c.best ? '' : 'disabled'}>${_t("Скопировать результат")}</button></div>
           ${hist ? `<h3>${_t("Ваши результаты")}</h3><ul class="arena-list">${hist}</ul>` : ''}`;
       }
