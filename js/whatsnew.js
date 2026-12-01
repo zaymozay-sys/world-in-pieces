@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.2': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Daily tasks have illustrated cards and a shared progress meter.' : 'Задания дня получили иллюстрированные карточки и общую шкалу прогресса.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The kennel features a larger companion portrait, a diary and illustrated care and incubation.' : 'В питомнике увеличен портрет спутника, обновлены дневник, уход и инкубатор.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The explorer journal is now a travel atlas with a visual chronicle.' : 'Журнал исследователя оформлен как путевой атлас с иллюстрированной летописью.',
+    ],
     '2.7.1': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Distinct gem combinations and spell effects, clearer battle notices.' : 'Различимые звуки комбинаций, эффекты заклинаний и читаемые боевые уведомления.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Brewing now visibly confirms the result and its cost.' : 'Алхимик показывает результат варки и её стоимость.',

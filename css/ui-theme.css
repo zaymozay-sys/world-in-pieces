@@ -2436,6 +2436,39 @@ body.mode-battle .resource-info-back { z-index: 1600; }
   .chest-modal .chest-tracker {padding:8px}
 }
 
+/* Иллюстрированный дневник ежедневных заданий. */
+.modal.today-journal .today-overview {display:flex;align-items:center;gap:14px;padding:clamp(12px,2vw,20px);margin-bottom:12px;border:3px double #a78a53;background:linear-gradient(100deg,#211b15f5 15%,#211b15cb 64%,#211b1599),url('../art/ui/bg-library.webp') center/cover;color:#f3dfb8}
+.modal.today-journal .today-overview-copy {flex:1;min-width:0}
+.modal.today-journal .today-overview p {margin:0 0 10px;line-height:1.4;font-family:Georgia,serif}
+.modal.today-journal .today-progress {display:grid;gap:6px;max-width:340px;font-size:13px}
+.modal.today-journal .today-progress span {display:flex;justify-content:space-between;gap:8px}
+.modal.today-journal .today-progress progress {width:100%;height:9px;accent-color:#d6b36d}
+.modal.today-journal .today-task-list {display:grid;gap:10px}
+.modal.today-journal .today-task {--task-accent:#bca5e6;display:grid;grid-template-columns:94px minmax(0,1fr) minmax(0,150px);align-items:center;gap:12px;padding:12px;border:1px solid #846d4b;border-left:3px solid var(--task-accent);border-radius:6px;background:linear-gradient(120deg,#30281f,#171a1e);box-shadow:0 3px 8px #0007}
+.modal.today-journal .today-task[data-task="daily"] {--task-accent:#ebc17a}
+.modal.today-journal .today-task[data-task="library"] {--task-accent:#a9c39b}
+.modal.today-journal .today-art {width:94px;aspect-ratio:1;display:grid;place-items:center;position:relative;background:radial-gradient(color-mix(in srgb,var(--task-accent) 20%,transparent),transparent 70%)}
+.modal.today-journal .today-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0009)}
+.modal.today-journal [data-task="puzzle"] .today-art img {position:absolute;width:51%;height:51%}
+.modal.today-journal [data-task="puzzle"] .today-art img:nth-child(1) {top:5%;left:25%}
+.modal.today-journal [data-task="puzzle"] .today-art img:nth-child(2) {bottom:7%;left:3%}
+.modal.today-journal [data-task="puzzle"] .today-art img:nth-child(3) {bottom:7%;right:3%}
+.modal.today-journal .today-copy {min-width:0;overflow-wrap:anywhere}
+.modal.today-journal .today-copy h3 {margin:5px 0;text-align:left;font-size:clamp(16px,2.3vw,21px);color:#f4dfb9}
+.modal.today-journal .today-copy p {margin:0;color:#d8cbb6;font-size:13px;line-height:1.4}
+.modal.today-journal .today-state {display:inline-block;color:var(--task-accent);border:1px solid currentColor;border-radius:3px;padding:3px 6px;font-size:11px;line-height:1.2;font-weight:700}
+.modal.today-journal .today-task:is([data-state="done"],[data-state="ready"]) {--task-accent:#a9d78c}
+.modal.today-journal .today-task[data-state="done"] {background:linear-gradient(120deg,#29382b,#191e1c)}
+.modal.today-journal .today-task[data-state="spent"] {--task-accent:#c8b3a0}
+.modal.today-journal .today-action button,.modal.today-journal .today-overview button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.modal.today-journal .today-action button {width:100%}
+@media(max-width:600px){
+  .modal.today-journal .today-overview {flex-direction:column;align-items:stretch;gap:10px}
+  .modal.today-journal .today-task {grid-template-columns:70px minmax(0,1fr);gap:8px;padding:9px}
+  .modal.today-journal .today-art {width:70px}
+  .modal.today-journal .today-action {grid-column:1/-1}
+}
+
 /* У сундуков инструкция важнее сворачивания: обе фразы всегда видны. */
 .modal.chest-modal .tip-box p {display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
 .modal.chest-modal .tip-box:not(.open) p::after {content:none}
