@@ -120,6 +120,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.coins = 1e7; Screens.refresh(); });
       await page.locator('.shop-catalog [data-buy-cat]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.shop-seal').count(), 1);
+      assert.equal(await page.locator('.modal > .workshop-receipt .workshop-receipt-amount').count(), 1);
       const sample = await page.evaluate(() => {
         const id=Gear.itemsFor(Profile.data.faction).find(x=>x.rarity!=='epic').id;
         const entries=Array.from({length:4},()=>Gear.makeEntry(id,1));
@@ -148,6 +149,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.locator('[data-sale-act="review"]').click();
       await page.locator('[data-sale-act="confirm"]').click();
       assert.equal(await page.evaluate(()=>Profile.data.coins),sample.coins+sample.total);
+      assert.equal(await page.locator('.modal > .workshop-receipt .shop-seal').count(), 1);
       assert.deepEqual(await page.evaluate(uids=>uids.map(uid=>!!Profile.item(uid)),sample.uids),[false,false,true,true]);
       assert.equal(await page.evaluate(uids=>Profile.sellItems(uids,0),sample.uids),null);
       await page.locator('[data-tab="buy"]').click();
@@ -159,6 +161,10 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.match(await page.locator('.craft-unit [data-craft]:enabled').first().evaluate(e=>getComputedStyle(e).borderImageSource),/btn-gold\.webp/,'Создание вещи — основное золотое действие');
       await page.locator('.craft-unit [data-craft]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.forge-spark').count(), 1);
+      assert.equal(await page.locator('.modal > .workshop-receipt').count(), 1);
+      assert.ok(await page.locator('.workshop-receipt').isVisible());
+      await page.locator('.workshop-receipt > button').click();
+      assert.equal(await page.locator('.workshop-receipt').count(), 0);
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);

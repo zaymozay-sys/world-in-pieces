@@ -21,6 +21,8 @@ const Unlocks = (() => {
   const reason = (d, id) => (wins(d) >= need(id) && !levelOk(d, id)) ? _t("{0} откроется на уровне {1} (сейчас {2})", [NAMES[id] || id, LEVEL_NEED[id], level(d)]) : _t("{0} откроется после {1} (сейчас {2})", [NAMES[id] || id, _nn(need(id), 'победы', 'побед', 'побед'), wins(d)]);
   const hint = (id) => (NAMES[id] || id) + (HINTS[id] ? ' — ' + HINTS[id] : '');
   const openIds = (d) => Object.keys(NEED).filter((id) => isOpen(d, id));
+  // Сравнение фактического состояния, а не уровня с числом необходимых побед.
+  const newlyOpened = (before, d) => openIds(d).filter(id => !before.includes(id));
 
   // Одна строка-подсказка: что делать прямо сейчас. quests — Quests.list(data).
   function goal(d, quests) {
@@ -74,7 +76,7 @@ const Unlocks = (() => {
     return { kind: 'monster' };
   }
 
-  return { LEVEL_NEED, NEED, NAMES, GIVERS, isOpen, reason, openIds, goal, hint, target, questTarget };
+  return { LEVEL_NEED, NEED, NAMES, GIVERS, isOpen, reason, openIds, newlyOpened, goal, hint, target, questTarget };
 })();
 
 if (typeof module !== 'undefined') module.exports = Unlocks;

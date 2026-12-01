@@ -10,6 +10,7 @@
   "Самый сильный удар": "Strongest hit",
   "Урон за бой": "Damage in one battle",
   "Быстрейшая победа": "Fastest victory",
+  "Самая быстрая победа": "Fastest victory",
   "Серия побед": "Winning streak",
   "Опыт за бой": "XP in one battle",
   "Блоки за бой": "Blocks in one battle",
@@ -4559,5 +4560,12 @@
   "Варка завершена!": "Brewing complete!",
   "Оплачено: {0}": "Paid: {0}",
   "в сумке": "in your bag",
+  "Уровень {0} → {1}": "Level {0} → {1}",
+  "Сила уровня": "Level power",
+  "Новый цвет снаряжения": "New equipment color",
+  "Новые заклинания": "New spells",
+  "Открылось": "Unlocked",
+  "Новые возможности": "New opportunities",
+  "Достижения": "Achievements",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
