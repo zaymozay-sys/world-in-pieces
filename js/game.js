@@ -1547,11 +1547,35 @@ function showDamage(side, amount) {
 
 // Плавающая надпись над бойцом (Блок!, Рикошет!).
 function showFloat(side, text, cls) {
+  const fighter = fEl(side);
+  if (!fighter) return;
+  let stack = fighter.querySelector('.battle-notices');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'battle-notices';
+    fighter.appendChild(stack);
+  }
+  // Повторяющиеся эффекты обновляют подпись; разные эффекты не перекрывают друг друга.
+  for (const old of Array.from(stack.children)) if (old.dataset.kind === cls) old.remove();
+  while (stack.children.length >= 3) stack.firstElementChild.remove();
   const s = document.createElement('div');
-  s.className = 'dmg ' + cls;
+  s.className = 'dmg battle-notice ' + cls;
+  s.dataset.kind = cls;
   s.textContent = text;
-  fEl(side).appendChild(s);
-  setTimeout(() => s.remove(), 1000);
+  stack.appendChild(s);
+  setTimeout(() => { s.remove(); if (!stack.children.length) stack.remove(); }, 1150);
+}
+
+// Короткий свет в обрамлении поля, не перекрывающий самоцветы и не меняющий размеры.
+function boardFeedback(kind) {
+  if (!boardEl) return;
+  const old = boardEl.querySelector('.board-feedback');
+  if (old) old.remove();
+  const glow = document.createElement('div');
+  glow.className = 'board-feedback ' + kind;
+  glow.setAttribute('aria-hidden', 'true');
+  boardEl.appendChild(glow);
+  setTimeout(() => glow.remove(), 650);
 }
 
 // Сообщение о восставшем «Неупокоенном» скелете.
@@ -4260,7 +4284,8 @@ async function resolveBoard(side, cascadeMult = 1) {
     turnStats.bonus = Math.max(turnStats.bonus, maxBonus);
     SND.match(cleared, maxBonus, step);
     if (step >= 2) showFloat(side, _t("Каскад ×{0}", [step]), 'cascade');
-    if (has5) { const bd = document.getElementById('board'); if (bd) { bd.classList.add('flash5'); setTimeout(() => bd.classList.remove('flash5'), 450); } }
+    if (maxBonus > 1) boardFeedback('bonus');
+    else if (step >= 2) boardFeedback('cascade');
     if (maxBonus > 1) { extra = true; note(_t("Бонус x{0}! Дополнительный ход", [maxBonus])); }
     // Линия ровно из 5 камней (бонус x3, см. Engine.bonusFor) копится в счётчик медалей игрока
     // (см. js/medals.js) — вехи считаются по всем боям сразу, не по одному бою.
