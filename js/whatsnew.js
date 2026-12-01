@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.1': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Distinct gem combinations and spell effects, clearer battle notices.' : 'Различимые звуки комбинаций, эффекты заклинаний и читаемые боевые уведомления.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Brewing now visibly confirms the result and its cost.' : 'Алхимик показывает результат варки и её стоимость.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Updated mastery and shot medals, with earned rewards preserved.' : 'Переработаны медали мастерства и добиваний выстрелом; заслуженные награды сохранены.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Expanded battle statistics and clearer item rewards.' : 'Расширена статистика боя и улучшены карточки добычи.',
+    ],
     '2.7.0': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'A faster start: the first nine level transitions are quicker, with no loss of existing hero levels.' : 'Ускорены первые девять переходов уровня: существующие герои не теряют достигнутые уровни.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved tutorial, character creation and guidance toward a suitable first opponent.' : 'Улучшены обучение, создание героя и поиск подходящего первого противника.',

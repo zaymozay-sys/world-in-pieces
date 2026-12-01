@@ -178,17 +178,32 @@ console.log('medals 1.6.2: комплекты ok');
 }
 console.log('medals 1.6.2: ступени ok');
 
-/* ---------- 1.6.2: медали за стиль боя ---------- */
+/* ---------- Накопительное мастерство ---------- */
 {
-  const ids = Medals.STYLE_ORDER.map(Medals.styleMedalId);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 9, spells: 4, elixirs: 0 }, []), []);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, []), ['style:flawless', 'style:swift', 'style:nomagic']);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 8, spells: 1, elixirs: 3 }, []), ['style:onespell']);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, [{ id: 'style:flawless' }]), ['style:swift', 'style:nomagic'], 'уже полученная не выдаётся');
-  for (const id of ids) { assert.ok(Object.keys(Medals.bonusFor(id)).length === 1, id); assert.ok(Medals.nameFor(id) !== id, id); }
-  assert.strictEqual(Medals.groupDone('style', ids.map((id) => ({ id }))), true);
+  const ids = Medals.STYLE_ORDER.map(Medals.styleMedalId), progress = {};
+  const base = { eligible:true, heroLevel:30, enemyLevel:30, moves:3, spells:0, damageTaken:0, revived:false, elixirKinds:0, boss:false };
+  const types = Bestiary.ORDER.slice(0,10);
+  const check = (species, extra = {}) => Medals.checkStyleMedals({...base,species,...extra}, [], progress);
+  assert.deepStrictEqual(check(types[0],{enemyLevel:29}),[]);
+  assert.deepStrictEqual(check(types[0],{eligible:false}),[]);
+  for(let i=0;i<20;i++) assert.deepStrictEqual(check(types[0]),[]);
+  assert.equal(progress.flawless.length,1);
+  for(const species of types.slice(1,4)) assert.deepStrictEqual(check(species),[]);
+  assert.deepStrictEqual(check(types[4]),['style:flawless','style:swift']);
+  assert.equal(progress.nomagic.length,5);
+  const bossProgress={};
+  const boss=(species, extra={})=>Medals.checkStyleMedals({...base,species,boss:true,moves:9,spells:3,damageTaken:15,...extra}, [], bossProgress);
+  assert.deepStrictEqual(boss(types[0],{healElixir:true}),[]);
+  assert.deepStrictEqual(boss(types[0],{revived:true}),[]);
+  assert.deepStrictEqual(boss(types[0]),[]);
+  assert.deepStrictEqual(boss(types[0]),[]);
+  assert.deepStrictEqual(boss(types[1]),[]);
+  assert.deepStrictEqual(boss(types[2]),['style:unbroken']);
+  assert.deepStrictEqual(Medals.cleanStyleProgress({flawless:['rat','rat',null,'<x>']}).flawless,['rat']);
+  assert.equal(Medals.groupDone('style',ids.map(id=>({id}))),true);
+  for(const id of ids)assert.notEqual(Medals.nameFor(id),id);
 }
-console.log('medals 1.6.2: стиль боя ok');
+console.log('medals: накопительное мастерство ok');
 {
   const good={eligible:true,elixirs:0,revived:false,heroLevel:20,enemyLevel:25};
   let medals={tactician:[]};
@@ -197,8 +212,8 @@ console.log('medals 1.6.2: стиль боя ok');
   assert.equal(Medals.tacticianCount(medals),1);
   take('wolf');take('hedgehog');take('viper');take('spider',{heroLevel:100,enemyLevel:100});
   assert.equal(Medals.tacticianCount(medals),5);
-  assert.ok(Medals.checkStyleMedals({tacticianCount:5},[]).includes('style:tactician'));
-  assert.ok(!Medals.checkStyleMedals({tacticianCount:4},[]).includes('style:tactician'));
+  assert.ok(Medals.checkStyleMedals({...good,species:'rat',tacticianCount:5},[]).includes('style:tactician'));
+  assert.ok(!Medals.checkStyleMedals({...good,species:'rat',tacticianCount:4},[]).includes('style:tactician'));
   const old=['flawless','swift','nomagic','onespell','alchemist'].map(k=>({id:'style:'+k}));
   assert.ok(Medals.groupDone('style',old),'старый комплект сохраняет стойку');
   assert.equal(Medals.groupDone('style',old.map(m=>m.id==='style:alchemist'?{...m,legacyStyleComplete:false}:m)),false,'незавершённая ранее коллекция требует Тактика');
@@ -304,4 +319,17 @@ console.log('medals 2.3.8: регресс линии из 6+ — ok');
   const pv = Medals.MASTER.pvp.ms.map((n) => ({ id: Medals.masterMedalId('pvp', n), tier: 1 }));
   assert.strictEqual(Medals.bonusStats(pv).power, 10, 'Сила pvp: 6 за медали + 4 за комплект');
   console.log('medals 2.3.8: pvp ok');
+}
+
+// Перенос старых порогов стрелка: ни одной дублирующейся награды, прогресс сохраняется.
+{
+  assert.equal(Medals.SHOT_MILESTONES.at(-1),300);
+  const m={shotKills:300,earned:[{id:'shot:100',tier:4},{id:'shot:220',tier:5}],fav:['shot:220']};
+  Medals.migrateShotMedals(m,6);
+  assert.equal(m.shotKills,300);
+  assert.equal(m.earned.filter(e=>e.id.startsWith('shot:')).length,10);
+  assert.equal(m.earned.find(e=>e.id==='shot:90').tier,5);
+  assert.deepEqual(m.fav,['shot:90']);
+  assert.equal(Medals.groupDone('shot',m.earned),true);
+
 }

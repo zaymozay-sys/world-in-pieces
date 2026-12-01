@@ -3,7 +3,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    Звук включается после первого клика по странице (правило браузеров). */
 
 const Sound = (() => {
-  let ctx = null;
+  let ctx = null, master = null;
   let muted = false;
   try { muted = localStorage.getItem('gem-muted') === '1'; } catch (e) { /* без хранилища */ }
 
@@ -11,7 +11,12 @@ const Sound = (() => {
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!master) {
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 1;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -26,7 +31,7 @@ const Sound = (() => {
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(c.destination);
+    o.connect(g).connect(master);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -42,7 +47,7 @@ const Sound = (() => {
     const src = c.createBufferSource(), g = c.createGain();
     src.buffer = buf;
     g.gain.value = vol;
-    src.connect(g).connect(c.destination);
+    src.connect(g).connect(master);
     src.start(c.currentTime + delay);
   }
 
@@ -64,7 +69,7 @@ const Sound = (() => {
     const body = c.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 240; body.Q.value = 0.9; body.gain.value = 3;
     const air = c.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 5200; air.gain.value = -4;
     inp.connect(body).connect(air); air.connect(dry); air.connect(conv); conv.connect(wet);
-    dry.connect(comp); wet.connect(comp); comp.connect(c.destination);
+    dry.connect(comp); wet.connect(comp); comp.connect(master);
     bus = { ctx: c, in: inp };
     return inp;
   }
@@ -113,10 +118,10 @@ const Sound = (() => {
 
 
   // 2.4.5: инструменты звуков по умолчанию — хэнг (стальная полусфера), челеста и гонг; общий негромкий зал.
-  let bus2 = null;
+  const roomBuses = new Map();
   function room(c, wetv, tone) {
     const key = wetv + '|' + tone;
-    if (bus2 && bus2.ctx === c && bus2.k === key) return bus2.in;
+    if (roomBuses.has(key)) return roomBuses.get(key);
     const inp = c.createGain(), dry = c.createGain(), wet = c.createGain(), comp = c.createDynamicsCompressor();
     dry.gain.value = 0.9; wet.gain.value = wetv;
     const len = Math.floor(c.sampleRate * 1.4), ir = c.createBuffer(2, len, c.sampleRate);
@@ -126,8 +131,8 @@ const Sound = (() => {
     }
     const conv = c.createConvolver(); conv.buffer = ir;
     const tf = c.createBiquadFilter(); tf.type = 'lowpass'; tf.frequency.value = tone; tf.Q.value = 0.4;
-    inp.connect(tf); tf.connect(dry); tf.connect(conv); conv.connect(wet); dry.connect(comp); wet.connect(comp); comp.connect(c.destination);
-    bus2 = { ctx: c, in: inp, k: key };
+    inp.connect(tf); tf.connect(dry); tf.connect(conv); conv.connect(wet); dry.connect(comp); wet.connect(comp); comp.connect(master);
+    roomBuses.set(key, inp);
     return inp;
   }
   function burst(c, out, t, dur, f, q, vol) {
@@ -176,9 +181,9 @@ const Sound = (() => {
     }
     const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
     src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.55;
-    g.gain.value = vol; src.connect(lp).connect(g).connect(c.destination); src.start(t);
+    g.gain.value = vol; src.connect(lp).connect(g).connect(master); src.start(t);
     // Едва заметный низкий контакт камня с камнем, без тонального звона.
-    burst(c, c.destination, t + 0.075, 0.027, 270, 0.45, vol * 0.42);
+    burst(c, master, t + 0.075, 0.027, 270, 0.45, vol * 0.42);
   }
   // Гонг: неклассический набор обертонов, медленное нарастание, долгое затухание.
   function gong(f, dur = 2, vol = 0.07, delay = 0) {
@@ -197,7 +202,7 @@ const Sound = (() => {
   function electric(vol = 0.05, dur = 0.7) {
     if (muted) return;
     const c = audio(); if (!c) return;
-    const t = c.currentTime + 0.005, out = c.destination;
+    const t = c.currentTime + 0.005, out = master;
     const mix = c.createGain(), lp = c.createBiquadFilter(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(2600, t + 0.12); lp.frequency.exponentialRampToValueAtTime(500, t + dur); lp.Q.value = 2;
     am.gain.value = 0.7; lfo.frequency.value = 100; lg.gain.value = 0.3; lfo.connect(lg).connect(am.gain);
@@ -220,7 +225,8 @@ const Sound = (() => {
     piano, hang, celesta, gong,
     get muted() { return muted; },
     setMuted(v) {
-      muted = v;
+      muted = Boolean(v);
+      if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.008);
       try { localStorage.setItem('gem-muted', v ? '1' : '0'); } catch (e) { /* без хранилища */ }
     },
     // 2.4.5: инструмент у каждого события выбран владельцем (хэнг / челеста / гонг; молния — гул электричества)
@@ -228,8 +234,14 @@ const Sound = (() => {
     swap()  { gemSlide(0.036); },
     bad()   { hang(185, 0.45, 0.07); hang(175, 0.45, 0.06, 0.02); },
     match(count = 3, bonus = 1, step = 1) {
-      // При сборе комбинации — одно приглушённое касание вместо серии костяшек.
-      gemSlide(0.027);
+      // Обычный сбор остаётся тихим; длинная серия ощущается более весомой.
+      // Не добавляем нот: только короткий глухой шорох и контакт камней.
+      const weight = Math.min(3, Math.max(0, (count >= 4 ? 1 : 0) + (bonus >= 3 ? 1 : 0) + (step >= 2 ? 1 : 0)));
+      gemSlide(0.027 + weight * 0.004);
+      if (weight > 0 && !muted) {
+        const c = audio(); if (!c) return;
+        burst(c, master, c.currentTime + 0.055, 0.055 + weight * 0.012, 310, 0.55, 0.011 + weight * 0.004);
+      }
     },
     hit(amount = 1) { const v = Math.min(0.12, 0.06 + amount / 400); hang(110, 0.18, v); hang(82, 0.18, v * 0.9, 0.015); },
     lightning() { electric(0.12, 0.7); },

@@ -2315,6 +2315,20 @@ body.mode-map .map-tip b { color: #f0deb6; }
 body.mode-map .map-tip.pin-hint { color: #ffda8b; }
 @media (max-height: 430px) { .map-view .region-banner { top: 35%; font-size: 18px; padding-block: 6px; } }
 
+/* Карточка ресурса открывается поверх результата, а не под ним. */
+body.mode-battle .resource-info-back { z-index: 1600; }
+.overlay.battle-result .result-loot-entry:has([data-rkind]) { cursor: pointer; }
+.overlay.battle-result .result-loot-entry:has([data-rkind]):hover .result-loot-name { color: #ffe4ad; }
+
+/* Накопительные медали мастерства: прогресс виден сразу на Стене доблести. */
+.valor-wall .medal-round.todo[data-medal^="style:"]::after {
+  content: attr(data-prog) "/" attr(data-need);
+  position:absolute; bottom:-4px; left:50%; transform:translateX(-50%);
+  padding:2px 5px; border-radius:5px; border:1px solid #8a7047;
+  background:#251c12; color:#f2dcac; font:700 10px/1.1 system-ui,sans-serif;
+  white-space:nowrap; pointer-events:none;
+}
+
 
 /* Единая симметричная шапка: заголовок центрируется по всей ширине окна. */
 .modal:not(.icard-modal) > header.window-head:has(.wallet-head) {
