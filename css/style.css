@@ -5360,3 +5360,28 @@ body.phone #m-legend { background-image: url("data:image/svg+xml;utf8,<svg xmlns
   .beast-field-journal .beast-ctl .beast-sort {font-size:11px;gap:2px}
   .beast-field-journal .beast-search-heading {font-size:13px}
 }
+
+/* Подтверждение варки остаётся над списком, даже когда игрок у нижней полки. */
+.brew-receipt {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 9px;
+  margin: 5px 12px 2px; padding: 8px 10px; min-width: 0;
+  border: 1px solid #79b78b; border-radius: 9px;
+  background: linear-gradient(120deg, #233c2c, #17281e);
+  box-shadow: inset 0 0 12px #b2e6b81a, 0 2px 8px #0006;
+  color: #dcf5de; animation: brewReceiptIn .28s ease-out both;
+}
+.brew-receipt-art { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; color: #a9edb7; font-size: 26px; }
+.brew-receipt-art img, .brew-receipt-art svg { max-width: 100%; max-height: 44px; object-fit: contain; }
+.brew-receipt-copy { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.brew-receipt-copy b { color: #c9f4b8; font-size: 15px; }
+.brew-receipt-copy span { font-size: 13px; line-height: 1.25; }
+.brew-receipt-copy small { color: #d8c39a; font-size: 11px; }
+.brew-receipt > button { flex: 0 0 auto; padding: 5px 8px; font-size: 12px; }
+@keyframes brewReceiptIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 520px) {
+  .brew-receipt { margin-inline: 5px; padding: 5px 6px; gap: 5px; }
+  .brew-receipt-art { flex-basis: 33px; width: 33px; height: 33px; }
+  .brew-receipt-art img, .brew-receipt-art svg { max-height: 33px; }
+}
+@media (prefers-reduced-motion: reduce) { .brew-receipt { animation: none; } }
+body.anim-off .brew-receipt, body.anim-min .brew-receipt { animation: none; }

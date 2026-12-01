@@ -4540,5 +4540,8 @@
   "Категории": "Categories",
   "Обновлена база знаний: иллюстрации, карточки существ и снаряжения, фильтры и поиск.": "The knowledge base has been updated: illustrations, creature and equipment cards, filters and search.",
   "Контекстная помощь открывается из игровых окон и позволяет вернуться на исходный экран.": "Contextual help opens from game windows and lets you return to the original screen.",
+  "Варка завершена!": "Brewing complete!",
+  "Оплачено: {0}": "Paid: {0}",
+  "в сумке": "in your bag",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;

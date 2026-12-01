@@ -28,7 +28,7 @@ const Screens = (() => {
     jeweler: { tab: 'cut', msg: '', cutColor: 0 },
     kennel: { msg: '', tab: 'pet' },
     sparkshop: { msg: '', busy: false },
-    alchemist: { msg: '', basket: {} },
+    alchemist: { msg: '', basket: {}, receipt: null },
     market: { tab: 'lots', kind: 'item', sel: null, mult: 1, qty: 1, msg: '' },
     village: { tab: 'build', msg: '' },
     arena: { tab: 'shadows', msg: '' },
@@ -239,6 +239,8 @@ const Screens = (() => {
   }
   function close() {
     rememberPosition();
+    st.alchemist.receipt = null;
+    st.alchemist.msg = '';
     if (root) { ModalFocus.close(root); root.remove(); root = null; }
     document.removeEventListener('keydown', onKey);
     cur = null;
@@ -290,6 +292,7 @@ const Screens = (() => {
   }
   function open(id, shopSection) {
     if (root && id !== cur) rememberPosition();
+    if (id !== 'alchemist') st.alchemist.receipt = null;
     if (id === 'shop' && (id !== cur || shopSection)) { st.shop.section = shopSection || 'gear'; clearSale(st.shop); }
     mount();
     if (id !== 'wiki') wikiReturnScreen = null;
@@ -354,6 +357,7 @@ const Screens = (() => {
       if (html.includes('lh-board') && root.querySelector('.lh-board') && !root.querySelector('.ch-board')) patchRender(html);   // 2.4.3: мини-игры не пересоздаются целиком после каждого хода — иначе мигают
       else { root.innerHTML = html; addTip(); addScene(); markNeeds(); petIcons(); sparkButtons(); markToasts(); chessAnimate(); applyShopQuery(); basketFab(); if (cur === 'valor') valorDecorate(); }
       decorateWorkshop();
+      decorateBrewReceipt();
       if (cur === 'shop' && st.shop.tab === 'sell') applySaleQuery();
       root.querySelectorAll('.tabs:not(.sub)').forEach((t) => { const on = t.querySelector('button.on'); if (on && t.scrollWidth > t.clientWidth + 2) t.scrollLeft = Math.max(0, on.offsetLeft - 24); });   // 2.0.9: активная вкладка видна
       if (keepNow) { const nb = root.querySelector('.screen-body'); if (nb) nb.scrollTop = top; keepScroll = false; }
@@ -3074,6 +3078,41 @@ const credits = {
     const fullPrice = units.reduce((sum,u) => sum + u.fee, 0);
     return `<div class="sh-grid alch-shelf">${cards}</div>${basketPanel('alchemist', lines, money(fullPrice), plan.problem)}`;
   }
+  // Чек готовой варки вне прокручиваемого списка: виден и с нижней полки.
+  function decorateBrewReceipt() {
+    if (cur !== 'alchemist' || !st.alchemist.receipt) return;
+    const body = root.querySelector('.screen-body');
+    if (!body) return;
+    const r = st.alchemist.receipt;
+    const panel = document.createElement('section');
+    panel.className = 'brew-receipt';
+    const art = document.createElement('span');
+    art.className = 'brew-receipt-art';
+    art.setAttribute('aria-hidden', 'true');
+    if (r.icon) art.innerHTML = r.icon; else art.textContent = '✓';
+    const copy = document.createElement('div');
+    copy.className = 'brew-receipt-copy';
+    copy.setAttribute('role', 'status');
+    const title = document.createElement('b');
+    title.textContent = _t("Варка завершена!");
+    const details = document.createElement('span');
+    details.textContent = r.label;
+    const fee = document.createElement('small');
+    fee.innerHTML = _t("Оплачено: {0}", [money(r.fee)]);
+    copy.append(title, details, fee);
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.dataset.brewDismiss = '1';
+    dismiss.textContent = _t("Понятно");
+    panel.append(art, copy, dismiss);
+    body.before(panel);
+  }
+  function brewComplete(s, label, fee, icon = '') {
+    s.receipt = { label, fee, icon };
+    keepScroll = true;
+    return changed();
+  }
+
   const alchemist = {
     html() {
       const s = st.alchemist;
@@ -3099,6 +3138,7 @@ const credits = {
     },
     click(b) {
       const s = st.alchemist, d = b.dataset;
+      if (d.brewDismiss) { s.receipt = null; b.closest('.brew-receipt').remove(); return; }
       if (shelfClick(d)) return;
       if (d.sh === 'pay' && d.shId === 'alchemist') {
         const bk = basketOf('alchemist'), plan = planOrder(elixUnits(bk));
@@ -3106,7 +3146,10 @@ const credits = {
         let n = 0; for (const [key, q] of Object.entries(bk)) { const [kind, tr] = key.split(':'); Profile.addElixir(kind, Number(tr), q); n += q; }
         st.alchemist.basket = {};
         s.msg = _t("Готово: {0}. Ква!", [_nn(n, 'эликсир', 'эликсира', 'эликсиров')]);
-        return changed();
+        const entries = Object.entries(bk);
+        const [kind, tier] = entries[0][0].split(':');
+        const label = entries.length === 1 ? Elixirs.KINDS[kind].name + ' × ' + n + ' · ' + Tiers.get(Number(tier)).name : _nn(n, 'эликсир', 'эликсира', 'эликсиров');
+        return brewComplete(s, label + ' — ' + _t("в сумке"), plan.coins, Elixirs.icon(kind, Number(tier)));
       }
       if (d.elixTier !== undefined) { s.etier = Number(d.elixTier); return changed(); }
       if (d.brewKey) {
@@ -3115,21 +3158,21 @@ const credits = {
         Profile.spend(150); Profile.data.backpack.dust -= 2;
         Profile.data.xkeys = Profile.data.xkeys || {}; Profile.data.xkeys.emerald = true; Profile.save();
         s.msg = _t("Готово: «Живой ключ» шевелится в ладони. Неси к изумрудному сундуку у маяка. Ква!");
-        return changed();
+        return brewComplete(s, _t("Живой ключ") + ' × 1', 150);
       }
       if (d.brewBreath) {
         const bs = Profile.resList().filter((r) => r.kind === 'shell' && r.n >= 2).sort((a, b) => a.tier - b.tier)[0];
         if (!bs || Profile.data.coins < 400 || !Profile.takeRes(bs.kind, bs.tier, 2)) return;
         Profile.spend(400); Profile.data.breath = true; Profile.save();
         s.msg = _t("Готово: зелье подводного дыхания. Выпьешь у серебряного сундука — хватит на один нырок. Ква!");
-        return changed();
+        return brewComplete(s, _t("Зелье подводного дыхания") + ' × 1', 400);
       }
       if (d.elixBrew !== undefined) {
         const et = s.etier || 1, res = elixStack(et, d.elixBrew), fee = Elixirs.price(et, d.elixBrew);
         if (!res || Profile.data.coins < fee || !Profile.takeRes(res.kind, res.tier, Elixirs.need(et))) return;
         Profile.spend(fee); Profile.addElixir(d.elixBrew, et, 1);
         s.msg = _t("Готово: {0}, цвет «{1}». Ква!", [Elixirs.KINDS[d.elixBrew].name, Tiers.get(et).name]);
-        return changed();
+        return brewComplete(s, Elixirs.KINDS[d.elixBrew].name + ' × 1 · ' + Tiers.get(et).name + ' — ' + _t("в сумке"), fee, Elixirs.icon(d.elixBrew, et));
       }
       if (d.brew === undefined) return;
       const rc = RECIPES[Number(d.brew)], stack = alchStack(rc.res, rc.out), fee = alchFee(rc);
@@ -3137,7 +3180,7 @@ const credits = {
       Profile.spend(fee);
       Profile.addConsumable(rc.out, rc.n);
       s.msg = _t("Готово: {0} × {1}. Ква!", [Gear.CONSUMABLES[rc.out].name, rc.n]);
-      return changed();
+      return brewComplete(s, Gear.CONSUMABLES[rc.out].name + ' × ' + rc.n + ' — ' + _t("в сумке"), fee, itemIcon(rc.out));
     },
   };
 
