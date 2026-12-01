@@ -2402,3 +2402,44 @@ body.mode-battle .resource-info-back { z-index: 1600; }
 .modal.chest-modal .tip-box p {display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
 .modal.chest-modal .tip-box:not(.open) p::after {content:none}
 @media(max-width:700px){.modal.chest-modal .tip-box {align-items:center;gap:6px}.modal.chest-modal .tip-box p {font-size:12px;line-height:1.3}.modal.chest-modal .tip-box button {min-width:0;padding:3px 7px;font-size:11px}}
+
+/* Итог боя — геральдическая печать, отдельные добыча и заслуженные награды. */
+.overlay.battle-result .result-heading {
+  grid-template-columns: 52px minmax(0,1fr); column-gap: 11px;
+  padding: 7px 8px; border: 1px solid color-mix(in srgb,var(--result-accent) 48%,transparent);
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 8% 50%,color-mix(in srgb,var(--result-accent) 14%,transparent),transparent 66%);
+}
+.overlay.battle-result .result-emblem {
+  width: 48px; height: 48px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle,#4a3523,#241910);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--result-accent) 52%,transparent);
+}
+.overlay.battle-result .result-emblem svg { width: 43px; height: 43px; filter: drop-shadow(0 1px 2px #000); }
+.overlay.battle-result.result-loss .result-emblem { background: radial-gradient(circle,#4b302b,#211817); }
+.overlay.battle-result .result-record {
+  display: grid; gap: 3px; text-align: center; padding: 6px 9px; margin: 5px 0;
+  border: 1px solid #b59551; border-radius: 6px; color: #f6dfa5;
+  background: linear-gradient(120deg,#42321d,#272014);
+  font: 12px/1.3 system-ui,sans-serif;
+}
+.overlay.battle-result .result-record > b { font-size: 13px; color:#ffe2a0; }
+.overlay.battle-result .result-reward-group { margin: 6px 0 3px; padding: 5px 4px 4px; border-top: 1px solid #745d36; }
+.overlay.battle-result .result-reward-group h4 { margin:0 0 4px; text-align:center; color:#cdb581; font:600 12px/1.25 system-ui,sans-serif; }
+.overlay.battle-result .result-achievements { background:linear-gradient(120deg,#45351c70,#211b1460); border: 1px solid #ac8846; border-radius: 7px; }
+.overlay.battle-result .result-achievements h4 { color:#ffe0a1; }
+.overlay.battle-result .result-loot-entry {
+  width: 82px; min-width:0; padding: 4px; box-sizing: border-box; border: 1px solid #695331;
+  border-radius: 7px; background: linear-gradient(#3a2b1c99,#21190f99); cursor:pointer;
+}
+.overlay.battle-result .result-loot-entry:hover, .overlay.battle-result .result-loot-entry:focus-within { border-color:#e2bd70; }
+.overlay.battle-result .result-loot-entry .loot-chip { width:52px; height:52px; }
+.overlay.battle-result .result-medal-entry .loot-chip { width:54px; height:54px; box-shadow:none; }
+.overlay.battle-result .result-loot-entry .loot-chip:focus-visible { outline:2px solid #ffe2a0; outline-offset:2px; }
+@media(max-width:370px) {
+  .overlay.battle-result .result-heading { grid-template-columns:42px minmax(0,1fr); gap:6px; }
+  .overlay.battle-result .result-emblem { width:38px; height:38px; }
+  .overlay.battle-result .result-emblem svg { width:35px; height:35px; }
+  .overlay.battle-result .result-loot-entry { width:68px; padding:3px; }
+  .overlay.battle-result .result-loot-entry .loot-chip { width:44px; height:44px; }
+}

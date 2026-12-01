@@ -16,6 +16,11 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
         await panel.waitFor({ state: 'visible', timeout: 20000 });
         assert.equal(await panel.locator('.result-metric').count(), 4);
         assert.equal(await panel.locator('.rw-title').count(), 1);
+        assert.equal(await panel.locator('.result-emblem svg').count(), 1);
+        for (const group of await panel.locator('.result-reward-group').all()) {
+          assert.ok(await group.locator('h4').count());
+          assert.ok(await group.locator('.loot-chip').count());
+        }
         assert.equal(await panel.locator('.to-map').count(), 1);
         if (await panel.locator('.rw-block').count()) {
           const progress = panel.locator('.result-xp progress').first();

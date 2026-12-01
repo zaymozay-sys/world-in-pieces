@@ -10,6 +10,7 @@
   "Самый сильный удар": "Strongest hit",
   "Урон за бой": "Damage in one battle",
   "Быстрейшая победа": "Fastest victory",
+  "Самая быстрая победа": "Fastest victory",
   "Серия побед": "Winning streak",
   "Опыт за бой": "XP in one battle",
   "Блоки за бой": "Blocks in one battle",

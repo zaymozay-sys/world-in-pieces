@@ -2274,6 +2274,42 @@ function countUpMoney(box) {
     requestAnimationFrame(tick);
   } catch (e) { /* не страшно: останется итоговая сумма */ }
 }
+// Геральдические знаки итогов: простые контуры без загрузки дополнительных изображений.
+function resultEmblem(result, boss, interrupted) {
+  const face = interrupted ? '<path d="M14 32h36M21 25h22M21 39h22"/>' : boss ? '<path d="M16 39l-4-22 13 12 7-19 7 19 13-12-4 22zM19 44h26M32 15v4"/>' : result === 'win' ? '<path d="M32 9l16 7v15c0 11-8 18-16 24-8-6-16-13-16-24V16z"/><path d="M24 32l6 6 11-14"/>' : '<path d="M32 9l16 7v15c0 11-8 18-16 24-8-6-16-13-16-24V16z"/><path d="M24 22l16 20m0-20L24 42"/>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="29" stroke-width="1" opacity=".65"/>'+face+'</svg>';
+}
+function decorateResultLoot(o) {
+  for (const loot of o.querySelectorAll('.loot')) {
+    const chips = Array.from(loot.querySelectorAll(':scope > .loot-chip'));
+    if (!chips.length) continue;
+    const groups = [[], []];
+    for (const chip of chips) groups[chip.classList.contains('medal-chip') ? 1 : 0].push(chip);
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < groups.length; i++) {
+      if (!groups[i].length) continue;
+      const section = document.createElement('section');
+      section.className = 'result-reward-group ' + (i ? 'result-achievements' : 'result-items');
+      const heading = document.createElement('h4');
+      heading.textContent = i ? _t("Достижения") : _t("Добыча");
+      section.appendChild(heading);
+      const row = document.createElement('div'); row.className = 'loot';
+      for (const chip of groups[i]) {
+        const label = document.createElement('span'); label.className = 'result-loot-name';
+        label.textContent = chip.dataset.medalName || (chip.dataset.rkind ? (Bestiary.RESOURCES[chip.dataset.rkind]?.name || chip.title) + ' (' + Tiers.get(Number(chip.dataset.rtier)).name + ')' : chip.title);
+        if (!label.textContent) { row.appendChild(chip); continue; }
+        chip.setAttribute('aria-label', chip.dataset.cap || label.textContent);
+        const entry = document.createElement('span');
+        entry.className = 'result-loot-entry' + (i ? ' result-medal-entry' : '');
+        entry.append(chip, label);
+        row.appendChild(entry);
+      }
+      section.appendChild(row);
+      fragment.appendChild(section);
+    }
+    loot.replaceWith(fragment);
+  }
+}
 function showOverlay(text, sub = '') {
   stopTurnTimer();
   if (LIVE && !LIVE.reported) { LIVE.reported = true; LIVE.net.result(text === _t("Победа!") ? LIVE.role : (LIVE.role === 'A' ? 'B' : 'A')); }
@@ -2292,8 +2328,8 @@ function showOverlay(text, sub = '') {
   if (!interrupted && host.main && !LIVE && !TUT() && !isTraining() && !isArena() && !isChallenge() && testMult() === 1 && !H.hpEdited && !E.hpEdited && !E.levelOverride && rec && !rec.personalRecorded && (result === 'loss' || heroActed()) && typeof Profile.notePersonalBattle === 'function') {
     rec.personalRecorded = true;
     const keys = Profile.notePersonalBattle({result, hit:rec.maxHit, damage:rec.dealt, turns:Math.max(rec.turns,moves), xp:gainedXp, blocks:rec.blocks, level:E.lvl, foe:String(E.name||'').slice(0,100)});
-    const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Быстрейшая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
-    if (keys.length) personalNotice = '<p class="hint" style="text-align:center;color:#eccc8c">✦ '+_t("Новый личный рекорд:")+' '+keys.map(k=>labels[k]).filter(Boolean).join(' · ')+'</p>';
+    const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Самая быстрая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
+    if (keys.length) personalNotice = '<section class="result-record"><b>✦ '+_t("Новый личный рекорд:")+'</b><span>'+keys.map(k=>labels[k]).filter(Boolean).join(' · ')+'</span></section>';
   }
   const xpMetric = gainedXp > 0 ? `<div class="result-earned-xp"><span>${_t("Получено опыта за бой")}</span><b>+${gainedXp}</b></div>` : '';
   const metric = (label, value) => `<div class="result-metric"><span>${label}</span><b>${value}</b></div>`;
@@ -2305,7 +2341,7 @@ function showOverlay(text, sub = '') {
   </section>` : '';
   const advice = !interrupted && result === 'loss' && !isArena() && !isChallenge() && !LIVE;
   o.innerHTML = `<div class="result-panel">
-    <header class="result-heading"><span class="result-emblem" aria-hidden="true">${boss ? '♛' : interrupted ? '—' : result === 'win' ? '✦' : '◆'}</span>
+    <header class="result-heading"><span class="result-emblem" aria-hidden="true">${resultEmblem(result, boss, interrupted)}</span>
     <h2 class="rw-title"></h2><p class="result-foe"></p></header>
     ${xpMetric}
     ${personalNotice}
@@ -2375,14 +2411,7 @@ function showOverlay(text, sub = '') {
     o.querySelector('.to-map').insertAdjacentElement('beforebegin', w);
   }
   (root.nodeType === 1 ? root : boardEl).appendChild(o);
-  // В итогах боя изображения заменяют повторяющиеся текстовые строки добычи.
-  for (const chip of o.querySelectorAll('.loot-chip:not(.medal-chip)')) {
-    const label = document.createElement('span'); label.className = 'result-loot-name';
-    label.textContent = chip.dataset.rkind ? (Bestiary.RESOURCES[chip.dataset.rkind]?.name || chip.title) + ' (' + Tiers.get(Number(chip.dataset.rtier)).name + ')' : chip.title;
-    if (!label.textContent) continue;
-    const entry = document.createElement('span'); entry.className = 'result-loot-entry';
-    chip.before(entry); entry.append(chip,label);
-  }
+  decorateResultLoot(o);
   countUpMoney(o);
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
     const c = e.target.closest('.loot-chip') || e.target.closest('.result-loot-entry')?.querySelector('.loot-chip'); if (!c) return;
@@ -2874,7 +2903,7 @@ function rewardFor(f, first = true, opts = {}) {
   for (const m of [killMedal, shotMedal, strikeMedal, spellMedal, ...secretMedals, ...styleMedals]) {        // 1.8.5: медаль — картинкой в добыче, по нажатию/наведению — суть
     if (!m) continue;
     const e = Profile.medals().find((x) => x.id === m.id), cap = Screens.medalCaption(m.id);
-    chips.push(`<button type="button" class="loot-chip medal-chip" data-cap="${cap.replace(/"/g, '&quot;')}" title="${cap.replace(/"/g, '&quot;')}">${Screens.medalTile(m.id, e || { id: m.id, tier: 1 }, Profile.level(), 1, 1).replace(/ data-medal="[^"]*"| data-tip="[^"]*"| tabindex="0"| role="button"/g, '')}</button>`);
+    chips.push(`<button type="button" class="loot-chip medal-chip" data-medal-name="${Medals.nameFor(m.id).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-cap="${cap.replace(/"/g, '&quot;')}" title="${cap.replace(/"/g, '&quot;')}">${Screens.medalTile(m.id, e || { id: m.id, tier: 1 }, Profile.level(), 1, 1).replace(/ data-medal="[^"]*"| data-tip="[^"]*"| tabindex="0"| role="button"/g, '')}</button>`);
   }
   if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают")}</span>`);   // 1.6.6
   for (const r of drops.resources) {
