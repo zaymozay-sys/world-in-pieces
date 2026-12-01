@@ -4165,23 +4165,28 @@ const credits = {
   const today = {
     html() {
       const d = Profile.data, day = Daily.today(), arenaOpen = Unlocks.isOpen(d, 'arena'), rows = [];
-      const row = (title, state, act, done) => `<div class="card${done ? ' is-done' : ''}"><div class="item-title">${title}</div><p class="hint">${state}</p>${act}</div>`;
+      let completed = 0;
+      const row = (kind, art, title, state, act, status) => {
+        if (status === 'done') completed++;
+        const label = status === 'done' ? _t("Завершено") : status === 'ready' ? _t("К сдаче") : status === 'spent' ? _t("Попытки закончились — до завтра") : _t("В работе");
+        return `<article class="today-task" data-task="${kind}" data-state="${status}"><div class="today-art" aria-hidden="true">${art}</div><div class="today-copy"><span class="today-state">${label}</span><h3>${title}</h3><p>${state}</p></div>${act ? `<div class="today-action">${act}</div>` : ''}</article>`;
+      };
       if (arenaOpen) {
         const pz = d.puzzle = Puzzle.clean(d.puzzle); Puzzle.sync(pz, day);
         const star = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-        rows.push(row(_t("Головоломка дня"), pz.done ? `${star(pz.stars)} · ${_t("решена")}` : _t("Ходов осталось: {0}", [Puzzle.movesLeft(pz)]),
-          pz.done ? '' : `<button type="button" class="primary" data-today="puzzle">${pz.moves.length ? _t("Продолжить") : _t("Играть")}</button>`, pz.done));
+        rows.push(row('puzzle', '<img src="art/gems/ruby.webp" alt=""><img src="art/gems/emerald.webp" alt=""><img src="art/gems/sapphire.webp" alt="">', _t("Головоломка дня"), pz.done ? `${star(pz.stars)} · ${_t("решена")}` : _t("Ходов осталось: {0}", [Puzzle.movesLeft(pz)]),
+          pz.done ? '' : `<button type="button" class="primary" data-today="puzzle">${pz.moves.length ? _t("Продолжить") : _t("Играть")}</button>`, pz.done ? 'done' : 'active'));
         const c = challengeState(), left = World.CH_TRIES - c.tries, won = !!(d.medals && d.medals.daily && d.medals.daily.last === day);
-        rows.push(row(_t("Испытание дня"), won ? _t("Победа есть. Серия дней: {0}", [Profile.dailyStreak()]) : _t("Попыток: {0} из {1} · серия дней: {2}", [left, World.CH_TRIES, Profile.dailyStreak()]),
-          won || left <= 0 ? '' : `<button type="button" class="primary" data-today="daily">${_t("К испытанию")}</button>`, won));
+        rows.push(row('daily', '<img src="art/ui/medal-daily.webp" alt="">', _t("Испытание дня"), won ? _t("Победа есть. Серия дней: {0}", [Profile.dailyStreak()]) : _t("Попыток: {0} из {1} · серия дней: {2}", [left, World.CH_TRIES, Profile.dailyStreak()]),
+          won || left <= 0 ? '' : `<button type="button" class="primary" data-today="daily">${_t("К испытанию")}</button>`, won ? 'done' : left <= 0 ? 'spent' : 'active'));
       }
       if (!earlyGame()) {
         const q = Daily.libraryQuest(d);
-        rows.push(row(_t("Поручение библиотеки"), q.claimed ? _t("Награда получена") : _t("Выполнено сегодня: {0} из {1}", [q.value, q.goal]),
-          q.claimed ? '' : q.done ? `<button type="button" class="primary" data-today="claim">${_t("Забрать награду")}</button>` : `<button type="button" data-today="map">${_t("На карту")}</button>`, q.claimed));
+        rows.push(row('library', '<img src="art/npc/beaver-library-portrait.webp" alt="">', _t("Поручение библиотеки"), q.claimed ? _t("Награда получена") : _t("Выполнено сегодня: {0} из {1}", [q.value, q.goal]),
+          q.claimed ? '' : q.done ? `<button type="button" class="primary" data-today="claim">${_t("Забрать награду")}</button>` : `<button type="button" data-today="map">${_t("На карту")}</button>`, q.claimed ? 'done' : q.done ? 'ready' : 'active'));
       }
-      if (!rows.length) rows.push(`<p class="hint">${_t("Ежедневные задания откроются позже: победите первых существ.")}</p>`);
-      return `<div class="modal" role="dialog" aria-label="${_t("Задания дня")}">${head(_t("Задания дня"))}<div class="screen-body"><p class="hint">${_t("Всё на сегодня в одном месте: десять минут, и день засчитан.")}</p><div class="journal-intro"><button type="button" data-today="journal">${_t("Журнал заданий")}</button></div><div class="card-list">${rows.join('')}</div></div></div>`;
+      const total = rows.length;
+      return `<div class="modal today-journal" role="dialog" aria-label="${_t("Задания дня")}">${head(_t("Задания дня"))}<div class="screen-body"><section class="today-overview"><div class="today-overview-copy"><p>${_t("Всё на сегодня в одном месте: десять минут, и день засчитан.")}</p>${total ? `<div class="today-progress"><span>${_t("Завершено")} <b>${completed} / ${total}</b></span><progress aria-label="${_t("Завершено")}" value="${completed}" max="${total}"></progress></div>` : ''}</div><button type="button" data-today="journal">${_t("Журнал заданий")}</button></section><div class="today-task-list">${total ? rows.join('') : `<p class="hint">${_t("Ежедневные задания откроются позже: победите первых существ.")}</p>`}</div></div></div>`;
     },
     click(b) {
       const k = b.dataset.today;
