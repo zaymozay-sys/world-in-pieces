@@ -358,6 +358,7 @@ const Screens = (() => {
       else { root.innerHTML = html; addTip(); addScene(); markNeeds(); petIcons(); sparkButtons(); markToasts(); chessAnimate(); applyShopQuery(); basketFab(); if (cur === 'valor') valorDecorate(); }
       decorateWorkshop();
       decorateBrewReceipt();
+      decorateKennel();
       if (cur === 'shop' && st.shop.tab === 'sell') applySaleQuery();
       root.querySelectorAll('.tabs:not(.sub)').forEach((t) => { const on = t.querySelector('button.on'); if (on && t.scrollWidth > t.clientWidth + 2) t.scrollLeft = Math.max(0, on.offsetLeft - 24); });   // 2.0.9: активная вкладка видна
       if (keepNow) { const nb = root.querySelector('.screen-body'); if (nb) nb.scrollTop = top; keepScroll = false; }
@@ -427,6 +428,44 @@ const Screens = (() => {
     const b = root.querySelector('.screen-body');
     if (!b || b.getAttribute('style') || typeof Art === 'undefined' || !Art.hasScene(cur)) return;
     b.style.cssText = `background-image:linear-gradient(180deg, rgba(20,16,10,.7), rgba(20,16,10,.88)), url('${Art.sceneUrl(cur)}');background-size:cover;background-position:center`;
+  }
+  // Иллюстрации питомника из существующей коллекции, без изменения действий.
+  function decorateKennel() {
+    if (cur !== 'kennel') return;
+    const modal = root.querySelector('.modal');
+    if (!modal) return;
+    const pet = Profile.pet(), inc = Profile.incubator();
+    const addArt = (button, key, kind) => {
+      const card = button.closest('.card');
+      if (!card || !Art.has(key)) return;
+      card.classList.add('kennel-illustrated');
+      card.dataset.kennelKind = kind;
+      if (card.querySelector('.kennel-art')) return;
+      const art = document.createElement('span');
+      art.className = 'kennel-art'; art.setAttribute('aria-hidden','true');
+      const img = document.createElement('img'); img.src = Art.url(key); img.alt = ''; img.draggable = false;
+      art.append(img); card.prepend(art);
+      card.querySelector('.act-ic')?.remove();
+    };
+    modal.querySelectorAll('[data-k-act],[data-k-study],[data-k-treat],[data-k-hatch],[data-k-collect]').forEach(b => {
+      const d = b.dataset;
+      if (d.kAct || (d.kStudy && pet)) addArt(b, 'ui/act-' + (d.kAct || pet.studyKind || 'study'), 'activity');
+      else if (d.kTreat) addArt(b, 'items/pet-treat-' + d.kTreat, 'treat');
+      else if (d.kHatch || (d.kCollect && inc)) addArt(b, 'items/pet-egg-' + (d.kHatch || inc.egg), 'egg');
+    });
+    const chooser = modal.querySelector('[data-k-choose]')?.parentElement;
+    if (chooser) { chooser.classList.add('kennel-companions'); chooser.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.classList.contains('on')))); }
+    const diary = modal.querySelector('.pet-diary'), overview = modal.querySelector('.pet-overview');
+    if (diary && overview) overview.after(diary);
+    if (inc) {
+      const card = modal.querySelector('[data-k-collect]')?.closest('.card');
+      if (card) {
+        const progress = document.createElement('progress');
+        progress.className = 'kennel-hatch-progress'; progress.max = Pets.HATCH_BATTLES;
+        progress.value = Math.max(0,Math.min(Pets.HATCH_BATTLES,Pets.HATCH_BATTLES-inc.left));
+        progress.setAttribute('aria-label',Pets.EGGS[inc.egg].name); card.querySelector('.card-body')?.append(progress);
+      }
+    }
   }
   // 1.8.4: после нажатия «Купить» строка на секунду загорается зелёным, на кнопке — «✓ Куплено»: видно, куда ушла покупка, даже если список длинный.
   function markBought(e) {
@@ -2840,8 +2879,8 @@ const credits = {
   function diaryHtml(pet) {
     if (!pet) return '';
     const list = Profile.petDiaryTick().slice(-6).reverse();
-    const rows = list.length ? list.map((e) => `<li><span class="jr-unk">${Chron.dateStr(e.t)}</span> ${e.s}</li>`).join('') : `<li class="jr-unk">${_t("Пока записей нет: питомец расскажет, чем занимался, когда вы вернётесь.")}</li>`;
-    return `<h3>${_t("Дневник питомца")}</h3><ul class="jr-list">${rows}</ul>`;
+    const rows = list.length ? list.map((e) => `<li><span class="pet-diary-date">${Chron.dateStr(e.t)}</span><span class="pet-diary-entry">${escText(e.s)}</span></li>`).join('') : `<li class="pet-diary-empty">${_t("Пока записей нет: питомец расскажет, чем занимался, когда вы вернётесь.")}</li>`;
+    return `<section class="pet-diary"><h3>${_t("Дневник питомца")}</h3><ul class="jr-list">${rows}</ul></section>`;
   }
   const kennel = {
     html() {
