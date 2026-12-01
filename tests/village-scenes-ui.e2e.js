@@ -31,6 +31,22 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(()=>{Screens.close();Profile.addRes('ore',1,3);Screens.open('market');});
+      await p.locator('[data-tab="lots"]').click();
+      assert.equal(await p.locator('.market-overview progress').getAttribute('max'),String(await p.evaluate(()=>Village.maxLots(Profile.data.village))));
+      await p.locator('[data-tab="sell"]').click();
+      await p.locator('[data-mk-kind="res"]').click();
+      const ore=p.locator('[data-mk-pick="ore:1"]');
+      await ore.waitFor();
+      await p.locator('[data-mkq]').fill('zzzzzzzz');
+      assert.equal(await ore.isVisible(),false);
+      await p.locator('[data-mkq]').fill('');
+      await ore.click();
+      assert.equal(await p.locator('.market-product-art').count(),1);
+      assert.equal(await p.locator('.market-detail').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      await p.locator('[data-tab="trader"]').click();
+      assert.equal(await p.locator('.trader-overview').count(),1);
+      if(await p.evaluate(()=>Trader.at(Date.now(),new Date().getTimezoneOffset()).active)) assert.equal(await p.locator('.trader-offer progress').count(),4);
       await p.evaluate(()=>{Screens.close();Screens.open('library');});
       await p.locator('[data-tab="npc"]').click();
       assert.equal(await p.locator('.library-heart-progress progress').getAttribute('value'),String(await p.evaluate(()=>Story.shards(Profile.data.story||{shards:{}}))));
