@@ -54,3 +54,15 @@ console.log('unlocks: «Что дальше?» ок');
   assert.equal(Unlocks.questTarget({},q('first-blood',{accepted:false})),null);
   console.log('quest navigation: targets ok');
 }
+
+// Отдельно от повышения уровня проверяются победы и дополнительное условие питомника.
+{
+  const d = { wins: 2, xp: Hero.totalFor(1) };
+  const before = Unlocks.openIds(d);
+  assert.deepStrictEqual(Unlocks.newlyOpened(before, {...d,wins:3}), ['junker']);
+  assert.deepStrictEqual(Unlocks.newlyOpened(before, {...d,xp:Hero.totalFor(5)}), []);
+  const atFour = {wins:8,xp:Hero.totalFor(4)};
+  assert.deepStrictEqual(Unlocks.newlyOpened(Unlocks.openIds(atFour), {...atFour,xp:Hero.totalFor(5)}), ['kennel']);
+  assert.deepStrictEqual(Unlocks.newlyOpened(Unlocks.openIds(atFour), atFour), []);
+  console.log('new unlocks: actual wins and level criteria ok');
+}

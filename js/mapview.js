@@ -2218,10 +2218,16 @@ const MapView = (() => {
   // Закрытые здания затемнены; новое открытое — сообщение. Первый запуск у старого героя — молча.
   function refreshLocks() {
     if (!map) return;
-    const d = Profile.data, open = Unlocks.openIds(d), first = !d.unlockSeen;
-    d.unlockSeen = d.unlockSeen || [];
-    const fresh = open.filter((id) => !d.unlockSeen.includes(id));
-    if (fresh.length) { d.unlockSeen.push(...fresh); if (!first) toast(_t("Открыто: ") + fresh.map((id) => Unlocks.hint(id)).join('; ')); save(); }
+    const d = Profile.data, open = Unlocks.openIds(d), first = !Array.isArray(d.unlockSeen);
+    const onMap = document.body.classList.contains('mode-map');
+    // Не помечаем оповещения просмотренными, пока карта скрыта боем.
+    if (first) { d.unlockSeen = open.slice(); save(); }
+    const fresh = first || !onMap ? [] : Unlocks.newlyOpened(d.unlockSeen, d);
+    if (fresh.length) {
+      d.unlockSeen.push(...fresh);
+      toast(_t("Новые возможности") + ':\n' + fresh.map((id) => Unlocks.hint(id)).join('\n'), 7500, false, true);
+      save();
+    }
     for (const id of Object.keys(Unlocks.NEED)) { const g = el['l-village'] && el['l-village'].querySelector(`.bldg[data-b="${id}"]`); const open2 = Unlocks.isOpen(d, id); if (g) { g.classList.toggle('locked', !open2); if (open2 && fresh.includes(id) && !first) { g.classList.remove('unlock-flash'); requestAnimationFrame(() => g.classList.add('unlock-flash')); } } const lg = el['l-village'] && el['l-village'].querySelector(`.map-label-g[data-lb="${id}"]`); if (lg) { lg.classList.toggle('locked', !open2); const tx = lg.querySelector('text'); if (tx) { const base = tx.textContent.replace(/^🔒 /, ''); tx.textContent = open2 ? base : '🔒 ' + base; } } }
     const gs = document.getElementById('goal-strip');
     if (gs) {
@@ -2309,13 +2315,14 @@ const MapView = (() => {
     toast(_t("Браузер не даёт сохранять игру — прогресс пропадёт при закрытии вкладки. Скачать сохранение можно в Ратуше."), 8000, true);
   }
   let saveWarningUntil = 0;
-  function toast(text, ms, saveWarning = false) {
+  function toast(text, ms, saveWarning = false, unlockNotice = false) {
     if (!saveWarning && Date.now() < saveWarningUntil) return;
     if (saveWarning) saveWarningUntil = Date.now() + (ms || 8000);
     const t = el['map-toast'];
     if (!t) return;
     t.textContent = text;
     t.classList.toggle('save-warning', saveWarning);
+    t.classList.toggle('unlock-notice', unlockNotice);
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3200);

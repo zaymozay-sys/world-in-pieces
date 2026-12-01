@@ -2475,3 +2475,14 @@ body.mode-battle .resource-info-back { z-index: 1600; }
   .overlay.battle-result .level-seal {width:38px;height:38px;flex-basis:38px;font-size:21px}
   .overlay.battle-result .result-level-up header b {font-size:16px}
 }
+
+/* Подтверждённые открытия — отдельный блок результата, а на карте не сливаются в обычную строку. */
+.overlay.battle-result .result-building-unlocks { margin:4px 0; padding:7px 9px; border:1px solid #78985d; border-radius:8px; background:linear-gradient(140deg,#3a4a29a8,#1e2219); }
+.overlay.battle-result .result-building-unlocks h4 { margin:0 0 6px; text-align:center; color:#d4e9ad; font:600 13px/1.25 system-ui,sans-serif; }
+.overlay.battle-result .building-unlock-row { display:flex; align-items:flex-start; gap:6px; padding:4px 0; color:#e7e7c8; }
+.overlay.battle-result .building-unlock-row + .building-unlock-row { border-top:1px solid #78985d4d; }
+.overlay.battle-result .building-unlock-row > span { color:#d6dc9a; flex:none; }
+.overlay.battle-result .building-unlock-row > div { display:grid; gap:2px; min-width:0; }
+.overlay.battle-result .building-unlock-row b { font-size:13px; color:#dae8b3; }
+.overlay.battle-result .building-unlock-row small { font-size:11px; line-height:1.3; color:#c1c7a5; }
+body.mode-map .map-toast.unlock-notice { white-space:pre-line; text-align:left; border-color:#a6b475; background:linear-gradient(135deg,#35442cf7,#192218f7); color:#dcebbd; }

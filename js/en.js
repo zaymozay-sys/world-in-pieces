@@ -4565,5 +4565,7 @@
   "Новый цвет снаряжения": "New equipment color",
   "Новые заклинания": "New spells",
   "Открылось": "Unlocked",
+  "Новые возможности": "New opportunities",
+  "Достижения": "Achievements",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;

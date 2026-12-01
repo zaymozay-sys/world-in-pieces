@@ -2850,8 +2850,18 @@ function levelUpRewardHtml(from, to, spells = [], buildings = []) {
     equipment + unlock(_t("Новые заклинания"), spells) + unlock(_t("Открылось"), buildings) +
     '<p class="level-advice">'+esc(_t("По силам теперь существа {0}–{1} уровня.", [Math.max(1,to-3), Math.min(100,to+3)]))+'</p></section>';
 }
+// Новые здания могут открыться без повышения уровня: по победам или дополнительному опыту.
+function buildingUnlockRewardHtml(ids) {
+  if (!ids.length) return '';
+  const esc = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return '<section class="result-building-unlocks"><h4>'+esc(_t("Новые возможности"))+'</h4>' +
+    ids.map(id => { const name = Unlocks.NAMES[id] || id; const hint = Unlocks.hint(id);
+      return '<div class="building-unlock-row"><span aria-hidden="true">✦</span><div><b>'+esc(name)+'</b><small>'+esc(hint.startsWith(name+' — ') ? hint.slice(name.length+3) : hint)+'</small></div></div>';
+    }).join('')+'</section>';
+}
 function rewardFor(f, first = true, opts = {}) {
   const R = Balance.rewards, selection = opts.quick ? (opts.selection || {}) : selNow(), heroBeforeReward=Profile.level();
+  const buildingsBeforeReward = typeof Unlocks !== 'undefined' ? Unlocks.openIds(Profile.data) : [];
   // 1.5.4: элитное — опыт и монеты больше; быстрый бой — половина, без вещей и находок
   const k = (opts.quick ? World.QUICK.share : 1), ke = f.elite ? World.ELITE : null;
   const xp = Math.round(Hero.xpReward(Bestiary.MONSTERS[f.monsterId], f.tier, Profile.level(), f.lvl) * k * (f.scorp ? Balance.mobLevels.scorpReward : 1) * Growth.xpMul(selection.grow) * (ke ? ke.xp : 1) * ((opts.quick || !isChallenge()) && Profile.perk('world') ? 1.15 : 1));
@@ -2953,8 +2963,7 @@ function rewardFor(f, first = true, opts = {}) {
   if (up.to > up.from) {
     const L = up.to;
     const opened = Object.entries(Balance.spellUnlock).filter(([k, lv]) => lv > up.from && lv <= up.to && MAGICS[k]).map(([k]) => MAGICS[k].name);
-    const bld = typeof Unlocks === 'undefined' ? [] : Object.entries(Unlocks.NEED).filter(([, lv]) => lv > up.from && lv <= up.to).map(([id]) => Unlocks.NAMES[id] || id);
-    lines.unshift(levelUpRewardHtml(up.from, L, opened, bld));
+    lines.unshift(levelUpRewardHtml(up.from, L, opened));
     if (L >= 3 && L <= 5 && !Profile.data.firstStrongGift) {      // 2.4.1: первая победа над сильным — эликсир силы и подсказка про жёлтую точку
       Profile.data.firstStrongGift = true; Profile.addElixir('power', 1, 1);
       lines.push(_t("Подарок: Эликсир силы. Выпейте его в бою и одолейте существо с жёлтой точкой — оно сильнее вас, но с эликсиром вам по плечу."));
@@ -3009,6 +3018,8 @@ function rewardFor(f, first = true, opts = {}) {
       setTimeout(() => SND.rare(), 700);
     }
   }
+  const newBuildings = typeof Unlocks === 'undefined' ? [] : Unlocks.newlyOpened(buildingsBeforeReward, Profile.data);
+  if (newBuildings.length) lines.unshift(buildingUnlockRewardHtml(newBuildings));
   Profile.save();
   onEconomyChanged();
   // 2.0.9: награда одним блоком: строки с отдельными рядами, у каждого противника (бой вдвоём) — своя подпись
