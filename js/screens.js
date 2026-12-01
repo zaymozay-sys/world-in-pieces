@@ -195,7 +195,7 @@ const Screens = (() => {
     const favBtn = (mid) => { const isFav = Profile.favMedals().includes(mid), full = !isFav && Profile.favMedals().length >= 3; return `<button type="button" data-act="medal-fav" data-mid="${mid}" ${full ? 'disabled' : ''}>${isFav ? _t("Убрать из избранного") : full ? _t("Избранное занято (3 из 3)") : _t("★ В избранное")}</button> `; };
     const lock = got && level < unlockLvl ? `<p class="hint">${_t("Цвет значка откроется на уровне {0} (сейчас {1}).", [unlockLvl, level])}</p>` : '';
     const html = `<div class="medal-pop-back"><div class="medal-pop" role="dialog" aria-label="${Medals.nameFor(id).replace(/"/g, '&quot;')}">
-        <h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
+        ${id==='style:tactician'&&medalIco('tactician')?`<div class="medal-detail-art">${medalIco('tactician')}</div>`:''}<h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
         <p class="mp-status ${got ? 'got' : ''}">${status}</p>${lock}${got ? favBtn(id) : ''}<button type="button" data-act="medal-close">${_t("Понятно")}</button></div></div>`;
     const old = root.querySelector('.medal-pop-back'); if (old) old.remove();
     root.querySelector('.modal').insertAdjacentHTML('beforeend', html);
@@ -570,9 +570,12 @@ const Screens = (() => {
     st.fac.name = e.target.value;
     const btn = root.querySelector('[data-act="start"]');
     if (btn) btn.disabled = !canStartGame();
+    const why = root.querySelector('.start-why');
+    if (why) { why.textContent = startStatus(); why.classList.toggle('ok', canStartGame()); }
   }
   const canStartGame = () => !!(st.fac.name && st.fac.name.trim() && st.fac.gender && st.fac.picked);
-  const head = (title) => `<header><h2>${title}</h2><span class="wallet-head">${money(Profile.data.coins)}</span>${wikiHelpTopics[cur] ? `<button type="button" class="wiki-context-help" data-act="wiki-context" title="${_t("Открыть статью в базе знаний")}" aria-label="${_t("Открыть статью в базе знаний")}">?</button>` : ''}<button type="button" class="close" data-act="close">${_t("Закрыть")}</button></header>`;
+  const startStatus = () => canStartGame() ? _t("Всё готово — нажмите «Начать игру!»") : !st.fac.name.trim() && !st.fac.gender ? _t("Введите ник и выберите пол героя") : !st.fac.name.trim() ? _t("Введите ник героя") : _t("Выберите пол героя");
+  const head = (title, wallet=money(Profile.data.coins)) => `<header class="window-head"><div class="window-head-left"><span class="wallet-head">${wallet}</span></div><h2>${title}</h2><div class="window-head-right">${wikiHelpTopics[cur] ? `<button type="button" class="wiki-context-help" data-act="wiki-context" title="${_t("Открыть статью в базе знаний")}" aria-label="${_t("Открыть статью в базе знаний")}">?</button>` : ''}<button type="button" class="close" data-act="close">${_t("Закрыть")}</button></div></header>`;
   const tabs = (items, active) => `<div class="tabs">${items.map((it) => !it ? '<span class="tab-sep" aria-hidden="true"></span>' : (([k, label]) => `<button type="button" class="${k === active ? 'on' : ''}" data-tab="${k}">${label}</button>`)(it)).join('')}</div>`;
   const tierPicker = (max, active, attr) => `<div class="tier-picker">${Tiers.LIST.map((t) => `<button type="button" class="tp ${t.id === active ? 'on' : ''}" data-tier="${t.id}" style="--t:${t.color};--ti:${t.ink}" ${t.id > max ? 'disabled' : ''} data-${attr}="${t.id}" title="${t.name}">${t.id}</button>`).join('')}</div>`;
   // Короткая подсказка при первом открытии окна; гаснет по кнопке «Понятно» (Profile.data.tips)
@@ -1455,7 +1458,7 @@ const Screens = (() => {
       const tier=Math.max(1,Profile.maxTier(id)||1),wins=Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0), key='map/mob-'+id;
       const picture=typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
       return open
-        ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
+        ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><span class="beast-entry-state ${wins?'defeated':'encountered'}">${wins?_t("Побеждено"):_t("Встречено")}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
         : _t("<div class=\"beast locked\" title=\"{2}\"><span class=\"beast-art sil\">{0}</span><b>???</b><small>{1}</small></div>", [MonsterArt.has(id) ? MonsterArt.bust(id, 1) : Figures.avatar('dragon', null), (() => { const z = HexMap.SPAWN[id].tiers, lo = z[0], hi = z[z.length - 1]; const zone = lo === hi ? _t("зона {0}", [lo]) : _t("зоны {0}–{1}", [lo, hi]); return zone + '<br>' + whereHint(id); })(), _t("Ещё не встречен")]);
     }).join('');
   }
@@ -1467,19 +1470,22 @@ const Screens = (() => {
     // 1.6.9: список семейств — на свитке пергамента (раньше — системный выпадающий список белого цвета)
     const pop = s.famOpen ? `<div class="fam-pop"><button type="button" class="fam-back" data-bfampick="0" aria-label="${_t("Закрыть")}"></button><div class="fam-scroll${scrollImg ? ' img' : ''}" style="${bg}${scrollImg}" role="listbox" aria-label="${_t("Семейство")}"><div class="fam-in"><b class="fam-title">${_t("Семейство")}</b>
       <button type="button" class="fam-item ${s.fam ? '' : 'on'}" role="option" data-bfamval="">${_t("Все семейства")}</button>${fams.map((f) => `<button type="button" class="fam-item ${s.fam === f ? 'on' : ''}" role="option" data-bfamval="${escText(f)}">${escText(f)}</button>`).join('')}</div></div></div>` : '';
-    return `<div class="beast-catalog-banner"><div><small>${_t("Хрупкий мир")}</small><h3>${_t("Бестиарий")}</h3><b>${known.length} / ${all.length}</b><small class="hint beast-count">${_t("Открыто {0} из {1}",[known.length,all.length])}</small><div class="beast-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${known.length}"><i style="width:${Math.round(100*known.length/Math.max(1,all.length))}%"></i></div></div></div><div class="beast-ctl"><input type="search" class="beast-q" data-bq placeholder="${_t("Поиск по имени")}" value="${escText(s.q || '')}" aria-label="${_t("Поиск по имени")}">
+    return `<div class="beast-catalog-banner" data-bestiary-art="journal"><div class="beast-cover-copy"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3>${_t("Бестиарий")}</h3><p>${_t("Следы, встречи и трофеи Хрупкого мира")}</p><div class="beast-cover-progress"><b>${known.length} / ${all.length}</b><small class="hint beast-count">${_t("Открыто {0} из {1}",[known.length,all.length])}</small><div class="beast-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${known.length}"><i style="width:${Math.round(100*known.length/Math.max(1,all.length))}%"></i></div></div></div></div><div class="beast-ctl"><div class="beast-search-heading">${_t("Поиск и фильтры")}</div><input type="search" class="beast-q" data-bq placeholder="${_t("Поиск по имени")}" value="${escText(s.q || '')}" aria-label="${_t("Поиск по имени")}">
       <div class="beast-chips">${chips}<button type="button" data-breset="1">${_t("Сбросить")}</button></div><button type="button" class="fam-btn" data-bfampick="1" aria-haspopup="listbox">${s.fam ? escText(s.fam) : _t("Все семейства")} <span aria-hidden="true">▾</span></button>${pop}
       <label class="beast-sort">${_t("Цвет поиска")} <select data-btier="1"><option value="">${_t("Все")}</option>${Array.from({length:10}, (_, i) => `<option value="${i+1}"${Number(s.findTier) === i+1 ? ' selected' : ''}>${i+1}</option>`).join('')}</select></label>
       <label class="beast-sort">${_t("Ресурс")} <select data-bres="1"><option value="">${_t("Все")}</option>${Object.entries(Bestiary.RESOURCES).map(([k,r]) => `<option value="${k}"${s.findRes === k ? ' selected' : ''}>${escText(r.name)}</option>`).join('')}</select></label>
       ${s.findRes && !inBattle ? `<button type="button" class="primary" data-bfindres="1">${_t("Найти источник на карте")}</button>` : ''}
       <label class="beast-sort">${_t("Сортировка")} <select data-bsort="1">${BEST_SORTS().map(([k, l]) => `<option value="${k}"${(s.sort || 'order') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
   }
-  const bestNav = (s) => _t("<div class=\"beast-nav\"><button type=\"button\" data-bback=\"1\">‹ К списку</button><button type=\"button\" data-bstep=\"-1\" aria-label=\"Предыдущий\">‹</button><button type=\"button\" data-bstep=\"1\" aria-label=\"Следующий\">›</button></div>");
+  const bestNav = (s, known) => {
+    const ids=bestSorted(bestVisible(s,known),s,known).filter(id=>known.includes(id)), pos=ids.indexOf(s.sel);
+    return `<div class="beast-nav"><button type="button" data-bback="1">‹ ${_t("К списку")}</button><span class="beast-page-index">${pos>=0?`${pos+1} / ${ids.length}`:'—'}</span><button type="button" data-bstep="-1" aria-label="${_t("Предыдущий")}" ${ids.length<2?'disabled':''}>‹</button><button type="button" data-bstep="1" aria-label="${_t("Следующий")}" ${ids.length<2?'disabled':''}>›</button></div>`;
+  };
 
   // 1.7.5: в карточке существа у каждого ресурса — где ещё он выпадает (из уже встреченных видов).
   const alsoDrops = (kind, self, known) => {
     const o = Bestiary.sourcesOf(kind).filter((id) => id !== self && known.includes(id)).map((id) => Bestiary.MONSTERS[id].name);
-    return o.length ? `<div class="bag-row"><small class="hint">${_t("Также выпадает у: {0}", [o.join(', ')])}</small></div>` : '';
+    return o.length ? `<small class="beast-other-sources">${_t("Также выпадает у: {0}", [o.join(', ')])}</small>` : '';
   };
   const best = {
     html() {
@@ -1493,8 +1499,13 @@ const Screens = (() => {
       s.tier = Math.max(1, Math.min(s.tier, maxT));
       const list = bestTiles(s, known);
       const m = Bestiary.MONSTERS[s.sel], sc = Bestiary.scaled(s.sel, s.tier);
-      const art = MonsterArt.has(s.sel) ? MonsterArt.bust(s.sel, s.tier) : `<div class="dragon-art" style="--t:${tierColor(s.tier)}">${Figures.avatar('dragon', null)}</div>`;
-      const drops = m.drops.map(([kind, chance, min, max]) => _t("<div class=\"bag-row\">{0}<span><b>{1}</b> · {2}% · {3} шт.</span></div>", [MonsterArt.resIcon(kind, s.tier), resLabel(kind, s.tier), Math.round(chance * 100), min === max ? min : min + '–' + max]) + alsoDrops(kind, s.sel, known)).join('');
+      const portraitKey='monsters/'+s.sel,figureKey='map/mob-'+s.sel;
+      const art = typeof Art!=='undefined' && Art.has(portraitKey) ? `<img class="beast-portrait-art" src="${Art.url(portraitKey)}" alt="${escText(m.name)}" draggable="false">` : MonsterArt.has(s.sel) ? MonsterArt.bust(s.sel, s.tier) : `<div class="dragon-art" style="--t:${tierColor(s.tier)}">${Figures.avatar('dragon', null)}</div>`;
+      const figure=typeof Art!=='undefined' && Art.has(figureKey)?`<div class="beast-figure"><img src="${Art.url(figureKey)}" alt="" draggable="false"></div>`:'';
+      const drops = m.drops.map(([kind,chance,min,max]) => {
+        const pct=Math.round(chance*100),qty=min===max?min:min+'–'+max;
+        return `<article class="beast-drop"><div class="beast-drop-icon">${MonsterArt.resIcon(kind,s.tier)}</div><div class="beast-drop-copy"><b>${resLabel(kind,s.tier)}</b><small>${_t("{0} шт.",[qty])} · ${pct}%</small><span class="beast-drop-meter" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></span></div>${alsoDrops(kind,s.sel,known)}</article>`;
+      }).join('');
       const coins = Math.round(Bestiary.coinsAt(s.sel, s.tier));
       const statArt=(key)=>typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" draggable="false">`:'<span class="beast-stat-fallback">◆</span>';
       const statTile=(key,label,value,note='')=>`<article class="beast-stat-tile">${statArt(key)}<span>${label}</span><b>${value}</b>${note?`<small>${note}</small>`:''}</article>`;
@@ -1505,16 +1516,14 @@ const Screens = (() => {
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
       const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins) ].join('');
       return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
-        <div class="screen-body two-col beast-layout beast-legend" data-view="${s.view}"${sceneStyle('hunter')}><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
+        <div class="screen-body two-col beast-layout beast-legend beast-field-journal" data-view="${s.view}"><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
         <div class="beast-detail" style="--t:${tierColor(s.tier)}">
-          ${bestNav(s)}<div class="beast-legend-head"><div class="beast-hero">${art}</div><div class="beast-identity"><small>${_t("Бестиарий")} · ${escText(m.family)}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}</div><small>${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div></div></div>
-          <div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div>
+          ${bestNav(s,known)}<div class="beast-legend-head"><div class="beast-illustration"><div class="beast-hero">${art}</div>${figure}</div><div class="beast-identity"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}<span>${escText(m.family)}</span></div><small class="beast-habitat">⌖ ${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><div><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span></div><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div>${onMap?`<button type="button" class="primary beast-map-button" data-show="1">${_t("Показать на карте")}</button>`:''}</div></div>
+          <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Цвет существа")}</h3><div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div></section>
+          <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Характеристики")}</h3><div class="beast-stat-grid">${stats}</div><div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div></section>
+          <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Врождённые свойства")}</h3><div class="beast-innate-grid">${innate}</div></section>
+          <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Добыча")}</h3><div class="beast-loot"><div class="beast-reward-summary"><div><small>${_t("Монеты")} · ${_t("примерно")}</small><b>${money(coins)}</b></div><div><small>${_t("Шанс {0}%: вещь, чаще обычная",[Math.round(Balance.rewards.itemChance*100)])}</small></div></div><div class="beast-drop-grid">${drops}</div></div></section>
           ${tameBox(s.sel)}
-          <div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div>
-          <div class="beast-stat-grid">${stats}</div>
-          <h3 class="beast-section-title">${_t("Врождённые свойства")}</h3><div class="beast-innate-grid">${innate}</div>
-          <h3 class="beast-section-title">${_t("Добыча")}</h3><div class="beast-loot"><div class="bag-row"><span>${_t("Монеты")}: ${money(coins)} (${_t("примерно")})</span></div>${drops}<div class="bag-row"><span>${_t("Шанс {0}%: вещь, чаще обычная",[Math.round(Balance.rewards.itemChance*100)])}</span></div></div>
-          ${onMap?`<div class="reset"><button type="button" class="primary" data-show="1">${_t("Показать на карте")}</button></div>`:''}
         </div></div></div>`;
     },
     click(b) {
@@ -1557,7 +1566,7 @@ const Screens = (() => {
         // 1.2.8: фон приветствия — иллюстрация деревни и округи (ui/map-overview), если есть
         const wscene = (typeof Art !== 'undefined' && Art.has('ui/map-overview'))
           ? ` style="background-image:linear-gradient(180deg, rgba(20,16,10,.25), rgba(20,16,10,.7)), url('${Art.url('ui/map-overview')}');background-size:cover;background-position:center"` : '';
-        return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Добро пожаловать!\"><header><h2>Добро пожаловать!</h2></header>\n          <div class=\"screen-body\"{0}>\n            <p class=\"hint\">Мир «Грань»: Великий кристалл раскололся, и народы спорят за его осколки — камни на поле боя. Выберите герб фракции, за которую хотите играть. В обучении вы вели временного героя-гнома: выбор заменит его, и награды обучения останутся с вами.</p>\n            <div class=\"fac-crest-grid\">{1}</div>\n          </div></div>", [wscene, cards]);
+        return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Добро пожаловать!\"><header><h2>Добро пожаловать!</h2></header>\n          <div class=\"screen-body\"{0}>\n            <p class=\"hint\">Мир «Грань»: Великий кристалл раскололся, и народы спорят за его осколки — камни на поле боя. Выберите герб фракции, за которую хотите играть. До выбора народа в обучении используется временный герой-гном. Полученные награды сохраняются.</p>\n            <div class=\"fac-crest-grid\">{1}</div>\n          </div></div>", [wscene, cards]);
       }
       const draftGender = s.first ? s.gender : Profile.data.gender;
       const ids = s.first ? [s.picked] : Factions.ORDER;
@@ -1579,7 +1588,7 @@ const Screens = (() => {
         : _t("Сменить фракцию можно в любой момент в Ратуше. Вещи чужой фракции при этом снимаются.");
       const backBtn = s.first ? _t("<button type=\"button\" class=\"close\" data-act=\"back\">← Назад к гербам</button>") : '';
       const reg = s.first ? _t("<div class=\"reg-row\">\n          <label class=\"reg-field\"><span>Ваш ник</span><input type=\"text\" maxlength=\"20\" placeholder=\"Как вас называть?\" value=\"{0}\" data-nick></label>\n          <button type=\"button\" class=\"link-btn\" data-random-name=\"1\">Не знаю, как назваться → случайное имя</button>\n        </div>", [escText(s.name)]) : '';
-      const startBtn = s.first ? _t("<div class=\"reset\">{1}<button type=\"button\" class=\"primary\" data-act=\"start\" {0}>Начать игру!</button></div>", [canStartGame() ? '' : 'disabled', canStartGame() ? `<small class="start-why ok">${_t("Всё готово — нажмите «Начать игру!»")}</small>` : `<small class="start-why">${_t("Введите ник и выберите пол героя")}</small>`]) : '';
+      const startBtn = s.first ? _t("<div class=\"reset\">{1}<button type=\"button\" class=\"primary\" data-act=\"start\" {0}>Начать игру!</button></div>", [canStartGame() ? '' : 'disabled', `<small class="start-why${canStartGame() ? ' ok' : ''}" role="status">${startStatus()}</small>`]) : '';
       return `<div class="modal" role="dialog" aria-label="${title}"><header>${backBtn}<h2>${title}</h2>${s.first ? '' : _t("<button type=\"button\" class=\"close\" data-act=\"close\">Закрыть</button>")}</header>
         <div class="screen-body"><p class="hint">${lead}</p>${reg}${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}<div class="fac-grid">${cards}</div>${startBtn}</div></div>`;
     },
@@ -2212,10 +2221,28 @@ const Screens = (() => {
       reward: { coins: 1500, items: ['hammer', 'compass-star', 'leash-silver'], cons: { elixir: 2 }, egg: 'dragon' } },
   };
   // Сводка по четырём сундукам: что уже открыто и что делать дальше
-  function chestTracker() {
-    const d = Profile.data;
-    const row = (k, title, next) => `<div class="card quest-card ${chestOpenedOf(k) ? 'is-done' : ''}"><div class="card-body"><span class="item-title">${title}</span><span class="item-foot">${chestOpenedOf(k) ? _t("Открыт") : next}</span></div></div>`;
-    return _t("<h3>Сундуки побережья</h3><div class=\"cards\">\n      {0}\n      {1}\n      {2}\n      {3}</div>", [row('sapphire', _t("Сапфировый (у бригантины)"), d.chestKey ? _t("Ключ есть — откройте сундук") : _t("Ключ у тюленя-смотрителя на маяке")), row('ruby', _t("Рубиновый (восточные камни)"), chestHasKey('ruby') ? _t("Ключ есть — откройте сундук") : _t("Ключ мастерит старьёвщик за 10 проданных вещей")), row('emerald', _t("Изумрудный (у маяка)"), chestHasKey('emerald') ? _t("Ключ есть — откройте сундук") : _t("«Живой ключ» варит алхимик")), row('obsidian', _t("Серебряный (на дне)"), chestsOpenedCount() < 3 ? _t("Сначала откройте три цветных") : !d.diary ? _t("Нужен дневник Капитана") : !d.breath ? _t("Сварите зелье подводного дыхания") : _t("Готово к нырку"))]);
+  const chestColor = {sapphire:'#68a8e3',ruby:'#db7168',emerald:'#78d394',obsidian:'#c5d0dd'};
+  const chestArtKey = k => k==='sapphire'?'map/chest':'map/chest-'+k;
+  const chestArt = k => typeof Art!=='undefined'&&Art.has(chestArtKey(k))?`<img src="${Art.url(chestArtKey(k))}" alt="" draggable="false">`:'<span aria-hidden="true">◆</span>';
+  function chestState(k) {
+    const d=Profile.data;
+    if(chestOpenedOf(k)) return ['opened',_t("Открыт"),_t("Награда уже получена")];
+    if(k==='obsidian'){
+      if(chestsOpenedCount()<3)return ['blocked',_t("Недоступен"),_t("Сначала откройте три цветных")];
+      if(!d.diary)return ['blocked',_t("Недоступен"),_t("Нужен дневник Капитана")];
+      if(!d.breath)return ['blocked',_t("Недоступен"),_t("Сварите зелье подводного дыхания")];
+      return ['ready',_t("Готово к нырку"),_t("Последний сундук")];
+    }
+    if(chestHasKey(k))return ['key',_t("Ключ получен"),_t("Ключ есть — откройте сундук")];
+    return ['missing',_t("Ключ не получен"),{sapphire:_t("Ключ у тюленя-смотрителя на маяке"),ruby:_t("Ключ мастерит старьёвщик за 10 проданных вещей"),emerald:_t("«Живой ключ» варит алхимик")}[k]];
+  }
+  function chestTracker(current) {
+    const labels={sapphire:_t("Сапфировый (у бригантины)"),ruby:_t("Рубиновый (восточные камни)"),emerald:_t("Изумрудный (у маяка)"),obsidian:_t("Серебряный (на дне)")};
+    const rows=Object.keys(labels).map(k=>{
+      const [state,label,next]=chestState(k),active=k===current;
+      return `<article class="chest-track-card${active?' current':''}" data-chest-kind="${k}" data-chest-state="${state}" ${active?'aria-current="true"':''} style="--chest-accent:${chestColor[k]}"><div class="chest-track-art">${chestArt(k)}</div><div class="chest-track-copy"><b>${labels[k]}</b><span class="chest-track-status">${label}</span><small>${next}</small></div>${active?`<span class="chest-current-tag">${_t("Текущий")}</span>`:''}</article>`;
+    }).join('');
+    return `<section class="chest-tracker"><div class="chest-tracker-head"><h3>${_t("Сундуки побережья")}</h3><b>${Object.keys(labels).filter(chestOpenedOf).length} / 4</b></div><div class="chest-track-grid">${rows}</div></section>`;
   }
   const chestOpenedOf = (k) => { const d = Profile.data; return k === 'sapphire' ? !!d.chestOpened : !!(d.xchests && d.xchests[k]); };
   const chestHasKey = (k) => { const d = Profile.data; return k === 'sapphire' ? !!d.chestKey : !!(d.xkeys && d.xkeys[k]); };
@@ -2244,7 +2271,7 @@ const Screens = (() => {
       else body = _t("<p class=\"hint\">Ключ подходит к замку.</p><div class=\"mc-act\"><button type=\"button\" class=\"primary\" data-chest=\"1\">Открыть сундук</button></div>");
       const scene = (typeof Art !== 'undefined' && Art.hasScene('wreck'))
         ? ` style="background-image:linear-gradient(180deg, rgba(14,14,20,.5), rgba(14,14,20,.85)), url('${Art.sceneUrl('wreck')}');background-size:cover;background-position:center"` : '';
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Сундук\">{0}\n        <div class=\"screen-body tavern-body\"{1}>{2}<p class=\"hint\">{3}</p>{4}{5}</div></div>", [head(K.title), scene, tipBox('chests', _t("На берегу четыре сундука: сапфировый, рубиновый, изумрудный и серебряный на дне. Ключи достаются за поручения тюленя, старьёвщика и алхимика. Состояние всех сундуков — ниже.")), s.msg || K.hold, body, chestTracker()]);
+      return `<div class="modal chest-modal" role="dialog" aria-label="${K.title}">${head(K.title)}<div class="screen-body tavern-body chest-codex"${scene}>${tipBox('chests',_t("На берегу четыре сундука: сапфировый, рубиновый, изумрудный и серебряный на дне.")+'<br>'+_t("Ключи достаются за поручения тюленя, старьёвщика и алхимика."))}<section class="chest-hero" style="--chest-accent:${chestColor[k]}"><div class="chest-hero-art">${chestArt(k)}</div><div class="chest-hero-copy"><span class="chest-track-status">${chestState(k)[1]}</span><p>${s.msg||K.hold}</p>${body}</div></section>${chestTracker(k)}</div></div>`;
     },
     click(b) {
       const s = st.chest, d = Profile.data, k = s.kind || 'sapphire';
@@ -2620,7 +2647,7 @@ const Screens = (() => {
       const favLine = Profile.favMedals().length ? `<p class="hint">${_t("Избранные медали (видны рядом с именем героя): {0}", [Profile.favMedals().map((id) => Medals.nameFor(id)).join(', ')])}</p>` : `<p class="hint">${_t("Нажмите на полученную медаль и выберите «В избранное» — до трёх значков будут стоять рядом с именем героя.")}</p>`;
       const styleTiles = Medals.STYLE_ORDER.map((k) => {
         const mid = Medals.styleMedalId(k);
-        return medalTile(mid, earnedFor(mid), level, 0, 1);
+        return medalTile(mid, earnedFor(mid), level, k==='tactician'?Medals.tacticianCount(Profile.data.medals):0, k==='tactician'?5:1);
       });
       const collRows = Medals.collections().map((c) => {
         const n = Medals.collectionProgress(c, earned), done = n === c.species.length;
@@ -4056,7 +4083,7 @@ const credits = {
       }).join('');
       const pots = Object.entries(Gear.CONSUMABLES).filter(([, c]) => c.alchemy).map(([k, c]) => { const sp = Spark.sparksFor(Profile.consumablePrice(k)); return `<div class="card" style="--t:#c9b48a">${itemIcon(k)}<div class="card-body"><span class="item-title">${c.name}</span><span class="item-foot">${c.desc} · ${_t("в ранце: {0}", [Profile.data.backpack[k] || 0])}</span></div><div class="card-act"><button type="button" data-sp-pot="${k}" data-sp="${sp}" ${online && S.balance >= sp && !s.busy ? '' : 'disabled'}>${Spark.html(sp)}</button></div></div>`; }).join('');
       const test = S.testGrant ? `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${_t("Тестовые искры")}</span><span class="item-foot">${_t("Для тестировщиков: раз в сутки. На запуске этой кнопки не будет.")}</span></div><div class="card-act"><button type="button" data-sp-test="1" ${s.busy ? 'disabled' : ''}>${_t("Получить")}</button></div></div>` : '';
-      return `<div class="modal" role="dialog" aria-label="${_t("Лавка искр")}"><header><h2>${_t("Лавка искр")}</h2><span class="wallet-head">${Spark.html(S.balance)} ${money(Profile.data.coins)}</span><button type="button" class="close" data-act="close">${_t("Закрыть")}</button></header>
+      return `<div class="modal" role="dialog" aria-label="${_t("Лавка искр")}">${head(_t("Лавка искр"), Spark.html(S.balance)+' '+money(Profile.data.coins))}
         <div class="screen-body">${s.msg ? `<p class="hint">${s.msg}</p>` : ''}
         ${online ? '' : `<p class="hint">${_t("Искры работают только при подключении к серверу игры. Войдите в сеть, чтобы пользоваться лавкой.")}</p>`}
         <p class="hint">${_t("Искры Сердца ускоряют развитие: их можно обменять на монеты. Сильнейшие комплекты («Молот», «Бастион», «Легенда Подземелий») за искры не продаются: их добывают в игре.")}</p>

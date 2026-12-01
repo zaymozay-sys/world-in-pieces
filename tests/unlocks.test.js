@@ -11,7 +11,8 @@ assert.ok(/откроется после 8 побед \(сейчас 2\)/.test(U
 
 // строка цели
 const g = (d) => Unlocks.goal(d, Quests.list(d));
-assert.ok(/первое существо/.test(g({ wins: 0 })));
+assert.ok(/ближайшее слабое существо/.test(g({ wins: 0 })));
+assert.ok(/Нажмите на эту строку/.test(g({ wins: 0 })));
 assert.ok(/Возьмите задание/.test(g({ wins: 1, bestiary: {}, seen: {} })));
 const taken = { wins: 1, accepted: { 'first-blood': true }, bestiary: {}, seen: {}, quests: {} };
 assert.ok(/Заберите награду за «Первая кровь»/.test(g(taken)), g(taken));

@@ -183,12 +183,28 @@ console.log('medals 1.6.2: ступени ok');
   const ids = Medals.STYLE_ORDER.map(Medals.styleMedalId);
   assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 9, spells: 4, elixirs: 0 }, []), []);
   assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, []), ['style:flawless', 'style:swift', 'style:nomagic']);
-  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 8, spells: 1, elixirs: 3 }, []), ['style:onespell', 'style:alchemist']);
+  assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: false, moves: 8, spells: 1, elixirs: 3 }, []), ['style:onespell']);
   assert.deepStrictEqual(Medals.checkStyleMedals({ fullHp: true, moves: 3, spells: 0, elixirs: 0 }, [{ id: 'style:flawless' }]), ['style:swift', 'style:nomagic'], 'уже полученная не выдаётся');
   for (const id of ids) { assert.ok(Object.keys(Medals.bonusFor(id)).length === 1, id); assert.ok(Medals.nameFor(id) !== id, id); }
   assert.strictEqual(Medals.groupDone('style', ids.map((id) => ({ id }))), true);
 }
 console.log('medals 1.6.2: стиль боя ok');
+{
+  const good={eligible:true,elixirs:0,revived:false,heroLevel:20,enemyLevel:25};
+  let medals={tactician:[]};
+  const take=(species,extra={})=>medals.tactician=Medals.tacticianStep(medals,{...good,species,...extra});
+  take('rat');take('rat');take('wolf',{elixirs:1});take('wolf',{revived:true});take('wolf',{enemyLevel:24});take('wolf',{eligible:false});
+  assert.equal(Medals.tacticianCount(medals),1);
+  take('wolf');take('hedgehog');take('viper');take('spider',{heroLevel:100,enemyLevel:100});
+  assert.equal(Medals.tacticianCount(medals),5);
+  assert.ok(Medals.checkStyleMedals({tacticianCount:5},[]).includes('style:tactician'));
+  assert.ok(!Medals.checkStyleMedals({tacticianCount:4},[]).includes('style:tactician'));
+  const old=['flawless','swift','nomagic','onespell','alchemist'].map(k=>({id:'style:'+k}));
+  assert.ok(Medals.groupDone('style',old),'старый комплект сохраняет стойку');
+  assert.equal(Medals.groupDone('style',old.map(m=>m.id==='style:alchemist'?{...m,legacyStyleComplete:false}:m)),false,'незавершённая ранее коллекция требует Тактика');
+  assert.equal(Medals.bonusStats([...old,{id:'style:tactician'}]).health,Medals.bonusStats(old).health,'старая и новая награда не суммируются');
+  console.log('Тактик: пять разных видов, ограничения и сохранение прежней стойки — OK');
+}
 
 /* ---------- 1.6.2: медали за мир ---------- */
 {

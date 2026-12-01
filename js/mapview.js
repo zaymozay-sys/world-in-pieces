@@ -2164,13 +2164,13 @@ const MapView = (() => {
       coachRing(t.id); nextTimer = setTimeout(() => coachRing(null), 6000);
       return toast(_t("Вам сюда: {0}", [Unlocks.NAMES[t.id] || (HexMap.BUILDINGS[t.id] && HexMap.BUILDINGS[t.id].name) || t.id]));
     }
-    const cands = map.spawns.filter((sp) => !sp.boss && known(sp.idx) && alive(sp));
+    const cands = map.spawns.filter((sp) => !sp.boss && known(sp.idx) && alive(sp) && ((d.wins || 0) > 0 || (!sp.zone && !sp.guest && !sp.guard && !sp.rare)));
     if (!cands.length) return toast(_t("Исследуйте карту — рядом пока никого нет"));
     // 2.2.7: новичку в первую очередь советуем ещё не побеждённый вид (для заданий на бестиарий) и не слишком грозного зверя
     const beaten = (sp) => !!(d.bestiary && d.bestiary[sp.species] && d.bestiary[sp.species].wins);
     const dist = (sp) => HexMap.dist(map.cells[st.pos], map.cells[sp.idx]);
     const oak = oakSpot(), isOak = (sp) => !!(oak && sp.id === oak.spawn && !beaten(sp));
-    cands.sort((a, b) => (isOak(b) - isOak(a)) || (beaten(a) - beaten(b)) || (dist(a) - dist(b)));
+    cands.sort((a, b) => ((d.wins || 0) < 1 ? HexMap.lvlOf(a) - HexMap.lvlOf(b) : 0) || (isOak(b) - isOak(a)) || (beaten(a) - beaten(b)) || (dist(a) - dist(b)));
     centerOn(cands[0].idx); showMonster(cands[0]); highlightMapTarget(cands[0].idx);
   }
 
@@ -2240,7 +2240,7 @@ const MapView = (() => {
     for (const g of document.querySelectorAll('.next-step')) g.classList.remove('next-step');
     let target = null; nextMonIdx = -1;
     if ((d.wins || 0) < 1) {
-      const me = st.pos, cand = map.spawns.filter((sp) => alive(sp) && !sp.boss && !sp.zone && !sp.guest).sort((x, y) => HexMap.dist(map.cells[x.idx], map.cells[me]) - HexMap.dist(map.cells[y.idx], map.cells[me]));
+      const me = st.pos, cand = map.spawns.filter((sp) => alive(sp) && known(sp.idx) && !sp.boss && !sp.zone && !sp.guest && !sp.guard && !sp.rare).sort((x, y) => HexMap.lvlOf(x) - HexMap.lvlOf(y) || HexMap.dist(map.cells[x.idx], map.cells[me]) - HexMap.dist(map.cells[y.idx], map.cells[me]));
       // 1.8.4: подсвечиваем ближайшего из тех, кого новичок видит целиком (не у самого края и не под кнопками); если таких нет — просто ближайшего
       const seen = (sp) => { const e = document.querySelector(`.mon[data-i="${sp.idx}"]`); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 4 && r.right <= innerWidth - 4 && r.top >= 70 && r.bottom <= innerHeight - 70; };
       const vis = cand.slice(0, 40).find(seen), near = vis || cand[0];

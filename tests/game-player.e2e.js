@@ -54,7 +54,7 @@ async function openContext(label, viewport, mobile, lang, hash) {
   scenario = label;
   const context = await browser.newContext({
     viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1,
-    locale: lang === 'ru' ? 'ru-RU' : 'en-US'
+    locale: lang === 'ru' ? 'ru-RU' : 'en-US', reducedMotion: 'reduce'
   });
   await context.addInitScript((language) => {
     try { localStorage.setItem('wip-lang', language); } catch (e) { /* private sandbox */ }
@@ -77,13 +77,13 @@ async function menuChecks(label) {
       headings: menu.querySelectorAll('.mm-head').length
     };
   });
-  ensure(initial.open && initial.sideHidden && initial.groupsHidden && initial.headings === 4,
+  ensure(initial.open && initial.sideHidden && initial.groupsHidden && initial.headings > 0,
     'Меню открыто, все подразделы изначально скрыты', initial);
   const main = await page.locator('#map-menu .mm-main').boundingBox();
   ensure(!!main && main.x + main.width <= (await page.evaluate(() => innerWidth)) + 2,
     'Основная колонка помещается у правого края');
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < initial.headings; i++) {
     await page.locator('#map-menu .mm-head').nth(i).click();
     const status = await page.evaluate(() => {
       const menu = document.getElementById('map-menu');
@@ -97,7 +97,7 @@ async function menuChecks(label) {
       'Открыт только выбранный подраздел ' + (i + 1), status);
     if (i === 0) await screenshot(label + '-two-columns');
   }
-  await page.locator('#map-menu .mm-head').nth(3).click();
+  await page.locator('#map-menu .mm-head').nth(initial.headings-1).click();
   ensure(await page.evaluate(() => document.querySelector('#map-menu .mm-side').hidden &&
     [...document.querySelectorAll('#map-menu .mm-sub')].every((x) => x.hidden)), 'Повторный клик сворачивает подменю');
   await page.locator('#m-more').click();
@@ -116,7 +116,7 @@ async function createNewHero() {
   await page.waitForTimeout(350);
   if (await skip.count() && await skip.isVisible()) await skip.click();
   await page.waitForTimeout(900);
-  await page.locator('text=Подгорные кланы').click();
+  await page.locator('[data-pick-faction="dwarf"]').click();
   await page.locator('button.primary[data-gender="m"]').click();
   await page.locator('input[data-nick]').fill('Автоигрок');
   await page.locator('button[data-act="start"]').click();
@@ -133,6 +133,7 @@ async function snapshot() {
     return {
       name: d.name, faction: d.faction, level: Profile.level(),
       wins: d.wins || 0, xp: d.xp || 0, coins: d.coins || 0,
+      medals: (d.medals?.earned || []).map(m=>m.id), quests: {...(d.quests||{})},
       resources: { ...(d.resources || {}) },
       backpack: { ...(d.backpack || {}) },
       elixirs: { ...((d.elixirs && d.elixirs.bag) || {}) },
@@ -175,7 +176,7 @@ function lootText(delta) {
 }
 
 async function closeOptionalDialogs() {
-  const close = page.locator('.modal button:has-text("Закрыть")').first();
+  const close = page.locator('.modal button[data-act="close"]').first();
   if (await close.count() && await close.isVisible()) {
     await close.click();
     await page.waitForTimeout(350);
@@ -188,10 +189,10 @@ async function fight(number) {
   // Выбираем ближайшего обычного противника подходящего цвета. Убитых MapView.alive исключает.
   const enemy = await page.evaluate(() => {
     const m = MapView.map, me = MapView.state.pos, tier = Hero.tierFor(Profile.level());
-    const pool = m.spawns.filter((sp) => MapView.alive(sp) && !sp.boss && !sp.guard && !sp.castle && !sp.rare)
+    const pool = m.spawns.filter((sp) => MapView.alive(sp) && MapView.known(sp.idx) && !sp.boss && !sp.zone && !sp.guest && !sp.guard && !sp.castle && !sp.rare)
       .map((sp) => ({ sp, distance: HexMap.dist(m.cells[sp.idx], m.cells[me]) }))
       .sort((a, b) => (a.sp.tier <= tier ? 0 : 1) - (b.sp.tier <= tier ? 0 : 1)
-        || Math.abs(a.sp.tier - tier) - Math.abs(b.sp.tier - tier) || a.distance - b.distance);
+        || Math.abs(a.sp.tier - tier) - Math.abs(b.sp.tier - tier) || HexMap.lvlOf(a.sp)-HexMap.lvlOf(b.sp) || a.distance - b.distance);
     if (!pool.length) return null;
     const choice = pool[0];
     MapView.attack(choice.sp);
@@ -234,10 +235,30 @@ async function fight(number) {
   const delta = compareInventory(before, after);
   report.battles.push({ number, enemy, result, before, after, delta, reward });
   ensure(result !== 'unknown', 'Итог боя определён корректно', headline);
+  ensure(after.xp >= before.xp && after.level >= before.level, 'Опыт и уровень не уменьшились');
+  if(result==='win') ensure(delta.xp>0 && after.wins===before.wins+1,'Победа начислена один раз, опыт получен');
   ensure(before.name === after.name && before.faction === after.faction,
     'Герой не менялся между боями');
   record('Бой ' + number + '/' + BATTLE_COUNT + ': ' + (result === 'win' ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ'),
     { opponent: enemy.species, xp: delta.xp, coins: delta.coins, loot: lootText(delta) });
+}
+
+async function firstQuest(claim=false) {
+  scenario=claim?'first quest reward':'first quest accept';
+  await closeOptionalDialogs();
+  await page.evaluate(()=>Screens.open('tavern'));
+  if(!claim){
+    await page.locator('[data-accept="first-blood"]').click();
+    ensure(await page.evaluate(()=>!!Profile.data.accepted?.['first-blood']),'Первое задание принято через интерфейс');
+  }else{
+    const before=await snapshot();
+    await page.locator('[data-claim="first-blood"]').click();
+    const after=await snapshot();
+    ensure(after.quests['first-blood'] && after.coins-before.coins===60,'Награда первого задания начислена ровно один раз',{coins:after.coins-before.coins});
+    ensure(await page.locator('[data-claim="first-blood"]').count()===0,'Повторная выдача недоступна');
+    await screenshot('first-quest-reward');
+  }
+  await page.locator('.modal button[data-act="close"]').click();
 }
 
 async function checkSave() {
@@ -328,12 +349,16 @@ function writeReport() {
     let context = await openContext('desktop RU', { width: 1280, height: 800 }, false, 'ru');
     await createNewHero();
     await menuChecks('desktop-ru');
+    if(MODE==='full') await firstQuest();
+    let questClaimed=false;
     for (let number = 1; number <= BATTLE_COUNT; number++) {
       await fight(number);
+      if(MODE==='full' && !questClaimed && report.battles.at(-1).result==='win'){await firstQuest(true);questClaimed=true;}
       if (number === 1 || number === BATTLE_COUNT || number === 5 || (['soak', 'release'].includes(MODE) && number % 20 === 0)) await checkSave();
     }
     ensure(report.battles.length === BATTLE_COUNT, 'Все запланированные бои завершены',
       { planned: BATTLE_COUNT, finished: report.battles.length });
+    if(MODE==='full') { const final=await snapshot(); report.progression={level:final.level,wins:final.wins,xp:final.xp,coins:final.coins,medals:final.medals,quests:final.quests,items:final.items}; ensure(questClaimed,'Первое задание выполнено'); ensure(final.medals.length>0,'Получена хотя бы одна медаль'); }
     await context.close();
     page = null;
 

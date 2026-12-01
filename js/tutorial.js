@@ -10,7 +10,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Tutorial = (() => {
   let box = null, idx = -1, active = false, hlEls = [];
   const name = () => (Profile.data.name ? Profile.data.name : _t("путник"));
-  const gemName = () => ({ sapphire: _t("синие сапфиры"), ruby: _t("красные рубины"), emerald: _t("зелёные изумруды") }[playerFaction().gem] || _t("родные камни"));
+  const gemName = () => ({ sapphire: _t("синие сапфиры"), ruby: _t("красные рубины"), emerald: _t("зелёные изумруды"), onyx: _t("чёрный обсидиан") }[playerFaction().gem] || _t("родные камни"));
 
   // ---------- шаги ----------
   // phase: 'map' | 'battle' | 'village'. wait: 'next' | 'move' | 'cast' | 'lightning' | 'ability' | 'win' | 'map'.
@@ -24,11 +24,11 @@ const Tutorial = (() => {
     { phase: 'battle', target: '#fighter-right .hpbar, .fighter.left .counters', text: _t("Видишь, у меня убавилось здоровья! Синие, красные и зелёные камни урона не наносят — они копятся для магии. Счётчики видны у твоего портрета.") },
     { phase: 'battle', wait: 'cast', kinds: ['fire', 'square'], target: 'button.magic.fire, button.magic.square', enter: () => giveStones(12), text: _t("Дарю тебе по 12 камней каждого цвета: это книга заклинаний, у каждого своя цена. «Огненный крест» сжигает камни крестом в области 5×5, не пополняя копилку. «Захват» собирает камни квадратом 3×3 и усиливает урон вызванных им каскадов на 25%. Выбери одно из них и нажми на клетку поля.") },
     { phase: 'battle', wait: 'win', target: 'button.magic.strike', enter: () => { giveStones(8); weakenBeaver(); },
-      text: _t("Ещё один точный ход — и я признаю поражение. Собери обсидиан или примени «Удар» — он бьёт на величину твоей текущей Силы (минимум 1). Победа приносит опыт, монеты, ресурсы и иногда вещи.") },
+      text: _t("Ещё один точный ход — и я признаю поражение. Собери обсидиан или примени «Удар» — он бьёт на величину твоей текущей Силы (минимум 1). В обычных боях победа приносит опыт, монеты, ресурсы и иногда вещи. Учебный бой — тренировка без добычи.") },
     { phase: 'battle', wait: 'map', target: '.overlay .to-map', text: _t("Победа! Нажми «На карту» — покажу деревню.") },
 
     { phase: 'village', wait: 'faction', enter: () => { if (Profile.data.faction) schedule(idx + 1, 300); else Screens.openFactions(true); }, text: '' },
-    { phase: 'village', target: '#map-zones', text: () => { const F = playerFaction(); return _t("Ты — {0}! Твой приём «{1}» заряжается, когда ты собираешь {2}, и хода не тратит. ", [Factions.heroTitle(Profile.data.faction, Profile.data.gender) || F.name, F.ability.name, gemName()]) + _t("Теперь в путь! Кружки с цифрой — существа: цифра и цвет — их уровень, чем дальше от деревни, тем сильнее. Начни с крыс, ежей и гадюк у частокола. В каждом здании деревни при первом входе я оставил короткую подсказку. За обучение — 100 монет и 2 Эликсира жизни. В бою можно не торопиться: таймера хода нет, «Подсказка» покажет ход, «Отступить» уведёт на карту. Удачи!"); }, nextLabel: _t("Начать игру") },
+    { phase: 'village', target: '#map-zones', text: () => { const F = playerFaction(); return _t("Ты — {0}! Твой приём «{1}» заряжается, когда ты собираешь {2}, и хода не тратит. ", [Factions.heroTitle(Profile.data.faction, Profile.data.gender) || F.name, F.ability.name, gemName()]) + _t("Теперь в путь! Кружки с цифрой — существа: цифра и цвет — их уровень, чем дальше от деревни, тем сильнее. Начни с крыс, ежей и гадюк у частокола. В каждом здании деревни при первом входе я оставил короткую подсказку. За обучение — 100 монет и 2 Эликсира жизни. В обычном бою можно не торопиться: таймера хода нет. До 10 побед «Подсказка» показывает ход, «Отступить» возвращает на карту. Удачи!"); }, nextLabel: _t("Начать игру") },
   ];
 
   const cur = () => STEPS[idx];
@@ -178,6 +178,14 @@ const Tutorial = (() => {
         setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = b.dataset.label; } }, 4000);
         return;
       }
+      // При пропуске до создания героя сначала возвращаемся на карту:
+      // иначе окно выбора народа открывалось поверх учебного боя.
+      if (inBattle() && !Profile.data.faction) {
+        return whenIdle(() => {
+          finish(false);
+          MapView.returnFromBattle(typeof over !== 'undefined' && over && fighters.right.hp <= 0 ? 'win' : 'flee');
+        });
+      }
       return finish(false);
     }
     const s = cur();
@@ -250,10 +258,15 @@ const Tutorial = (() => {
     if (completed && first && typeof Tips !== 'undefined') {
       // 2.5.0: подсказка про боеприпас ждёт, пока закрыто окно здания (иначе она вылезала поверх Лавки/Кузницы и закрывала заголовок)
       let tries = 0;
-      const fireAmmo = () => { if (typeof Screens !== 'undefined' && Screens.isOpen && tries++ < 20) return setTimeout(fireAmmo, 3000); if (Tips.fire(Profile.data, 'ammo')) Profile.save(); };
+      const fireAmmo = () => {
+        const blocked = active || !inMapMode() || (typeof Screens !== 'undefined' && Screens.isOpen)
+          || (typeof Inventory !== 'undefined' && Inventory.isOpen) || !!document.querySelector('.modal-back:not([hidden]), #tip-banner:not([hidden])');
+        if (blocked) { if (tries++ < 20) setTimeout(fireAmmo, 3000); return; }
+        if (Tips.fire(Profile.data, 'ammo')) Profile.save();
+      };
       setTimeout(fireAmmo, 4500);
     }   // подсказка про боеприпас народа — на карте, не в бою
-    document.body.classList.add('no-hint');                // 1.8.5: после обучения «Подсказки» в бою нет
+    if (typeof syncHintBtn === 'function') syncHintBtn(); // подсказка доступна до десяти побед
     if (typeof MapView !== 'undefined') MapView.renderHud();
     if (!d.faction && typeof Screens !== 'undefined') setTimeout(() => Screens.openFactions(true), 50);   // 1.5.4: пропустили обучение до выбора народа
   }
