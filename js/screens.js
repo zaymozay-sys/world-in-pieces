@@ -3380,7 +3380,10 @@ const credits = {
       else if (Crafts.running(c, id)) { act = `<button type="button" disabled>${_t("Ещё {0}", [hm(Crafts.msLeft(c, id, now))])}</button>`; }
       else if (left <= 0) act = `<button type="button" disabled>${_t("До завтра")}</button>`;
       else act = `<button type="button" ${Profile.data.coins >= cost ? '' : 'disabled'} data-cr-start="${id}">${_t("Начать")}</button>`;
-      return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${J.name()}</span><span class="item-foot">${foot}</span></div><div class="card-act">${act}</div></div>`;
+      const running = Crafts.running(c,id), ready = Crafts.ready(c,id,now);
+      const state = ready ? 'ready' : running ? 'active' : left<=0 ? 'spent' : 'available';
+      const duration = J.hours*Crafts.HOUR;
+      return `<div class="card town-craft" data-town-craft="${id}" data-town-state="${state}"><span class="town-art"><img src="${Art.url('map/'+id)}" alt=""></span><div class="card-body"><span class="item-title">${J.name()}</span><span class="item-foot">${foot}</span>${running ? `<progress value="${Math.max(0,Math.min(duration,duration-Crafts.msLeft(c,id,now)))}" max="${duration}" aria-label="${escText(J.name())}"></progress>` : ''}</div><div class="card-act">${act}</div></div>`;
     }).join('');
     return `${evBanner()}<p class="hint">${_t("Поставили дело — можно заниматься другим, а потом вернуться и забрать. Идёт и тогда, когда игра закрыта.")}</p><div class="card-list">${cards}</div>`;
   }
@@ -3404,7 +3407,7 @@ const credits = {
     const m = mailSync(), esc2 = (x) => String(x).replace(/</g, '&lt;');
     const list = m.box.slice().reverse().map((e) => {
       const l = Mail.BY_ID[e.id], g = l.gift, wasNew = !e.read;
-      return `<div class="card letter${wasNew ? ' new' : ''}" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${esc2(l.subject())}</span><span class="item-foot"><i>${esc2(l.from())}</i><br>${esc2(l.body())}${g ? `<br>${_t("Подарок: {0}", [giftText(g)])}` : ''}</span></div>${g ? `<div class="card-act">${e.claimed ? `<button type="button" disabled>${_t("Получено")}</button>` : `<button type="button" class="primary" data-ml-claim="${e.id}">${_t("Забрать")}</button>`}</div>` : ''}</div>`;
+      return `<div class="card letter${wasNew ? ' new' : ''}" style="--t:#c9b48a"><span class="town-art"><img src="art/ui/note-seal.webp" alt=""></span><div class="card-body"><span class="item-title">${esc2(l.subject())}</span><span class="item-foot"><i>${esc2(l.from())}</i><br>${esc2(l.body())}${g ? `<br>${_t("Подарок: {0}", [giftText(g)])}` : ''}</span></div>${g ? `<div class="card-act">${e.claimed ? `<button type="button" disabled>${_t("Получено")}</button>` : `<button type="button" class="primary" data-ml-claim="${e.id}">${_t("Забрать")}</button>`}</div>` : ''}</div>`;
     }).join('');
     for (const e of m.box) e.read = true;                       // открытая вкладка — все письма прочитаны (подарки остаются)
     return `<p class="hint">${_t("Письма от жителей деревни и от самой игры. Письма между игроками появятся, когда у игры будет сервер.")}</p><div class="card-list">${list || `<p class="hint">${_t("Писем пока нет.")}</p>`}</div>
@@ -3473,7 +3476,8 @@ const credits = {
           }
           return card(`${I.name} ${dots}`, foot, act).replace('<div class="card"', '<div class="card vg-card"').replace('<div class="card-body">', pic + '<div class="card-body">');
         }).join('');
-        body = `<p class="hint">${_t("Золото можно вложить в деревню: улучшения остаются навсегда и принадлежат только вам: в общей деревне каждый игрок пользуется своими уровнями. Уровни 1–5 открываются с 2-го, 4-го, 6-го, 8-го и 10-го цвета героя, уровни 6–10 — с обсидианового, и стоят всё дороже.")}</p>${siegeLine()}<div class="card-list">${cards}</div>`;
+        const levels=Village.IDS.reduce((sum,id)=>sum+Village.lvl(V,id),0), max=Village.IDS.reduce((sum,id)=>sum+Village.maxOf(id),0);
+        body = `<section class="town-overview"><img src="art/map/hall.webp" alt=""><div><b>${_t("Улучшения деревни")}</b><span>${levels} / ${max}</span><progress max="${max}" value="${levels}" aria-label="${_t("Улучшения деревни")}"></progress></div></section><p class="hint">${_t("Золото можно вложить в деревню: улучшения остаются навсегда и принадлежат только вам: в общей деревне каждый игрок пользуется своими уровнями. Уровни 1–5 открываются с 2-го, 4-го, 6-го, 8-го и 10-го цвета героя, уровни 6–10 — с обсидианового, и стоят всё дороже.")}</p>${siegeLine()}<div class="card-list">${cards}</div>`;
       } else if (s.tab === 'crafts') { body = craftsBody();
       } else if (s.tab === 'home') { body = homeBody();
       } else if (s.tab === 'mail') { body = mailBody();
@@ -3487,8 +3491,9 @@ const credits = {
             : it.arena ? `<button type="button" disabled>${_t("Арена: {0}", [World.RANKS[it.arena]])}</button>`
             : it.season ? `<button type="button" disabled>${_t("Сезон арены: {0}", [World.RANKS[World.SEASON_TITLE_RANK]])}</button>`
             : `<button type="button" ${Profile.data.coins >= it.price && !locked ? '' : 'disabled'} data-vg-cos="${kind}:${it.id}">${_t("Купить")}: ${money(it.price)}</button>`;
-          const swatch = it.color ? `<i class="frame-swatch" style="background:${it.color};box-shadow:0 0 8px ${it.color}"></i> ` : '';
-          return card(`${swatch}${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a');
+          const art = kind==='frames' ? 'ui/frame-'+it.id : it.arena ? 'ui/rank-'+(it.arena+1) : 'ui/medal-visit';
+          const pic = Art.has(art) ? `<span class="town-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span>` : '';
+          return card(`${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a').replace('<div class="card"',`<div class="card town-wardrobe" data-town-state="${on?'equipped':own?'owned':locked||it.earn||it.arena||it.season?'locked':'available'}"`).replace('<div class="card-body">',pic+'<div class="card-body">');
         };
         body = `<p class="hint">${_t("Титулы и рамки портрета силу не меняют — это просто красиво.")}</p>
           <h3>${_t("Титулы")}</h3><div class="card-list">${(() => {

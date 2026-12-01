@@ -31,6 +31,22 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(()=>{Screens.close();Screens.open('village');});
+      await p.locator('[data-tab="build"]').click();
+      assert.equal(await p.locator('.town-overview progress').getAttribute('value'),String(await p.evaluate(()=>Village.IDS.reduce((n,id)=>n+Village.lvl(Profile.data.village,id),0))));
+      assert.equal(await p.locator('.vg-card').count(),5);
+      await p.locator('[data-tab="wardrobe"]').click();
+      assert.equal(await p.locator('.town-wardrobe .town-art img[src*="frame-"]').count(),6);
+      await p.locator('[data-tab="crafts"]').click();
+      assert.equal(await p.locator('.town-craft').count(),3);
+      await p.evaluate(()=>{Profile.data.crafts.mill.at=Date.now()-Crafts.HOUR;Screens.refresh();});
+      assert.equal(await p.locator('[data-town-craft="mill"]').getAttribute('data-town-state'),'active');
+      assert.equal(await p.locator('[data-town-craft="mill"] progress').getAttribute('max'),String(3*3600000));
+      await p.locator('[data-tab="home"]').click();
+      assert.equal(await p.locator('.home-slot').count(),6);
+      await p.locator('[data-tab="mail"]').click();
+      assert.equal(await p.locator('.letter').count(),await p.locator('.letter .town-art img').count());
+      await p.locator('[data-tab="build"]').click();
       // Бестиарий: реальный изолированный профиль с двумя открытыми видами.
       await p.evaluate(() => {
         Screens.close();
