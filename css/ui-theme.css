@@ -448,6 +448,30 @@ body.mode-map .map-card .mc-act button.primary {
 .modal .vg-pips i.on { background: linear-gradient(180deg, #ffe9a8, #e0a83c); box-shadow: 0 0 5px rgba(240, 180, 70, .6); }
 @media (max-width: 719px) { .modal .vg-pic { width: 56px; height: 56px; } .modal .vg-card { flex-wrap: wrap; } .modal .vg-card .card-body { flex: 1 1 60%; } .modal .vg-card .card-act { flex: 1 1 100%; } .modal .vg-card .card-act button { width: 100%; } .modal .vg-pips i { width: 10px; } }
 
+/* Ратуша: общий вид развития, крупные иллюстрации и состояния отдельных услуг. */
+.modal[data-scene="village"] .town-overview {display:grid;grid-template-columns:clamp(84px,22vw,148px) minmax(0,1fr);align-items:center;gap:14px;padding:12px;margin-bottom:10px;border:3px double #a98b56;background:linear-gradient(115deg,#40311ee8,#1a1e20e8),url('../art/ui/bg-village.webp') center/cover}
+.modal[data-scene="village"] .town-overview img {width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.modal[data-scene="village"] .town-overview>div {display:grid;gap:8px;min-width:0;color:#e9d7b4;overflow-wrap:anywhere}
+.modal[data-scene="village"] .town-overview b {font:700 clamp(18px,3vw,27px)/1.2 Georgia,serif;color:#f3d99e}
+.modal[data-scene="village"] .town-overview span {font-size:23px;font-weight:700;color:#ebc379}
+.modal[data-scene="village"] :is(.town-overview,.town-craft) progress {width:100%;height:9px;accent-color:#d8b367}
+.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) {display:grid;grid-template-columns:90px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border-left:3px solid var(--t,#b89b66);background:linear-gradient(125deg,#342d22,#191c20)}
+.modal[data-scene="village"] :is(.town-art,.vg-pic) {width:90px;height:90px;display:grid;place-items:center;border:0;border-radius:0;background:radial-gradient(#d9b36c25,transparent 70%);box-shadow:none}
+.modal[data-scene="village"] .town-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) .card-act {min-width:0}
+.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) button {min-height:44px;white-space:normal}
+.modal[data-scene="village"] [data-town-state="ready"],.modal[data-scene="village"] [data-town-state="equipped"] {border-left-color:#a2d18b;background:linear-gradient(120deg,#2b392b,#19201e)}
+.modal[data-scene="village"] [data-town-state="active"] {border-left-color:#9dbed6}
+.modal[data-scene="village"] .tgroup > summary.tgrp {padding:12px;color:#edd6a6;border-color:#a48a55;min-height:26px}
+.modal[data-scene="village"] .home-slot {padding:12px 6px;background:linear-gradient(145deg,#312a22,#1a1b20);overflow-wrap:anywhere}
+.modal[data-scene="village"] .home-slot.on {border-color:#d6b573;background:radial-gradient(#bc975e30,#1e211d)}
+.modal[data-scene="village"] .home-slot .hs-ic .decor-ic {width:64px;height:64px}
+.modal[data-scene="village"] .home-slot button {min-height:36px}
+.modal[data-scene="village"] .letter.new {border-color:#d6b573}
+.modal[data-scene="village"] .letter .item-foot {line-height:1.5}
+@media(max-width:600px){.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter){grid-template-columns:64px minmax(0,1fr);gap:7px;padding:8px}.modal[data-scene="village"] :is(.town-art,.vg-pic){width:64px;height:64px}.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) .card-act{grid-column:1/-1;width:100%}.modal[data-scene="village"] :is(.vg-card,.town-craft,.town-wardrobe,.letter) .card-act button{width:100%}}
+
 /* пустые состояния */
 .modal .sh-basket.empty { text-align: center; border: 1px dashed var(--ui-line); box-shadow: none; background: rgba(0, 0, 0, .22); }
 .modal .sh-basket.empty b { display: block; font-family: var(--ui-display); font-size: 16px; letter-spacing: .04em; color: var(--ui-gold); }
@@ -1155,6 +1179,20 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 .modal.scene-theme[data-scene="mill"] { --scene-accent: #d9c58b; --scene-dark: #3b3822; }
 .modal.scene-theme[data-scene="lighthouse"] { --scene-accent: #a9d4e1; --scene-dark: #253b43; }
 .modal.scene-theme[data-scene="library"] { --scene-accent: #e8d4a2; --scene-dark: #413524; }
+.modal[data-scene="library"] .library-heart-progress {display:grid;grid-template-columns:clamp(76px,18vw,120px) minmax(0,1fr);align-items:center;gap:12px;padding:12px;margin:10px 0;border:3px double #b59654;background:radial-gradient(ellipse at 18% 50%,#bb975a33,transparent 65%),linear-gradient(120deg,#392a24,#1b1b22);box-shadow:0 3px 12px #0007}
+.modal[data-scene="library"] .library-heart-progress img {width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 6px #0008)}
+.modal[data-scene="library"] .library-heart-progress>div {min-width:0;display:grid;gap:6px;overflow-wrap:anywhere;color:#e7d3a7}
+.modal[data-scene="library"] .library-heart-progress b {font:700 clamp(24px,5vw,38px)/1 Georgia,serif;color:#f4d78f}
+.modal[data-scene="library"] .library-heart-progress progress {width:100%;height:9px;accent-color:#d4aa69}
+.modal[data-scene="library"] .card-list:has(> .story-card) {grid-template-columns:minmax(0,1fr);min-width:0;align-items:start}
+.modal[data-scene="library"] .story-card {display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;min-width:0;height:auto;text-align:left;background:linear-gradient(120deg,#332a21,#1c1d22);border-left:3px solid var(--t,#b99a61)}
+.modal[data-scene="library"] .story-card .icon-wrap {width:84px;height:84px;border:0;border-radius:0;background:radial-gradient(#b5a57429,transparent 70%);overflow:visible}
+.modal[data-scene="library"] .story-card .icon-wrap img {object-fit:contain}
+.modal[data-scene="library"] .story-card .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="library"] .story-card .card-act {grid-column:1/-1;width:auto;min-width:0;max-width:100%;margin:0;box-sizing:border-box;justify-content:flex-end;flex-wrap:wrap}
+.modal[data-scene="library"] .story-card .card-act button {min-height:44px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.modal[data-scene="library"] .story-card.is-done {opacity:1;border-left-color:#99bc7e;background:linear-gradient(120deg,#29372b,#1b211f)}
+@media(max-width:600px){.modal[data-scene="library"] .story-card{grid-template-columns:64px minmax(0,1fr);gap:7px}.modal[data-scene="library"] .story-card .icon-wrap{width:64px;height:64px}.modal[data-scene="library"] .story-card .card-act{grid-column:1/-1;width:100%}.modal[data-scene="library"] .story-card .card-act button{width:100%}}
 .modal.scene-theme[data-scene="artistWorkshop"] { --scene-accent: #cab7ec; --scene-dark: #392a49; }
 .modal.scene-theme[data-scene="jeweler"] { --scene-accent: #a7d4da; --scene-dark: #263743; }
 .modal.scene-theme[data-scene="junker"] { --scene-accent: #c5ae91; --scene-dark: #3e3028; }
@@ -2159,6 +2197,24 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
 .modal[data-scene="arena"] .arena-foe > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .modal[data-scene="arena"] .arena-act button { min-height:44px; white-space:normal; }
 .modal[data-scene="arena"] .arena-list .rank-emblem { width:32px; height:32px; vertical-align:middle; margin-right:5px; object-fit:contain; }
+/* Панели дисциплин арены: крупные гербы, прогресс и компактная статистика. */
+.modal[data-scene="arena"] .arena-mode-panel {display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px 14px;padding:12px;border:3px double #aa8953;background:radial-gradient(ellipse at 15% 45%,#a47d3f38,transparent 70%),linear-gradient(125deg,#30271e,#151a20);box-shadow:0 4px 12px #0008}
+.modal[data-scene="arena"] .arena-mode-art {width:90px;aspect-ratio:1;display:grid;place-items:center}
+.modal[data-scene="arena"] .arena-mode-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.modal[data-scene="arena"] .arena-mode-copy {min-width:0;display:grid;gap:8px;overflow-wrap:anywhere}
+.modal[data-scene="arena"] .arena-mode-copy>b {font:700 clamp(19px,3vw,25px)/1.25 Georgia,serif;color:#f0d7a6}
+.modal[data-scene="arena"] .arena-mode-copy small {color:#e0d2ba;line-height:1.4}
+.modal[data-scene="arena"] .arena-mode-copy progress {width:100%;height:10px;accent-color:#d6b26c}
+.modal[data-scene="arena"] .arena-mode-panel[data-arena-mode="puzzle"] {border-color:#a69bc3;background:radial-gradient(ellipse at 15% 45%,#9271b43d,transparent 70%),linear-gradient(125deg,#30283e,#161b21)}
+.modal[data-scene="arena"] .arena-mode-panel[data-arena-mode="daily"] {border-color:#d1a85d}
+.modal[data-scene="arena"] .arena-mode-panel .arena-metric {border:1px solid #a98b5066;border-radius:4px;background:#171a1c}
+.modal[data-scene="arena"] .arena-mods {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.modal[data-scene="arena"] .arena-mod {min-width:0;min-height:76px;white-space:normal;overflow-wrap:anywhere;padding:10px;border:1px solid #856d4a;background:linear-gradient(145deg,#3b3023,#1d1b19)}
+.modal[data-scene="arena"] .arena-mod.on {border-color:#e1bc70;box-shadow:inset 0 0 0 1px #e1bc70;background:linear-gradient(145deg,#554020,#29251a)}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list {list-style:none;padding:0}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list li {padding:8px 10px;border-left:2px solid #927b52;background:#191a1cdd;border-bottom:1px solid #a3895440;line-height:1.4;color:#dfd1b8;overflow-wrap:anywhere}
+.modal[data-scene="arena"] .arena-mode-panel~.arena-list li.ok {border-left-color:#9bcf81;color:#c6e2ad}
+@media(max-width:600px){.modal[data-scene="arena"] .arena-mode-panel {grid-template-columns:64px minmax(0,1fr);gap:8px;padding:9px}.modal[data-scene="arena"] .arena-mode-art{width:64px}.modal[data-scene="arena"] .arena-mods{grid-template-columns:1fr}.modal[data-scene="arena"] .arena-mode-copy>b{font-size:19px}}
 @media(max-width:600px) {
   .modal[data-scene="arena"] .arena-versus { grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); }
   .modal[data-scene="arena"] .arena-vs { font-size:14px; }

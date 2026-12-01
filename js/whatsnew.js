@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.3': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Arena modes feature illustrated progress and season panels.' : 'Арена получила иллюстрированные панели испытаний, забегов, головоломок и сезона.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The library and knowledge base have illustrated story and article cards.' : 'В Библиотеке и базе знаний обновлены карточки стражей и статей, добавлена шкала осколков.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Town hall upgrades, wardrobe, crafts, home and mail have a refreshed look.' : 'Преображены здания, гардероб, промыслы, дом и почта Ратуши.',
+    ],
     '2.7.2': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Daily tasks have illustrated cards and a shared progress meter.' : 'Задания дня получили иллюстрированные карточки и общую шкалу прогресса.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The kennel features a larger companion portrait, a diary and illustrated care and incubation.' : 'В питомнике увеличен портрет спутника, обновлены дневник, уход и инкубатор.',

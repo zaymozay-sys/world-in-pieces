@@ -2466,6 +2466,8 @@ const Screens = (() => {
           return _t("<div class=\"card story-card {0}\" style=\"--t:{1}\"><span class=\"icon-wrap\">{2}</span>\n            <div class=\"card-body\"><span class=\"item-title\">{3}{4} {5}</span><span class=\"item-foot\">{6}</span>\n              <span class=\"item-foot\">Где: {7}.{8}</span></div>\n            <div class=\"card-act\">{9}</div></div>", [got ? 'is-done' : '', tierColor(ch.tier), MonsterArt.bust((typeof Art !== 'undefined' && ch.final && Art.hasMonster('dragon-ancient')) ? 'dragon-ancient' : ch.species, ch.tier), got ? (typeof Art !== 'undefined' && Art.has('items/shard') ? `<img class="story-shard" src="${Art.url('items/shard')}" alt="✔"> ` : '✔ ') : '', ch.title, tierChip(ch.tier), ch.lore, ch.where, sleeping ? _t(" Спит, пока не собраны 4 осколка.") : '', got ? _t("<span class=\"badge done\">Осколок у вас</span>") : _t("<button type=\"button\" data-story-find=\"{0}\" {1}>На карте</button>", [ch.id, sleeping ? 'disabled' : ''])]);
         }).join('');
         let storyBlock = _t("<h3>Осколки Великого Сердца: {0}/4{1}</h3>\n          <p class=\"hint\">Самые крупные осколки достались стражам — сильнейшим существам своих земель. Стражи втрое крепче обычных и носят корону на карте.</p>\n          <div class=\"card-list\">{2}</div>", [Story.shards(story), Story.finished(story) ? _t(" · Сердцевина у вас — Грань цела!") : '', chapters]);
+        const shardCount = Story.shards(story);
+        storyBlock = `<section class="library-heart-progress"><img src="art/items/heart.webp" alt=""><div><b>${shardCount} / 4</b><span>${_t("Сюжет: Осколки Великого Сердца")}</span><progress max="4" value="${shardCount}" aria-label="${_t("Сюжет: Осколки Великого Сердца")}"></progress></div></section>` + storyBlock;
         const cyc = Story.cycle(story), newsList = Story.newsAll(story);
         storyBlock += (cyc ? `<p class="hint">${_t("Новый поход: {0}. Стражи крепче, награды больше.", [cyc])}</p>` : '')
           + (newsList.length ? `<h4>${_t("Вести из деревни")}</h4><ul class="story-news-list">${newsList.map((n) => `<li>${n}</li>`).join('')}</ul>` : '')
@@ -3380,7 +3382,10 @@ const credits = {
       else if (Crafts.running(c, id)) { act = `<button type="button" disabled>${_t("Ещё {0}", [hm(Crafts.msLeft(c, id, now))])}</button>`; }
       else if (left <= 0) act = `<button type="button" disabled>${_t("До завтра")}</button>`;
       else act = `<button type="button" ${Profile.data.coins >= cost ? '' : 'disabled'} data-cr-start="${id}">${_t("Начать")}</button>`;
-      return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${J.name()}</span><span class="item-foot">${foot}</span></div><div class="card-act">${act}</div></div>`;
+      const running = Crafts.running(c,id), ready = Crafts.ready(c,id,now);
+      const state = ready ? 'ready' : running ? 'active' : left<=0 ? 'spent' : 'available';
+      const duration = J.hours*Crafts.HOUR;
+      return `<div class="card town-craft" data-town-craft="${id}" data-town-state="${state}"><span class="town-art"><img src="${Art.url('map/'+id)}" alt=""></span><div class="card-body"><span class="item-title">${J.name()}</span><span class="item-foot">${foot}</span>${running ? `<progress value="${Math.max(0,Math.min(duration,duration-Crafts.msLeft(c,id,now)))}" max="${duration}" aria-label="${escText(J.name())}"></progress>` : ''}</div><div class="card-act">${act}</div></div>`;
     }).join('');
     return `${evBanner()}<p class="hint">${_t("Поставили дело — можно заниматься другим, а потом вернуться и забрать. Идёт и тогда, когда игра закрыта.")}</p><div class="card-list">${cards}</div>`;
   }
@@ -3404,7 +3409,7 @@ const credits = {
     const m = mailSync(), esc2 = (x) => String(x).replace(/</g, '&lt;');
     const list = m.box.slice().reverse().map((e) => {
       const l = Mail.BY_ID[e.id], g = l.gift, wasNew = !e.read;
-      return `<div class="card letter${wasNew ? ' new' : ''}" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${esc2(l.subject())}</span><span class="item-foot"><i>${esc2(l.from())}</i><br>${esc2(l.body())}${g ? `<br>${_t("Подарок: {0}", [giftText(g)])}` : ''}</span></div>${g ? `<div class="card-act">${e.claimed ? `<button type="button" disabled>${_t("Получено")}</button>` : `<button type="button" class="primary" data-ml-claim="${e.id}">${_t("Забрать")}</button>`}</div>` : ''}</div>`;
+      return `<div class="card letter${wasNew ? ' new' : ''}" style="--t:#c9b48a"><span class="town-art"><img src="art/ui/note-seal.webp" alt=""></span><div class="card-body"><span class="item-title">${esc2(l.subject())}</span><span class="item-foot"><i>${esc2(l.from())}</i><br>${esc2(l.body())}${g ? `<br>${_t("Подарок: {0}", [giftText(g)])}` : ''}</span></div>${g ? `<div class="card-act">${e.claimed ? `<button type="button" disabled>${_t("Получено")}</button>` : `<button type="button" class="primary" data-ml-claim="${e.id}">${_t("Забрать")}</button>`}</div>` : ''}</div>`;
     }).join('');
     for (const e of m.box) e.read = true;                       // открытая вкладка — все письма прочитаны (подарки остаются)
     return `<p class="hint">${_t("Письма от жителей деревни и от самой игры. Письма между игроками появятся, когда у игры будет сервер.")}</p><div class="card-list">${list || `<p class="hint">${_t("Писем пока нет.")}</p>`}</div>
@@ -3473,7 +3478,8 @@ const credits = {
           }
           return card(`${I.name} ${dots}`, foot, act).replace('<div class="card"', '<div class="card vg-card"').replace('<div class="card-body">', pic + '<div class="card-body">');
         }).join('');
-        body = `<p class="hint">${_t("Золото можно вложить в деревню: улучшения остаются навсегда и принадлежат только вам: в общей деревне каждый игрок пользуется своими уровнями. Уровни 1–5 открываются с 2-го, 4-го, 6-го, 8-го и 10-го цвета героя, уровни 6–10 — с обсидианового, и стоят всё дороже.")}</p>${siegeLine()}<div class="card-list">${cards}</div>`;
+        const levels=Village.IDS.reduce((sum,id)=>sum+Village.lvl(V,id),0), max=Village.IDS.reduce((sum,id)=>sum+Village.maxOf(id),0);
+        body = `<section class="town-overview"><img src="art/map/hall.webp" alt=""><div><b>${_t("Улучшения деревни")}</b><span>${levels} / ${max}</span><progress max="${max}" value="${levels}" aria-label="${_t("Улучшения деревни")}"></progress></div></section><p class="hint">${_t("Золото можно вложить в деревню: улучшения остаются навсегда и принадлежат только вам: в общей деревне каждый игрок пользуется своими уровнями. Уровни 1–5 открываются с 2-го, 4-го, 6-го, 8-го и 10-го цвета героя, уровни 6–10 — с обсидианового, и стоят всё дороже.")}</p>${siegeLine()}<div class="card-list">${cards}</div>`;
       } else if (s.tab === 'crafts') { body = craftsBody();
       } else if (s.tab === 'home') { body = homeBody();
       } else if (s.tab === 'mail') { body = mailBody();
@@ -3487,8 +3493,9 @@ const credits = {
             : it.arena ? `<button type="button" disabled>${_t("Арена: {0}", [World.RANKS[it.arena]])}</button>`
             : it.season ? `<button type="button" disabled>${_t("Сезон арены: {0}", [World.RANKS[World.SEASON_TITLE_RANK]])}</button>`
             : `<button type="button" ${Profile.data.coins >= it.price && !locked ? '' : 'disabled'} data-vg-cos="${kind}:${it.id}">${_t("Купить")}: ${money(it.price)}</button>`;
-          const swatch = it.color ? `<i class="frame-swatch" style="background:${it.color};box-shadow:0 0 8px ${it.color}"></i> ` : '';
-          return card(`${swatch}${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a');
+          const art = kind==='frames' ? 'ui/frame-'+it.id : it.arena ? 'ui/rank-'+(it.arena+1) : 'ui/medal-visit';
+          const pic = Art.has(art) ? `<span class="town-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span>` : '';
+          return card(`${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a').replace('<div class="card"',`<div class="card town-wardrobe" data-town-state="${on?'equipped':own?'owned':locked||it.earn||it.arena||it.season?'locked':'available'}"`).replace('<div class="card-body">',pic+'<div class="card-body">');
         };
         body = `<p class="hint">${_t("Титулы и рамки портрета силу не меняют — это просто красиво.")}</p>
           <h3>${_t("Титулы")}</h3><div class="card-list">${(() => {
@@ -3568,6 +3575,8 @@ const credits = {
   }
   const runState = () => { const r = Profile.data.run = Run.clean(Profile.data.run); return r; };
   const arenaMetric = (key,label,value) => `<div class="arena-metric" data-arena-metric="${key}"><small>${label}</small><b>${value}</b></div>`;
+  const arenaModePanel = (kind,art,title,detail,metrics,progress='') => `<section class="arena-rank arena-mode-panel" data-arena-mode="${kind}"><div class="arena-mode-art"><img src="art/ui/${art}.webp" alt=""></div><div class="arena-mode-copy"><b>${title}</b>${detail ? `<small>${detail}</small>` : ''}${progress}</div>${metrics ? `<div class="arena-metrics">${metrics}</div>` : ''}</section>`;
+  const arenaProgress = (value,max,label) => `<progress value="${Math.max(0,Math.min(max,value))}" max="${Math.max(1,max)}" aria-label="${escText(label)}"></progress>`;
   const arenaRankPanel = (a) => {
     const max = a.rank >= World.RANKS.length - 1;
     const left = Math.max(0, World.ARENA_DAILY - a.fights);
@@ -3683,9 +3692,8 @@ const credits = {
         const r = runState(), T = Hero.tierFor(Profile.level()), nxt = r.on ? Run.shadow(r, Profile.level(), (Profile.data.map && Profile.data.map.seed) | 0, Factions.ORDER) : null;
         const money1 = (n) => MonsterArt.moneyHtml(n);
         body = `<p class="hint">${_t("Забег — серия боёв с тенями подряд, каждая сильнее предыдущей. За каждую победу в копилку идут монеты: после волны можно продолжить или забрать. Поражение или бегство отнимают {0}% копилки.", [Math.round((1 - Run.LOSS_KEEP) * 100)])}</p>
-          <div class="arena-rank"><b>${r.on ? _t("Волна {0} из {1}", [r.wave, Run.MAX_WAVE]) : _t("Забег не начат")}</b>
-            <small>${_t("Рекорд: волна {0} · наибольшая копилка: {1} · забегов: {2}", [r.best || '—', r.bestPot ? money1(r.bestPot) : '—', r.runs])}</small>
-            ${Profile.level()>=Run.MASTER_LEVEL||r.masterBest?`<small>${_t("Рекорд мастера: волна {0}",[r.masterBest||'—'])}</small>`:''}</div>
+          ${arenaModePanel('run','medal-depth',r.on ? _t("Волна {0} из {1}", [r.wave, Run.MAX_WAVE]) : _t("Забег не начат"),_t("Рекорд: волна {0} · наибольшая копилка: {1} · забегов: {2}", [r.best || '—', r.bestPot ? money1(r.bestPot) : '—', r.runs]),'',r.on ? arenaProgress(r.wave-1,Run.MAX_WAVE,_t("Волна {0} из {1}",[r.wave,Run.MAX_WAVE])) : '')}
+          ${Profile.level()>=Run.MASTER_LEVEL||r.masterBest?`<p class="hint">${_t("Рекорд мастера: волна {0}",[r.masterBest||'—'])}</p>`:''}
           ${r.on&&r.mod==='master'?`<p class="hint">${_t("Забег мастера")} · ${World.ARENA_RULES.find(x=>x.id===nxt.rule).name} · ${_t("ХП ×{0}, урон ×{1}",[nxt.master.hp.toFixed(2),nxt.master.dmg.toFixed(2)])}</p>`:''}
           ${r.on ? `<p>${_t("В копилке: {0}", [money1(r.pot)])}</p><div class="arena-foe"><span class="arena-fig">${Figures.avatar(Factions.heroKind(nxt.faction, nxt.gender), null)}</span>
             <div><b>${escText(nxt.nick)}</b><small>${_t("Тень: {0} · уровень {1} · ум {2}", [Factions.get(nxt.faction).name, nxt.level, Math.round(nxt.ai)])}</small></div></div>
@@ -3700,7 +3708,7 @@ const credits = {
         for (let i = 0; i < 36; i++) cells.push(`<button type="button" class="lh-cell${s.pzSel === i ? ' sel' : ''}${lhAnim({ preview: s.pzPreview, fall: s.pzFall }, i)}" data-pzcell="${i}" ${pz.done || s.pzPreview || s.pzFall ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${lhStone(s.pzPreview ? s.pzPreview.typ[i] : g.typ[i], s.pzPreview ? s.pzPreview.sp[i] : g.sp[i])}</button>`);
         const star = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
         body = `<p class="hint">${_t("Головоломка дня: одно поле на всех, всего {0 ход|хода|ходов}. Набирайте очки — линии из 4 дают взрывной камень ✸, из 5 — линейный ✦. Звёзды: {1} / {2} / {3 очко|очка|очков}; за каждую новую звезду — монеты (раз в день).", [Puzzle.movesOf(pz), Puzzle.STARS[0], Puzzle.STARS[1], Puzzle.STARS[2]])}</p>
-          <div class="arena-rank"><b>${star(pz.stars)}</b> <small>${_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total])}</small></div>
+          ${arenaModePanel('puzzle','medal-lines',star(pz.stars),_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total]),'',arenaProgress(Puzzle.movesLeft(pz),Puzzle.movesOf(pz),_t("Ходов осталось: {0}",[Puzzle.movesLeft(pz)])))}
           ${pz.moves.length || pz.done ? '' : `<div class="arena-rank">${[1, 2, 3].map((n) => `<button type="button" class="${pz.lvl === n ? 'primary' : ''}" data-pzlvl="${n}">${[_t("Лёгкая: 10 ходов"), _t("Обычная: 8 ходов"), _t("Трудная: 6 ходов, награда ×1,6")][n - 1]}</button>`).join(' ')}</div>`}
           <div class="lh-board">${cells.join('')}</div>
           ${pz.done ? `<p class="hint">${_t("На сегодня всё. Новая головоломка — завтра.")}</p>` : ''}`;
@@ -3710,8 +3718,7 @@ const credits = {
         const hist = (a.history || []).map((h) => `<li>${World.seasonLabel(h.s)}: <b>${World.RANKS[h.best]}</b> · ${_t("побед {0} · поражений {1}", [h.w, h.l])}</li>`).join('');
         const log = (a.log || []).map((e) => `<li class="${e.win ? 'ok' : ''}">${e.day} · ${e.win ? '✔' : '✘'} ${escText(e.nick || '')}${e.rule ? ' · ' + ruleName(e.rule) : ''}${e.rev ? ' · ' + _t("реванш") : ''}</li>`).join('');
         body = `<p class="hint">${_t("Сезон длится неделю (с понедельника). В конце недели ранг опускается на 2 ступени, а за лучший ранг сезона — монеты; с ранга «{0}» ещё и титул.", [World.RANKS[World.SEASON_TITLE_RANK]])}</p>
-          <div class="arena-rank"><b>${_t("Сезон {0}", [World.seasonLabel(a.season)])}</b>
-            <small>${_t("Лучший ранг: {0} · побед {1} · поражений {2}", [World.RANKS[a.sBest || 0], a.sWins || 0, a.sLosses || 0])}</small></div>
+          ${arenaModePanel('results','medal-arena',_t("Сезон {0}", [World.seasonLabel(a.season)]),_t("Лучший ранг: {0} · побед {1} · поражений {2}", [World.RANKS[a.sBest || 0], a.sWins || 0, a.sLosses || 0]),arenaMetric('wins',_t("Победы"),a.wins)+arenaMetric('losses',_t("Поражения"),a.losses)+arenaMetric('rate','%',pct+'%'))}
           <ul class="arena-list"><li>${_t("Всего: побед {0}, поражений {1} ({2}%)", [a.wins, a.losses, pct])}</li>
             <li>${_t("Серия побед: {0} · лучшая серия: {1}", [a.streak || 0, a.bestStreak || 0])}</li>
             <li>${_t("Лучший ранг за всё время: {0}", [World.RANKS[a.best]])}</li></ul>
@@ -3723,7 +3730,7 @@ const credits = {
         body = `<p class="hint">${_t("Одно испытание на всех в этот день: то же поле, тот же противник и одинаковый герой 30-го уровня — без вещей, зелий, эликсиров и питомца. Заклинания — те, что вы уже открыли. Очки: победа — 1000, плюс за оставшееся ХП и за скорость.")}</p>
           <div class="arena-foe"><span class="arena-fig">${MonsterArt.bust(ch.species, ch.tier)}</span>
             <div><b>${m.name}</b> ${tierChip(ch.tier)}<small>${_t("Испытание {0}", [/^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day.split("-").reverse().join(".") : c.day])}</small></div></div>
-          <p>${_t("Попыток сегодня: {0} из {1} · лучший результат: {2}", [left, World.CH_TRIES, c.best || '—'])}</p>
+          ${arenaModePanel('daily','medal-daily',_t("Испытание дня"),_t("Попыток сегодня: {0} из {1} · лучший результат: {2}", [left, World.CH_TRIES, c.best || '—']),'',arenaProgress(left,World.CH_TRIES,_t("Попыток сегодня: {0} из {1} · лучший результат: {2}",[left,World.CH_TRIES,c.best||'—'])))}
           <div class="arena-act"><button type="button" class="primary" data-arena="challenge" ${left > 0 ? '' : 'disabled'}>${left > 0 ? _t("Начать попытку") : _t("Попытки закончились — до завтра")}</button><button type="button" data-arena="share" ${c.best ? '' : 'disabled'}>${_t("Скопировать результат")}</button></div>
           ${hist ? `<h3>${_t("Ваши результаты")}</h3><ul class="arena-list">${hist}</ul>` : ''}`;
       }
@@ -4091,8 +4098,13 @@ const credits = {
     const source = query ? Wiki.search(query) : filter !== 'all' ? Wiki.ARTICLES : Wiki.BASE;
     const list = source.filter((a) => wikiFilterMatch(a, filter));
     if (!list.length) return `<p class="hint">${_t("Ничего не найдено")}</p>`;
-    if (query || filter !== 'all') return `<div class="wiki-list">${list.map((a) => `<button type="button" class="wiki-item" data-wart="${a.id}">${a.title()}</button>`).join('')}</div>`;
-    return Wiki.SECTIONS().map(([sid, name]) => `<h3 class="wiki-sec">${name}</h3><div class="wiki-list">${list.filter((a) => a.sec === sid).map((a) => `<button type="button" class="wiki-item" data-wart="${a.id}">${a.title()}</button>`).join('')}</div>`).join('');
+    const fallback = { battle:'ui/medal-arena', world:'ui/medal-visit', gear:'ui/medal-craft', home:'ui/medal-hatch', games:'ui/medal-lines', creatures:'ui/medal-elite', pets:'ui/medal-hatch' };
+    const entry = a => {
+      const key = Wiki.banner(a), art = key && Art.has(key) ? key : fallback[a.sec] || 'ui/medal-visit';
+      return `<button type="button" class="wiki-item" data-wart="${a.id}"><span class="wiki-item-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span><span>${escText(a.title())}</span></button>`;
+    };
+    if (query || filter !== 'all') return `<p class="wiki-count">${_t("Найдено: {0}",[list.length])}</p><div class="wiki-list">${list.map(entry).join('')}</div>`;
+    return Wiki.SECTIONS().map(([sid, name]) => { const section = list.filter(a => a.sec === sid); return `<section class="wiki-index-section"><h3 class="wiki-sec">${name}<small>${section.length}</small></h3><div class="wiki-list">${section.map(entry).join('')}</div></section>`; }).join('');
   };
   const wiki = {
     html() {
@@ -4107,7 +4119,7 @@ const credits = {
           + `${(a.go || []).length ? `<div class="wiki-go">${a.go.map(([id, lab]) => `<button type="button" data-wgo="${id}">${_t("Открыть: {0}", [lab()])}</button>`).join('')}</div>` : ''}`
           + `${see.length ? `<div class="wiki-see"><b>${_t("Смотрите также")}:</b> ${see.map((x) => `<button type="button" class="wk-link" data-wart="${x.id}">${x.title()}</button>`).join(' · ')}</div>` : ''}</article>`;
       } else {
-        body = `<input type="search" class="wiki-q" data-wq placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
+        body = `<section class="wiki-index-cover"><h3>${_t("Энциклопедия")}</h3><input type="search" class="wiki-q" data-wq aria-label="${_t("Поиск по базе знаний")}" placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"></section><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
       }
       return `<div class="modal" role="dialog" aria-label="${_t("База знаний")}">${head(_t("База знаний"))}<div class="screen-body tavern-body">${body}</div></div>`;
     },

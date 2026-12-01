@@ -19,6 +19,8 @@ const { chromium } = require('playwright');
       await page.locator('.wiki-filterbar [data-wfilter="m:"]').click();
       const creatureCount = await page.locator('.wiki-res [data-wart^="m:"]').count();
       if (!creatureCount) throw new Error('Creature filter returned no articles');
+      if (await page.locator('.wiki-res .wiki-item-art img').count() !== creatureCount) throw new Error('Missing illustrated catalogue entries');
+      if (!(await page.locator('.wiki-count').count())) throw new Error('Missing search result count');
       await page.locator('.wiki-res [data-wart^="m:"]').first().click();
       await page.locator('.wiki-codex').waitFor();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
