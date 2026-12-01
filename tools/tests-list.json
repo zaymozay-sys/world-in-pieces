@@ -2,6 +2,7 @@
   "tests/syntax.test.js",
   "tests/lint.test.js",
   "tests/anim.test.js",
+  "tests/sound-feedback.test.js",
   "tests/econmodel238.test.js",
   "tests/battle-dock.test.js",
   "tests/search.test.js",
