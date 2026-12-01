@@ -1500,8 +1500,9 @@ const MapView = (() => {
     if (st.pos === i || HexMap.dist(map.cells[st.pos], map.cells[i]) <= 1) return fn();
     walkTo(i, fn, true);
   }
-  const resultCard = (title, html, extra = '', compact = false) => {
-    el['map-card'].innerHTML = `<div class="map-card${compact ? ' mc-compact-loot' : ''}"><div class="mc-body"><b class="mc-title">${title}</b><div class="mc-result">${html}</div>${extra}<div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
+  const discoveryHead = (glyph,title,tier='',status='') => `<header class="discovery-head"><img src="art/map/ev-${glyph}.webp" alt=""><div><b class="mc-title">${title}</b>${tier ? colorChip(tier) : ''}${status ? `<small>${status}</small>` : ''}</div></header>`;
+  const resultCard = (title, html, extra = '', compact = false, glyph = '') => {
+    el['map-card'].innerHTML = `<div class="map-card${compact ? ' mc-compact-loot' : ''}${glyph?' discovery-result':''}"><div class="mc-body">${glyph?discoveryHead(glyph,title):`<b class="mc-title">${title}</b>`}<div class="mc-result">${html}</div>${extra}<div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   };
   // Добыча из тайника: настоящие игровые значки, цвет и количество; название доступно и без распознавания рисунка.
   function cacheLootHtml(coins, drops) {
@@ -1542,11 +1543,11 @@ const MapView = (() => {
     let body = '', act = '';
     if (e.kind === 'cache') {
       body = _t("Под корнями старого дерева что-то блестит — чей-то тайник. Схватить быстро: добычи больше на половину, но рядом может дремать страж. Вскрыть осторожно: безопасно, добыча обычная.");
-      act = `<button type="button" class="primary" data-ev="take" data-mode="fast" data-e="${e.id}">${_t("Схватить (+50%, риск)")}</button><button type="button" class="primary" data-ev="take" data-mode="safe" data-e="${e.id}">${_t("Вскрыть осторожно")}</button>`;
+      act = `<button type="button" class="primary discovery-choice risky" data-ev="take" data-mode="fast" data-e="${e.id}"><b>${_t("Схватить (+50%, риск)")}</b><span>${MonsterArt.moneyHtml(Math.round(World.cacheCoins(T)*1.5))}</span></button><button type="button" class="primary discovery-choice safe" data-ev="take" data-mode="safe" data-e="${e.id}"><b>${_t("Вскрыть осторожно")}</b><span>${MonsterArt.moneyHtml(World.cacheCoins(T))}</span></button>`;
     } else if (e.kind === 'altar') {
       body = _t("Камень с рунами тихо гудит. Можно попросить одно благословение на {0 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS.might.fights])
         + (d.blessing && d.blessing.fights > 0 ? _t(" Сейчас на вас: {0} (ещё боёв: {1}) — новое заменит его.", [World.BLESSINGS[d.blessing.kind].name, d.blessing.fights]) : '');
-      act = Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary" data-ev="bless" data-k="${k}" data-e="${e.id}">${b.name}: ${b.desc}</button>`).join('');
+      act = Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary discovery-choice" data-ev="bless" data-k="${k}" data-e="${e.id}"><img src="art/ui/stat-${k==='might'?'power':'health'}.webp" alt=""><b>${b.name}</b><span>${b.desc}</span></button>`).join('');
     } else if (e.kind === 'merchant') {
       st.evShop = st.evShop || {};
       const offers = st.evShop[e.id] = st.evShop[e.id] || merchantOffers(e);
@@ -1560,7 +1561,7 @@ const MapView = (() => {
       body = _t("Засада! Из кустов выскакивает {0} ★ — элитное существо со свойством «{1}»: {2}.", [Bestiary.MONSTERS[id].name, World.AFFIXES[affix].name, World.AFFIXES[affix].desc]);
       act = `<button type="button" class="primary" data-ev="ambush" data-id="${id}" data-affix="${affix}" data-t="${T}" data-e="${e.id}">${_t("В бой")}</button>`;
     }
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${E.name}</b> ${colorChip(T)}<p class="hint">${body}</p><div class="mc-act">${act}<button type="button" data-act="close">${_t("Уйти")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card discovery-card" data-discovery="${e.kind}"><div class="mc-body">${discoveryHead(E.glyph,E.name,T)}<p class="hint">${body}</p><div class="mc-act">${act}<button type="button" data-act="close">${_t("Уйти")}</button></div></div></div>`;
   }
   // 1.6.5 (A2-01): цена у торговца считается от цены расходника НА ВАШЕМ УРОВНЕ (как в Лавке), а не от базовой: раньше на 46-м уровне
   // за 348 меди давали товар, который Лавка продаёт за ~12 000. Цена не хранится в предложении — старые сохранённые предложения тоже исправляются.
@@ -1594,13 +1595,13 @@ const MapView = (() => {
       const drops = Bestiary.rollDrops(speciesFor(T), T, Math.random, d.faction, Hero.tierFor(Profile.level())).resources;
       for (const r of drops) Profile.addRes(r.kind, r.tier, r.n);
       useEvent(e); renderHud(); if (typeof onEconomyChanged === 'function') onEconomyChanged();
-      return resultCard(_t("Тайник"), cacheLootHtml(coins, drops), '', true);
+      return resultCard(_t("Тайник"), cacheLootHtml(coins, drops), '', true,'cache');
     }
     if (k === 'bless') {
       worldMedal('altar');
       d.blessing = { kind: b.dataset.k, fights: World.BLESSINGS[b.dataset.k].fights };
       useEvent(e);
-      return resultCard(_t("Древний алтарь"), _t("Благословение: {0} — {1} на {2 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS[b.dataset.k].name, World.BLESSINGS[b.dataset.k].desc, d.blessing.fights]));
+      return resultCard(_t("Древний алтарь"), _t("Благословение: {0} — {1} на {2 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS[b.dataset.k].name, World.BLESSINGS[b.dataset.k].desc, d.blessing.fights]),'',false,'altar');
     }
     if (k === 'buy') {
       const offers = (st.evShop || {})[e.id]; const o = offers && offers[Number(b.dataset.n)];
@@ -1645,7 +1646,7 @@ const MapView = (() => {
     const act = done ? '' : m.kind === 'spring'
       ? Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary" data-lm="look" data-m="${m.id}" data-k="${k}">${b.name}: ${b.desc}</button>`).join('')
       : `<button type="button" class="primary" data-lm="look" data-m="${m.id}">${_t("Осмотреть")}</button>`;
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${L.name}</b> ${colorChip(T)}<p class="hint">${LM_TEXT[m.kind]}${done ? ' ' + _t("Вы здесь уже всё осмотрели.") : ' ' + _t("Опыт: +{0}", [xp])}${!done && m.kind === 'spring' ? ' ' + _t("Выберите благословение; новое заменит прежнее.") : ''}</p><div class="mc-act">${act}<button type="button" data-act="close">${done ? _t("Закрыть") : _t("Уйти")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card discovery-card" data-discovery="${m.kind}" data-discovered="${done}"><div class="mc-body">${discoveryHead(L.glyph,L.name,T,done?_t("осмотрено"):_t("не осмотрено"))}<p class="hint">${LM_TEXT[m.kind]}${done ? ' ' + _t("Вы здесь уже всё осмотрели.") : ''}${!done && m.kind === 'spring' ? ' ' + _t("Выберите благословение; новое заменит прежнее.") : ''}</p>${done?'':`<div class="discovery-xp">${_t("Опыт: +{0}",[xp])}</div>`}<div class="mc-act">${act}<button type="button" data-act="close">${done ? _t("Закрыть") : _t("Уйти")}</button></div></div></div>`;
   }
   function revealArea(center, r) {
     let added = 0;
@@ -1661,7 +1662,7 @@ const MapView = (() => {
     const loot = (n, share = 1) => {
       for (let k = 0; k < n; k++) {
         const drops = Bestiary.rollDrops(speciesFor(T), T, Math.random, d.faction, Hero.tierFor(Profile.level())).resources;
-        for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`); }
+        for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`<span class="discovery-loot">${MonsterArt.resIcon(r.kind,r.tier)}<span>${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}</span></span>`); }
       }
     };
     const coins = (mult) => { const c = Math.round(World.cacheCoins(T) * mult); Profile.addCoins(c); lines.unshift(_t("Монеты: {0}", [MonsterArt.moneyHtml(c)])); };
@@ -1689,7 +1690,7 @@ const MapView = (() => {
     renderEvents(); renderFog(); renderHud(); save();
     if (typeof onEconomyChanged === 'function') onEconomyChanged();
     toast(_t("Найдено: {0} ({1} из {2})", [L.name, Object.keys(st.found).length, world.landmarks.length]), 3200);
-    resultCard(L.name, lines.join('<br>') || _t("Ничего ценного, но место запомнилось."));
+    resultCard(L.name, lines.join('<br>') || _t("Ничего ценного, но место запомнилось."),'',false,L.glyph);
   }
 
   /* ---------- 1.6.9: закладки на карте ---------- */
