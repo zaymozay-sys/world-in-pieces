@@ -7,10 +7,11 @@ const url = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
   try {
     for (const width of [320, 390, 1280]) {
       const context = await browser.newContext({viewport:{width,height:844}});
+      await context.addInitScript(() => { try { localStorage.setItem('wip-lang', 'ru'); } catch (e) { /* storage unavailable */ } });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.goto(url);
-      await page.waitForFunction(() => typeof Profile !== 'undefined' && typeof Screens !== 'undefined' && document.body.classList.contains('mode-map'));
+      await page.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && typeof Screens !== 'undefined' && document.body.classList.contains('mode-map'));
       await page.evaluate(() => {
         Profile.data.wins = 30;
         Profile.data.puzzle = Puzzle.clean({day:Daily.today()});
@@ -39,6 +40,7 @@ const url = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.locator('.today-task').evaluateAll(es => es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
       assert.equal(await page.locator('.today-art img').evaluateAll(es => es.every(e=>e.complete && e.naturalWidth>0)),true);
       await page.locator('[data-today="journal"]').click();
+      await page.locator('.quest-journal').waitFor({state:'visible'});
       assert.equal(await page.locator('.quest-journal').count(),1);
       assert.deepEqual(errors,[]);
       await context.close();
