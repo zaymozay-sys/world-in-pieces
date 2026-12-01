@@ -17,16 +17,22 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         const e = MapView.world.events.find(x => x.kind === 'cache');
         if (!e) return null;
         MapView.state.evUsed[e.id] = 0; MapView.showEvent(e);
+        const choices=document.querySelectorAll('.discovery-card .discovery-choice').length;
+        const illustrated=!!document.querySelector('.discovery-card .discovery-head img');
         const coins = Profile.data.coins;
         document.querySelector('#map-card [data-ev="take"][data-mode="safe"]').click();
         const card = document.querySelector('#map-card .mc-compact-loot');
-        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
+        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, choices,illustrated, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
       });
       if (loot) {
         assert.ok(loot.coins > 0 && loot.card && loot.icons);
+        assert.equal(loot.choices,2);
+        assert.equal(loot.illustrated,true);
         assert.ok(loot.width <= Math.min(width,420)+1);
         await page.locator('#map-card [data-act="close"]').click();
       }
+      const altar=await page.evaluate(()=>{const e=MapView.world.events.find(x=>x.kind==='altar');if(!e)return false;MapView.state.evUsed[e.id]=0;MapView.showEvent(e);return true;});
+      if(altar){assert.equal(await page.locator('[data-discovery="altar"] [data-ev="bless"] img').count(),2);await page.locator('#map-card [data-act="close"]').click();}
       await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Profile.data.coins = 0; Screens.open('forge'); });
       await page.locator('[data-tab="craft"]').click();
       assert.ok(await page.locator('.craft-unit .forge-readiness progress').count() > 0);

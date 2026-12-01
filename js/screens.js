@@ -359,6 +359,7 @@ const Screens = (() => {
       decorateWorkshop();
       decorateBrewReceipt();
       decorateKennel();
+      if (cur === 'market') applyMarketQuery();
       if (cur === 'shop' && st.shop.tab === 'sell') applySaleQuery();
       root.querySelectorAll('.tabs:not(.sub)').forEach((t) => { const on = t.querySelector('button.on'); if (on && t.scrollWidth > t.clientWidth + 2) t.scrollLeft = Math.max(0, on.offsetLeft - 24); });   // 2.0.9: активная вкладка видна
       if (keepNow) { const nb = root.querySelector('.screen-body'); if (nb) nb.scrollTop = top; keepScroll = false; }
@@ -585,6 +586,7 @@ const Screens = (() => {
     if (summary) summary.textContent = found ? _t("Найдено вещей: {0} из {1}", [found, cards.length]) : _t("Нет подходящих вещей");
   }
   function onInput(e) {
+    if (cur === 'market' && e.target.dataset.mkq !== undefined) { st.market.q = e.target.value; applyMarketQuery(); return; }
     if (cur === 'valor' && e.target.dataset.vq !== undefined) { st.valor.q = e.target.value; valorFilter(); return; }
     if (cur === 'shop' && e.target.dataset.saleSearch !== undefined) {
       st.shop.saleQ = e.target.value; clearSale(st.shop); applySaleQuery(); return;
@@ -3230,6 +3232,11 @@ const credits = {
 
   /* =============== ТОРГОВЫЕ РЯДЫ (1.3.0): объявления о продаже =============== */
   const MK_KINDS = [['item', _t("Вещи")], ['res', _t("Ресурсы")], ['cons', _t("Расходники")], ['ammo', _t("Боеприпасы")]];
+  function applyMarketQuery() {
+    const q=String(st.market.q||'').trim().toLocaleLowerCase(); let count=0;
+    root.querySelectorAll('[data-mk-pick]').forEach(b=>{const show=!q||b.textContent.toLocaleLowerCase().includes(q);b.hidden=!show;if(show)count++;});
+    const el=root.querySelector('.market-count');if(el)el.textContent=_t("Найдено: {0}",[count]);
+  }
   function mkAssets(kind) {
     if (kind === 'item') return Profile.data.items.filter((e) => Profile.canSellItem(e.uid)).map((e) => ({ key: e.uid, have: 1, name: Gear.item(e).name, icon: itemIcon('', '', e.id), tier: e.tier, entry: e }));
     if (kind === 'res') return Profile.resList().map((r) => ({ key: r.kind + ':' + r.tier, have: r.n, name: resLabel(r.kind, r.tier), icon: MonsterArt.resIcon(r.kind, r.tier), tier: r.tier }));
@@ -3258,7 +3265,8 @@ const credits = {
       if (s.tab === 'lots') {
         const lots = M.lots.map((l) => _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}{2}</span>\n            <span class=\"item-foot\">Цена: {3} · {4}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-mk-withdraw=\"{5}\">Снять</button></div></div>", [lotIcon(l), l.name, l.n > 1 ? ' × ' + l.n : '', money(l.price), Market.etaText(l.price, l.fair), l.id])).join('') || _t("<p class=\"hint\">Лотов нет. Выставьте что-нибудь на вкладке «Выставить».</p>");
         const log = M.log.map((r) => _t("<div class=\"bag-row\"><span>{0} — {1}{2} за {3}</span></div>", [new Date(r.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), r.name, r.n > 1 ? ' × ' + r.n : '', money(r.price)])).join('') || _t("<p class=\"hint\">Продаж ещё не было.</p>");
-        body = _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, Village.maxLots(Profile.data.village), lots, log]);
+        const max=Village.maxLots(Profile.data.village);
+        body = `<section class="market-overview"><img src="art/npc/merchant-portrait.webp" alt=""><div><b>${_t("Мои лоты")}</b><strong>${M.lots.length} / ${max}</strong><progress value="${M.lots.length}" max="${max}" aria-label="${_t("Мои лоты")}"></progress></div></section>` + _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, max, lots, log]);
       } else if (s.tab === 'trader') {
         body = traderBody();
       } else {
@@ -3272,9 +3280,9 @@ const credits = {
           const qty = s.kind === 'item' ? '' : `<div class="qty-picker">${[1, 5, 10, 'all'].map((q) => `<button type="button" class="qs ${s.qty === q ? 'on' : ''}" data-mk-qty="${q}">${q === 'all' ? _t("все") : '×' + q}</button>`).join('')}</div>`;
           const prices = `<div class="qty-picker">${Market.PRICE_STEPS.map((m) => `<button type="button" class="qs ${s.mult === m ? 'on' : ''}" data-mk-mult="${m}">${money(Math.max(1, Math.round(fair * m)))}</button>`).join('')}</div>`;
           const full = (M.lots || []).length >= Village.maxLots(Profile.data.village);
-          panel = _t("<div class=\"pick-detail\"><b>{0} × {1}</b>{2}\n            <p class=\"hint\">Цена за лот (справедливая — {3}):</p>{4}\n            <p class=\"hint\">{5}. Сбор за место: {6} — не возвращается.</p>\n            {7}\n            <div class=\"pick-act\"><button type=\"button\" class=\"primary\" data-mk-list=\"1\" {8}>Выставить за {9}</button></div></div>", [a.name, n, qty, money(fair), prices, Market.etaText(price, fair), money(fee), full ? _t("<p class=\"hint warn\">Не больше {0 лота|лотов|лотов} одновременно.</p>", [Village.maxLots(Profile.data.village)]) : '', !full && Profile.data.coins >= fee ? '' : 'disabled', money(price)]);
+          panel = _t("<div class=\"pick-detail\"><b>{0} × {1}</b>{2}\n            <p class=\"hint\">Цена за лот (справедливая — {3}):</p>{4}\n            <p class=\"hint\">{5}. Сбор за место: {6} — не возвращается.</p>\n            {7}\n            <div class=\"pick-act\"><button type=\"button\" class=\"primary\" data-mk-list=\"1\" {8}>Выставить за {9}</button></div></div>", [a.name, n, qty, money(fair), prices, Market.etaText(price, fair), money(fee), full ? _t("<p class=\"hint warn\">Не больше {0 лота|лотов|лотов} одновременно.</p>", [Village.maxLots(Profile.data.village)]) : '', !full && Profile.data.coins >= fee ? '' : 'disabled', money(price)]).replace('<div class="pick-detail">',`<div class="pick-detail market-detail"><span class="market-product-art">${a.icon}</span>`);
         }
-        body = _t("<div class=\"tabs sub\">{0}</div>\n          <div class=\"two-col\"><div class=\"bag-grid\">{1}</div><div>{2}</div></div>\n          <p class=\"hint\">Надетые вещи не выставляются — сначала снимите их в оружейной.</p>", [MK_KINDS.map(([k, label]) => `<button type="button" class="${k === s.kind ? 'on' : ''}" data-mk-kind="${k}">${label}</button>`).join(''), list, panel]);
+        body = _t("<div class=\"tabs sub\">{0}</div>\n          <div class=\"two-col\"><div class=\"bag-grid\">{1}</div><div>{2}</div></div>\n          <p class=\"hint\">Надетые вещи не выставляются — сначала снимите их в оружейной.</p>", [MK_KINDS.map(([k, label]) => `<button type="button" class="${k === s.kind ? 'on' : ''}" data-mk-kind="${k}">${label}</button>`).join(''), list, panel]).replace('<div class="two-col">',`<div class="market-search"><input type="search" data-mkq value="${escText(s.q||'')}" placeholder="${_t("Поиск по имени")}" aria-label="${_t("Поиск по имени")}"><span class="market-count"></span></div><div class="two-col market-sell">`);
       }
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Торговые ряды\">{0}{1}\n        <div class=\"screen-body tavern-body\"{2}>{3}<p class=\"hint\">Здесь выставляют объявления о продаже. Пока покупатели — странствующие купцы: чем ближе цена к справедливой, тем быстрее купят. Когда у игры появится сервер, ваши лоты увидят другие игроки.</p>\n        {4}{5}</div></div>", [head(_t("Торговые ряды")), tabs([['lots', _t("Мои лоты")], ['sell', _t("Выставить")], ['trader', _t("Торговец")]], s.tab), sceneStyle('market'), typeof Art !== 'undefined' && Art.hasNpc('merchant') ? _t("<div class=\"npc-row\"><span class=\"npc-portrait\">{0}</span><div class=\"npc-say\"><b>Странствующий купец</b><p class=\"hint\">Присматриваюсь к объявлениям: чем справедливее цена, тем быстрее куплю.</p></div></div>", [Art.npcPortrait('merchant')]) : '', s.msg ? `<div class="gear-toast">${s.msg}</div>` : '', body]);
     },
@@ -3282,7 +3290,7 @@ const credits = {
       const s = st.market, d = b.dataset;
       if (d.tab) { s.tab = d.tab; s.msg = ''; return render(); }
       if (d.trBuy) { const deal = traderBuy(d.trBuy); s.msg = deal ? _t("Обмен состоялся.") : _t("Не получилось: не хватает ресурсов."); return changed(); }
-      if (d.mkKind) { s.kind = d.mkKind; s.sel = null; s.qty = 1; s.mult = 1; return render(); }
+      if (d.mkKind) { s.kind = d.mkKind; s.sel = null; s.qty = 1; s.mult = 1; s.q=''; return render(); }
       if (d.mkPick) { s.sel = d.mkPick; s.msg = ''; return render(); }
       if (d.mkQty) { s.qty = d.mkQty === 'all' ? 'all' : Number(d.mkQty); return render(); }
       if (d.mkMult) { s.mult = Number(d.mkMult); return render(); }
@@ -3341,7 +3349,10 @@ const credits = {
   };
   /* =============== 1.8.9: промыслы, дом, почта, странствующий торговец (js/crafts.js, decor.js, mail.js, trader.js) =============== */
   const evNow = () => Events.current(Date.now(), new Date().getTimezoneOffset());
-  const evBanner = () => { const e = evNow(); return `<p class="event-week"><b>${_t("Событие недели: {0}", [e.name()])}</b> — ${e.desc()}.</p>`; };
+  const evBanner = () => { const e = evNow(), now=Date.now(), tz=new Date().getTimezoneOffset(), end=Events.endsAt(now,tz), week=7*86400000;
+    const art={hunt:'medal-arena',games:'medal-lines',travel:'medal-visit',craft:'medal-craft'}[e.id];
+    const when=new Date(end).toLocaleDateString(typeof I18N!=='undefined'&&I18N.lang==='en'?'en-US':'ru-RU',{day:'numeric',month:'short'});
+    return `<section class="event-week event-week-panel" data-week-event="${e.id}"><img src="art/ui/${art}.webp" alt=""><div><b>${_t("Событие недели: {0}", [e.name()])}</b><p>${e.desc()}.</p><small>${_t("До окончания события: {0}",[when])}</small><progress value="${Math.max(0,Math.min(week,week-(end-now)))}" max="${week}" aria-label="${_t("До окончания события: {0}",[when])}"></progress></div></section>`; };
   const craftsState = () => (Profile.data.crafts = Crafts.clean(Profile.data.crafts));
   const decorState = () => (Profile.data.decor = Decor.clean(Profile.data.decor));
   const giftsState = () => (Profile.data.gifts = Gifts.clean(Profile.data.gifts));
@@ -3434,16 +3445,19 @@ const credits = {
     const now = Date.now(), at = Trader.at(now, new Date().getTimezoneOffset()), T = Trader.sync(traderState(), at.cycle);
     if (!at.active) {
       const when = new Date(at.nextAt).toLocaleDateString(typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'long' });
-      return `<p class="hint">${_t("Странствующий торговец появляется раз в десять дней и стоит два дня. Следующий приход — {0}. Он меняет редкие товары на ресурсы: копите шкуры, кости и руду.", [when])}</p>`;
+      return `<section class="market-overview trader-overview"><img src="art/npc/trader-portrait.webp" alt=""><div><b>${_t("Торговец")}</b><strong>${when}</strong><p>${_t("Странствующий торговец появляется раз в десять дней и стоит два дня. Следующий приход — {0}. Он меняет редкие товары на ресурсы: копите шкуры, кости и руду.", [when])}</p></div></section>`;
     }
     const pools = { runes: Runes.SHOP, eggs: Object.keys(Pets.EGGS), res: Object.keys(Bestiary.RESOURCES) };
     const nameOf = (g) => g.type === 'rune' ? Runes.CATALOG[g.id].name : g.type === 'egg' ? Pets.EGGS[g.id].name : Gear.CONSUMABLES[g.id].name;
     const rows = Trader.stock(at.cycle, pools).map((deal) => {
       const have = resAny(deal.give.kind), can = have >= deal.give.n && Trader.canBuy(T, deal.id);
       const act = !Trader.canBuy(T, deal.id) ? `<button type="button" disabled>${_t("Продано")}</button>` : `<button type="button" ${can ? '' : 'disabled'} data-tr-buy="${deal.id}">${_t("Обменять")}</button>`;
-      return `<div class="card" style="--t:#c9b48a"><div class="card-body"><span class="item-title">${nameOf(deal.get)}${deal.get.n > 1 ? ' × ' + deal.get.n : ''}</span><span class="item-foot">${_t("Отдать: {0} × {1} (любого цвета) · у вас: {2}", [Bestiary.RESOURCES[deal.give.kind].name, deal.give.n, have])}</span></div><div class="card-act">${act}</div></div>`;
+      const g=deal.get,key=g.type==='rune'?'runes/'+g.id:g.type==='egg'?'items/pet-egg-'+g.id:null;
+      const icon=key&&Art.has(key)?`<img src="${Art.url(key)}" alt="">`:g.type==='cons'?itemIcon(g.id):'';
+      const state=!Trader.canBuy(T,deal.id)?'sold':can?'ready':'missing';
+      return `<div class="card trader-offer" data-tr-state="${state}"><span class="trader-offer-art">${icon}</span><div class="card-body"><span class="item-title">${nameOf(g)}${g.n > 1 ? ' × ' + g.n : ''}</span><div class="trader-exchange">${MonsterArt.resIcon(deal.give.kind,1)}<span>${_t("Отдать: {0} × {1} (любого цвета) · у вас: {2}", [Bestiary.RESOURCES[deal.give.kind].name, deal.give.n, have])}</span></div><progress value="${Math.min(have,deal.give.n)}" max="${deal.give.n}" aria-label="${escText(Bestiary.RESOURCES[deal.give.kind].name)}"></progress></div><div class="card-act">${act}</div></div>`;
     }).join('');
-    return `<p class="hint">${_t("Торговец у ворот до {0}. Каждый товар — один раз за визит.", [new Date(at.endsAt).toLocaleDateString(typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'long' })])}</p><div class="card-list">${rows}</div>`;
+    return `<section class="market-overview trader-overview"><img src="art/npc/trader-portrait.webp" alt=""><div><b>${_t("Торговец")}</b><strong>${hm(Math.max(0,at.endsAt-now))}</strong><p>${_t("Торговец у ворот до {0}. Каждый товар — один раз за визит.", [new Date(at.endsAt).toLocaleDateString(typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'long' })])}</p></div></section><div class="card-list">${rows}</div>`;
   }
   function traderBuy(id) {
     const at = Trader.at(Date.now(), new Date().getTimezoneOffset()); if (!at.active) return null;
