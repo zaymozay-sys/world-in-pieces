@@ -31,6 +31,27 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(()=>{Screens.close();Screens.open('library');});
+      await p.locator('[data-tab="npc"]').click();
+      assert.equal(await p.locator('.library-heart-progress progress').getAttribute('value'),String(await p.evaluate(()=>Story.shards(Profile.data.story||{shards:{}}))));
+      assert.equal(await p.locator('.library-heart-progress progress').getAttribute('max'),'4');
+      assert.equal(await p.locator('.story-card').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
+      await p.evaluate(()=>{Screens.close();Screens.open('village');});
+      await p.locator('[data-tab="build"]').click();
+      assert.equal(await p.locator('.town-overview progress').getAttribute('value'),String(await p.evaluate(()=>Village.IDS.reduce((n,id)=>n+Village.lvl(Profile.data.village,id),0))));
+      assert.equal(await p.locator('.vg-card').count(),5);
+      await p.locator('[data-tab="wardrobe"]').click();
+      assert.equal(await p.locator('.town-wardrobe .town-art img[src*="frame-"]').count(),6);
+      await p.locator('[data-tab="crafts"]').click();
+      assert.equal(await p.locator('.town-craft').count(),3);
+      await p.evaluate(()=>{Profile.data.crafts.mill.at=Date.now()-Crafts.HOUR;Screens.refresh();});
+      assert.equal(await p.locator('[data-town-craft="mill"]').getAttribute('data-town-state'),'active');
+      assert.equal(await p.locator('[data-town-craft="mill"] progress').getAttribute('max'),String(3*3600000));
+      await p.locator('[data-tab="home"]').click();
+      assert.equal(await p.locator('.home-slot').count(),6);
+      await p.locator('[data-tab="mail"]').click();
+      assert.equal(await p.locator('.letter').count(),await p.locator('.letter .town-art img').count());
+      await p.locator('[data-tab="build"]').click();
       // Бестиарий: реальный изолированный профиль с двумя открытыми видами.
       await p.evaluate(() => {
         Screens.close();
@@ -202,8 +223,17 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await p.locator('.arena-rank-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
       await p.locator('[data-tab="daily"]').click();
       assert.equal(await p.locator('.arena-foe .arena-fig').count(),1);
+      assert.equal(await p.locator('[data-arena-mode="daily"] progress').getAttribute('value'),String(await p.evaluate(()=>Math.max(0,World.CH_TRIES-Profile.data.challenge.tries))));
+      await p.locator('[data-tab="run"]').click();
+      assert.equal(await p.locator('[data-arena-mode="run"] img').count(),1);
+      assert.equal(await p.locator('[data-runmod][aria-pressed="true"]').count(),1);
+      await p.locator('[data-tab="puzzle"]').click();
+      assert.equal(await p.locator('[data-arena-mode="puzzle"] progress').getAttribute('value'),String(await p.evaluate(()=>Puzzle.movesLeft(Profile.data.puzzle))));
+      assert.equal(await p.locator('[data-pzcell]').count(),36);
       await p.locator('[data-tab="results"]').click();
       assert.equal(await p.locator('.arena-rank').count(),1);
+      assert.equal(await p.locator('[data-arena-mode="results"] [data-arena-metric="wins"] b').textContent(),String(await p.evaluate(()=>Profile.data.arena.wins)));
+      assert.equal(await p.locator('[data-arena-mode="results"]').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
       await p.locator('[data-tab="shadows"]').click();
       assert.equal(await p.locator('[data-arena="fight"]').count(),1);
       await p.evaluate(() => { Screens.close(); Screens.open('bank'); });
