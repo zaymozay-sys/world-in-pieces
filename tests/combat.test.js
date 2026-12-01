@@ -416,3 +416,37 @@ console.log('combat: все тесты пройдены');
   assert.strictEqual(n, 3);                                          // самый свежий слой живёт свои 3 хода
   assert.strictEqual(foe.poison.dmg, 0);
 }
+
+ // Визуальные печати заклинаний не меняют механику и не накапливают элементы.
+{
+  const fs = require('fs'), vm = require('vm'), path = require('path');
+  const game = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
+  const code = game.slice(game.indexOf('function spellFeedback('), game.indexOf('function spendMagic('));
+  class Element {
+    constructor() { this.children = []; this.style = { setProperty() {} }; }
+    appendChild(el) { el.parent = this; this.children.push(el); }
+    remove() { if (this.parent) { this.parent.children = this.parent.children.filter(x => x !== this); this.parent = null; } }
+    querySelector() { return this.children.find(x => x.className && x.className.startsWith('spell-feedback ')); }
+    setAttribute() {}
+  }
+  const hero = new Element(), enemy = new Element(), callbacks = [];
+  const show = vm.runInNewContext(code + '\nspellFeedback;', {
+    fEl: side => side === 'left' ? hero : enemy,
+    document: { createElement: () => new Element() },
+    setTimeout: cb => callbacks.push(cb),
+  });
+  show('left', 'lightning');
+  assert.strictEqual(hero.children[0].className, 'spell-feedback spell-feedback-storm');
+  assert.strictEqual(hero.children[0].children.length, 6);
+  show('left', 'heal');
+  show('right', 'mirror');
+  assert.strictEqual(hero.children.length, 1);
+  assert.strictEqual(hero.children[0].className, 'spell-feedback spell-feedback-life');
+  assert.strictEqual(enemy.children[0].className, 'spell-feedback spell-feedback-mirror');
+  callbacks[0]();
+  assert.strictEqual(hero.children.length, 1);
+  callbacks.slice(1).forEach(cb => cb());
+  assert.strictEqual(hero.children.length + enemy.children.length, 0);
+  show('left', 'unknown');
+  assert.strictEqual(hero.children.length, 0);
+}

@@ -1486,6 +1486,7 @@ async function growthBody(cell, side = 'left') {
   while (picks.length < G.stones && near.length) picks.push(near.splice(rnd(near.length), 1)[0]);
   if (side === 'left') note(_t("Дикий рост!"));
   SND.heal();
+  spellFeedback(side, 'heal');
   logEvent(side, _t("{0}: Дикий рост — {1} стали изумрудами x{2}", [f.name, _nn(picks.length, 'камень', 'камня', 'камней'), value]));
   for (const p of picks) grid[p.r][p.c].el.classList.add('morph');
   await sleep(600);
@@ -1506,10 +1507,39 @@ async function growthBody(cell, side = 'left') {
   if (side !== 'left') busy = keepBusy;
 }
 
+// Короткий декоративный отклик на применение магии, отдельно от механики боя.
+function spellFeedback(side, kind) {
+  const fighter = fEl(side);
+  if (!fighter) return;
+  const motifs = {
+    lightning: 'storm', heal: 'life', lick: 'life',
+    fire: 'ember', strike: 'ember', fury: 'ember', sacrifice: 'ember',
+    chaos: 'violet', transmute: 'violet', tide: 'tide',
+    mirror: 'mirror', temper: 'gold', pierce: 'gold', square: 'gold',
+    fang: 'gold', claw: 'gold',
+  };
+  const motif = motifs[kind];
+  if (!motif) return;
+  const prev = fighter.querySelector('.spell-feedback');
+  if (prev) prev.remove();
+  const fx = document.createElement('div');
+  fx.className = 'spell-feedback spell-feedback-' + motif;
+  fx.setAttribute('aria-hidden', 'true');
+  for (let j = 0; j < 6; j++) {
+    const spark = document.createElement('i');
+    spark.style.setProperty('--angle', (j * 60 + 15) + 'deg');
+    spark.style.setProperty('--delay', (j % 3 * 45) + 'ms');
+    fx.appendChild(spark);
+  }
+  fighter.appendChild(fx);
+  setTimeout(() => fx.remove(), 900);
+}
+
 function spendMagic(side, sign, kind = 'lightning') {   // sign: -1 списать, +1 вернуть
   if (side === 'left') battleStyle.spells = Math.max(0, battleStyle.spells - sign);
   for (const t of MAGIC_TYPES) fighters[side].counts[t] += sign * magicCostOf(side, kind);
   renderCounters(side);
+  if (sign < 0) spellFeedback(side, kind);
 }
 
 // Игрок включает/выключает Магию перед своим ходом.
@@ -3388,6 +3418,7 @@ async function castFire(side, cell, opts = {}) {
   stopAim();
   clearSelection();
   if (!opts.free) spendMagic(side, -1, shape === 'point' ? 'pierce' : shape === 'square' ? 'square' : 'fire');
+  else spellFeedback(side, 'fire');
   note(`${title}!`);
   SND.fire();
 

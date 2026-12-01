@@ -5360,3 +5360,51 @@ body.phone #m-legend { background-image: url("data:image/svg+xml;utf8,<svg xmlns
   .beast-field-journal .beast-ctl .beast-sort {font-size:11px;gap:2px}
   .beast-field-journal .beast-search-heading {font-size:13px}
 }
+
+/* Магическая печать над бойцом: собственный цвет и силуэт каждого семейства. */
+.spell-feedback {
+  --spell-color: #e8ca81;
+  position: absolute; inset: 2px; z-index: 3;
+  border-radius: inherit; pointer-events: none;
+  overflow: hidden; animation: spellSealFade .85s ease-out both;
+  box-shadow: inset 0 0 15px 2px var(--spell-color);
+}
+.spell-feedback::before {
+  content: ''; position: absolute; inset: 12% 24%;
+  border: 1px solid var(--spell-color); border-radius: 50%;
+  box-shadow: 0 0 10px var(--spell-color), inset 0 0 7px var(--spell-color);
+  animation: spellSealRing .75s ease-out both;
+}
+.spell-feedback i {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--spell-color);
+  box-shadow: 0 0 7px var(--spell-color);
+  animation: spellSealSpark .72s ease-out var(--delay) both;
+}
+.spell-feedback-storm { --spell-color: #a1bbff; }
+.spell-feedback-storm i { width: 12px; height: 2px; border-radius: 0; }
+.spell-feedback-life { --spell-color: #8be7b0; }
+.spell-feedback-life i { width: 5px; height: 9px; border-radius: 60% 60% 40% 40%; }
+.spell-feedback-ember { --spell-color: #ffac65; }
+.spell-feedback-ember i { width: 4px; height: 9px; border-radius: 90% 10% 70% 30%; }
+.spell-feedback-violet { --spell-color: #c3a2ff; }
+.spell-feedback-violet i { border-radius: 0; }
+.spell-feedback-tide { --spell-color: #83e5eb; }
+.spell-feedback-mirror { --spell-color: #d6f2ff; }
+.spell-feedback-mirror::before { border: 3px double var(--spell-color); }
+.spell-feedback-gold { --spell-color: #ffe3a1; }
+@keyframes spellSealFade { 0%,100% { opacity: 0; } 24%,55% { opacity: .8; } }
+@keyframes spellSealRing { from { transform: scale(.65); } to { transform: scale(1.18); } }
+@keyframes spellSealSpark {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(8px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(38px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spell-feedback { animation: none; opacity: .55; }
+  .spell-feedback::before, .spell-feedback i { animation: none; }
+  .spell-feedback i { display: none; }
+}
+body.anim-min .spell-feedback, body.anim-off .spell-feedback { animation: none; opacity: .55; }
+body.anim-min .spell-feedback::before, body.anim-off .spell-feedback::before { animation: none; }
+body.anim-min .spell-feedback i, body.anim-off .spell-feedback i { display: none; }
