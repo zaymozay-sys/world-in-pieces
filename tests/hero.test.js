@@ -13,6 +13,19 @@ for (let L = 1; L < Hero.MAX_LEVEL - 1; L++) assert.ok(Hero.need(L + 1) > Hero.n
 assert.strictEqual(Hero.need(Hero.MAX_LEVEL), Infinity);
 assert.ok(Hero.need(99) > Hero.need(1) * 10, 'к концу опыта нужно заметно больше (1.3.8: старт замедлен, кривая положе)');
 
+// Начальная кривая быстрее, а прежние герои не теряют уровни.
+assert.strictEqual(Hero.need(1),50);
+assert.strictEqual(Hero.levelOf(70).level,2,'результат первого прогона: 70 опыта уже даёт уровень');
+assert.ok(Hero.totalFor(5)<500,'первые четыре перехода ускорены');
+let oldTotal=0, oldNeed=0;
+for(let L=1;L<Hero.MAX_LEVEL;L++){
+  let x=Hero.nice(Balance.hero.xp.wins0*Math.pow(Balance.hero.xp.winsEnd/Balance.hero.xp.wins0,(L-1)/(Hero.MAX_LEVEL-2))*Balance.hero.xp.perWin*Hero.growth(L));
+  if(x<=oldNeed)x=oldNeed+(x<100?5:x<1000?10:50);
+  oldNeed=x;oldTotal+=x;
+  assert.ok(Hero.totalFor(L+1)<=oldTotal,'старый герой сохраняет уровень '+(L+1));
+  if(L>=10)assert.equal(Hero.need(L),oldNeed,'дальняя кривая не меняется '+L);
+}
+
 // уровень по опыту
 for (let L = 1; L <= Hero.MAX_LEVEL; L++) {
   assert.strictEqual(Hero.levelOf(Hero.totalFor(L)).level, L);
@@ -57,8 +70,8 @@ assert.strictEqual(Hero.xpReward(M.bandit, 1, 1), Balance.hero.xp.perWin);
 let previous = 0;
 for (let L = 1; L < Hero.MAX_LEVEL; L++) {
   const wins = Hero.need(L) / Hero.xpReward(M.bandit, Hero.tierFor(L), L, L);
-  assert.ok(wins >= 20 && wins <= 180, 'ориентир побед: ' + L);
-  if (L > 1) assert.ok(wins / previous < 1.15, 'нет резкого скачка на уровне ' + L);
+  assert.ok(wins >= (L<10?4:20) && wins <= 180, 'ориентир побед: ' + L);
+  if (L > 1) assert.ok(wins / previous < (L<10?1.75:1.15), 'нет резкого скачка на уровне ' + L);
   previous = wins;
 }
 for (let L = 1; L <= 100; L++) {
