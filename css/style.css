@@ -3278,6 +3278,34 @@ body.phone .desk-only { display: none !important; }
 .jr-go { padding: 3px 8px; font-size: 12px; }
 .jr-del { padding: 0 8px; font-size: 14px; line-height: 20px; }
 .jr-ok { color: #9be09b; } .jr-new { color: #f1d98a; } .jr-unk { color: var(--muted); }
+/* Путевой атлас: единая прокрутка, сводка и иллюстрированная летопись. */
+body.mode-map .map-card-wrap:has(.jr-card) {width:min(780px,calc(100vw - 20px));}
+body.mode-map .map-card-wrap .map-card.jr-card {box-sizing:border-box;max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;border:3px double #b49a65;background:linear-gradient(145deg,#30281c,#181b1d);padding:10px;}
+.jr-card .jr-cover {padding:clamp(12px,2vw,20px);margin-bottom:10px;border:3px double #a98c58;background:linear-gradient(100deg,#201b15f7 12%,#211e17d9 70%,#211e17aa),url('../art/ui/map-overview.webp') center/cover;color:#eee0be;}
+.jr-card .jr-cover .mc-title {display:block;text-align:center;font-size:clamp(19px,3vw,25px);margin-bottom:9px;}
+.jr-card .jr-cover p {margin:0 0 7px;font-weight:700;color:#f4dfb5;}
+.jr-card .jr-cover progress {display:block;width:100%;height:12px;accent-color:#c9b376;}
+.jr-card .jr-summary {display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:#e0d1af;}
+.jr-card .jr-summary span {padding:5px 7px;border:1px solid #a98c5866;background:#161912ad;border-radius:4px;}
+.jr-card .jr-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px;}
+.jr-card .jr-section {min-width:0;padding:10px;margin-bottom:8px;border:1px solid #9c81535e;border-radius:5px;background:#16191ce8;overflow-wrap:anywhere;}
+.jr-card .jr-h {margin:0 0 8px;font:700 16px/1.3 Georgia,serif;color:#efdbb3;}
+.jr-card .jr-bars {margin:5px 0 0;gap:5px;}
+.jr-card .jr-bar {height:9px;background:#39382f;}
+.jr-card .jr-row small {color:#e3d7c2;font-size:12px;font-variant-numeric:tabular-nums;}
+.jr-card .jr-list {max-height:none;overflow:visible;margin:0;gap:5px;}
+.jr-card .jr-list li {padding:5px 0;border-bottom:1px solid #b69a5940;}
+.jr-card .jr-go,.jr-card .jr-del {min-height:36px;white-space:normal;overflow-wrap:anywhere;}
+.jr-card .jr-name {max-width:100%;min-width:0;}
+.jr-card .jr-chron .jr-event {display:grid;grid-template-columns:42px minmax(0,1fr);gap:9px;align-items:center;}
+.jr-card .jr-event-art {width:42px;height:42px;object-fit:contain;}
+.jr-card .jr-event-copy {display:grid;gap:3px;min-width:0;color:#eadfc8;font-size:13px;line-height:1.4;}
+.jr-card .jr-event-copy small {color:#c3aa80;font-size:11px;}
+.jr-card .mc-act {position:sticky;bottom:-10px;background:#211d18f5;padding:8px 0;margin:0;justify-content:space-between;}
+.jr-card .mc-act button {min-height:40px;flex:1;white-space:normal;}
+@media(max-width:600px){.jr-card .jr-grid {grid-template-columns:1fr;gap:0}.jr-card .jr-section {padding:8px}.jr-card .jr-go,.jr-card .jr-del {min-height:44px}.jr-card .jr-cover {padding:10px}}
+@media(max-height:520px){body.mode-map .map-card-wrap .map-card.jr-card {max-height:62vh;}}
+@media(min-height:521px){body.mode-map.phone .map-card-wrap:has(.jr-card) .map-card.jr-card {max-height:100%;}}
 #l-amb { pointer-events: none; }
 #l-amb .smoke { fill: #ece6da; opacity: 0; animation: ambSmoke 6s linear infinite; }
 #l-amb .torch-halo { fill: #ffb347; opacity: .18; animation: ambTorch 1.3s ease-in-out infinite alternate; }
