@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.0': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'A faster start: the first nine level transitions are quicker, with no loss of existing hero levels.' : 'Ускорены первые девять переходов уровня: существующие герои не теряют достигнутые уровни.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved tutorial, character creation and guidance toward a suitable first opponent.' : 'Улучшены обучение, создание героя и поиск подходящего первого противника.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The Bestiary is now an illustrated field journal with larger portraits and illustrated loot.' : 'Бестиарий оформлен как полевой журнал с крупными портретами, характеристиками и иллюстрированной добычей.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'New Tactician medal, illustrated coastal chests and centered window headings.' : 'Новая медаль «Тактик», художественные карточки сундуков и центрирование заголовков окон.',
+    ],
     '2.6.9': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Clearer map notifications, filters, minimap, weather panel and keyboard navigation.' : 'Улучшены уведомления карты, фильтры, мини-карта, погода и управление с клавиатуры.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Consistent asset versions prevent outdated interface files from being loaded after the update.' : 'Обновлены версии подключаемых файлов, чтобы старое оформление не оставалось в кэше.',
