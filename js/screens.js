@@ -2466,6 +2466,8 @@ const Screens = (() => {
           return _t("<div class=\"card story-card {0}\" style=\"--t:{1}\"><span class=\"icon-wrap\">{2}</span>\n            <div class=\"card-body\"><span class=\"item-title\">{3}{4} {5}</span><span class=\"item-foot\">{6}</span>\n              <span class=\"item-foot\">Где: {7}.{8}</span></div>\n            <div class=\"card-act\">{9}</div></div>", [got ? 'is-done' : '', tierColor(ch.tier), MonsterArt.bust((typeof Art !== 'undefined' && ch.final && Art.hasMonster('dragon-ancient')) ? 'dragon-ancient' : ch.species, ch.tier), got ? (typeof Art !== 'undefined' && Art.has('items/shard') ? `<img class="story-shard" src="${Art.url('items/shard')}" alt="✔"> ` : '✔ ') : '', ch.title, tierChip(ch.tier), ch.lore, ch.where, sleeping ? _t(" Спит, пока не собраны 4 осколка.") : '', got ? _t("<span class=\"badge done\">Осколок у вас</span>") : _t("<button type=\"button\" data-story-find=\"{0}\" {1}>На карте</button>", [ch.id, sleeping ? 'disabled' : ''])]);
         }).join('');
         let storyBlock = _t("<h3>Осколки Великого Сердца: {0}/4{1}</h3>\n          <p class=\"hint\">Самые крупные осколки достались стражам — сильнейшим существам своих земель. Стражи втрое крепче обычных и носят корону на карте.</p>\n          <div class=\"card-list\">{2}</div>", [Story.shards(story), Story.finished(story) ? _t(" · Сердцевина у вас — Грань цела!") : '', chapters]);
+        const shardCount = Story.shards(story);
+        storyBlock = `<section class="library-heart-progress"><img src="art/items/heart.webp" alt=""><div><b>${shardCount} / 4</b><span>${_t("Сюжет: Осколки Великого Сердца")}</span><progress max="4" value="${shardCount}" aria-label="${_t("Сюжет: Осколки Великого Сердца")}"></progress></div></section>` + storyBlock;
         const cyc = Story.cycle(story), newsList = Story.newsAll(story);
         storyBlock += (cyc ? `<p class="hint">${_t("Новый поход: {0}. Стражи крепче, награды больше.", [cyc])}</p>` : '')
           + (newsList.length ? `<h4>${_t("Вести из деревни")}</h4><ul class="story-news-list">${newsList.map((n) => `<li>${n}</li>`).join('')}</ul>` : '')
@@ -4091,8 +4093,13 @@ const credits = {
     const source = query ? Wiki.search(query) : filter !== 'all' ? Wiki.ARTICLES : Wiki.BASE;
     const list = source.filter((a) => wikiFilterMatch(a, filter));
     if (!list.length) return `<p class="hint">${_t("Ничего не найдено")}</p>`;
-    if (query || filter !== 'all') return `<div class="wiki-list">${list.map((a) => `<button type="button" class="wiki-item" data-wart="${a.id}">${a.title()}</button>`).join('')}</div>`;
-    return Wiki.SECTIONS().map(([sid, name]) => `<h3 class="wiki-sec">${name}</h3><div class="wiki-list">${list.filter((a) => a.sec === sid).map((a) => `<button type="button" class="wiki-item" data-wart="${a.id}">${a.title()}</button>`).join('')}</div>`).join('');
+    const fallback = { battle:'ui/medal-arena', world:'ui/medal-visit', gear:'ui/medal-craft', home:'ui/medal-hatch', games:'ui/medal-lines', creatures:'ui/medal-elite', pets:'ui/medal-hatch' };
+    const entry = a => {
+      const key = Wiki.banner(a), art = key && Art.has(key) ? key : fallback[a.sec] || 'ui/medal-visit';
+      return `<button type="button" class="wiki-item" data-wart="${a.id}"><span class="wiki-item-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span><span>${escText(a.title())}</span></button>`;
+    };
+    if (query || filter !== 'all') return `<p class="wiki-count">${_t("Найдено: {0}",[list.length])}</p><div class="wiki-list">${list.map(entry).join('')}</div>`;
+    return Wiki.SECTIONS().map(([sid, name]) => { const section = list.filter(a => a.sec === sid); return `<section class="wiki-index-section"><h3 class="wiki-sec">${name}<small>${section.length}</small></h3><div class="wiki-list">${section.map(entry).join('')}</div></section>`; }).join('');
   };
   const wiki = {
     html() {
@@ -4107,7 +4114,7 @@ const credits = {
           + `${(a.go || []).length ? `<div class="wiki-go">${a.go.map(([id, lab]) => `<button type="button" data-wgo="${id}">${_t("Открыть: {0}", [lab()])}</button>`).join('')}</div>` : ''}`
           + `${see.length ? `<div class="wiki-see"><b>${_t("Смотрите также")}:</b> ${see.map((x) => `<button type="button" class="wk-link" data-wart="${x.id}">${x.title()}</button>`).join(' · ')}</div>` : ''}</article>`;
       } else {
-        body = `<input type="search" class="wiki-q" data-wq placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
+        body = `<section class="wiki-index-cover"><h3>${_t("Энциклопедия")}</h3><input type="search" class="wiki-q" data-wq aria-label="${_t("Поиск по базе знаний")}" placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"></section><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
       }
       return `<div class="modal" role="dialog" aria-label="${_t("База знаний")}">${head(_t("База знаний"))}<div class="screen-body tavern-body">${body}</div></div>`;
     },

@@ -31,6 +31,11 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(()=>{Screens.close();Screens.open('library');});
+      await p.locator('[data-tab="npc"]').click();
+      assert.equal(await p.locator('.library-heart-progress progress').getAttribute('value'),String(await p.evaluate(()=>Story.shards(Profile.data.story||{shards:{}}))));
+      assert.equal(await p.locator('.library-heart-progress progress').getAttribute('max'),'4');
+      assert.equal(await p.locator('.story-card').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
       // Бестиарий: реальный изолированный профиль с двумя открытыми видами.
       await p.evaluate(() => {
         Screens.close();

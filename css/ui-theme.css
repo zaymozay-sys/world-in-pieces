@@ -1155,6 +1155,18 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 .modal.scene-theme[data-scene="mill"] { --scene-accent: #d9c58b; --scene-dark: #3b3822; }
 .modal.scene-theme[data-scene="lighthouse"] { --scene-accent: #a9d4e1; --scene-dark: #253b43; }
 .modal.scene-theme[data-scene="library"] { --scene-accent: #e8d4a2; --scene-dark: #413524; }
+.modal[data-scene="library"] .library-heart-progress {display:grid;grid-template-columns:clamp(76px,18vw,120px) minmax(0,1fr);align-items:center;gap:12px;padding:12px;margin:10px 0;border:3px double #b59654;background:radial-gradient(ellipse at 18% 50%,#bb975a33,transparent 65%),linear-gradient(120deg,#392a24,#1b1b22);box-shadow:0 3px 12px #0007}
+.modal[data-scene="library"] .library-heart-progress img {width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 6px #0008)}
+.modal[data-scene="library"] .library-heart-progress>div {min-width:0;display:grid;gap:6px;overflow-wrap:anywhere;color:#e7d3a7}
+.modal[data-scene="library"] .library-heart-progress b {font:700 clamp(24px,5vw,38px)/1 Georgia,serif;color:#f4d78f}
+.modal[data-scene="library"] .library-heart-progress progress {width:100%;height:9px;accent-color:#d4aa69}
+.modal[data-scene="library"] .story-card {display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:start;background:linear-gradient(120deg,#332a21,#1c1d22);border-left:3px solid var(--t,#b99a61)}
+.modal[data-scene="library"] .story-card .icon-wrap {width:84px;height:84px;border:0;border-radius:0;background:radial-gradient(#b5a57429,transparent 70%);overflow:visible}
+.modal[data-scene="library"] .story-card .icon-wrap img {object-fit:contain}
+.modal[data-scene="library"] .story-card .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="library"] .story-card .card-act button {min-height:44px;white-space:normal}
+.modal[data-scene="library"] .story-card.is-done {opacity:1;border-left-color:#99bc7e;background:linear-gradient(120deg,#29372b,#1b211f)}
+@media(max-width:600px){.modal[data-scene="library"] .story-card{grid-template-columns:64px minmax(0,1fr);gap:7px}.modal[data-scene="library"] .story-card .icon-wrap{width:64px;height:64px}.modal[data-scene="library"] .story-card .card-act{grid-column:1/-1;width:100%}.modal[data-scene="library"] .story-card .card-act button{width:100%}}
 .modal.scene-theme[data-scene="artistWorkshop"] { --scene-accent: #cab7ec; --scene-dark: #392a49; }
 .modal.scene-theme[data-scene="jeweler"] { --scene-accent: #a7d4da; --scene-dark: #263743; }
 .modal.scene-theme[data-scene="junker"] { --scene-accent: #c5ae91; --scene-dark: #3e3028; }
