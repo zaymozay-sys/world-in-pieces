@@ -1877,14 +1877,17 @@ const MapView = (() => {
       return `<li><button type="button" class="jr-go" data-jump="${i}">${nm || _t("Метка {0}", [n + 1])}</button> <span>${HexMap.terrainName(map, i)} · ${_t("{0 сота|соты|сот} отсюда", [dd])}</span> ${arrow} ${nameIn} <button type="button" class="jr-del" data-delpin="${i}" aria-label="${_t("Снять метку")}">×</button></li>`;
     }).join('') : `<li class="jr-unk">${_t("Меток нет. Кнопка «Метка» ставит их на карту.")}</li>`;
     const chronAll = typeof Chron !== 'undefined' ? Chron.list(Profile.data) : [];
-    const chronRows = chronAll.length ? chronAll.slice(0, 20).map((e) => `<li><span class="jr-unk">${Chron.dateStr(e.t)}</span> ${Chron.text(e)}</li>`).join('') + (chronAll.length > 20 ? `<li class="jr-unk">${_t("Ещё записей: {0}", [chronAll.length - 20])}</li>` : '') : `<li class="jr-unk">${_t("Пока пусто: первые события появятся после боёв и находок.")}</li>`;
-    el['map-card'].innerHTML = `<div class="map-card jr-card"><div class="mc-body"><b class="mc-title">${_t("Журнал исследователя")}</b>
-      <p class="hint">${_t("Исследовано: {0}% суши", [all ? Math.round(got / all * 100) : 0])}</p><div class="jr-bars">${bars}</div>
-      <b class="jr-h">${_t("Победы над существами по цветам")}</b><p class="hint">${_t("Справа: побед и изучено обитателей")}</p><div class="jr-bars jr-wins">${winChart}</div>
-      <b class="jr-h">${_t("Достопримечательности: {0} из {1}", [doneN, lms.length])}</b><ul class="jr-list">${lmRows}</ul>
-      <b class="jr-h">${_t("Метки: {0} из {1}", [st.pins.length, PIN_MAX])}</b><ul class="jr-list">${pinRows}</ul>
-      ${rareSp ? `<b class="jr-h">${_t("Охота за редким зверем")}</b><p class="hint">${rareHint()}</p>` : ''}
-      <b class="jr-h">${_t("Журнал судьбы героя")}</b><p class="hint">${_t("Всего боёв: {0}", [Math.max((Profile.data.stats && Profile.data.stats.battles) || 0, Profile.data.wins || 0)])}</p><ul class="jr-list jr-chron">${chronRows}</ul>
+    const chronArt = { win:'medal-arena', level:'rank-1', shard:'shard-1', pet:'medal-hatch', place:'medal-visit', lord:'medal-giant', ship:'medal-visit', belt:'medal-caches', floor:'medal-depth', rare:'medal-elite', chest:'medal-chests', lh:'medal-daily' };
+    const chronRows = chronAll.length ? chronAll.slice(0, 20).map((e) => `<li class="jr-event" data-event="${e.k}"><img class="jr-event-art" src="art/ui/${chronArt[e.k]}.webp" alt=""><span class="jr-event-copy"><small>${Chron.dateStr(e.t)}</small><span>${escText(Chron.text(e))}</span></span></li>`).join('') + (chronAll.length > 20 ? `<li class="jr-unk">${_t("Ещё записей: {0}", [chronAll.length - 20])}</li>` : '') : `<li class="jr-unk">${_t("Пока пусто: первые события появятся после боёв и находок.")}</li>`;
+    const explored = all ? Math.round(got / all * 100) : 0;
+    const totalBattles = Math.max((Profile.data.stats && Profile.data.stats.battles) || 0, Profile.data.wins || 0);
+    el['map-card'].innerHTML = `<div class="map-card jr-card"><div class="mc-body"><header class="jr-cover"><b class="mc-title">${_t("Журнал исследователя")}</b><p>${_t("Исследовано: {0}% суши", [explored])}</p><progress value="${explored}" max="100" aria-label="${_t("Исследовано: {0}% суши", [explored])}"></progress><div class="jr-summary"><span>${_t("Достопримечательности: {0} из {1}", [doneN, lms.length])}</span><span>${_t("Всего боёв: {0}", [totalBattles])}</span></div></header>
+      <div class="jr-grid"><section class="jr-section"><b class="jr-h">${_t("Исследовано: {0}% суши", [explored])}</b><div class="jr-bars">${bars}</div></section>
+      <section class="jr-section"><b class="jr-h">${_t("Победы над существами по цветам")}</b><p class="hint">${_t("Справа: побед и изучено обитателей")}</p><div class="jr-bars jr-wins">${winChart}</div></section>
+      <section class="jr-section"><b class="jr-h">${_t("Достопримечательности: {0} из {1}", [doneN, lms.length])}</b><ul class="jr-list">${lmRows}</ul></section>
+      <section class="jr-section"><b class="jr-h">${_t("Метки: {0} из {1}", [st.pins.length, PIN_MAX])}</b><ul class="jr-list">${pinRows}</ul></section></div>
+      ${rareSp ? `<section class="jr-section"><b class="jr-h">${_t("Охота за редким зверем")}</b><p class="hint">${rareHint()}</p></section>` : ''}
+      <section class="jr-section jr-chronicle"><b class="jr-h">${_t("Журнал судьбы героя")}</b><ul class="jr-list jr-chron">${chronRows}</ul></section>
       <div class="mc-act"><button type="button" data-act="herocard">${_t("Легенда героя")}</button><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
 

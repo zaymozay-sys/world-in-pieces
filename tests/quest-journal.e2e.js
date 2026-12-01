@@ -39,6 +39,16 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await p.locator('.region-banner').innerText(),await p.evaluate(() => HexMap.TERRAIN.forest.name));
       assert.equal(await p.locator('.region-banner').evaluate(e => getComputedStyle(e).pointerEvents),'none');
       await p.evaluate(() => MapView.devTeleport(HexMap.center(MapView.map)));
+      await p.evaluate(()=>{Chron.add(Profile.data,'win',1);Chron.add(Profile.data,'level',5);document.querySelector('#m-log').click();});
+      const atlas=p.locator('.jr-card');
+      await atlas.waitFor({state:'visible'});
+      assert.equal(await atlas.locator('.jr-cover progress').getAttribute('max'),'100');
+      assert.equal(await atlas.locator('.jr-grid .jr-section').count(),4);
+      assert.equal(await atlas.locator('.jr-grid .jr-bars:not(.jr-wins) .jr-row').count(),10);
+      assert.ok(await atlas.locator('.jr-event[data-event="level"] img').count());
+      assert.equal(await atlas.evaluate(e=>e.scrollWidth<=e.clientWidth+2 && e.getBoundingClientRect().top>=0),true);
+      await atlas.locator('[data-act="close"]').click();
+      assert.equal(await atlas.count(),0);
       await p.evaluate(() => {
         Profile.data.accepted = { 'first-blood': true }; Profile.data.quests = {}; Profile.data.wins = 0;
         Screens.openQuestJournal();
