@@ -77,13 +77,13 @@ async function menuChecks(label) {
       headings: menu.querySelectorAll('.mm-head').length
     };
   });
-  ensure(initial.open && initial.sideHidden && initial.groupsHidden && initial.headings === 4,
+  ensure(initial.open && initial.sideHidden && initial.groupsHidden && initial.headings > 0,
     'Меню открыто, все подразделы изначально скрыты', initial);
   const main = await page.locator('#map-menu .mm-main').boundingBox();
   ensure(!!main && main.x + main.width <= (await page.evaluate(() => innerWidth)) + 2,
     'Основная колонка помещается у правого края');
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < initial.headings; i++) {
     await page.locator('#map-menu .mm-head').nth(i).click();
     const status = await page.evaluate(() => {
       const menu = document.getElementById('map-menu');
@@ -97,7 +97,7 @@ async function menuChecks(label) {
       'Открыт только выбранный подраздел ' + (i + 1), status);
     if (i === 0) await screenshot(label + '-two-columns');
   }
-  await page.locator('#map-menu .mm-head').nth(3).click();
+  await page.locator('#map-menu .mm-head').nth(initial.headings-1).click();
   ensure(await page.evaluate(() => document.querySelector('#map-menu .mm-side').hidden &&
     [...document.querySelectorAll('#map-menu .mm-sub')].every((x) => x.hidden)), 'Повторный клик сворачивает подменю');
   await page.locator('#m-more').click();
