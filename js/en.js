@@ -4560,5 +4560,10 @@
   "Варка завершена!": "Brewing complete!",
   "Оплачено: {0}": "Paid: {0}",
   "в сумке": "in your bag",
+  "Уровень {0} → {1}": "Level {0} → {1}",
+  "Сила уровня": "Level power",
+  "Новый цвет снаряжения": "New equipment color",
+  "Новые заклинания": "New spells",
+  "Открылось": "Unlocked",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;

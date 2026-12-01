@@ -2834,6 +2834,22 @@ function grantRewardsBase() {
   return rewardFor(fighters.right);
 }
 // Награда за одного поверженного противника f (в бою вдвоём — за каждого убитого своя).
+// Карточка повышения уровня: только отображение фактически полученного прогресса.
+function levelUpRewardHtml(from, to, spells = [], buildings = []) {
+  if (!(to > from)) return '';
+  const tier = Hero.tierFor(to), T = Tiers.get(tier);
+  const hp = Hero.baseHp(to), dh = hp - Hero.baseHp(from);
+  const power = Math.round(Hero.levelPower(to) * 10) / 10;
+  const dp = Math.round((Hero.levelPower(to) - Hero.levelPower(from)) * 10) / 10;
+  const esc = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const unlock = (label, values) => values.length ? '<div class="level-unlock"><b>' + esc(label) + '</b><span>' + values.map(esc).join(' · ') + '</span></div>' : '';
+  const equipment = tier > Hero.tierFor(from) ? unlock(_t("Новый цвет снаряжения"), [T.name]) : '';
+  return '<section class="result-level-up" style="--level-tint:'+esc(T.color)+'" aria-label="'+esc(_t("Новый уровень: {0}", [to]))+'">' +
+    '<header><span class="level-seal" aria-hidden="true">'+to+'</span><div><b>'+esc(_t("Новый уровень: {0}", [to]))+'</b><small>'+esc(_t("Уровень {0} → {1}", [from, to]))+'</small></div></header>' +
+    '<div class="level-stat-grid"><div><span>'+esc(_t("ХП"))+'</span><b>'+hp+' <em>+'+dh+'</em></b></div><div><span>'+esc(_t("Сила уровня"))+'</span><b>'+power+' <em>+'+dp+'</em></b></div></div>' +
+    equipment + unlock(_t("Новые заклинания"), spells) + unlock(_t("Открылось"), buildings) +
+    '<p class="level-advice">'+esc(_t("По силам теперь существа {0}–{1} уровня.", [Math.max(1,to-3), Math.min(100,to+3)]))+'</p></section>';
+}
 function rewardFor(f, first = true, opts = {}) {
   const R = Balance.rewards, selection = opts.quick ? (opts.selection || {}) : selNow(), heroBeforeReward=Profile.level();
   // 1.5.4: элитное — опыт и монеты больше; быстрый бой — половина, без вещей и находок
@@ -2935,20 +2951,15 @@ function rewardFor(f, first = true, opts = {}) {
     setTimeout(() => SND.rare(), 1100);
   }
   if (up.to > up.from) {
-    const L = up.to, t = Hero.tierFor(L);
-    const dHp = Hero.baseHp(L) - Hero.baseHp(up.from), dPw = Math.round((Hero.levelPower(L) - Hero.levelPower(up.from)) * 10) / 10;   // 2.4.5: на сколько выросли ХП и Сила
-    lines.unshift(_t("<b class=\"lvlup\">Новый уровень {0}!</b> ХП {1} (+{3}), Сила уровня {2} (+{4})", [L, Hero.baseHp(L), Math.round(Hero.levelPower(L) * 10) / 10, dHp, dPw]) +
-      (Hero.itemLevel(t) === L ? _t(". Теперь можно надевать вещи цвета «{0}»", [Tiers.get(t).name]) : ''));
+    const L = up.to;
     const opened = Object.entries(Balance.spellUnlock).filter(([k, lv]) => lv > up.from && lv <= up.to && MAGICS[k]).map(([k]) => MAGICS[k].name);
-    if (opened.length) lines.splice(1, 0, _t("<b class=\"lvlup\">Новое заклинание:</b> {0}", [opened.join(', ')]));   // 1.4.3: не пропустить открытие магии
+    const bld = typeof Unlocks === 'undefined' ? [] : Object.entries(Unlocks.NEED).filter(([, lv]) => lv > up.from && lv <= up.to).map(([id]) => Unlocks.NAMES[id] || id);
+    lines.unshift(levelUpRewardHtml(up.from, L, opened, bld));
     if (L >= 3 && L <= 5 && !Profile.data.firstStrongGift) {      // 2.4.1: первая победа над сильным — эликсир силы и подсказка про жёлтую точку
       Profile.data.firstStrongGift = true; Profile.addElixir('power', 1, 1);
       lines.push(_t("Подарок: Эликсир силы. Выпейте его в бою и одолейте существо с жёлтой точкой — оно сильнее вас, но с эликсиром вам по плечу."));
     }
-    lines.splice(1, 0, _t("По силам теперь существа {0}–{1} уровня.", [Math.max(1, L - 3), L + 3]));   // 2.4.1: кто теперь по силам
-    const bld = typeof Unlocks === 'undefined' ? [] : Object.entries(Unlocks.NEED).filter(([, lv]) => lv > up.from && lv <= up.to).map(([id]) => Unlocks.NAMES[id] || id);
-    if (bld.length) lines.splice(1, 0, _t("<b class=\"lvlup\">Открылось:</b> {0}", [bld.join(', ')]));   // 2.4.5: что открылось на карте
-    if (L >= 60 && L < Balance.mobLevels.scorpLevel && !Profile.species().some((id) => /^scorp/.test(id))) lines.push(_t("Слух: в 9-м цвете живут скорпионы — вернитесь на 80-м уровне."));   // 2.4.1: видимая далёкая цель
+    if (L >= 60 && L < Balance.mobLevels.scorpLevel && !Profile.species().some((id) => /^scorp/.test(id))) lines.push(_t("Слух: в 9-м цвете живут скорпионы — вернитесь на 80-м уровне."));
     SND.win();
   }
   // 1.3.0: страж осколка — двойные монеты; первая победа — осколок Великого Сердца и награда сюжета.

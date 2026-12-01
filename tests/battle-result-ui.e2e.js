@@ -17,6 +17,13 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
         assert.equal(await panel.locator('.result-metric').count(), 4);
         assert.equal(await panel.locator('.rw-title').count(), 1);
         assert.equal(await panel.locator('.result-emblem svg').count(), 1);
+        // Actual presentation helper, deterministic even if this test battle does not level up.
+        const lv = await p.evaluate(() => {
+          const box = document.createElement('div');
+          box.innerHTML = levelUpRewardHtml(10, 11, ['Spell'], ['Building']);
+          return {title:box.querySelector('.level-seal')?.textContent, stats:box.querySelectorAll('.level-stat-grid > div').length, unlocks:box.querySelectorAll('.level-unlock').length, empty:levelUpRewardHtml(11,11)};
+        });
+        assert.equal(lv.title, '11'); assert.equal(lv.stats, 2); assert.ok(lv.unlocks >= 2); assert.equal(lv.empty, '');
         for (const group of await panel.locator('.result-reward-group').all()) {
           assert.ok(await group.locator('h4').count());
           assert.ok(await group.locator('.loot-chip').count());
