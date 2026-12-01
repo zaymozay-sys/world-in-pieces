@@ -31,6 +31,22 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
         }
       }
       assert.equal(colors.size, scenes.length);
+      await p.evaluate(()=>{Screens.close();Profile.addRes('ore',1,3);Screens.open('market');});
+      await p.locator('[data-tab="lots"]').click();
+      assert.equal(await p.locator('.market-overview progress').getAttribute('max'),String(await p.evaluate(()=>Village.maxLots(Profile.data.village))));
+      await p.locator('[data-tab="sell"]').click();
+      await p.locator('[data-mk-kind="res"]').click();
+      const ore=p.locator('[data-mk-pick="ore:1"]');
+      await ore.waitFor();
+      await p.locator('[data-mkq]').fill('zzzzzzzz');
+      assert.equal(await ore.isVisible(),false);
+      await p.locator('[data-mkq]').fill('');
+      await ore.click();
+      assert.equal(await p.locator('.market-product-art').count(),1);
+      assert.equal(await p.locator('.market-detail').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      await p.locator('[data-tab="trader"]').click();
+      assert.equal(await p.locator('.trader-overview').count(),1);
+      if(await p.evaluate(()=>Trader.at(Date.now(),new Date().getTimezoneOffset()).active)) assert.equal(await p.locator('.trader-offer progress').count(),4);
       await p.evaluate(()=>{Screens.close();Screens.open('library');});
       await p.locator('[data-tab="npc"]').click();
       assert.equal(await p.locator('.library-heart-progress progress').getAttribute('value'),String(await p.evaluate(()=>Story.shards(Profile.data.story||{shards:{}}))));
@@ -254,6 +270,16 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.locator('[data-bank="wd"]:enabled').last().click();
       assert.equal(await p.evaluate(()=>Profile.data.bank.dep),0);
       assert.equal(await p.evaluate(()=>Profile.data.coins),after.coins+after.dep);
+      await p.evaluate(()=>{Screens.close();Screens.open('village');});
+      await p.locator('[data-tab="crafts"]').click();
+      assert.equal(await p.locator('.event-week-panel progress').getAttribute('max'),String(7*86400000));
+      await p.evaluate(()=>{Screens.close();MapView.devSiege();});
+      const siege=p.locator('#siege-strip[data-siege-state="active"]');
+      await siege.waitFor({state:'visible'});
+      assert.equal(await siege.locator('progress').getAttribute('max'),String(await p.evaluate(()=>MapView.siege.total)));
+      assert.equal(await siege.locator('progress').getAttribute('value'),'0');
+      await p.evaluate(()=>MapView.devBuilding('guardhouse'));
+      assert.equal(await p.locator('.siege-guard-card .siege-card-head img').count(),1);
       assert.deepEqual(errors, []);
       await ctx.close();
       console.log(`Деревня: ${scenes.length} окон, банк, ${width}px — OK`);

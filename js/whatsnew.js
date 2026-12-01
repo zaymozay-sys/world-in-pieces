@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.4': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The market has search, lot progress and illustrated merchant offers.' : 'В Торговых рядах — поиск, шкала лотов и иллюстрированные предложения торговца.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Dungeon entry seals and depth navigation have been improved.' : 'Улучшены печати входа, навигация по уровню подземелья и рекорд глубины.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Landmarks, caches and altars have illustrated choices and rewards.' : 'Достопримечательности, тайники и алтари получили иллюстрированные варианты действий и награды.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Sieges and weekly events show progress and remaining time.' : 'Осады и недельные события показывают прогресс и оставшееся время.',
+    ],
     '2.7.3': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Arena modes feature illustrated progress and season panels.' : 'Арена получила иллюстрированные панели испытаний, забегов, головоломок и сезона.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The library and knowledge base have illustrated story and article cards.' : 'В Библиотеке и базе знаний обновлены карточки стражей и статей, добавлена шкала осколков.',

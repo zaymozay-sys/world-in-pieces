@@ -1500,8 +1500,9 @@ const MapView = (() => {
     if (st.pos === i || HexMap.dist(map.cells[st.pos], map.cells[i]) <= 1) return fn();
     walkTo(i, fn, true);
   }
-  const resultCard = (title, html, extra = '', compact = false) => {
-    el['map-card'].innerHTML = `<div class="map-card${compact ? ' mc-compact-loot' : ''}"><div class="mc-body"><b class="mc-title">${title}</b><div class="mc-result">${html}</div>${extra}<div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
+  const discoveryHead = (glyph,title,tier='',status='') => `<header class="discovery-head"><img src="art/map/ev-${glyph}.webp" alt=""><div><b class="mc-title">${title}</b>${tier ? colorChip(tier) : ''}${status ? `<small>${status}</small>` : ''}</div></header>`;
+  const resultCard = (title, html, extra = '', compact = false, glyph = '') => {
+    el['map-card'].innerHTML = `<div class="map-card${compact ? ' mc-compact-loot' : ''}${glyph?' discovery-result':''}"><div class="mc-body">${glyph?discoveryHead(glyph,title):`<b class="mc-title">${title}</b>`}<div class="mc-result">${html}</div>${extra}<div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   };
   // Добыча из тайника: настоящие игровые значки, цвет и количество; название доступно и без распознавания рисунка.
   function cacheLootHtml(coins, drops) {
@@ -1542,11 +1543,11 @@ const MapView = (() => {
     let body = '', act = '';
     if (e.kind === 'cache') {
       body = _t("Под корнями старого дерева что-то блестит — чей-то тайник. Схватить быстро: добычи больше на половину, но рядом может дремать страж. Вскрыть осторожно: безопасно, добыча обычная.");
-      act = `<button type="button" class="primary" data-ev="take" data-mode="fast" data-e="${e.id}">${_t("Схватить (+50%, риск)")}</button><button type="button" class="primary" data-ev="take" data-mode="safe" data-e="${e.id}">${_t("Вскрыть осторожно")}</button>`;
+      act = `<button type="button" class="primary discovery-choice risky" data-ev="take" data-mode="fast" data-e="${e.id}"><b>${_t("Схватить (+50%, риск)")}</b><span>${MonsterArt.moneyHtml(Math.round(World.cacheCoins(T)*1.5))}</span></button><button type="button" class="primary discovery-choice safe" data-ev="take" data-mode="safe" data-e="${e.id}"><b>${_t("Вскрыть осторожно")}</b><span>${MonsterArt.moneyHtml(World.cacheCoins(T))}</span></button>`;
     } else if (e.kind === 'altar') {
       body = _t("Камень с рунами тихо гудит. Можно попросить одно благословение на {0 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS.might.fights])
         + (d.blessing && d.blessing.fights > 0 ? _t(" Сейчас на вас: {0} (ещё боёв: {1}) — новое заменит его.", [World.BLESSINGS[d.blessing.kind].name, d.blessing.fights]) : '');
-      act = Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary" data-ev="bless" data-k="${k}" data-e="${e.id}">${b.name}: ${b.desc}</button>`).join('');
+      act = Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary discovery-choice" data-ev="bless" data-k="${k}" data-e="${e.id}"><img src="art/ui/stat-${k==='might'?'power':'health'}.webp" alt=""><b>${b.name}</b><span>${b.desc}</span></button>`).join('');
     } else if (e.kind === 'merchant') {
       st.evShop = st.evShop || {};
       const offers = st.evShop[e.id] = st.evShop[e.id] || merchantOffers(e);
@@ -1560,7 +1561,7 @@ const MapView = (() => {
       body = _t("Засада! Из кустов выскакивает {0} ★ — элитное существо со свойством «{1}»: {2}.", [Bestiary.MONSTERS[id].name, World.AFFIXES[affix].name, World.AFFIXES[affix].desc]);
       act = `<button type="button" class="primary" data-ev="ambush" data-id="${id}" data-affix="${affix}" data-t="${T}" data-e="${e.id}">${_t("В бой")}</button>`;
     }
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${E.name}</b> ${colorChip(T)}<p class="hint">${body}</p><div class="mc-act">${act}<button type="button" data-act="close">${_t("Уйти")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card discovery-card" data-discovery="${e.kind}"><div class="mc-body">${discoveryHead(E.glyph,E.name,T)}<p class="hint">${body}</p><div class="mc-act">${act}<button type="button" data-act="close">${_t("Уйти")}</button></div></div></div>`;
   }
   // 1.6.5 (A2-01): цена у торговца считается от цены расходника НА ВАШЕМ УРОВНЕ (как в Лавке), а не от базовой: раньше на 46-м уровне
   // за 348 меди давали товар, который Лавка продаёт за ~12 000. Цена не хранится в предложении — старые сохранённые предложения тоже исправляются.
@@ -1594,13 +1595,13 @@ const MapView = (() => {
       const drops = Bestiary.rollDrops(speciesFor(T), T, Math.random, d.faction, Hero.tierFor(Profile.level())).resources;
       for (const r of drops) Profile.addRes(r.kind, r.tier, r.n);
       useEvent(e); renderHud(); if (typeof onEconomyChanged === 'function') onEconomyChanged();
-      return resultCard(_t("Тайник"), cacheLootHtml(coins, drops), '', true);
+      return resultCard(_t("Тайник"), cacheLootHtml(coins, drops), '', true,'cache');
     }
     if (k === 'bless') {
       worldMedal('altar');
       d.blessing = { kind: b.dataset.k, fights: World.BLESSINGS[b.dataset.k].fights };
       useEvent(e);
-      return resultCard(_t("Древний алтарь"), _t("Благословение: {0} — {1} на {2 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS[b.dataset.k].name, World.BLESSINGS[b.dataset.k].desc, d.blessing.fights]));
+      return resultCard(_t("Древний алтарь"), _t("Благословение: {0} — {1} на {2 обычный бой|обычных боя|обычных боёв}.", [World.BLESSINGS[b.dataset.k].name, World.BLESSINGS[b.dataset.k].desc, d.blessing.fights]),'',false,'altar');
     }
     if (k === 'buy') {
       const offers = (st.evShop || {})[e.id]; const o = offers && offers[Number(b.dataset.n)];
@@ -1645,7 +1646,7 @@ const MapView = (() => {
     const act = done ? '' : m.kind === 'spring'
       ? Object.entries(World.BLESSINGS).map(([k, b]) => `<button type="button" class="primary" data-lm="look" data-m="${m.id}" data-k="${k}">${b.name}: ${b.desc}</button>`).join('')
       : `<button type="button" class="primary" data-lm="look" data-m="${m.id}">${_t("Осмотреть")}</button>`;
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${L.name}</b> ${colorChip(T)}<p class="hint">${LM_TEXT[m.kind]}${done ? ' ' + _t("Вы здесь уже всё осмотрели.") : ' ' + _t("Опыт: +{0}", [xp])}${!done && m.kind === 'spring' ? ' ' + _t("Выберите благословение; новое заменит прежнее.") : ''}</p><div class="mc-act">${act}<button type="button" data-act="close">${done ? _t("Закрыть") : _t("Уйти")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card discovery-card" data-discovery="${m.kind}" data-discovered="${done}"><div class="mc-body">${discoveryHead(L.glyph,L.name,T,done?_t("осмотрено"):_t("не осмотрено"))}<p class="hint">${LM_TEXT[m.kind]}${done ? ' ' + _t("Вы здесь уже всё осмотрели.") : ''}${!done && m.kind === 'spring' ? ' ' + _t("Выберите благословение; новое заменит прежнее.") : ''}</p>${done?'':`<div class="discovery-xp">${_t("Опыт: +{0}",[xp])}</div>`}<div class="mc-act">${act}<button type="button" data-act="close">${done ? _t("Закрыть") : _t("Уйти")}</button></div></div></div>`;
   }
   function revealArea(center, r) {
     let added = 0;
@@ -1661,7 +1662,7 @@ const MapView = (() => {
     const loot = (n, share = 1) => {
       for (let k = 0; k < n; k++) {
         const drops = Bestiary.rollDrops(speciesFor(T), T, Math.random, d.faction, Hero.tierFor(Profile.level())).resources;
-        for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`); }
+        for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`<span class="discovery-loot">${MonsterArt.resIcon(r.kind,r.tier)}<span>${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}</span></span>`); }
       }
     };
     const coins = (mult) => { const c = Math.round(World.cacheCoins(T) * mult); Profile.addCoins(c); lines.unshift(_t("Монеты: {0}", [MonsterArt.moneyHtml(c)])); };
@@ -1689,7 +1690,7 @@ const MapView = (() => {
     renderEvents(); renderFog(); renderHud(); save();
     if (typeof onEconomyChanged === 'function') onEconomyChanged();
     toast(_t("Найдено: {0} ({1} из {2})", [L.name, Object.keys(st.found).length, world.landmarks.length]), 3200);
-    resultCard(L.name, lines.join('<br>') || _t("Ничего ценного, но место запомнилось."));
+    resultCard(L.name, lines.join('<br>') || _t("Ничего ценного, но место запомнилось."),'',false,L.glyph);
   }
 
   /* ---------- 1.6.9: закладки на карте ---------- */
@@ -2159,6 +2160,13 @@ const MapView = (() => {
   }
   function whatNext() {
     if (!map || battleSpawn) return;
+    if (map.kind === 'tower') {
+      const guard = map.spawns.find(x=>x.guard && alive(x));
+      if (guard && known(guard.idx)) { centerOn(guard.idx); showMonster(guard); highlightMapTarget(guard.idx); return; }
+      const stairs=map.buildings.find(b=>b.id==='towerStairs');
+      if (!guard && stairs && known(stairs.idx)) { centerOn(stairs.idx); highlightMapTarget(stairs.idx); return; }
+      return toast(guard ? _t("Лестницу стережёт страж. Победите его.") : _t("Вы вошли в подземелье. Уровень {0}: ищите лестницу вниз на востоке.",[st.floor||1]));
+    }
     const d = Profile.data, list = Quests.list(d), t = Unlocks.target(d, list);
     const q = list.find(x => x.accepted && x.done && !x.claimed) || list.find(x => x.accepted && !x.done && !x.claimed);
     if ((d.wins || 0) > 0 && q) return focusQuest(q);
@@ -2228,7 +2236,10 @@ const MapView = (() => {
     for (const id of Object.keys(Unlocks.NEED)) { const g = el['l-village'] && el['l-village'].querySelector(`.bldg[data-b="${id}"]`); const open2 = Unlocks.isOpen(d, id); if (g) { g.classList.toggle('locked', !open2); if (open2 && fresh.includes(id) && !first) { g.classList.remove('unlock-flash'); requestAnimationFrame(() => g.classList.add('unlock-flash')); } } const lg = el['l-village'] && el['l-village'].querySelector(`.map-label-g[data-lb="${id}"]`); if (lg) { lg.classList.toggle('locked', !open2); const tx = lg.querySelector('text'); if (tx) { const base = tx.textContent.replace(/^🔒 /, ''); tx.textContent = open2 ? base : '🔒 ' + base; } } }
     const gs = document.getElementById('goal-strip');
     if (gs) {
-      const gt = Unlocks.goal(d, Quests.list(d));
+      const floor=st.floor||1, guard=map.kind==='tower'&&map.spawns.find(x=>x.guard&&alive(x));
+      const gt = map.kind==='tower' ? Dungeon.levelText(floor)+' · '+_t("Лучший уровень подземелья: {0}",[(d.tower&&d.tower.best)||floor]) : Unlocks.goal(d, Quests.list(d));
+      gs.classList.toggle('dungeon-goal',map.kind==='tower');
+      if(map.kind==='tower') gs.dataset.guard=guard?'true':'false';else delete gs.dataset.guard;
       if (gs.dataset.t !== gt) { gs.dataset.t = gt; gs.classList.remove('flash'); requestAnimationFrame(() => gs.classList.add('flash')); }   // 2.2.10: без принудительного пересчёта вёрстки (void offsetWidth)
       if (gs.textContent !== gt) gs.textContent = gt;
       if (gt) gs.setAttribute('aria-label', gt); else gs.removeAttribute('aria-label');
@@ -2583,14 +2594,20 @@ const MapView = (() => {
     if (el['l-amb']) el['l-amb'].classList.toggle('siege', act);
     if (strip) {
       if (act) {
-        strip.textContent = _t("⚔ Осада: отбито {0} из {1} · осталось {2}", [s.total - Siege.remaining(s), s.total, fmtMs(Siege.timeLeft(s, now))]);
+        const done=s.total-Siege.remaining(s);
+        if(strip.dataset.siegeState!=='active') strip.innerHTML='<span class="siege-summary"></span><progress class="siege-progress"></progress>';
+        strip.dataset.siegeState='active';
+        const label=_t("⚔ Осада: отбито {0} из {1} · осталось {2}", [done, s.total, fmtMs(Siege.timeLeft(s, now))]);
+        strip.querySelector('.siege-summary').textContent=label;
+        const meter=strip.querySelector('.siege-progress');meter.max=s.total;meter.value=done;meter.setAttribute('aria-label',label);
         strip.title = _t("Нажмите, чтобы найти врага");
         strip.hidden = false;
       } else if (looters.length) {
+        strip.dataset.siegeState='looters';
         strip.textContent = _t("Похитители уходят с вашей добычей: {0} · ещё {1} мин.", [looters.length, Math.ceil((s.lootEnds - now) / 60000)]);
         strip.title = _t("Нажмите, чтобы найти похитителей");
         strip.hidden = false;
-      } else strip.hidden = true;
+      } else {strip.hidden = true;delete strip.dataset.siegeState;}
     }
     if (s && s.over && !looters.length && !act) { st.siege = null; save(); }
     const need = !!st.siege && (act || looters.length > 0);
@@ -2669,7 +2686,7 @@ const MapView = (() => {
     }
     Siege.expire(s, Date.now(), loot);
     save(); renderMonsters(); updateSiegeUi(); renderHud(); mini.dirty = true; drawMini();
-    resultCard(_t("Осада не отбита!"), `${_t("Враги ворвались и ушли с добычей: {0}.", [lootText(loot)])}<br>${_t("Похитители ещё полчаса стоят у деревни. Победите их, и добыча вернётся.")}`);
+    siegeResult(_t("Осада не отбита!"), `${_t("Враги ворвались и ушли с добычей: {0}.", [lootText(loot)])}<br>${_t("Похитители ещё полчаса стоят у деревни. Победите их, и добыча вернётся.")}`,'loss');
   }
 
   // Карточка врага осады: та же, что у обычного существа, но без быстрого боя и с обстрелом башен.
@@ -2730,7 +2747,7 @@ const MapView = (() => {
       body += `<p>${_t("Идёт набег: врагов осталось {0}. Стража отобьёт их за {1}.", [Siege.remaining(s), MonsterArt.moneyHtml(fee)])}</p>`;
       btn = `<button type="button" class="primary" data-act="guard"${can ? '' : ' disabled'}>${can ? _t("Позвать стражу") : _t("Не хватает монет")}</button>`;
     } else body += `<p class="hint">${_t("Сейчас всё спокойно. Набег приходит раз в сутки; стража стоит дешевле, чем потеря добычи.")}</p>`;
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${B.name}</b>${body}<div class="mc-act">${btn}<button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card siege-guard-card" data-siege-state="${act?'active':'peace'}"><div class="mc-body"><header class="siege-card-head"><img src="art/map/guardhouse.webp" alt=""><b class="mc-title">${B.name}</b></header>${body}${act?`<progress value="${s.total-Siege.remaining(s)}" max="${s.total}" aria-label="${_t("Нажмите, чтобы найти врага")}"></progress>`:''}<div class="mc-act">${btn}<button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
   // 1.8.6: Охотничий дом — первое поручение охотников выдаёт Пояс охотника; потом окно сразу открывает бестиарий.
   function showHunter() {
@@ -2808,10 +2825,10 @@ const MapView = (() => {
     for (let c = 1; c <= Stones.COLORS; c++) if (Stones.canSeal(S, c, best)) seals.push(c);
     if (!seals.length) return swapMap(true, 'tower');
     // 1.8.9: есть печати — выбор: с 1-го этажа или сразу на этаж стража
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${_t("Дверь подземелья")}</b><p class="hint">${_t("Печать стража сразу переносит на его этаж. Печать сгорает.")} ${_t("Лучший уровень подземелья: {0}", [best])}</p>
-      <button type="button" class="primary" data-act="tower-start">${_t("С первого этажа")}</button>
-      ${seals.map((c) => `<button type="button" class="primary" data-act="tower-seal" data-c="${c}">${_t("Печать «{0}»: этаж {1} (осталось {2})", [Stones.name(c), Stones.sealFloor(c), S.seals[c]])}</button>`).join('')}
-      <button type="button" data-act="close">${_t("Закрыть")}</button></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card dungeon-entry"><div class="mc-body"><header class="dungeon-entry-head"><img src="art/map/tower.webp" alt=""><div><b class="mc-title">${_t("Дверь подземелья")}</b><p>${_t("Лучший уровень подземелья: {0}", [best])}</p></div></header><p class="hint">${_t("Печать стража сразу переносит на его этаж. Печать сгорает.")}</p>
+      <button type="button" class="primary dungeon-start" data-act="tower-start">${_t("С первого этажа")}</button>
+      <div class="dungeon-seals">${seals.map((c) => `<button type="button" class="dungeon-seal" style="--seal-color:${Stones.HEX[c-1]}" data-act="tower-seal" data-c="${c}"><img src="art/items/seal-stone.webp" alt=""><span>${_t("Печать «{0}»: этаж {1} (осталось {2})", [Stones.name(c), Stones.sealFloor(c), S.seals[c]])}</span></button>`).join('')}</div>
+      <div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
   function towerSeal(c) {
     const S = Profile.stones(), t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 };
@@ -2941,21 +2958,27 @@ const MapView = (() => {
       if (k.won) {
         clearInterval(guardIv); guardIv = null;
         st.siege = null; save(); renderMonsters(); updateSiegeUi(); renderHud();
-        resultCard(_t("Набег отбит стражей"), _t("Городская стража прогнала врагов. Добычи за набег нет, зато деревня цела."));
+        siegeResult(_t("Набег отбит стражей"), _t("Городская стража прогнала врагов. Добычи за набег нет, зато деревня цела."),'guard');
       }
     }, 700);
   }
 
+  function siegeResult(title,html,state) {
+    resultCard(title,html);
+    const card=el['map-card'].querySelector('.map-card'),head=card.querySelector('.mc-title');
+    card.classList.add('siege-result');card.dataset.siegeState=state;
+    head.outerHTML=`<header class="siege-card-head"><img src="art/${state==='loss'?'map/guardhouse':'ui/medal-arena'}.webp" alt="">${head.outerHTML}</header>`;
+  }
   function siegeVictory() {
     const s = st.siege, T = s.tier, lines = [];
     const coins = Siege.rewardCoins(World.cacheCoins(T), s.total);
     Profile.addCoins(coins);
     lines.push(_t("Монеты: {0}", [MonsterArt.moneyHtml(coins)]));
     const drops = Bestiary.rollDrops(s.raiders[0].species, T, Math.random, Profile.data.faction, Hero.tierFor(Profile.level())).resources.slice(0, 2);
-    for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`); }
+    for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`<span class="siege-reward-resource">${MonsterArt.resIcon(r.kind,r.tier)}<span>${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}</span></span>`); }
     st.siege = null;
     save(); renderMonsters(); updateSiegeUi(); renderHud(); mini.dirty = true; drawMini();
-    resultCard(_t("Осада отбита!"), `${_t("Деревня цела, жители благодарят.")}<br>${lines.join('<br>')}`);
+    siegeResult(_t("Осада отбита!"), `${_t("Деревня цела, жители благодарят.")}<br>${lines.join('<br>')}`,'victory');
   }
 
   // Раз в несколько секунд: вернулись ли побеждённые существа.
