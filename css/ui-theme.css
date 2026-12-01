@@ -2318,6 +2318,29 @@ body.mode-map .map-toast.save-warning {
   color: #ffdfc0;
   background: linear-gradient(180deg, #47281cf5, #211510f5);
 }
+.siege-strip[data-siege-state="active"] {background:linear-gradient(100deg,#6a2b26eb,#291d1f);border-left-color:#e59275;padding:5px 8px}
+.siege-strip .siege-summary {display:block;overflow-wrap:anywhere}
+.siege-strip .siege-progress {display:block;width:100%;height:6px;margin-top:4px;accent-color:#e4b16f}
+.siege-strip[data-siege-state="looters"] {border-left-color:#d6a45c;background:linear-gradient(100deg,#593c21d9,#271e18);color:#f3d6a3}
+body.mode-map .map-card:is(.siege-guard-card,.siege-result) {border:3px double #b5955d;background:linear-gradient(130deg,#342a20,#181c21);max-height:calc(100dvh - 180px);overflow:auto;box-sizing:border-box}
+.siege-card-head {display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:10px;padding:7px;margin-bottom:8px;border-bottom:1px solid #ae925d66;background:radial-gradient(ellipse at 10% 50%,#bfa46b30,transparent 70%)}
+.siege-card-head img {width:78px;height:78px;object-fit:contain}
+.siege-card-head .mc-title {overflow-wrap:anywhere}
+.siege-guard-card progress {width:100%;height:9px;accent-color:#d8b477}
+.siege-result[data-siege-state="loss"] {border-color:#bd806b!important}
+.siege-result[data-siege-state="victory"] {border-color:#b9cd8d!important}
+.siege-result .mc-result {line-height:1.5;color:#e7dac0;overflow-wrap:anywhere}
+.siege-reward-resource {display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 0}
+.siege-reward-resource .res-icon {flex:none;width:32px;height:32px}
+.event-week.event-week-panel {display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:10px;border:3px double #a98b56;background:linear-gradient(120deg,#3a2b24,#1b1d20)}
+.event-week-panel img {width:72px;aspect-ratio:1;object-fit:contain}
+.event-week-panel>div {min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.event-week-panel b {font:700 17px/1.3 Georgia,serif;color:#f1d6a3}
+.event-week-panel p {margin:0;line-height:1.4}
+.event-week-panel small {color:#cdb48b}
+.event-week-panel progress {width:100%;height:8px;accent-color:#d6b16f}
+@media(max-width:520px){.siege-card-head,.event-week.event-week-panel{grid-template-columns:56px minmax(0,1fr);gap:7px}.siege-card-head img,.event-week-panel img{width:56px;height:56px}}
+@media(max-height:520px){body.mode-map .map-card:is(.siege-guard-card,.siege-result){max-height:62vh}}
 body.mode-map :is(.goal-strip, .siege-strip):focus-visible {
   outline: 2px solid #f7d78b;
   outline-offset: -2px;

@@ -3341,7 +3341,10 @@ const credits = {
   };
   /* =============== 1.8.9: промыслы, дом, почта, странствующий торговец (js/crafts.js, decor.js, mail.js, trader.js) =============== */
   const evNow = () => Events.current(Date.now(), new Date().getTimezoneOffset());
-  const evBanner = () => { const e = evNow(); return `<p class="event-week"><b>${_t("Событие недели: {0}", [e.name()])}</b> — ${e.desc()}.</p>`; };
+  const evBanner = () => { const e = evNow(), now=Date.now(), tz=new Date().getTimezoneOffset(), end=Events.endsAt(now,tz), week=7*86400000;
+    const art={hunt:'medal-arena',games:'medal-lines',travel:'medal-visit',craft:'medal-craft'}[e.id];
+    const when=new Date(end).toLocaleDateString(typeof I18N!=='undefined'&&I18N.lang==='en'?'en-US':'ru-RU',{day:'numeric',month:'short'});
+    return `<section class="event-week event-week-panel" data-week-event="${e.id}"><img src="art/ui/${art}.webp" alt=""><div><b>${_t("Событие недели: {0}", [e.name()])}</b><p>${e.desc()}.</p><small>${_t("До окончания события: {0}",[when])}</small><progress value="${Math.max(0,Math.min(week,week-(end-now)))}" max="${week}" aria-label="${_t("До окончания события: {0}",[when])}"></progress></div></section>`; };
   const craftsState = () => (Profile.data.crafts = Crafts.clean(Profile.data.crafts));
   const decorState = () => (Profile.data.decor = Decor.clean(Profile.data.decor));
   const giftsState = () => (Profile.data.gifts = Gifts.clean(Profile.data.gifts));

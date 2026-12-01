@@ -2583,14 +2583,20 @@ const MapView = (() => {
     if (el['l-amb']) el['l-amb'].classList.toggle('siege', act);
     if (strip) {
       if (act) {
-        strip.textContent = _t("⚔ Осада: отбито {0} из {1} · осталось {2}", [s.total - Siege.remaining(s), s.total, fmtMs(Siege.timeLeft(s, now))]);
+        const done=s.total-Siege.remaining(s);
+        if(strip.dataset.siegeState!=='active') strip.innerHTML='<span class="siege-summary"></span><progress class="siege-progress"></progress>';
+        strip.dataset.siegeState='active';
+        const label=_t("⚔ Осада: отбито {0} из {1} · осталось {2}", [done, s.total, fmtMs(Siege.timeLeft(s, now))]);
+        strip.querySelector('.siege-summary').textContent=label;
+        const meter=strip.querySelector('.siege-progress');meter.max=s.total;meter.value=done;meter.setAttribute('aria-label',label);
         strip.title = _t("Нажмите, чтобы найти врага");
         strip.hidden = false;
       } else if (looters.length) {
+        strip.dataset.siegeState='looters';
         strip.textContent = _t("Похитители уходят с вашей добычей: {0} · ещё {1} мин.", [looters.length, Math.ceil((s.lootEnds - now) / 60000)]);
         strip.title = _t("Нажмите, чтобы найти похитителей");
         strip.hidden = false;
-      } else strip.hidden = true;
+      } else {strip.hidden = true;delete strip.dataset.siegeState;}
     }
     if (s && s.over && !looters.length && !act) { st.siege = null; save(); }
     const need = !!st.siege && (act || looters.length > 0);
@@ -2669,7 +2675,7 @@ const MapView = (() => {
     }
     Siege.expire(s, Date.now(), loot);
     save(); renderMonsters(); updateSiegeUi(); renderHud(); mini.dirty = true; drawMini();
-    resultCard(_t("Осада не отбита!"), `${_t("Враги ворвались и ушли с добычей: {0}.", [lootText(loot)])}<br>${_t("Похитители ещё полчаса стоят у деревни. Победите их, и добыча вернётся.")}`);
+    siegeResult(_t("Осада не отбита!"), `${_t("Враги ворвались и ушли с добычей: {0}.", [lootText(loot)])}<br>${_t("Похитители ещё полчаса стоят у деревни. Победите их, и добыча вернётся.")}`,'loss');
   }
 
   // Карточка врага осады: та же, что у обычного существа, но без быстрого боя и с обстрелом башен.
@@ -2730,7 +2736,7 @@ const MapView = (() => {
       body += `<p>${_t("Идёт набег: врагов осталось {0}. Стража отобьёт их за {1}.", [Siege.remaining(s), MonsterArt.moneyHtml(fee)])}</p>`;
       btn = `<button type="button" class="primary" data-act="guard"${can ? '' : ' disabled'}>${can ? _t("Позвать стражу") : _t("Не хватает монет")}</button>`;
     } else body += `<p class="hint">${_t("Сейчас всё спокойно. Набег приходит раз в сутки; стража стоит дешевле, чем потеря добычи.")}</p>`;
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${B.name}</b>${body}<div class="mc-act">${btn}<button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card siege-guard-card" data-siege-state="${act?'active':'peace'}"><div class="mc-body"><header class="siege-card-head"><img src="art/map/guardhouse.webp" alt=""><b class="mc-title">${B.name}</b></header>${body}${act?`<progress value="${s.total-Siege.remaining(s)}" max="${s.total}" aria-label="${_t("Нажмите, чтобы найти врага")}"></progress>`:''}<div class="mc-act">${btn}<button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
   // 1.8.6: Охотничий дом — первое поручение охотников выдаёт Пояс охотника; потом окно сразу открывает бестиарий.
   function showHunter() {
@@ -2941,21 +2947,27 @@ const MapView = (() => {
       if (k.won) {
         clearInterval(guardIv); guardIv = null;
         st.siege = null; save(); renderMonsters(); updateSiegeUi(); renderHud();
-        resultCard(_t("Набег отбит стражей"), _t("Городская стража прогнала врагов. Добычи за набег нет, зато деревня цела."));
+        siegeResult(_t("Набег отбит стражей"), _t("Городская стража прогнала врагов. Добычи за набег нет, зато деревня цела."),'guard');
       }
     }, 700);
   }
 
+  function siegeResult(title,html,state) {
+    resultCard(title,html);
+    const card=el['map-card'].querySelector('.map-card'),head=card.querySelector('.mc-title');
+    card.classList.add('siege-result');card.dataset.siegeState=state;
+    head.outerHTML=`<header class="siege-card-head"><img src="art/${state==='loss'?'map/guardhouse':'ui/medal-arena'}.webp" alt="">${head.outerHTML}</header>`;
+  }
   function siegeVictory() {
     const s = st.siege, T = s.tier, lines = [];
     const coins = Siege.rewardCoins(World.cacheCoins(T), s.total);
     Profile.addCoins(coins);
     lines.push(_t("Монеты: {0}", [MonsterArt.moneyHtml(coins)]));
     const drops = Bestiary.rollDrops(s.raiders[0].species, T, Math.random, Profile.data.faction, Hero.tierFor(Profile.level())).resources.slice(0, 2);
-    for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}`); }
+    for (const r of drops) { Profile.addRes(r.kind, r.tier, r.n); lines.push(`<span class="siege-reward-resource">${MonsterArt.resIcon(r.kind,r.tier)}<span>${Bestiary.RESOURCES[r.kind].name} (${Tiers.get(r.tier).name}) ×${r.n}</span></span>`); }
     st.siege = null;
     save(); renderMonsters(); updateSiegeUi(); renderHud(); mini.dirty = true; drawMini();
-    resultCard(_t("Осада отбита!"), `${_t("Деревня цела, жители благодарят.")}<br>${lines.join('<br>')}`);
+    siegeResult(_t("Осада отбита!"), `${_t("Деревня цела, жители благодарят.")}<br>${lines.join('<br>')}`,'victory');
   }
 
   // Раз в несколько секунд: вернулись ли побеждённые существа.

@@ -254,6 +254,16 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.locator('[data-bank="wd"]:enabled').last().click();
       assert.equal(await p.evaluate(()=>Profile.data.bank.dep),0);
       assert.equal(await p.evaluate(()=>Profile.data.coins),after.coins+after.dep);
+      await p.evaluate(()=>{Screens.close();Screens.open('village');});
+      await p.locator('[data-tab="crafts"]').click();
+      assert.equal(await p.locator('.event-week-panel progress').getAttribute('max'),String(7*86400000));
+      await p.evaluate(()=>{Screens.close();MapView.devSiege();});
+      const siege=p.locator('#siege-strip[data-siege-state="active"]');
+      await siege.waitFor({state:'visible'});
+      assert.equal(await siege.locator('progress').getAttribute('max'),String(await p.evaluate(()=>MapView.siege.total)));
+      assert.equal(await siege.locator('progress').getAttribute('value'),'0');
+      await p.evaluate(()=>MapView.devBuilding('guardhouse'));
+      assert.equal(await p.locator('.siege-guard-card .siege-card-head img').count(),1);
       assert.deepEqual(errors, []);
       await ctx.close();
       console.log(`Деревня: ${scenes.length} окон, банк, ${width}px — OK`);

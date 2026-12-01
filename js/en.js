@@ -3765,6 +3765,7 @@
  "Неделя ремёсел": "Crafts week",
  "промыслы возвращают больше: монет ×1,5, ресурсов +1": "trades return more: coins ×1.5, resources +1",
  "Событие недели: {0}": "Event of the week: {0}",
+ "До окончания события: {0}": "Event ends: {0}",
  "Благодарим за помощь в тестировании игры:": "Thanks for helping test the game:",
  "Чтобы включить тестовый режим, введите код:": "To enable test mode, enter the code:",
  "Неверный код. Попробуйте ещё раз.": "Incorrect code. Please try again.",
