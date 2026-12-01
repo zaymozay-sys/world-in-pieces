@@ -161,6 +161,8 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       assert.equal(await metrics.locator('.ui-stat-icon').count(),2);
       assert.ok(await p.locator('.pet-item-card .pet-item-art img').count()>=6);
       assert.equal(await metrics.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+      assert.equal(await p.locator('.pet-overview + .pet-diary').count(),1);
+      assert.equal(await p.locator('[data-k-choose="tamed"]').getAttribute('aria-pressed'),'true');
       if (process.env.CI) {
         const dir = path.join(__dirname, '..', 'test-results', 'ui-scenes');
         fs.mkdirSync(dir, { recursive: true });
@@ -168,6 +170,14 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       }
       await p.locator('[data-tab="care"]').click();
       assert.ok(await p.locator('[data-k-repair]').count());
+      assert.equal(await p.locator('[data-kennel-kind="activity"] .kennel-art img').count(),6);
+      assert.equal(await p.locator('[data-kennel-kind="treat"] .kennel-art img').count(),4);
+      assert.equal(await p.locator('.kennel-illustrated').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+2)),true);
+      await p.evaluate(()=>{Profile.data.eggs={griffin:1};Screens.refresh();});
+      await p.locator('[data-tab="egg"]').click();
+      assert.equal(await p.locator('[data-kennel-kind="egg"] .kennel-art img').count(),1);
+      await p.evaluate(()=>{Profile.data.incubator={egg:'griffin',left:2};Screens.refresh();});
+      assert.equal(await p.locator('.kennel-hatch-progress').getAttribute('value'),'3');
       // Regression: leaving the companion at home must not calculate active-pet stats.
       await p.locator('[data-tab="pet"]').click();
       await p.locator('[data-k-choose="none"]').click();

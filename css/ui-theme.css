@@ -1942,6 +1942,44 @@ body.mode-battle .fi-pop .ui-stat-icon { width:20px; height:20px; }
   .pet-item-art { flex-basis:56px; width:56px; height:56px; }
 }
 
+/* Питомник: портрет спутника, дневник и иллюстрированные занятия. */
+.modal[data-scene="kennel"] .pet-overview {border:3px double #a7ab77;border-left-color:var(--t,#a7ab77);background:linear-gradient(135deg,#263b2be8,#171e1be8 70%);box-shadow:0 5px 14px #0008}
+.modal[data-scene="kennel"] .pet-overview-head {display:grid;grid-template-columns:clamp(112px,24vw,190px) minmax(0,1fr);gap:16px;padding:8px;background:radial-gradient(ellipse at 18% 50%,#b9ca8e36,transparent 68%);border-bottom:1px solid #95a66c66}
+.modal[data-scene="kennel"] .pet-overview .pet-ico {width:100%;height:auto;aspect-ratio:1;overflow:visible;filter:drop-shadow(0 4px 6px #0009)}
+.modal[data-scene="kennel"] .pet-overview-head .item-title {font:700 clamp(19px,3vw,29px)/1.15 Georgia,serif;color:#f3e4bf}
+.modal[data-scene="kennel"] .pet-ready {display:inline-block;padding:5px 8px;border:1px solid currentColor;border-radius:4px;font-size:12px;line-height:1.3}
+.modal[data-scene="kennel"] .pet-metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.modal[data-scene="kennel"] .pet-metric {border:1px solid #89966b66;border-radius:5px;background:#121d19b8;padding:8px;min-width:0}
+.modal[data-scene="kennel"] .pet-overview-notes {padding:7px 9px;background:#131c17;border-radius:5px;color:#d2d8ba}
+.modal[data-scene="kennel"] .kennel-companions {margin:8px 0;gap:5px}
+.modal[data-scene="kennel"] .kennel-companions button {white-space:normal;min-height:44px;overflow-wrap:anywhere}
+.modal[data-scene="kennel"] .pet-diary {margin:10px 0 16px;padding:12px;border:3px double #977a4d;background:linear-gradient(120deg,#372b1e,#211b16);box-shadow:0 3px 10px #0008}
+.modal[data-scene="kennel"] .pet-diary h3 {margin:0 0 10px;text-align:center;color:#e6cb99}
+.modal[data-scene="kennel"] .pet-diary .jr-list {max-height:none;overflow:visible;margin:0;gap:6px}
+.modal[data-scene="kennel"] .pet-diary li {display:grid;grid-template-columns:minmax(80px,.32fr) minmax(0,1fr);align-items:baseline;gap:8px;padding:8px;border-bottom:1px solid #b99b6544;color:#e9d7b4;line-height:1.4;overflow-wrap:anywhere}
+.modal[data-scene="kennel"] .pet-diary-date {color:#c0aa83;font-size:11px;font-variant-numeric:tabular-nums}
+.modal[data-scene="kennel"] .pet-diary-entry {font:14px/1.4 Georgia,serif}
+.modal[data-scene="kennel"] .pet-diary li.pet-diary-empty {display:block;color:#ceba97;font-style:italic;text-align:center}
+.modal[data-scene="kennel"] .kennel-illustrated {display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,auto);align-items:center;gap:10px;background:linear-gradient(120deg,#2d3528e8,#1c221de8);border-left:3px solid #99af78}
+.modal[data-scene="kennel"] .kennel-illustrated[data-kennel-kind="treat"] {background:linear-gradient(120deg,#3c3021e8,#211c16e8);border-left-color:#d6b36d}
+.modal[data-scene="kennel"] .kennel-illustrated[data-kennel-kind="egg"] {background:linear-gradient(120deg,#3b3026e8,#1e1b1be8);border-left-color:#d5bd83}
+.modal[data-scene="kennel"] .kennel-art {width:76px;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#dec98b36,transparent 70%)}
+.modal[data-scene="kennel"] .kennel-art img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.modal[data-scene="kennel"] .kennel-illustrated .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="kennel"] .kennel-illustrated .card-act {min-width:0}
+.modal[data-scene="kennel"] .kennel-illustrated button {min-height:44px;white-space:normal}
+.modal[data-scene="kennel"] .kennel-hatch-progress {display:block;width:100%;height:8px;accent-color:#dbb76e;margin-top:6px}
+@media(max-width:600px){
+  .modal[data-scene="kennel"] .pet-overview-head {grid-template-columns:clamp(90px,30vw,130px) minmax(0,1fr);gap:8px;padding:5px}
+  .modal[data-scene="kennel"] .pet-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal[data-scene="kennel"] .pet-metric {padding:6px;grid-template-columns:1fr}
+  .modal[data-scene="kennel"] .kennel-illustrated {grid-template-columns:62px minmax(0,1fr);gap:7px;padding:8px}
+  .modal[data-scene="kennel"] .kennel-art {width:62px}
+  .modal[data-scene="kennel"] .kennel-illustrated .card-act {grid-column:1/-1;width:100%}
+  .modal[data-scene="kennel"] .kennel-illustrated button {width:100%}
+  .modal[data-scene="kennel"] .pet-diary li {grid-template-columns:1fr;gap:3px}
+}
+
 /* Таверна: выразительные статусы заданий, билет и награды; остальные сцены не меняются. */
 .modal[data-scene="tavern"] .npc-row { grid-template-columns:clamp(92px,25vw,148px) minmax(0,1fr); align-items:center; text-align:left; gap:14px; }
 .modal[data-scene="tavern"] .npc-portrait { width:100%; height:auto; aspect-ratio:1; }
