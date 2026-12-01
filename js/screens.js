@@ -241,6 +241,7 @@ const Screens = (() => {
     rememberPosition();
     st.alchemist.receipt = null;
     st.alchemist.msg = '';
+    workshopReceipt = null; workshopSuccess = null;
     if (root) { ModalFocus.close(root); root.remove(); root = null; }
     document.removeEventListener('keydown', onKey);
     cur = null;
@@ -293,6 +294,7 @@ const Screens = (() => {
   function open(id, shopSection) {
     if (root && id !== cur) rememberPosition();
     if (id !== 'alchemist') st.alchemist.receipt = null;
+    if (id !== cur) { workshopReceipt = null; workshopSuccess = null; }
     if (id === 'shop' && (id !== cur || shopSection)) { st.shop.section = shopSection || 'gear'; clearSale(st.shop); }
     mount();
     if (id !== 'wiki') wikiReturnScreen = null;
@@ -351,7 +353,7 @@ const Screens = (() => {
   }
   function render() {
     if (root && cur) {
-      const keepNow = keepScroll || !!root.querySelector('.ch-board');   // 2.0.9: шахматы — поле не прыгает после хода/нажатия
+      const keepNow = keepScroll || workshopSuccess === cur || !!root.querySelector('.ch-board');   // 2.0.9: шахматы — поле не прыгает после хода/нажатия
       const sb = keepNow && root.querySelector('.screen-body'), top = sb ? sb.scrollTop : 0;
       const html = SCREENS[cur].html();
       if (html.includes('lh-board') && root.querySelector('.lh-board') && !root.querySelector('.ch-board')) patchRender(html);   // 2.4.3: мини-игры не пересоздаются целиком после каждого хода — иначе мигают
@@ -364,20 +366,36 @@ const Screens = (() => {
     }
   }
   // Однократное подтверждение фактически совершённой покупки или работы.
-  let workshopSuccess = null;
+  let workshopSuccess = null, workshopReceipt = null, workshopStartCoins = 0;
   function decorateWorkshop() {
     if (cur !== 'forge' && cur !== 'shop') return;
     const modal = root.querySelector('.modal');
     if (!modal) return;
     modal.classList.add(cur === 'forge' ? 'forge-workshop' : 'shop-workshop');
+    const notice = modal.querySelector('.gear-toast');
     if (workshopSuccess === cur) {
-      const notice = modal.querySelector('.gear-toast');
+      workshopReceipt = {screen:cur, msg:st[cur].msg, delta:Profile.data.coins - workshopStartCoins};
       workshopSuccess = null;
-      if (notice) {
-        notice.classList.add('workshop-success', cur === 'forge' ? 'forge-spark' : 'shop-seal');
-        notice.setAttribute('role', 'status');
-      }
     }
+    if (workshopReceipt && workshopReceipt.screen === cur && workshopReceipt.msg === st[cur].msg && notice && !notice.classList.contains('warn')) {
+      const body = modal.querySelector('.screen-body');
+      const receipt = document.createElement('section');
+      receipt.className = 'workshop-receipt';
+      notice.classList.add('workshop-success', cur === 'forge' ? 'forge-spark' : 'shop-seal');
+      notice.setAttribute('role', 'status');
+      const delta = workshopReceipt.delta;
+      if (delta && !notice.querySelector('.money')) {
+        const amount = document.createElement('small');
+        amount.className = 'workshop-receipt-amount';
+        amount.innerHTML = delta < 0 ? _t("Оплачено: {0}", [money(-delta)]) : _t("Получено: {0}", [money(delta)]);
+        notice.appendChild(amount);
+      }
+      const close = document.createElement('button');
+      close.type = 'button'; close.textContent = _t("Понятно");
+      close.addEventListener('click', ev => { ev.stopPropagation(); workshopReceipt = null; st[cur].msg = ''; receipt.remove(); });
+      receipt.append(notice, close);
+      if (body) body.before(receipt);
+    } else if (workshopReceipt && workshopReceipt.screen === cur && workshopReceipt.msg !== st[cur].msg) workshopReceipt = null;
     if (cur === 'forge') {
       const split = modal.querySelector('.forge-split'), detail = split && split.querySelector('.forge-detail');
       if (!detail) return;
@@ -860,6 +878,7 @@ const Screens = (() => {
     },
     click(b) {
       const s = st.shop, d = b.dataset;
+      workshopStartCoins = Profile.data.coins;
       if (d.shopSection && shopSections().some(([id]) => id === d.shopSection)) {
         clearSale(s); s.section = d.shopSection; s.msg = ''; return render();
       }
@@ -877,6 +896,7 @@ const Screens = (() => {
           const quote=s.saleConfirm;
           clearSale(s);
           const sold=Profile.sellItems(quote.uids,quote.total);
+          if (sold) workshopSuccess = 'shop';
           s.msg=sold?_t("Продано вещей: {0}. Получено: {1}",[sold.uids.length,money(sold.total)]):_t("Продажа отменена: состав или стоимость вещей изменились.");
           return changed();
         }
@@ -941,7 +961,7 @@ const Screens = (() => {
       if (d.spCons || d.spRes) {          // покупка за искры: сначала списание на сервере, потом выдача товара
         const n = Math.max(1, Number(d.n) || 1), sp = Math.max(1, Number(d.sp) || 1), id = d.spCons || d.spRes, rt = Math.min(s.resTier, Profile.shopTop());
         Spark.spend({ kind: 'goods', item: id, n: sp }).then((r) => {
-          if (r && r.ok) { if (d.spCons) { Profile.addConsumable(id, n); s.msg = _t("Куплено за искры: {0} × {1}", [Gear.CONSUMABLES[id].name, n]); } else { Profile.addRes(id, rt, n); s.msg = _t("Куплено за искры: {0} × {1}", [resLabel(id, rt), n]); } }
+          if (r && r.ok) { if (d.spCons) { Profile.addConsumable(id, n); s.msg = _t("Куплено за искры: {0} × {1}", [Gear.CONSUMABLES[id].name, n]); } else { Profile.addRes(id, rt, n); s.msg = _t("Куплено за искры: {0} × {1}", [resLabel(id, rt), n]); } if (cur === 'shop') { workshopStartCoins = Profile.data.coins; workshopSuccess = 'shop'; } }
           else s.msg = _t("Не получилось: проверьте подключение и баланс.");
           changed();
         });
@@ -968,6 +988,7 @@ const Screens = (() => {
         const ent = Profile.item(d.sellItem), it = Gear.item(ent), wf = Gear.wearFactor(ent);     // 1.6.6: изношенная вещь дешевле
         if (!Profile.takeSaleItem(d.sellItem)) return;
         Profile.addCoins(Gear.sellValue(Math.round(it.price * wf), it.tier));
+        workshopSuccess = 'shop';
         s.msg = _t("Продано: {0}", [it.name]);
         return changed();
       }
@@ -976,6 +997,7 @@ const Screens = (() => {
         if (!c || !(Profile.data.backpack[d.sellCons] > 0)) return;
         Profile.data.backpack[d.sellCons]--;
         Profile.addCoins(Gear.sellValue(consPrice(Gear.parseCons(d.sellCons).base)));
+        workshopSuccess = 'shop';
         s.msg = _t("Продано: {0}", [c.name]);
         return changed();
       }
@@ -984,6 +1006,7 @@ const Screens = (() => {
         const n = d.n === 'all' ? have : 1;
         if (!Profile.takeRes(kind, Number(tier), n)) return;
         Profile.addCoins(Bestiary.resSellPrice(kind, Number(tier)) * n);
+        workshopSuccess = 'shop';
         s.msg = _t("Продано: {0} × {1}", [resLabel(kind, Number(tier)), n]);
         return changed();
       }
@@ -1299,6 +1322,7 @@ const Screens = (() => {
     },
     click(b) {
       const s = st.forge, d = b.dataset;
+      workshopStartCoins = Profile.data.coins;
       if (d.tab) { s.tab = d.tab; s.msg = ''; return render(); }
       if (d.cpMake) { s.msg = compassMake(d.cpMake) ? _t("Стрелка в поясе.") : _t("Не получилось: нужен пояс со свободным местом, монеты и ресурсы."); return changed(); }
       if (d.filter) { s.filter = d.filter; return render(); }

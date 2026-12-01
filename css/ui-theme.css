@@ -2486,3 +2486,10 @@ body.mode-battle .resource-info-back { z-index: 1600; }
 .overlay.battle-result .building-unlock-row b { font-size:13px; color:#dae8b3; }
 .overlay.battle-result .building-unlock-row small { font-size:11px; line-height:1.3; color:#c1c7a5; }
 body.mode-map .map-toast.unlock-notice { white-space:pre-line; text-align:left; border-color:#a6b475; background:linear-gradient(135deg,#35442cf7,#192218f7); color:#dcebbd; }
+
+/* Результат операции остаётся снаружи прокручиваемой витрины. */
+.modal .workshop-receipt {flex:0 0 auto;display:flex;align-items:center;gap:7px;margin:5px 10px 2px;padding:5px 7px;border:1px solid #709659;border-radius:8px;background:linear-gradient(120deg,#33432a,#1d281b);min-width:0}
+.modal .workshop-receipt .gear-toast {flex:1;min-width:0;margin:0;padding:4px 8px;background:none;border:0;box-shadow:none;overflow-wrap:anywhere;line-height:1.3;color:#e0f0c9;animation:none}
+.modal .workshop-receipt .workshop-receipt-amount {display:block;font-size:11px;color:#d9c59c;margin-top:3px}
+.modal .workshop-receipt > button {flex:0 0 auto;min-height:36px;padding:4px 8px;font-size:12px}
+@media(max-width:520px){.modal .workshop-receipt{margin-inline:5px;padding:4px;gap:4px}.modal .workshop-receipt .gear-toast{font-size:12px;padding:3px 5px}}
