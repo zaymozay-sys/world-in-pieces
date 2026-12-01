@@ -2159,6 +2159,13 @@ const MapView = (() => {
   }
   function whatNext() {
     if (!map || battleSpawn) return;
+    if (map.kind === 'tower') {
+      const guard = map.spawns.find(x=>x.guard && alive(x));
+      if (guard && known(guard.idx)) { centerOn(guard.idx); showMonster(guard); highlightMapTarget(guard.idx); return; }
+      const stairs=map.buildings.find(b=>b.id==='towerStairs');
+      if (!guard && stairs && known(stairs.idx)) { centerOn(stairs.idx); highlightMapTarget(stairs.idx); return; }
+      return toast(guard ? _t("Лестницу стережёт страж. Победите его.") : _t("Вы вошли в подземелье. Уровень {0}: ищите лестницу вниз на востоке.",[st.floor||1]));
+    }
     const d = Profile.data, list = Quests.list(d), t = Unlocks.target(d, list);
     const q = list.find(x => x.accepted && x.done && !x.claimed) || list.find(x => x.accepted && !x.done && !x.claimed);
     if ((d.wins || 0) > 0 && q) return focusQuest(q);
@@ -2228,7 +2235,10 @@ const MapView = (() => {
     for (const id of Object.keys(Unlocks.NEED)) { const g = el['l-village'] && el['l-village'].querySelector(`.bldg[data-b="${id}"]`); const open2 = Unlocks.isOpen(d, id); if (g) { g.classList.toggle('locked', !open2); if (open2 && fresh.includes(id) && !first) { g.classList.remove('unlock-flash'); requestAnimationFrame(() => g.classList.add('unlock-flash')); } } const lg = el['l-village'] && el['l-village'].querySelector(`.map-label-g[data-lb="${id}"]`); if (lg) { lg.classList.toggle('locked', !open2); const tx = lg.querySelector('text'); if (tx) { const base = tx.textContent.replace(/^🔒 /, ''); tx.textContent = open2 ? base : '🔒 ' + base; } } }
     const gs = document.getElementById('goal-strip');
     if (gs) {
-      const gt = Unlocks.goal(d, Quests.list(d));
+      const floor=st.floor||1, guard=map.kind==='tower'&&map.spawns.find(x=>x.guard&&alive(x));
+      const gt = map.kind==='tower' ? Dungeon.levelText(floor)+' · '+_t("Лучший уровень подземелья: {0}",[(d.tower&&d.tower.best)||floor]) : Unlocks.goal(d, Quests.list(d));
+      gs.classList.toggle('dungeon-goal',map.kind==='tower');
+      if(map.kind==='tower') gs.dataset.guard=guard?'true':'false';else delete gs.dataset.guard;
       if (gs.dataset.t !== gt) { gs.dataset.t = gt; gs.classList.remove('flash'); requestAnimationFrame(() => gs.classList.add('flash')); }   // 2.2.10: без принудительного пересчёта вёрстки (void offsetWidth)
       if (gs.textContent !== gt) gs.textContent = gt;
       if (gt) gs.setAttribute('aria-label', gt); else gs.removeAttribute('aria-label');
@@ -2808,10 +2818,10 @@ const MapView = (() => {
     for (let c = 1; c <= Stones.COLORS; c++) if (Stones.canSeal(S, c, best)) seals.push(c);
     if (!seals.length) return swapMap(true, 'tower');
     // 1.8.9: есть печати — выбор: с 1-го этажа или сразу на этаж стража
-    el['map-card'].innerHTML = `<div class="map-card"><div class="mc-body"><b class="mc-title">${_t("Дверь подземелья")}</b><p class="hint">${_t("Печать стража сразу переносит на его этаж. Печать сгорает.")} ${_t("Лучший уровень подземелья: {0}", [best])}</p>
-      <button type="button" class="primary" data-act="tower-start">${_t("С первого этажа")}</button>
-      ${seals.map((c) => `<button type="button" class="primary" data-act="tower-seal" data-c="${c}">${_t("Печать «{0}»: этаж {1} (осталось {2})", [Stones.name(c), Stones.sealFloor(c), S.seals[c]])}</button>`).join('')}
-      <button type="button" data-act="close">${_t("Закрыть")}</button></div></div>`;
+    el['map-card'].innerHTML = `<div class="map-card dungeon-entry"><div class="mc-body"><header class="dungeon-entry-head"><img src="art/map/tower.webp" alt=""><div><b class="mc-title">${_t("Дверь подземелья")}</b><p>${_t("Лучший уровень подземелья: {0}", [best])}</p></div></header><p class="hint">${_t("Печать стража сразу переносит на его этаж. Печать сгорает.")}</p>
+      <button type="button" class="primary dungeon-start" data-act="tower-start">${_t("С первого этажа")}</button>
+      <div class="dungeon-seals">${seals.map((c) => `<button type="button" class="dungeon-seal" style="--seal-color:${Stones.HEX[c-1]}" data-act="tower-seal" data-c="${c}"><img src="art/items/seal-stone.webp" alt=""><span>${_t("Печать «{0}»: этаж {1} (осталось {2})", [Stones.name(c), Stones.sealFloor(c), S.seals[c]])}</span></button>`).join('')}</div>
+      <div class="mc-act"><button type="button" data-act="close">${_t("Закрыть")}</button></div></div></div>`;
   }
   function towerSeal(c) {
     const S = Profile.stones(), t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 };

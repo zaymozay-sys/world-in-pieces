@@ -75,6 +75,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await p.locator('[data-chain="fest-"] progress').getAttribute('max'), '3');
       assert.equal(await p.evaluate(() => Screens.questPending()), 0);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+      await p.evaluate(()=>{Screens.close();MapView.devEnterTower(3);});
+      await p.locator('#goal-strip.dungeon-goal').waitFor({state:'visible'});
+      assert.equal(await p.locator('#goal-strip').getAttribute('data-guard'),'false');
+      assert.ok((await p.locator('#goal-strip').textContent()).includes('3'));
+      await p.evaluate(()=>MapView.devEnterTower(5));
+      assert.equal(await p.locator('#goal-strip').getAttribute('data-guard'),'true');
+      assert.ok((await p.locator('#goal-strip').textContent()).includes('5'));
       assert.deepEqual(errors, []);
       await ctx.close();
     }
