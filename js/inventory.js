@@ -49,7 +49,7 @@ const Profile = (() => {
       village: {},                                 // 1.5.1: уровни улучшений зданий (js/village.js)
       cosmetics: { titles: [], frames: [], title: null, frame: null },   // 1.5.1: титулы и рамки портрета
       talents: {},                                 // 2.0.9: таланты — id → ступени (js/talents.js)
-      medals: { earned: [], fiveStreaks: 0, strikeKills: 0 },   // медали: полученные { id, tier }, счётчик линий из 5
+      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV3: true, shotV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
                                                      // камней и счётчик добиваний Ударом (js/medals.js)
       monster: { id: 'rat', tier: 1 },             // текущий (последний) противник
       name: '',                                    // ник игрока; выбирается при первом запуске
@@ -102,6 +102,13 @@ const Profile = (() => {
       const old=d.medals.earned.find(m=>m&&m.id==='style:alchemist');
       if(old&&old.legacyStyleComplete===undefined)old.legacyStyleComplete=['flawless','swift','nomagic','onespell','alchemist'].every(k=>d.medals.earned.some(m=>m&&m.id==='style:'+k));
     }
+    if (!d.medals.styleV3) {
+      const earned = Array.isArray(d.medals.earned) ? d.medals.earned : [];
+      const tac = earned.find(m=>m?.id==='style:tactician');
+      if (tac && ['flawless','swift','nomagic','onespell','tactician'].every(k=>earned.some(m=>m?.id==='style:'+k))) tac.legacyStyleComplete = true;
+      d.medals.styleV3 = true;
+    }
+    d.medals.styleProgress = Medals.cleanStyleProgress(d.medals.styleProgress);
     d.talents = Talents.clean(saved.talents, Hero.levelOf(d.xp || 0).level);
     d.spells = Array.isArray(saved.spells) ? saved.spells.filter((k) => typeof k === 'string').slice(0, 12) : null;   // 2.0.9: магии, взятые в бой (null — подбор по умолчанию)
     d.elixirs = { active: {}, bag: {}, ...(saved.elixirs || {}) };
@@ -114,6 +121,15 @@ const Profile = (() => {
     d.cosmetics = { titles: [], frames: [], title: null, frame: null, ...(saved.cosmetics || {}) };
     // прогресс из версии без уровней: опыт по числу побед (примерно 4 победы на уровень)
     if (saved.xp === undefined) d.xp = Hero.totalFor(1 + Math.floor((saved.wins || 0) / 4));
+    if (!d.medals.shotV2) {
+      const tier = Hero.tierFor(Hero.levelOf(d.xp || 0).level);
+      Medals.migrateShotMedals(d.medals, tier);
+      if (Medals.groupDone('shot', d.medals.earned)) {
+        d.medals.relics = d.medals.relics || {};
+        if (!d.medals.relics.shot && Array.isArray(d.items) && !d.items.some(e => e.id === 'relic-shot')) d.items.push(Gear.makeEntry('relic-shot', tier));
+        d.medals.relics.shot = true;
+      }
+    }
     return d;
   }
 
@@ -715,8 +731,10 @@ const Profile = (() => {
     registerBattleStyle(stats, tier) {
       const prev=Medals.tacticianCount(data.medals);
       data.medals.tactician=Medals.tacticianStep(data.medals,stats);
-      const out = Medals.checkStyleMedals({...stats,tacticianCount:data.medals.tactician.length}, data.medals.earned).map((id) => api.grantMedal(id, tier)).filter(Boolean);
-      if(data.medals.tactician.length!==prev)save();
+      const progress = data.medals.styleProgress = Medals.cleanStyleProgress(data.medals.styleProgress);
+      const before = JSON.stringify(progress);
+      const out = Medals.checkStyleMedals({...stats,tacticianCount:data.medals.tactician.length}, data.medals.earned, progress).map((id) => api.grantMedal(id, tier)).filter(Boolean);
+      if(data.medals.tactician.length!==prev || before!==JSON.stringify(progress))save();
       return out;
     },
     // Суммарный постоянный бонус характеристик от всех полученных медалей (см. recalcStats в game.js).
@@ -928,7 +946,7 @@ const ResInfo = (() => {
     const R = Bestiary.RESOURCES[kind]; if (!R) return;
     tier = Number(tier) || 1; curTier = tier;
     // 2.0.7: по решению владельца карточка ресурса не рассказывает, с кого он падает и для чего нужен — только название и цена
-    if (!pop) { pop = document.createElement('div'); pop.className = 'modal-back item-info-back'; pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-rc]')) { close(); return; }
+    if (!pop || !pop.isConnected) { pop = document.createElement('div'); pop.className = 'modal-back item-info-back resource-info-back'; pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-rc]')) { close(); return; }
       const lk = e.target.closest('[data-lk]');
       if (lk) { e.preventDefault(); const k = lk.dataset.lk, box = pop.querySelector('.res-tip'); if (!box) return;
         const same = box.dataset.k === k && !box.hidden; box.dataset.k = k; box.hidden = same;
@@ -936,6 +954,7 @@ const ResInfo = (() => {
     pop.innerHTML = `<div class="modal icard-modal res-card" role="dialog" aria-label="${esc(R.name)}" style="--t:${Tiers.get(tier).color};${typeof Art !== 'undefined' && Art.has('ui/parchment') ? `--parch:url('${new URL(Art.url('ui/parchment'), location.href).href}')` : ''}"><div class="loot-card"><span class="lc-ico">${MonsterArt.resIcon(kind, tier)}</span><b>${esc(R.name)} (${esc(Tiers.get(tier).name)})</b>
       <p><span class="hint">${_t("Цена в Лавке:")}</span> ${MonsterArt.moneyHtml(Bestiary.resPrice(kind, tier))}</p><p class="res-tip" hidden></p></div>
       <div class="reset"><button type="button" class="primary" data-rc="1">${_t("Закрыть")}</button></div></div>`;
+    pop.querySelector('[data-rc]').focus({preventScroll:true});
   }
   function close() { if (pop) { pop.remove(); pop = null; } }
   return { open, close };

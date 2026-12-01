@@ -58,3 +58,32 @@ console.log(`brew: все тесты пройдены (${combos} сочетан�
   for (const v of Ammo.VARIANTS) assert.ok(Ammo.VNAME[v], v);
   console.log('brew: свойства зарядов — ok');
 }
+
+ // Подтверждение варки отображается вне прокручиваемой полки и сохраняет позицию.
+{
+  const fs = require('fs'), path = require('path'), vm = require('vm');
+  const source = fs.readFileSync(path.join(__dirname, '../js/screens.js'), 'utf8');
+  const code = source.slice(source.indexOf('function decorateBrewReceipt('), source.indexOf('const alchemist = {'));
+  class El {
+    constructor() { this.children = []; this.dataset = {}; }
+    append(...nodes) { this.children.push(...nodes); }
+    setAttribute(key, val) { this[key] = val; }
+  }
+  let panel = null, calls = 0;
+  const s = { receipt: null };
+  const context = { cur: 'alchemist', st: { alchemist: s }, root: { querySelector: () => ({ before: p => { panel = p; } }) },
+    document: { createElement: () => new El() }, money: n => String(n),
+    _t: (str, args = []) => str.replace('{0}', args[0] || ''),
+    keepScroll: false, changed: () => { calls++; } };
+  const api = vm.runInNewContext(code + '\n({decorateBrewReceipt, brewComplete});', context);
+  api.decorateBrewReceipt(); assert.strictEqual(panel, null);
+  api.brewComplete(s, 'Эликсир × 2', 150, '<svg></svg>');
+  assert.strictEqual(calls, 1);
+  assert.strictEqual(context.keepScroll, true);
+  api.decorateBrewReceipt();
+  assert.strictEqual(panel.className, 'brew-receipt');
+  assert.strictEqual(panel.children[1].role, 'status');
+  assert.strictEqual(panel.children[1].children[1].textContent, 'Эликсир × 2');
+  assert.strictEqual(panel.children[1].children[2].innerHTML, 'Оплачено: 150');
+  assert.strictEqual(panel.children[2].dataset.brewDismiss, '1');
+}

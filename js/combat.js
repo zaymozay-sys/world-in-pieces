@@ -101,6 +101,11 @@ const Combat = (() => {
 
   // Снимает ХП. «Неупокоенный» один раз встаёт вместо смерти. Возвращает true, если боец восстал.
   function loseHp(f, amount) {
+    // Локальный счётчик мастерства: лечение не стирает факт получения урона.
+    if (Number.isFinite(f.styleDamageTaken) && amount > 0) {
+      f.styleDamageTaken += amount;
+      if (f.hp - amount <= 0) f.styleLethal = true;
+    }
     if (f.ability === 'undying' && !f.revived && f.hp - amount <= 0 && (!paidMode(f) || canPay(f))) {
       if (paidMode(f)) payStones(f);
       f.revived = true;
@@ -177,6 +182,7 @@ const Combat = (() => {
     if (!blocked && target.shield > 0) { blocked = true; target.shield--; out.shieldUsed = true; }
     if (blocked) {
       out.kind = 'block';
+      out.blockedDamage = mitigate(amount, armorOf(target));
       // 1.3.8: заблокированный удар может ещё и отразиться — Рикошет проверяется независимо от Блока
       // (кубик Рикошета; урон отражается за вычетом Брони цели). Тогда kind = 'blockreflect'.
       if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {

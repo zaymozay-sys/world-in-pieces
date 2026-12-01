@@ -143,7 +143,7 @@ const Elixirs = (() => {
     return true;
   }
   function tick(active) {                                            // конец хода героя
-    for (const [k, a] of Object.entries(active || {})) { if (a && a.left > 0) a.left--; if (!a || a.left <= 0) delete active[k]; }
+    for (const [k, a] of Object.entries(active || {})) { if (a && a.left > 0 && !KINDS[k]?.road) a.left--; if (!a || a.left <= 0) delete active[k]; }
   }
   // Значок: флакон цвета уровня
   const icon = (kind, tier) => {

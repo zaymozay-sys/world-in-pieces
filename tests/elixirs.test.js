@@ -60,3 +60,12 @@ console.log('elixirs: все тесты пройдены');
   A.strictEqual(Combat.loseHp(f, 50), true); A.strictEqual(f.hp, 1, 'Стойкость оставляет 1 ХП'); A.strictEqual(f.endure, false);
   Combat.loseHp(f, 50); A.strictEqual(f.hp, 0, 'второй смертельный удар убивает');
 }
+
+// Тоник дороги действует весь бой, даже если бой длится больше служебного срока.
+{
+  const active = {};
+  assert.ok(E.drink(active, 'road', 3));
+  for (let i = 0; i < 1100; i++) E.tick(active);
+  assert.ok(active.road && active.road.left > 0);
+  assert.strictEqual(E.ROAD_FIGHTS, 3);
+}

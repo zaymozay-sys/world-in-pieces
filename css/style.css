@@ -314,7 +314,7 @@ button:hover { border-color: var(--accent); }
 .clone-panel .clone-av svg, .clone-panel .clone-av img { width: 100%; height: 100%; display: block; }
 .clone-panel .clone-body { flex: 1; min-width: 0; }
 
-.dmg {
+.fighter .dmg {
   position: absolute;
   left: 50%;
   top: 30px;
@@ -994,8 +994,8 @@ html.pseudo-fs .game { overflow-y: auto; }
   .bagitem .item-icon { width: 24px; height: 24px; }
 }
 
-.dmg.block { color: #8ec1ff; }
-.dmg.ricochet { color: #ffb14d; font-size: 20px; }
+.fighter .dmg.block { color: #8ec1ff; }
+.fighter .dmg.ricochet { color: #ffb14d; font-size: 20px; }
 .center-pop.block { color: #8ec1ff; text-shadow: 0 4px 16px rgba(0,0,0,.9), 0 0 24px rgba(142,193,255,.55); font-size: clamp(36px, 9vw, 64px); }
 .center-pop.ricochet { color: #ffb14d; text-shadow: 0 4px 16px rgba(0,0,0,.9), 0 0 24px rgba(255,177,77,.55); font-size: clamp(32px, 8vw, 56px); }
 .statline { line-height: 1.35; }
@@ -1397,11 +1397,11 @@ button.magic.fac .charge { position: absolute; left: 4px; right: 4px; bottom: 3p
 button.magic.fac .charge b { display: block; height: 100%; background: var(--fc); transition: width .3s; }
 button.magic.fac:disabled .charge { opacity: 1; }
 
-.dmg.heal { color: #6ee38a; }
-.dmg.buff { color: #ffd46a; font-size: 18px; }
-.dmg.venom { color: #8fe04a; font-size: 20px; }
-.dmg.debuff { color: #c98ae0; font-size: 16px; }
-.dmg.crit { color: #ff5a3c; font-size: 19px; font-weight: 700; text-shadow: 0 0 10px rgba(255, 90, 60, .6); }
+.fighter .dmg.heal { color: #6ee38a; }
+.fighter .dmg.buff { color: #ffd46a; font-size: 18px; }
+.fighter .dmg.venom { color: #8fe04a; font-size: 20px; }
+.fighter .dmg.debuff { color: #c98ae0; font-size: 16px; }
+.fighter .dmg.crit { color: #ff5a3c; font-size: 19px; font-weight: 700; text-shadow: 0 0 10px rgba(255, 90, 60, .6); }
 /* Та же коробка (отступы, минимальная высота), что у .wallet на левой панели — чтобы карточки
    игрока и противника были одной высоты, даже когда у одной строка длиннее другой (см. .wallet). */
 .ability-line {
@@ -3947,9 +3947,7 @@ body.no-hint.ui-columns.phone :is(#more,[data-bid="more"]) { grid-area: p3; }
 .home-slot button { min-height: 0; padding: 2px 8px; font-size: 11px; }
 .card.letter.new { border-color: #e3c98a; }
 .card.letter .item-foot i { color: #e3c98a; font-style: normal; }
-.dmg.cascade { color: #ffd76a; font-weight: 800; text-shadow: 0 0 6px #b8860b, 0 1px 2px #000; }
-@keyframes flash5 { 0% { box-shadow: 0 0 0 0 rgba(255, 215, 106, .0); } 30% { box-shadow: 0 0 28px 6px rgba(255, 215, 106, .75); } 100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, 0); } }
-.board.flash5 { animation: flash5 .45s ease-out; }
+.fighter .dmg.cascade { color: #ffd76a; font-weight: 800; text-shadow: 0 0 6px #b8860b, 0 1px 2px #000; }
 
 .event-week { margin: 6px 0; padding: 6px 10px; border-radius: 8px; border: 1px solid #6a5a3a; background: #2a2620; color: #e8dcc0; font-size: 13px; }
 .event-week b { color: #e3c98a; }
@@ -4383,12 +4381,12 @@ button.nope { animation: nope .3s ease; }
 .map-tools .mt-head.on { border-color: #e8c76a; color: #f1d98a; }
 
 /* 2.0.9: цифры урона — размер по доле от ХП, разброс по горизонтали */
-.dmg { margin-left: var(--dx, 0px); }
-.dmg.big { font-size: 32px; }
-.dmg.huge { font-size: 40px; color: #ff4a5a; animation: floatupBig 1s ease-out forwards; }
+.fighter .dmg { margin-left: var(--dx, 0px); }
+.fighter .dmg.big { font-size: 32px; }
+.fighter .dmg.huge { font-size: 40px; color: #ff4a5a; animation: floatupBig 1s ease-out forwards; }
 @keyframes floatupBig { 0% { opacity: 1; transform: translate(-50%, 6px) scale(1.5); } 25% { transform: translate(-50%, -4px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -52px) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .dmg.huge { animation: floatup .9s ease-out forwards; } }
-body.anim-off .dmg.huge, body.anim-min .dmg.huge { animation: floatup .9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .fighter .dmg.huge { animation: floatup .9s ease-out forwards; } }
+body.anim-off .fighter .dmg.huge, body.anim-min .fighter .dmg.huge { animation: floatup .9s ease-out forwards; }
 
 /* 2.0.9: волна при новом уровне/ранге/медали — золотое кольцо расходится от надписи */
 .overlay b.lvlup { position: relative; }
@@ -5360,3 +5358,113 @@ body.phone #m-legend { background-image: url("data:image/svg+xml;utf8,<svg xmlns
   .beast-field-journal .beast-ctl .beast-sort {font-size:11px;gap:2px}
   .beast-field-journal .beast-search-heading {font-size:13px}
 }
+
+/* Подтверждение варки остаётся над списком, даже когда игрок у нижней полки. */
+.brew-receipt {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 9px;
+  margin: 5px 12px 2px; padding: 8px 10px; min-width: 0;
+  border: 1px solid #79b78b; border-radius: 9px;
+  background: linear-gradient(120deg, #233c2c, #17281e);
+  box-shadow: inset 0 0 12px #b2e6b81a, 0 2px 8px #0006;
+  color: #dcf5de; animation: brewReceiptIn .28s ease-out both;
+}
+.brew-receipt-art { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; color: #a9edb7; font-size: 26px; }
+.brew-receipt-art img, .brew-receipt-art svg { max-width: 100%; max-height: 44px; object-fit: contain; }
+.brew-receipt-copy { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.brew-receipt-copy b { color: #c9f4b8; font-size: 15px; }
+.brew-receipt-copy span { font-size: 13px; line-height: 1.25; }
+.brew-receipt-copy small { color: #d8c39a; font-size: 11px; }
+.brew-receipt > button { flex: 0 0 auto; padding: 5px 8px; font-size: 12px; }
+@keyframes brewReceiptIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 520px) {
+  .brew-receipt { margin-inline: 5px; padding: 5px 6px; gap: 5px; }
+  .brew-receipt-art { flex-basis: 33px; width: 33px; height: 33px; }
+  .brew-receipt-art img, .brew-receipt-art svg { max-height: 33px; }
+}
+@media (prefers-reduced-motion: reduce) { .brew-receipt { animation: none; } }
+body.anim-off .brew-receipt, body.anim-min .brew-receipt { animation: none; }
+
+/* Магическая печать над бойцом: собственный цвет и силуэт каждого семейства. */
+.spell-feedback {
+  --spell-color: #e8ca81;
+  position: absolute; inset: 2px; z-index: 3;
+  border-radius: inherit; pointer-events: none;
+  overflow: hidden; animation: spellSealFade .85s ease-out both;
+  box-shadow: inset 0 0 15px 2px var(--spell-color);
+}
+.spell-feedback::before {
+  content: ''; position: absolute; inset: 12% 24%;
+  border: 1px solid var(--spell-color); border-radius: 50%;
+  box-shadow: 0 0 10px var(--spell-color), inset 0 0 7px var(--spell-color);
+  animation: spellSealRing .75s ease-out both;
+}
+.spell-feedback i {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--spell-color);
+  box-shadow: 0 0 7px var(--spell-color);
+  animation: spellSealSpark .72s ease-out var(--delay) both;
+}
+.spell-feedback-storm { --spell-color: #a1bbff; }
+.spell-feedback-storm i { width: 12px; height: 2px; border-radius: 0; }
+.spell-feedback-life { --spell-color: #8be7b0; }
+.spell-feedback-life i { width: 5px; height: 9px; border-radius: 60% 60% 40% 40%; }
+.spell-feedback-ember { --spell-color: #ffac65; }
+.spell-feedback-ember i { width: 4px; height: 9px; border-radius: 90% 10% 70% 30%; }
+.spell-feedback-violet { --spell-color: #c3a2ff; }
+.spell-feedback-violet i { border-radius: 0; }
+.spell-feedback-tide { --spell-color: #83e5eb; }
+.spell-feedback-mirror { --spell-color: #d6f2ff; }
+.spell-feedback-mirror::before { border: 3px double var(--spell-color); }
+.spell-feedback-gold { --spell-color: #ffe3a1; }
+@keyframes spellSealFade { 0%,100% { opacity: 0; } 24%,55% { opacity: .8; } }
+@keyframes spellSealRing { from { transform: scale(.65); } to { transform: scale(1.18); } }
+@keyframes spellSealSpark {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(8px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(38px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spell-feedback { animation: none; opacity: .55; }
+  .spell-feedback::before, .spell-feedback i { animation: none; }
+  .spell-feedback i { display: none; }
+}
+body.anim-min .spell-feedback, body.anim-off .spell-feedback { animation: none; opacity: .55; }
+body.anim-min .spell-feedback::before, body.anim-off .spell-feedback::before { animation: none; }
+body.anim-min .spell-feedback i, body.anim-off .spell-feedback i { display: none; }
+
+/* Короткие боевые сигналы: раздельные подписи и мягкое свечение по краям поля. */
+.battle-notices {
+  position: absolute; z-index: 5; inset: 5px 3px auto;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  pointer-events: none;
+}
+.fighter .battle-notice {
+  position: relative; left: auto; top: auto; transform: none; margin: 0;
+  max-width: 100%; padding: 3px 7px; border: 1px solid currentColor; border-radius: 7px;
+  background: rgba(19, 17, 15, .93); box-shadow: 0 2px 7px #0009;
+  font-size: clamp(11px, 1.35vw, 16px); line-height: 1.25; text-align: center;
+  overflow-wrap: anywhere; animation: battleNotice 1.12s ease-out forwards;
+}
+.fighter .battle-notice.extra-turn { color: #ffe398; }
+.fighter .battle-notice.crit { color: #ff947c; }
+.fighter .battle-notice.heal { color: #9ce8a8; }
+.fighter .battle-notice.cascade { color: #ffdb79; }
+@keyframes battleNotice {
+  0% { opacity: 0; transform: translateY(4px); }
+  12%, 75% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-3px); }
+}
+.board-feedback {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 18px 3px rgba(255, 218, 123, .72);
+  animation: boardFeedback .6s ease-out forwards;
+}
+.board-feedback.cascade { box-shadow: inset 0 0 13px 2px rgba(155, 200, 255, .65); }
+@keyframes boardFeedback { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+.center-pop.dmg { top: 42%; font-size: clamp(44px, 12vw, 84px); color: #ff5d6a; animation: centerPop 1.2s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .fighter .battle-notice, .board-feedback, .center-pop, .center-pop.dmg { animation: none; }
+}
+body.anim-off .fighter .battle-notice, body.anim-min .fighter .battle-notice,
+body.anim-off .board-feedback, body.anim-min .board-feedback,
+body.anim-off .center-pop, body.anim-min .center-pop { animation: none; }

@@ -17,7 +17,7 @@ function fixture() {
   const data = { charge:0, mult:0, damage:0, cascade:0, finish:null };
   const ctx = {
     N:6, ONYX:3, FIRE_RADIUS:2, grid, Balance, Combat, fighters:{left:f,right:{}},
-    other:()=> 'right', stopAim:noop, clearSelection:noop, note:noop, SND:{fire:noop}, wispBlocks:()=>false,
+    other:()=> 'right', spellFeedback:noop, boardFeedback:noop, stopAim:noop, clearSelection:noop, note:noop, SND:{fire:noop}, wispBlocks:()=>false,
     spendMagic:(_side,_sign,kind)=>{for(const key of ['sapphire','ruby','emerald']) count[key]-=Balance.magic.costs[kind];},
     facOn:()=>true, factionOf:()=>({gem:'ruby'}), document:{createElement:element},
     renderCounters:noop, addCharge:n=>{data.charge+=n;}, turnStats:{stones:0}, Sky:{spellMul:()=>1}, selNow:noop,
@@ -73,7 +73,7 @@ function fixture() {
       other:()=> 'right',typOf:()=>[],valOf:()=>[],
       Engine:{bonusMap:()=>{if(first){first=false;return bon;}return null;},obsidianBurst:(_t,b)=>b},
       facOn:()=>false,wispBlocks:()=>false,turnStats:{stones:0,dmg:0,bonus:1},SND:{match:noop},
-      renderCounters:noop,addCharge:noop,showFloat:noop,flushTurnDamage:()=>false,sleep:async()=>{},
+      renderCounters:noop,addCharge:noop,showFloat:noop,boardFeedback:noop,flushTurnDamage:()=>false,sleep:async()=>{},
       RULES:{timing:{clear:0,fall:0,shift:0}},dealDamage:(_t,d,_r,_c,m)=>{damage.push([d,m]);return d*m;},
       sideDown:()=>false,gravityDown:noop,shiftRight:noop,applyCunning:noop
     };
