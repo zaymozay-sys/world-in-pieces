@@ -2708,7 +2708,7 @@ body.mode-map .map-toast.save-warning {border-color:#e49c62;background:linear-gr
   padding-top:9px;border-top:1px solid #b99b6144;margin-top:3px;
 }
 .modal :is(.dialog-actions,.tryon-act)>button {
-  flex:0 1 auto;min-height:44px;min-width:100px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  flex:0 1 auto;min-height:44px!important;min-width:100px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
   font-weight:700;
 }
 .modal :is(.dialog-actions,.tryon-act)>button.primary {padding-inline:24px}
