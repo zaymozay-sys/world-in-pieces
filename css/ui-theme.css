@@ -2367,6 +2367,29 @@ body.mode-map .map-toast.save-warning {
   color: #ffdfc0;
   background: linear-gradient(180deg, #47281cf5, #211510f5);
 }
+/* Повышение уровня: единое оформление награды боя и открытия на карте. */
+.levelup-card {
+  box-sizing:border-box; min-width:0; margin:6px 0; padding:10px;
+  border:3px double #b99a57; border-radius:12px; text-align:left;
+  color:#eee1c6; background:radial-gradient(ellipse at 15% 0%,#514027 0%,transparent 65%),linear-gradient(135deg,#292538,#171a25);
+  box-shadow:inset 0 0 18px #0d0f18a8;
+}
+.levelup-card header {display:flex;align-items:center;gap:10px;margin:0 0 8px;min-width:0}
+.levelup-card header div {min-width:0}
+.levelup-card header strong {display:block;color:#ffe6a3;font:700 18px/1.25 var(--ui-serif);overflow-wrap:anywhere}
+.levelup-card header small {display:block;color:#d5c5a2;font:12px/1.4 system-ui,sans-serif}
+.levelup-medallion {display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:50%;border:3px double #dbb66d;background:radial-gradient(circle,#71512d,#241e2e);color:#fff0b9;font:700 23px/1 var(--ui-serif);box-shadow:0 0 12px #e0aa4840}
+.levelup-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.levelup-stat {display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #b99a5744;border-radius:6px;background:#0c112080;min-width:0;font:12px/1.3 system-ui,sans-serif}
+.levelup-stat svg {width:28px;height:28px;flex:none}
+.levelup-stat span {min-width:0}
+.levelup-stat strong {display:block;color:#fff1d5;overflow-wrap:anywhere}
+.levelup-stat em {font-style:normal;color:#a9df99}
+.levelup-unlocks {margin-top:6px;font:13px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.levelup-unlocks div {padding:4px 2px;border-top:1px solid #b99a5733}
+.levelup-unlocks .lvlup {color:#ffe19b;animation:none;text-shadow:none}
+.levelup-unlocks i {display:inline-block;width:10px;height:10px;border:1px solid #d9c49a;border-radius:50%;background:var(--unlock-color);margin-right:5px}
+@media(max-width:360px){.levelup-card{padding:7px}.levelup-stat svg{width:22px;height:22px}.levelup-card header strong{font-size:16px}}
 .siege-strip[data-siege-state="active"] {background:linear-gradient(100deg,#6a2b26eb,#291d1f);border-left-color:#e59275;padding:5px 8px}
 .siege-strip .siege-summary {display:block;overflow-wrap:anywhere}
 .siege-strip .siege-progress {display:block;width:100%;height:6px;margin-top:4px;accent-color:#e4b16f}

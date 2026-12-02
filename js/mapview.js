@@ -1683,9 +1683,10 @@ const MapView = (() => {
     Daily.registerPeaceful();
     const xp = World.landmarkXp(m.kind, T, Profile.level());
     if (xp > 0) {
+      const beforeOpen = Unlocks.openIds(Profile.data);
       const up = Profile.addXp(xp);
       lines.push(_t("Опыт: +{0}", [xp]));
-      if (up.to > up.from) lines.push(_t("Новый уровень: {0}", [up.to]));
+      if (up.to > up.from) lines.push(levelUpCard(up.from, up.to, beforeOpen));
     }
     renderEvents(); renderFog(); renderHud(); save();
     if (typeof onEconomyChanged === 'function') onEconomyChanged();
