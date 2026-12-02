@@ -196,7 +196,7 @@ const Screens = (() => {
     const lock = got && level < unlockLvl ? `<p class="hint">${_t("Цвет значка откроется на уровне {0} (сейчас {1}).", [unlockLvl, level])}</p>` : '';
     const html = `<div class="medal-pop-back"><div class="medal-pop" role="dialog" aria-label="${Medals.nameFor(id).replace(/"/g, '&quot;')}">
         ${id==='style:tactician'&&medalIco('tactician')?`<div class="medal-detail-art">${medalIco('tactician')}</div>`:''}<h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
-        <p class="mp-status ${got ? 'got' : ''}">${status}</p>${lock}${got ? favBtn(id) : ''}<button type="button" data-act="medal-close">${_t("Понятно")}</button></div></div>`;
+        <p class="mp-status ${got ? 'got' : ''}">${status}</p><progress class="dialog-progress" max="${Math.max(1, need)}" value="${got ? Math.max(1, need) : Math.max(0, Math.min(prog, need))}" aria-label="${status}"></progress>${lock}<div class="dialog-actions">${got ? favBtn(id) : ''}<button type="button" class="primary" data-act="medal-close">${_t("Понятно")}</button></div></div></div>`;
     const old = root.querySelector('.medal-pop-back'); if (old) old.remove();
     root.querySelector('.modal').insertAdjacentHTML('beforeend', html);
   }
