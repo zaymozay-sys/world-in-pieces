@@ -89,7 +89,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       const dialog = page.locator('.tryon[role="dialog"]');
       assert.equal(await dialog.locator('h3').count(), 1);
       assert.ok(await dialog.evaluate(e => { const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1; }));
-      assert.ok(await dialog.locator('[data-act="tryon-close"]').evaluate(e=>e.getBoundingClientRect().height>=43));
+      const actionSize = await dialog.locator('[data-act="tryon-close"]').evaluate(e=>({height:e.getBoundingClientRect().height,minHeight:getComputedStyle(e).minHeight}));
+      assert.ok(actionSize.height>=43, 'Высота кнопки примерки: '+JSON.stringify(actionSize));
       assert.equal(await page.locator('.tryon-stats').count(),1);
       assert.ok(await page.locator('.tryon-stats tr[data-stat]').count()>0);
       assert.equal(await page.locator('.tryon-stats tr[data-stat] .ui-stat-icon').count(),await page.locator('.tryon-stats tr[data-stat]').count(),'Все строки сравнения имеют оригинальные значки');

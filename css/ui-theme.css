@@ -2682,6 +2682,7 @@ body.mode-map .map-toast.save-warning {border-color:#e49c62;background:linear-gr
   .modal .tip-box {flex-wrap:wrap}
   .modal .tip-box p {flex-basis:100%}
   .modal .tip-box button {margin-left:auto}
+}
 /* Вложенные диалоги: единая рама, читаемый заголовок, действия в нижней части. */
 .modal :is(.medal-pop-back,.tryon-back) {
   box-sizing:border-box; padding:clamp(8px,2vw,16px); background:#0c0a12b8;
