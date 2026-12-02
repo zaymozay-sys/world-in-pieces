@@ -19,13 +19,51 @@ const Wiki = (() => {
   const slotInfo = () => { const steps = []; for (let t = 2; t <= 10; t++) if (Hero.spellSlots(t * 10 - 9) > Hero.spellSlots(t * 10 - 19)) steps.push(t); return { base: Hero.spellSlots(1), steps: steps.join(', ') }; };
   const tierNames = () => (typeof Tiers !== 'undefined' ? Tiers.LIST.map((t) => t.name) : []);
 
-  // Наглядный пример: 4 одинаковых камня дают дополнительный ход.
+  // Учебные поля — копии, которые никогда не меняют игру или сохранение.
+  const battleSamples = () => {
+    const e = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
+    const initial = Array.from('100100123021013103021301331022320110', Number);
+    return [[2,3], [9,10], [3,9], [4,10]].map(([a,b]) => {
+      const before = initial.slice();
+      const after = before.slice();
+      [after[a],after[b]] = [after[b],after[a]];
+      const bonus = Array.from(e.bonusMap(after));
+      const cleared = after.map((v,i) => bonus[i] ? -1 : v);
+      const fallen = cleared.slice(), values = fallen.map(v => v < 0 ? 0 : 1);
+      e.gravity(fallen,values);
+      const shifted = fallen.slice();
+      e.shiftRight(shifted,values);
+      return {before,after,bonus,cleared,fallen,shifted,next:e.bonusMap(shifted),a,b};
+    });
+  };
+  const diagram = (title, body, note = '') => '<figure class="wk-diagram"><figcaption><b>' + esc(title) + '</b></figcaption>' + body + (note ? '<p class="wk-diagram-note">' + esc(note) + '</p>' : '') + '</figure>';
+  const board = (cells, label, { mark = [], swap = [], reject = false } = {}) => {
+    const types = ['sapphire','ruby','emerald','onyx'];
+    return '<div class="wk-diagram-stage"><span class="wk-diagram-label">' + esc(label) + '</span><div class="wk-diagram-board" aria-hidden="true">' + cells.map((v,i) =>
+      '<span class="wk-diagram-cell' + (mark.includes(i) ? ' wk-diagram-match' : '') + (swap.includes(i) ? ' wk-diagram-selected' : '') + (reject && swap.includes(i) ? ' wk-diagram-reject' : '') + '">' + (v < 0 ? '' : GEM_SVG[types[v]]) + (swap.includes(i) ? '<small>' + (swap.indexOf(i)+1) + '</small>' : '') + '</span>'
+    ).join('') + '</div></div>';
+  };
+  const sequence = (...stages) => '<div class="wk-diagram-sequence" data-stages="' + stages.length + '">' + stages.map((s,i) => (i ? '<span class="wk-diagram-arrow" aria-hidden="true">→</span>' : '') + s).join('') + '</div>';
+  const matched = bonus => Array.from(bonus || [], (v,i) => v ? i : -1).filter(i => i >= 0);
   const battleExample = () => {
-    // Тот же набор SVG-камней, что используется на игровом поле.
-    const colors = ['sapphire', 'emerald', 'ruby', 'onyx', 'sapphire', 'emerald', 'ruby', 'onyx', 'ruby', 'ruby', 'ruby', 'ruby', 'emerald', 'onyx', 'sapphire', 'emerald'];
-    return '<div class="wk-battle-example" role="group" aria-label="' + esc(_t("Пример линии из четырёх камней")) + '">'
-      + '<div class="wk-example-board" aria-hidden="true">' + colors.map((color, i) => '<span class="wk-example-gem' + (i >= 8 && i <= 11 ? ' wk-example-match' : '') + '">' + GEM_SVG[color] + '</span>').join('') + '</div>'
-      + '<div class="wk-example-note"><strong>' + esc(_t("4 камня в ряд")) + '</strong><span>' + esc(_t("Дополнительный ход!")) + '</span></div></div>';
+    const [three,four,five,cascade] = battleSamples();
+    const e = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
+    const line = (n) => '<div class="wk-diagram-line"><span>' + n + '</span><span class="wk-diagram-line-gems" aria-hidden="true">' + GEM_SVG.ruby.repeat(n) + '</span><strong>×' + e.bonusFor(n) + '</strong><span>' + esc(n >= 4 ? _t("Дополнительный ход!") : _t("Обычный ход")) + '</span></div>';
+    return diagram(_t("Соседние клетки"), '<div class="wk-diagram-sequence wk-diagram-compare">' +
+      board(three.before,_t("Можно поменять местами"),{swap:[three.a,three.b]}) +
+      board(three.before,_t("Нет линии — ход недопустим"),{swap:[0,1],reject:true}) +
+      board(three.before,_t("По диагонали нельзя"),{swap:[0,7],reject:true}) + '</div>',
+      _t("Обмен возможен по горизонтали или вертикали, только если после него образуется линия."))
+    + diagram(_t("Три камня в ряд"), sequence(board(three.before,_t("До обмена"),{swap:[three.a,three.b]}),board(three.after,_t("После обмена"),{mark:matched(three.bonus)})),_t("Собранная линия исчезает."))
+    + diagram(_t("4 камня в ряд"), sequence(board(four.before,_t("До обмена"),{swap:[four.a,four.b]}),board(four.after,_t("После обмена"),{mark:matched(four.bonus)})),_t("Дополнительный ход!"))
+    + diagram(_t("Пять камней в ряд"), sequence(board(five.before,_t("До обмена"),{swap:[five.a,five.b]}),board(five.after,_t("После обмена"),{mark:matched(five.bonus)})),_t("Длинная линия увеличивает сбор камней."))
+    + diagram(_t("Множители длины линии"), '<div class="wk-diagram-lines">' + [3,4,5,6].map(line).join('') + '</div>',_t("Множитель применяется к номиналам собранных камней."))
+    + diagram(_t("Каскад: камни падают и смещаются"), sequence(
+      board(cascade.after,_t("Первая линия"),{mark:matched(cascade.bonus)}),
+      board(cascade.cleared,_t("Линия исчезла")),
+      board(cascade.fallen,_t("Падение вниз")),
+      board(cascade.shifted,_t("Сдвиг вправо и новая линия"),{mark:matched(cascade.next)})
+    ),_t("Новая линия собирается автоматически: это каскад. Новые совпадения снова разбираются по тем же правилам."));
   };
 
   const BASE = [
@@ -429,6 +467,6 @@ const Wiki = (() => {
     return hits.map((a, i) => [a, inTitle(a), i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map((x) => x[0]);   // названия, совпавшие с запросом, — выше
   }
   const find = (id) => all().find((a) => a.id === id);
-  return { get ARTICLES() { return all(); }, BASE, SECTIONS, search, qmatch, find, linked, banner: (a) => a.banner || (BANNER[a.id] ? 'ui/' + BANNER[a.id] : null), see: (a) => (SEE[a.id] || { m: ['bestiary', 'abilities'], p: ['petlist', 'pets'], i: ['itemlist', 'sets'], c: ['supplylist', 'elixirs'], a: ['supplylist', 'abilities'], x: ['supplylist', 'elixirs'], b: ['buildinglist', 'buildings', 'village'] }[a.id.slice(0, 1)] || []).map(find).filter(Boolean), img };
+  return { get ARTICLES() { return all(); }, BASE, SECTIONS, search, qmatch, find, linked, battleSamples, banner: (a) => a.banner || (BANNER[a.id] ? 'ui/' + BANNER[a.id] : null), see: (a) => (SEE[a.id] || { m: ['bestiary', 'abilities'], p: ['petlist', 'pets'], i: ['itemlist', 'sets'], c: ['supplylist', 'elixirs'], a: ['supplylist', 'abilities'], x: ['supplylist', 'elixirs'], b: ['buildinglist', 'buildings', 'village'] }[a.id.slice(0, 1)] || []).map(find).filter(Boolean), img };
 })();
 if (typeof module !== 'undefined') module.exports = Wiki;
