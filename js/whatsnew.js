@@ -3,6 +3,12 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.5': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Level-up cards show stat gains, new spells and genuinely unlocked buildings.' : 'Карточки повышения уровня показывают прирост характеристик, новые заклинания и действительно открытые здания.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Refined dialogs, tooltips, menus and settings indicators.' : 'Обновлены диалоги, подсказки, меню и индикаторы настроек.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Purchase feedback preserves icons and prices; spell effects are smoother.' : 'Подтверждения покупок сохраняют значки и цены; улучшены анимации магии.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Twelve refreshed screenshots in the promo gallery.' : 'В промо обновлены двенадцать снимков интерфейсов.',
+    ],
     '2.7.4': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The market has search, lot progress and illustrated merchant offers.' : 'В Торговых рядах — поиск, шкала лотов и иллюстрированные предложения торговца.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Dungeon entry seals and depth navigation have been improved.' : 'Улучшены печати входа, навигация по уровню подземелья и рекорд глубины.',

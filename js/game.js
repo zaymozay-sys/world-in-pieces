@@ -2805,8 +2805,24 @@ function grantRewardsBase() {
   return rewardFor(fighters.right);
 }
 // Награда за одного поверженного противника f (в бою вдвоём — за каждого убитого своя).
+function levelUpCard(from, to, beforeOpen = []) {
+  const buildings = typeof Unlocks === 'undefined' ? [] : Unlocks.openIds(Profile.data).filter(id => !beforeOpen.includes(id)).map(id => Unlocks.hint(id));
+  if (to <= from) return buildings.length ? `<section class="levelup-card"><div class="levelup-unlocks"><div>${_t("<b class=\"lvlup\">Открылось:</b> {0}", [buildings.join('; ')])}</div></div></section>` : '';
+  const tier = Hero.tierFor(to), oldTier = Hero.tierFor(from);
+  const hp = Hero.baseHp(to), power = Math.round(Hero.levelPower(to) * 10) / 10;
+  const dHp = hp - Hero.baseHp(from), dPw = Math.round((Hero.levelPower(to) - Hero.levelPower(from)) * 10) / 10;
+  const spells = Object.entries(Balance.spellUnlock).filter(([k, lv]) => lv > from && lv <= to && MAGICS[k]).map(([k]) => MAGICS[k].name);
+  const stat = (key, label, value, delta) => `<div class="levelup-stat">${Art.icon(key)}<span>${label}<strong>${value} <em>+${delta}</em></strong></span></div>`;
+  return `<section class="levelup-card"><header><span class="levelup-medallion">${to}</span><div><strong>${_t("Новый уровень: {0}", [to])}</strong><small>${from} → ${to}</small></div></header>
+    <div class="levelup-stats">${stat('ui/stat-health', _t("ХП"), hp, dHp)}${stat('ui/stat-power', _t("Сила"), power, dPw)}</div>
+    <div class="levelup-unlocks">${buildings.length ? `<div>${_t("<b class=\"lvlup\">Открылось:</b> {0}", [buildings.join(', ')])}</div>` : ''}
+    ${spells.length ? `<div>${_t("<b class=\"lvlup\">Новое заклинание:</b> {0}", [spells.join(', ')])}</div>` : ''}
+    ${tier !== oldTier || Hero.itemLevel(tier) === to ? `<div style="--unlock-color:${Tiers.get(tier).color}"><i aria-hidden="true"></i>${_t(". Теперь можно надевать вещи цвета «{0}»", [Tiers.get(tier).name]).replace(/^\.\s*/, '')}</div>` : ''}
+    <div>${_t("По силам теперь существа {0}–{1} уровня.", [Math.max(1, to - 3), to + 3])}</div></div></section>`;
+}
 function rewardFor(f, first = true, opts = {}) {
   const R = Balance.rewards, selection = opts.quick ? (opts.selection || {}) : selNow(), heroBeforeReward=Profile.level();
+  const beforeOpen = typeof Unlocks === 'undefined' ? [] : Unlocks.openIds(Profile.data);
   // 1.5.4: элитное — опыт и монеты больше; быстрый бой — половина, без вещей и находок
   const k = (opts.quick ? World.QUICK.share : 1), ke = f.elite ? World.ELITE : null;
   const xp = Math.round(Hero.xpReward(Bestiary.MONSTERS[f.monsterId], f.tier, Profile.level(), f.lvl) * k * (f.scorp ? Balance.mobLevels.scorpReward : 1) * Growth.xpMul(selection.grow) * (ke ? ke.xp : 1) * ((opts.quick || !isChallenge()) && Profile.perk('world') ? 1.15 : 1));
@@ -2906,19 +2922,11 @@ function rewardFor(f, first = true, opts = {}) {
     setTimeout(() => SND.rare(), 1100);
   }
   if (up.to > up.from) {
-    const L = up.to, t = Hero.tierFor(L);
-    const dHp = Hero.baseHp(L) - Hero.baseHp(up.from), dPw = Math.round((Hero.levelPower(L) - Hero.levelPower(up.from)) * 10) / 10;   // 2.4.5: на сколько выросли ХП и Сила
-    lines.unshift(_t("<b class=\"lvlup\">Новый уровень {0}!</b> ХП {1} (+{3}), Сила уровня {2} (+{4})", [L, Hero.baseHp(L), Math.round(Hero.levelPower(L) * 10) / 10, dHp, dPw]) +
-      (Hero.itemLevel(t) === L ? _t(". Теперь можно надевать вещи цвета «{0}»", [Tiers.get(t).name]) : ''));
-    const opened = Object.entries(Balance.spellUnlock).filter(([k, lv]) => lv > up.from && lv <= up.to && MAGICS[k]).map(([k]) => MAGICS[k].name);
-    if (opened.length) lines.splice(1, 0, _t("<b class=\"lvlup\">Новое заклинание:</b> {0}", [opened.join(', ')]));   // 1.4.3: не пропустить открытие магии
+    const L = up.to;
     if (L >= 3 && L <= 5 && !Profile.data.firstStrongGift) {      // 2.4.1: первая победа над сильным — эликсир силы и подсказка про жёлтую точку
       Profile.data.firstStrongGift = true; Profile.addElixir('power', 1, 1);
       lines.push(_t("Подарок: Эликсир силы. Выпейте его в бою и одолейте существо с жёлтой точкой — оно сильнее вас, но с эликсиром вам по плечу."));
     }
-    lines.splice(1, 0, _t("По силам теперь существа {0}–{1} уровня.", [Math.max(1, L - 3), L + 3]));   // 2.4.1: кто теперь по силам
-    const bld = typeof Unlocks === 'undefined' ? [] : Object.entries(Unlocks.NEED).filter(([, lv]) => lv > up.from && lv <= up.to).map(([id]) => Unlocks.NAMES[id] || id);
-    if (bld.length) lines.splice(1, 0, _t("<b class=\"lvlup\">Открылось:</b> {0}", [bld.join(', ')]));   // 2.4.5: что открылось на карте
     if (L >= 60 && L < Balance.mobLevels.scorpLevel && !Profile.species().some((id) => /^scorp/.test(id))) lines.push(_t("Слух: в 9-м цвете живут скорпионы — вернитесь на 80-м уровне."));   // 2.4.1: видимая далёкая цель
     SND.win();
   }
@@ -2975,7 +2983,7 @@ function rewardFor(f, first = true, opts = {}) {
   const lv = Profile.levelInfo();
   const xpPct = lv.need === Infinity ? 100 : Math.max(0, Math.min(100, Math.round(100 * lv.into / Math.max(1, lv.need))));
   const xpProgress = `<div class="result-xp"><div><b>${_t("Уровень")} ${lv.level}</b><span>${lv.need === Infinity ? _t("максимальный") : _t("опыт {0} / {1}", [lv.into, lv.need])}</span></div><progress max="100" value="${xpPct}" aria-label="${_t("Опыт")}"></progress></div>`;
-  return `<div class="rw-block">${opts.label ? `<b class="rw-head">${opts.label}</b>` : ''}${lines.map((l) => `<div class="rw-line${duplicateLoot.has(l) ? ' rw-duplicate-loot' : ''}${l===_t("Опыт: +{0}",[xp])?' rw-base-xp':''}">${l}</div>`).join('')}${xpProgress}${chips.length ? `<div class="loot">${chips.join('')}</div>` : ''}</div>`;
+  return `<div class="rw-block">${opts.label ? `<b class="rw-head">${opts.label}</b>` : ''}${levelUpCard(heroBeforeReward, lv.level, beforeOpen)}${lines.map((l) => `<div class="rw-line${duplicateLoot.has(l) ? ' rw-duplicate-loot' : ''}${l===_t("Опыт: +{0}",[xp])?' rw-base-xp':''}">${l}</div>`).join('')}${xpProgress}${chips.length ? `<div class="loot">${chips.join('')}</div>` : ''}</div>`;
 }
 
 // Поражение нашей стороны на этом поле: в бою вдвоём итог подводит Duo, иначе — экран «Поражение».
@@ -4884,6 +4892,7 @@ if (host.main) {
   FIRE_RADIUS: { get: () => FIRE_RADIUS, enumerable: true, configurable: true },
   INSTANT_CASTERS: { get: () => INSTANT_CASTERS, enumerable: true, configurable: true },
   MAGICS: { get: () => MAGICS, enumerable: true, configurable: true },
+  levelUpCard: { get: () => levelUpCard, enumerable: true, configurable: true },
   PET: { get: () => PET, enumerable: true, configurable: true },
   PET_ABILITY_INT: { get: () => PET_ABILITY_INT, enumerable: true, configurable: true },
   PET_FX: { get: () => PET_FX, enumerable: true, configurable: true },

@@ -1,7 +1,7 @@
 name: Обновление скриншотов промо
 on:
   push:
-    branches: [ui/promo-refresh-274]
+    branches: [release/2.7.5]
     paths:
       - 'promo/refresh-screens.js'
       - 'promo.html'
@@ -30,4 +30,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Обновить реальные скриншоты промостраницы"
-          git push origin HEAD:ui/promo-refresh-274
+          git push origin HEAD:release/2.7.5

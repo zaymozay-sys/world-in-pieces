@@ -2367,6 +2367,29 @@ body.mode-map .map-toast.save-warning {
   color: #ffdfc0;
   background: linear-gradient(180deg, #47281cf5, #211510f5);
 }
+/* Повышение уровня: единое оформление награды боя и открытия на карте. */
+.levelup-card {
+  box-sizing:border-box; min-width:0; margin:6px 0; padding:10px;
+  border:3px double #b99a57; border-radius:12px; text-align:left;
+  color:#eee1c6; background:radial-gradient(ellipse at 15% 0%,#514027 0%,transparent 65%),linear-gradient(135deg,#292538,#171a25);
+  box-shadow:inset 0 0 18px #0d0f18a8;
+}
+.levelup-card header {display:flex;align-items:center;gap:10px;margin:0 0 8px;min-width:0}
+.levelup-card header div {min-width:0}
+.levelup-card header strong {display:block;color:#ffe6a3;font:700 18px/1.25 var(--ui-serif);overflow-wrap:anywhere}
+.levelup-card header small {display:block;color:#d5c5a2;font:12px/1.4 system-ui,sans-serif}
+.levelup-medallion {display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:50%;border:3px double #dbb66d;background:radial-gradient(circle,#71512d,#241e2e);color:#fff0b9;font:700 23px/1 var(--ui-serif);box-shadow:0 0 12px #e0aa4840}
+.levelup-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.levelup-stat {display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #b99a5744;border-radius:6px;background:#0c112080;min-width:0;font:12px/1.3 system-ui,sans-serif}
+.levelup-stat svg {width:28px;height:28px;flex:none}
+.levelup-stat span {min-width:0}
+.levelup-stat strong {display:block;color:#fff1d5;overflow-wrap:anywhere}
+.levelup-stat em {font-style:normal;color:#a9df99}
+.levelup-unlocks {margin-top:6px;font:13px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.levelup-unlocks div {padding:4px 2px;border-top:1px solid #b99a5733}
+.levelup-unlocks .lvlup {color:#ffe19b;animation:none;text-shadow:none}
+.levelup-unlocks i {display:inline-block;width:10px;height:10px;border:1px solid #d9c49a;border-radius:50%;background:var(--unlock-color);margin-right:5px}
+@media(max-width:360px){.levelup-card{padding:7px}.levelup-stat svg{width:22px;height:22px}.levelup-card header strong{font-size:16px}}
 .siege-strip[data-siege-state="active"] {background:linear-gradient(100deg,#6a2b26eb,#291d1f);border-left-color:#e59275;padding:5px 8px}
 .siege-strip .siege-summary {display:block;overflow-wrap:anywhere}
 .siege-strip .siege-progress {display:block;width:100%;height:6px;margin-top:4px;accent-color:#e4b16f}
@@ -2601,3 +2624,136 @@ body.mode-battle .resource-info-back { z-index: 1600; }
 .modal.chest-modal .tip-box p {display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
 .modal.chest-modal .tip-box:not(.open) p::after {content:none}
 @media(max-width:700px){.modal.chest-modal .tip-box {align-items:center;gap:6px}.modal.chest-modal .tip-box p {font-size:12px;line-height:1.3}.modal.chest-modal .tip-box button {min-width:0;padding:3px 7px;font-size:11px}}
+
+/* Подсказки и обратная связь: пергамент для совета, эмаль для результата. */
+.modal .tip-box {
+  box-sizing:border-box; min-width:0; align-items:center; gap:10px;
+  padding:10px 14px 10px 53px; margin-bottom:9px;
+}
+.modal .tip-box p {
+  min-width:0; display:block; -webkit-line-clamp:unset; overflow:visible;
+  white-space:normal; overflow-wrap:anywhere; font:14px/1.45 system-ui,sans-serif;
+  color:#392713; cursor:default;
+}
+.modal .tip-box:not(.open) p::after {content:none}
+.modal .tip-box button {flex:none;max-width:100%;white-space:normal}
+.modal .tip-q {width:42px;height:42px;line-height:42px}
+.modal .tip-q:focus-visible {outline:2px solid #ffe3a5;outline-offset:2px}
+.screen-body .gear-toast:not(:empty), .modal .gear-toast:not(:empty) {
+  --notice-accent:#b6d99c; box-sizing:border-box; padding:8px 11px 8px 39px;
+  border:3px double #819d70; border-left:3px solid var(--notice-accent);
+  color:#eef6df; background:linear-gradient(125deg,#293b2b,#17251e);
+  box-shadow:0 3px 9px #0007; border-radius:8px; font-size:13px;
+  line-height:1.4; overflow-wrap:anywhere; animation:none;
+}
+.modal .gear-toast.warn:not(:empty) {--notice-accent:#f1c477;color:#fff0cd;border-color:#b78e4d;background:linear-gradient(125deg,#49351e,#282017)}
+.modal .gear-toast:not(:empty)::before {
+  content:"✓"; position:absolute; left:9px; top:50%; transform:translateY(-50%);
+  display:grid; place-items:center; width:22px;height:22px;border-radius:50%;
+  border:1px solid var(--notice-accent);color:var(--notice-accent);background:#111a1680;
+  box-shadow:none;animation:none;font:700 14px/1 system-ui,sans-serif;pointer-events:none;
+}
+.modal .gear-toast.warn:not(:empty)::before {content:"!";color:var(--notice-accent)}
+.modal .gear-toast:not(:empty)::after {content:none;display:none}
+body.mode-map .map-toast {
+  border:3px double #b99b61; font:600 14px/1.4 system-ui,sans-serif;
+  background:linear-gradient(135deg,#30283bfa,#161b28fa);
+  box-shadow:0 5px 15px #0009,inset 0 0 12px #bca16a17;
+}
+body.mode-map .map-toast.save-warning {border-color:#e49c62;background:linear-gradient(135deg,#47281cf5,#211510f5)}
+@media (hover:hover) and (pointer:fine) {
+  body:not(.phone) .medal-tip:not([hidden]) {
+    box-sizing:border-box;width:min(290px,calc(100vw - 16px));min-height:0;
+    max-height:calc(100vh - 16px);overflow:hidden;border:3px double #b99a57;
+    border-radius:10px;background:#e5d0a2 var(--ui-parch-img) center/cover;
+    box-shadow:inset 0 0 20px #724a2433,0 5px 18px #000a;filter:none;
+  }
+  .medal-tip .mt-in {padding:13px 15px;overflow-wrap:anywhere;font:13px/1.45 system-ui,sans-serif;color:#392713}
+  .medal-tip b {font:700 16px/1.25 var(--ui-serif);color:#583615;margin-bottom:6px}
+}
+@media(max-width:719px),(orientation:landscape) and (max-height:430px) {
+  .modal .tip-box {display:flex;padding:8px 10px 8px 43px;gap:8px}
+  .modal .tip-box::before {left:10px;width:26px;height:26px;margin-top:-13px}
+  .modal .tip-box p {font-size:12px;line-height:1.4}
+  .modal .tip-box button {min-height:36px!important;min-width:0;padding:3px 8px}
+  body.mode-map .map-toast {font-size:13px}
+}
+@media(max-width:360px) {
+  .modal .tip-box {flex-wrap:wrap}
+  .modal .tip-box p {flex-basis:100%}
+  .modal .tip-box button {margin-left:auto}
+/* Вложенные диалоги: единая рама, читаемый заголовок, действия в нижней части. */
+.modal :is(.medal-pop-back,.tryon-back) {
+  box-sizing:border-box; padding:clamp(8px,2vw,16px); background:#0c0a12b8;
+}
+.modal :is(.medal-pop,.tryon) {
+  box-sizing:border-box; min-width:0; max-height:100%; overflow:auto; overscroll-behavior:contain;
+  padding:clamp(10px,2.5vw,18px); border:3px double #bd9e62; border-radius:12px;
+  background:radial-gradient(ellipse at 50% 0%,#52402a55,transparent 55%),linear-gradient(145deg,#2b2930,#16191f);
+  color:#f1e4c9; box-shadow:0 10px 28px #000c,inset 0 0 15px #c29e5d15;
+  gap:10px;
+}
+.modal :is(.medal-pop,.tryon)>h3 {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;
+  margin:0;padding:2px 0 10px;border-bottom:1px solid #b99b6155;
+  text-align:center;color:#ffe4a7;font:700 clamp(16px,3vw,21px)/1.25 var(--ui-display);
+  text-transform:none;letter-spacing:0;overflow-wrap:anywhere;
+}
+.modal :is(.medal-pop,.tryon)>p {overflow-wrap:anywhere;line-height:1.45}
+.modal .medal-pop .mp-status {text-align:center;padding:5px 8px;border-radius:6px;background:#10151b88;color:#e4ca90}
+.modal .medal-pop .mp-status.got {color:#b6df9e}
+.modal .dialog-progress {width:100%;height:8px;accent-color:#d6b56f}
+.modal :is(.dialog-actions,.tryon-act) {
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:8px;
+  padding-top:9px;border-top:1px solid #b99b6144;margin-top:3px;
+}
+.modal :is(.dialog-actions,.tryon-act)>button {
+  flex:0 1 auto;min-height:44px;min-width:100px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  font-weight:700;
+}
+.modal :is(.dialog-actions,.tryon-act)>button.primary {padding-inline:24px}
+.modal :is(.dialog-actions,.tryon-act)>button:not(.primary):not(:disabled) {
+  background:linear-gradient(180deg,#3a332d,#23201e);color:#efdbb0;border:1px solid #9e8050;box-shadow:inset 0 1px 0 #d2b78422;
+}
+.modal .tryon-stats {min-width:0;overflow-x:auto}
+.modal .tryon-stats thead td {color:#c4b597}
+.modal .tryon .hint {color:#d6c5a5}
+.modal .tryon .hint.warn {color:#f5c39c}
+.modal.res-card .reset {border-top:1px solid #92703c66;padding-top:9px}
+.modal.res-card .reset button {min-height:44px;max-width:100%;white-space:normal}
+.modal:not(.icard-modal)>header.window-head h2 {text-wrap:balance}
+@media(max-width:480px){
+  .modal :is(.dialog-actions,.tryon-act)>button {flex:1 1 120px;min-width:0;padding-inline:12px}
+  .modal .tryon-body {gap:7px}
+}
+/* Меню: тёмная эмаль, латунные рамки, читаемые состояния переключателей. */
+#map-menu .mm-main,#map-menu .mm-side {
+  border:3px double #a98b55;border-radius:10px;
+  background:radial-gradient(ellipse at 50% 0%,#4a392a55,transparent 65%),linear-gradient(145deg,#292733,#141823);
+  box-shadow:0 8px 24px #000b,inset 0 0 14px #a58c4b18;
+}
+#map-menu .mm-panel-title {
+  color:#ffe2a1;font:700 16px/1.3 var(--ui-display);text-align:center;
+  padding:4px 2px 8px;border-bottom:1px solid #b2956155;overflow-wrap:anywhere;
+}
+body #map-menu .mm-main>button,body #map-menu .mm-side button {
+  color:#eee0c6;background:linear-gradient(180deg,#393129,#252323);
+  border-color:#796044;font-family:system-ui,sans-serif;letter-spacing:0;
+}
+body #map-menu .mm-main>.mm-head {font-family:var(--ui-display);color:#f4dca4;font-weight:700}
+body #map-menu .mm-main>.mm-head[aria-expanded="true"] {background:linear-gradient(120deg,#53462d,#292b33);box-shadow:inset 0 0 8px #d6b56f29}
+#map-menu .mm-side button[aria-pressed]:not([data-map-filter]),#map-menu #mm-mute {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+}
+#map-menu .mm-side button[aria-pressed]:not([data-map-filter])::after,#map-menu #mm-mute::after {
+  content:"";display:block;flex:0 0 10px;height:10px;background:#6b6260;border:1px solid #a28d6b;border-radius:50%;
+}
+#map-menu .mm-side button[aria-pressed="true"]:not([data-map-filter])::after,#map-menu #mm-mute[aria-pressed="true"]::after {
+  background:#b5d994;border-color:#b6db91;box-shadow:0 0 7px #9bcf8366;
+}
+body.ui-columns.phone .more-menu:not([hidden]) {
+  border:3px double #a98b55;background:linear-gradient(145deg,#292733,#141823);
+  max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;
+}
+body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font-family:system-ui,sans-serif;letter-spacing:0}
+@media(max-width:370px){#map-menu .mm-panel-title{font-size:14px}body #map-menu .mm-side button{font-size:12px}}

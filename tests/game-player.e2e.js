@@ -95,7 +95,19 @@ async function menuChecks(label) {
     });
     ensure(status.visible.length === 1 && !status.sideHidden && status.sideLeftOfMain && status.inViewport,
       'Открыт только выбранный подраздел ' + (i + 1), status);
-    if (i === 0) await screenshot(label + '-two-columns');
+    const correctTitle = await page.evaluate(() => {
+      const active = document.querySelector('#map-menu .mm-head[aria-expanded="true"]');
+      return active && document.querySelector('#map-menu .mm-side .mm-panel-title').textContent === active.textContent;
+    });
+    ensure(correctTitle, 'Заголовок подменю соответствует активной группе');
+    if (i === 0) {
+      const fx = page.locator('#mm-fx-clouds');
+      const before = await fx.getAttribute('aria-pressed');
+      await fx.click();
+      ensure(await fx.getAttribute('aria-pressed') !== before, 'Переключатель отражает новое состояние');
+      await fx.click();
+      await screenshot(label + '-two-columns');
+    }
   }
   await page.locator('#map-menu .mm-head').nth(initial.headings-1).click();
   ensure(await page.evaluate(() => document.querySelector('#map-menu .mm-side').hidden &&
@@ -105,7 +117,8 @@ async function menuChecks(label) {
   await page.locator('#m-more').click();
   ensure(await page.evaluate(() => document.querySelector('#map-menu .mm-side').hidden),
     'При повторном открытии подменю остаётся скрытым');
-  await page.locator('#m-more').click();
+  await page.keyboard.press('Escape');
+  ensure(await page.evaluate(() => document.getElementById('map-menu').hidden), 'Escape закрывает меню');
 }
 async function createNewHero() {
   scenario = 'new character';

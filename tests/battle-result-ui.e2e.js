@@ -24,6 +24,18 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
           assert.ok(n >= 0 && n <= 100);
         }
         if (outcome === 'win') {
+          // Карточка роста: переход через границу цвета открывает магию, но не уже доступные здания.
+          await p.evaluate(() => {
+            const beforeOpen = Unlocks.openIds(Profile.data);
+            if (levelUpCard(10, 10, beforeOpen) !== '') throw Error('Ложное повышение уровня');
+            document.querySelector('.battle-result .result-panel').insertAdjacentHTML('afterbegin', levelUpCard(10, 11, beforeOpen));
+          });
+          const level = panel.locator('.levelup-card').first();
+          assert.equal(await level.locator('.levelup-medallion').textContent(), '11');
+          assert.equal(await level.locator('.levelup-stat').count(), 2);
+          assert.ok(await level.locator('.levelup-unlocks').textContent().then(t => t.length > 0));
+          assert.ok(await level.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+          await level.evaluate(e => e.remove());
           // Детерминированная проверка независимо от случайной добычи.
           await p.evaluate(() => {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'loot-chip'; button.dataset.rkind = 'essence'; button.dataset.rtier = '6'; button.textContent = 'Essence';
