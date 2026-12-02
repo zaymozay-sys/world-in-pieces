@@ -1,7 +1,7 @@
 name: Обновление скриншотов промо
 on:
   push:
-    branches: [feature/promo-refresh-265]
+    branches: [ui/promo-refresh-274]
     paths:
       - 'promo/refresh-screens.js'
       - 'promo.html'
@@ -25,9 +25,9 @@ jobs:
       - run: node promo/refresh-screens.js
       - name: Сохранить проверенные снимки в рабочей ветке
         run: |
-          git add promo/screens-265/
+          git add promo/screens-274/
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Обновить реальные скриншоты промостраницы"
-          git push origin HEAD:feature/promo-refresh-265
+          git push origin HEAD:ui/promo-refresh-274
