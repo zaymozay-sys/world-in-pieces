@@ -126,6 +126,12 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.coins = 1e7; Screens.refresh(); });
       await page.locator('.shop-catalog [data-buy-cat]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.shop-seal').count(), 1);
+      const flashed = page.locator('.shop-catalog .bought-flash');
+      assert.equal(await flashed.count(), 1);
+      const content = await flashed.innerHTML();
+      const spec = await flashed.getAttribute('data-buy-cat');
+      await page.waitForFunction(() => !document.querySelector('.bought-flash'));
+      assert.equal(await page.locator('.shop-catalog [data-buy-cat="'+spec+'"]').first().innerHTML(), content, 'Кнопка сохраняет цену и пиктограммы после отклика');
       const sample = await page.evaluate(() => {
         const id=Gear.itemsFor(Profile.data.faction).find(x=>x.rarity!=='epic').id;
         const entries=Array.from({length:4},()=>Gear.makeEntry(id,1));

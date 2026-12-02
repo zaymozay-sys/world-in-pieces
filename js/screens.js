@@ -207,7 +207,11 @@ const Screens = (() => {
     if (root) return;
     root = document.createElement('div');
     root.className = 'modal-back';
-    root.addEventListener('click', (e) => { const bb = e.target.closest && e.target.closest('button'); keepScroll = !!(bb && Object.keys(bb.dataset).some((k) => /^(buy|vgCos|k?Treat|tryon|vchoice|sh$)/.test(k))); }, true);   // 1.8.4: после покупки список остаётся на месте
+    root.addEventListener('click', (e) => {
+      const bb = e.target.closest && e.target.closest('button');
+      keepScroll = !!(bb && Object.keys(bb.dataset).some((k) => /^(buy|vgCos|k?Treat|tryon|vchoice|sh$)/.test(k)));
+      purchaseCoins.set(e, Profile.data.coins);
+    }, true);
     root.addEventListener('click', onClick);
     root.addEventListener('click', markBought);
     root.addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('tgroup')) titleOpen[d.dataset.g] = d.open; if (d.classList && d.classList.contains('res-fold')) st.forgeResOpen = d.open; }, true);
@@ -470,20 +474,21 @@ const Screens = (() => {
     }
   }
   // 1.8.4: после нажатия «Купить» строка на секунду загорается зелёным, на кнопке — «✓ Куплено»: видно, куда ушла покупка, даже если список длинный.
+  const purchaseCoins = new WeakMap();
   function markBought(e) {
     const b = e.target.closest && e.target.closest('button');
-    if (!b || !root) return;
+    if (!b || !root || !(Profile.data.coins < purchaseCoins.get(e))) return;
     const ent = Object.entries(b.dataset).find(([k]) => /^(buy|vgCos|k?Treat)/.test(k));
     if (!ent) return;
     const attr = 'data-' + ent[0].replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()), val = ent[1];
-    const nb = [...root.querySelectorAll('[' + attr + ']')].find((x) => x.getAttribute(attr) === val);
+    const nb = [...root.querySelectorAll('[' + attr + ']')].find((x) => x.getAttribute(attr) === val && x.dataset.n === b.dataset.n);
     if (!nb) return;
     const row = nb.closest('.card, .shop-row, li, .row') || nb.parentNode;
     if (nb === b) return;
     row.classList.add('just-bought');
-    const old = nb.textContent;                                 // кнопка не перерисовалась — покупка не прошла
-    nb.dataset.was = old; nb.classList.add('bought-flash'); nb.textContent = _t("✓ Куплено");
-    setTimeout(() => { if (nb.isConnected) { nb.classList.remove('bought-flash'); nb.textContent = old; } row.classList.remove('just-bought'); }, 1600);
+    // Не менять содержимое кнопки: цена, значки и обработчики остаются на месте.
+    nb.classList.add('bought-flash');
+    setTimeout(() => { nb.classList.remove('bought-flash'); row.classList.remove('just-bought'); }, 1600);
   }
   // 1.8.4: плашка подтверждения зелёная с галочкой; сообщения-отказы («Не хватает…», «нельзя…») — жёлтые, без галочки
   function markToasts() {
