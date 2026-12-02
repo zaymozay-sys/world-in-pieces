@@ -3,7 +3,7 @@ import os, re, shutil, zipfile, hashlib, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'dist')
 shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
-for n in ('index.html', 'hero.html', 'manifest.webmanifest', 'LICENSE'):
+for n in ('index.html', 'hero.html', 'promo.html', 'manifest.webmanifest', 'LICENSE'):
     shutil.copy(os.path.join(ROOT, n), D)
 for d in ('js', 'css', 'art', 'icons', 'fonts'):
     shutil.copytree(os.path.join(ROOT, d), os.path.join(D, d))
@@ -62,7 +62,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return;
-  if (u.pathname.endsWith('/version.json')) return;                 // 2.5.3: проверка обновления — всегда напрямую из сети
+  if (u.pathname.endsWith('/version.json') || u.pathname.endsWith('/promo.html')) return; // обновление и перенаправление не кешируют оболочку игры
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
     e.respondWith(caches.open('wip-art').then((c) => c.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) c.put(r, x.clone()); return x; }))));
   } else if (u.pathname.endsWith('/hero.html')) {   // отдельная страница: не затирает кеш игры
@@ -93,6 +93,8 @@ open(os.path.join(D, '_headers'), 'w').write("""/art/*
 /index.html
   Cache-Control: no-cache
 /hero.html
+  Cache-Control: no-cache
+/promo.html
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache

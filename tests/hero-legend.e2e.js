@@ -57,25 +57,23 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
      await page.waitForFunction(()=>document.querySelector('#level')?.textContent.includes('62'));
      assert.equal(await page.locator('html').getAttribute('lang'),lang);
      assert.equal(await page.locator('#name').textContent(),lang==='ru'?'Альдар':'Aldar');
-     assert.equal(await page.locator('#returnMap').getAttribute('href'),'promo.html#promo-'+lang+'-legend');
+     for(const id of ['returnMap','returnMapBottom']){
+       assert.equal(await page.locator('#'+id).getAttribute('href'),'https://zaymozay-sys.github.io/world-in-pieces-promo/#promo-'+lang+'-legend');
+       assert.equal(await page.locator('#'+id).getAttribute('target'),'_top');
+     }
      assert.ok(await page.locator('#recordGrid .record-card').count()>0);
      await page.locator('#gear .tile').first().click();
      await page.locator('#detailDialog').waitFor({state:'visible'});
      await page.locator('#detailClose').click();
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    }
-   const promo=new URL('promo.html',base).href;
-   await page.goto(promo);
-   for(const lang of ['ru','en']){
-     if(lang==='en')await page.locator('#promo-lang-toggle').click();
-     const section=page.locator('#promo-'+lang+'-legend');
-     await section.locator('summary').click();
-     const frame=section.frameLocator('iframe');
-     await frame.locator('#name').waitFor({state:'visible'});
-     assert.equal(await frame.locator('#name').textContent(),lang==='ru'?'Альдар':'Aldar');
-     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-     await section.locator('summary').click();
-   }
+   // Изолированная проверка старой ссылки: продакшен промо тестируется в отдельном репозитории.
+   const official='https://zaymozay-sys.github.io/world-in-pieces-promo/';
+   await page.route(official+'**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Promo</title>'}));
+   const destination=official+'?source=legacy#promo-en-legend';
+   await page.goto(new URL('promo.html?source=legacy#promo-en-legend',base).href);
+   await page.waitForURL(destination);
+   assert.equal(page.url(),destination);
    assert.deepEqual(errors,[]);
    await page.close();
   }
