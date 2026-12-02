@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.6': () => [
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The promo page introduces a dedicated Hero Legend section in both languages.' : 'В промо появился отдельный раздел «Легенда героя» на русском и английском.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Explore an interactive example of a level 62 hero, including gear, medals, records and adventures.' : 'Интерактивный пример героя 62-го уровня: экипировка, медали, рекорды и приключения.',
+      typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Improved mobile navigation in the Legend.' : 'Улучшена мобильная навигация Легенды.',
+    ],
     '2.7.5': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Level-up cards show stat gains, new spells and genuinely unlocked buildings.' : 'Карточки повышения уровня показывают прирост характеристик, новые заклинания и действительно открытые здания.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Refined dialogs, tooltips, menus and settings indicators.' : 'Обновлены диалоги, подсказки, меню и индикаторы настроек.',
