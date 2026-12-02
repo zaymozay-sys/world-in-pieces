@@ -4564,6 +4564,7 @@
   "На реальных полях показаны обмен камней, длинные линии, множители и каскады.": "Real boards illustrate gem swaps, long lines, multipliers and cascades.",
   "Схемы адаптированы для телефона и компьютера; игровой прогресс не изменяется.": "Diagrams adapt to phones and computers without changing game progress.",
   "Соседние клетки": "Adjacent cells",
+  "Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета.": "Swap two adjacent gems to create a line of three or more gems of the same color. Obsidian deals damage, while colored gems build up a reserve for spells. In Magic mode, gems of every color deal damage.",
   "Можно поменять местами": "Valid swap",
   "Нет линии — ход недопустим": "No match — invalid move",
   "По диагонали нельзя": "Diagonal swaps are not allowed",
