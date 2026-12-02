@@ -2390,12 +2390,14 @@ const MapView = (() => {
     document.getElementById('mm-text').textContent = TextSize.label();
     document.body.classList.toggle('map-lite', lite); document.getElementById('mm-lite').textContent = liteLabel();   // 1.7.2
     document.body.classList.toggle('map-gpu', gpuMap); document.getElementById('mm-gpu').textContent = gpuLabel();
+    const pressed = (id, on) => document.getElementById(id)?.setAttribute('aria-pressed', String(!!on));
+    pressed('mm-gpu', gpuMap);
     // Эффекты карты по блокам: облака, осадки, дым/флаги, покачивание существ (сохраняется в браузере)
     const FX = { clouds: _t("Облака"), weather: _t("Осадки и туман"), amb: _t("Дым и флаги"), bob: _t("Покачивание существ") };
     let fxOff = {}; try { fxOff = JSON.parse(localStorage.getItem('gm_fx') || '{}') || {}; } catch (e) { fxOff = {}; }
     const fxPaint = () => Object.keys(FX).forEach((k) => {
       document.body.classList.toggle('fx-no-' + k, !!fxOff[k]);
-      const bt = document.getElementById('mm-fx-' + k); if (bt) bt.textContent = FX[k] + ': ' + (fxOff[k] ? _t("выкл") : _t("вкл"));
+      const bt = document.getElementById('mm-fx-' + k); if (bt) { bt.textContent = FX[k] + ': ' + (fxOff[k] ? _t("выкл") : _t("вкл")); pressed(bt.id, !fxOff[k]); }
     });
     fxPaint();
     Object.keys(FX).forEach((k) => document.getElementById('mm-fx-' + k).addEventListener('click', (e) => {
@@ -2405,12 +2407,18 @@ const MapView = (() => {
     }));
     setSkyWin(skyWinOn);   // 1.7.6
     document.getElementById('mm-night').textContent = skyLabel('night'); document.getElementById('mm-wx').textContent = skyLabel('weather');   // 1.7.1
-    const timerLabel = () => { document.getElementById('mm-timer').textContent = TurnTimerSetting.label(); };
+    pressed('mm-night', Sky.pref('night')); pressed('mm-wx', Sky.pref('weather'));
+    const timerLabel = () => { document.getElementById('mm-timer').textContent = TurnTimerSetting.label(); pressed('mm-timer', TurnTimerSetting.on); };
     timerLabel(); window.addEventListener('turn-timer-changed', timerLabel);
     document.getElementById('map-ver').textContent = _t("Версия: {0} (Обновлено: {1})", [GAME_VERSION, GAME_UPDATED]);   // 1.6.4: мелкая надпись в меню
     // Главное меню всегда одной колонкой у правого края экрана;
     // активный подраздел — отдельной колонкой слева, обе панели прокручиваются независимо.
     const menuSide = menu.querySelector('.mm-side');
+    const menuTitle = document.createElement('div'), sideTitle = document.createElement('div');
+    menuTitle.className = sideTitle.className = 'mm-panel-title';
+    menuTitle.textContent = mbtn.title;
+    menu.querySelector('.mm-main').prepend(menuTitle);
+    menuSide.prepend(sideTitle);
     const collapseSubmenus = () => {
       menu.querySelectorAll('.mm-sub').forEach((item) => { item.hidden = true; });
       menu.querySelectorAll('.mm-head').forEach((item) => { item.setAttribute('aria-expanded', 'false'); });
@@ -2436,6 +2444,9 @@ const MapView = (() => {
       placeMenu();
     });
     window.addEventListener('resize', () => { if (!menu.hidden) placeMenu(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !menu.hidden) { closeMenu(); mbtn.focus({preventScroll:true}); }
+    });
     document.addEventListener('click', (e) => { if (e.isTrusted && !menu.hidden && !menu.contains(e.target)) closeMenu(); });
     menu.addEventListener('click', (e) => {
       const hd = e.target.closest('.mm-head');
@@ -2447,14 +2458,14 @@ const MapView = (() => {
         sub.hidden = !open;
         menuSide.hidden = !open;
         hd.setAttribute('aria-expanded', String(open));
-        if (open) menuSide.scrollTop = 0;
+        if (open) { sideTitle.textContent = hd.textContent; menuSide.scrollTop = 0; }
         return;
       }
       const b = e.target.closest('button[data-mdo]'); if (!b) return;
       if (b.dataset.mdo === 'm-timer') { TurnTimerSetting.toggle(); return; }     // 1.6.5: таймер хода (по умолчанию выкл), меню остаётся открытым
       if (b.dataset.mdo === 'm-night' || b.dataset.mdo === 'm-wx') {       // 1.7.1: время суток и погоду можно выключить, меню остаётся открытым
         const nm = b.dataset.mdo === 'm-night' ? 'night' : 'weather';
-        Sky.setPref(nm, !Sky.pref(nm)); b.textContent = skyLabel(nm); skyRefresh();
+        Sky.setPref(nm, !Sky.pref(nm)); b.textContent = skyLabel(nm); pressed(b.id, Sky.pref(nm)); skyRefresh();
         toast(Sky.pref(nm) ? (nm === 'night' ? _t("Время суток включено") : _t("Погода включена")) : (nm === 'night' ? _t("Время суток выключено: ночь не влияет на игру") : _t("Погода выключена: непогода не влияет на игру")));
         return;
       }
@@ -2462,7 +2473,7 @@ const MapView = (() => {
       if (b.dataset.mdo === 'm-gpu') {                                     // 2.2.7: ускорение карты, меню остаётся открытым
         gpuMap = !gpuMap;
         try { localStorage.setItem(GPU_KEY, gpuMap ? '1' : '0'); } catch (e) { /* ничего */ }
-        document.body.classList.toggle('map-gpu', gpuMap); b.textContent = gpuLabel();
+        document.body.classList.toggle('map-gpu', gpuMap); b.textContent = gpuLabel(); pressed(b.id, gpuMap);
         if (!gpuMap) el['map-world'].style.transform = '';
         applyCam();
         toast(gpuMap ? _t("Ускорение карты включено: камера движется на отдельном слое") : _t("Ускорение карты выключено"));
@@ -2547,7 +2558,7 @@ const MapView = (() => {
       if (!inp || !inp.files || !inp.files[0]) return;
       importSaveFile(inp.files[0]);
     });
-    const muteLabel = () => { const t = Sound.muted ? _t("Звук: выкл") : _t("Звук: вкл"); document.getElementById('m-mute').textContent = t; document.getElementById('mm-mute').textContent = t; };
+    const muteLabel = () => { const t = Sound.muted ? _t("Звук: выкл") : _t("Звук: вкл"); document.getElementById('m-mute').textContent = t; document.getElementById('mm-mute').textContent = t; pressed('mm-mute', !Sound.muted); };
     muteLabel();
   }
 

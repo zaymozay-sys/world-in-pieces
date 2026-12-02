@@ -2601,3 +2601,35 @@ body.mode-battle .resource-info-back { z-index: 1600; }
 .modal.chest-modal .tip-box p {display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal;overflow-wrap:anywhere}
 .modal.chest-modal .tip-box:not(.open) p::after {content:none}
 @media(max-width:700px){.modal.chest-modal .tip-box {align-items:center;gap:6px}.modal.chest-modal .tip-box p {font-size:12px;line-height:1.3}.modal.chest-modal .tip-box button {min-width:0;padding:3px 7px;font-size:11px}}
+
+/* Меню: тёмная эмаль, латунные рамки, читаемые состояния переключателей. */
+#map-menu .mm-main,#map-menu .mm-side {
+  border:3px double #a98b55;border-radius:10px;
+  background:radial-gradient(ellipse at 50% 0%,#4a392a55,transparent 65%),linear-gradient(145deg,#292733,#141823);
+  box-shadow:0 8px 24px #000b,inset 0 0 14px #a58c4b18;
+}
+#map-menu .mm-panel-title {
+  color:#ffe2a1;font:700 16px/1.3 var(--ui-display);text-align:center;
+  padding:4px 2px 8px;border-bottom:1px solid #b2956155;overflow-wrap:anywhere;
+}
+body #map-menu .mm-main>button,body #map-menu .mm-side button {
+  color:#eee0c6;background:linear-gradient(180deg,#393129,#252323);
+  border-color:#796044;font-family:system-ui,sans-serif;letter-spacing:0;
+}
+body #map-menu .mm-main>.mm-head {font-family:var(--ui-display);color:#f4dca4;font-weight:700}
+body #map-menu .mm-main>.mm-head[aria-expanded="true"] {background:linear-gradient(120deg,#53462d,#292b33);box-shadow:inset 0 0 8px #d6b56f29}
+#map-menu .mm-side button[aria-pressed]:not([data-map-filter]),#map-menu #mm-mute {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+}
+#map-menu .mm-side button[aria-pressed]:not([data-map-filter])::after,#map-menu #mm-mute::after {
+  content:"";display:block;flex:0 0 10px;height:10px;background:#6b6260;border:1px solid #a28d6b;border-radius:50%;
+}
+#map-menu .mm-side button[aria-pressed="true"]:not([data-map-filter])::after,#map-menu #mm-mute[aria-pressed="true"]::after {
+  background:#b5d994;border-color:#b6db91;box-shadow:0 0 7px #9bcf8366;
+}
+body.ui-columns.phone .more-menu:not([hidden]) {
+  border:3px double #a98b55;background:linear-gradient(145deg,#292733,#141823);
+  max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;
+}
+body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font-family:system-ui,sans-serif;letter-spacing:0}
+@media(max-width:370px){#map-menu .mm-panel-title{font-size:14px}body #map-menu .mm-side button{font-size:12px}}
