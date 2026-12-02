@@ -51,6 +51,31 @@ const base = process.env.WIP_HERO_URL || 'file://' + path.join(__dirname,'..','h
      await page.waitForFunction(()=>document.querySelector('#socialPreview').naturalWidth===1080&&document.querySelector('#socialPreview').naturalHeight===1920);
      await page.locator('#socialClose').click();
    }
+   // Демонстрация из промо: реальная Легенда, а не статический макет.
+   for(const lang of ['ru','en']){
+     await page.goto(base+'?demo=1&promo=1&lang='+lang);
+     await page.waitForFunction(()=>document.querySelector('#level')?.textContent.includes('62'));
+     assert.equal(await page.locator('html').getAttribute('lang'),lang);
+     assert.equal(await page.locator('#name').textContent(),lang==='ru'?'Альдар':'Aldar');
+     assert.equal(await page.locator('#returnMap').getAttribute('href'),'promo.html#promo-'+lang+'-legend');
+     assert.ok(await page.locator('#recordGrid .record-card').count()>0);
+     await page.locator('#gear .tile').first().click();
+     await page.locator('#detailDialog').waitFor({state:'visible'});
+     await page.locator('#detailClose').click();
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   }
+   const promo=new URL('promo.html',base).href;
+   await page.goto(promo);
+   for(const lang of ['ru','en']){
+     if(lang==='en')await page.locator('#promo-lang-toggle').click();
+     const section=page.locator('#promo-'+lang+'-legend');
+     await section.locator('summary').click();
+     const frame=section.frameLocator('iframe');
+     await frame.locator('#name').waitFor({state:'visible'});
+     assert.equal(await frame.locator('#name').textContent(),lang==='ru'?'Альдар':'Aldar');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+     await section.locator('summary').click();
+   }
    assert.deepEqual(errors,[]);
    await page.close();
   }
