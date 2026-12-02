@@ -487,7 +487,11 @@ const Screens = (() => {
   }
   // 1.8.4: плашка подтверждения зелёная с галочкой; сообщения-отказы («Не хватает…», «нельзя…») — жёлтые, без галочки
   function markToasts() {
-    for (const t of root.querySelectorAll('.gear-toast')) t.classList.toggle('warn', /не хват|нельзя|недоступ|нет |нужн|сначала|не получ|не удал|уже /i.test(t.textContent));
+    for (const t of root.querySelectorAll('.gear-toast')) {
+      t.classList.toggle('warn', /не хват|нельзя|недоступ|нет |нужн|сначала|не получ|не удал|уже |not enough|cannot|can't|unavailable|\bneed\b|\bfirst\b|\balready\b|failed/i.test(t.textContent));
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-atomic', 'true');
+    }
   }
   // 1.8.1: недоступная «Сварить» подписывает причину прямо на кнопке
   function markNeeds() {
@@ -4353,7 +4357,7 @@ const credits = {
   let tip = null, cur = null;
   const hide = () => { if (tip) tip.hidden = true; cur = null; };
   const make = () => { if (tip) return tip; tip = document.createElement('div'); tip.className = 'medal-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); try { if (Art.has('ui/card-scroll')) tip.style.setProperty('--scrollimg', `url('${new URL(Art.url('ui/card-scroll'), location.href).href}')`); } catch (e) { /* без картинки — цветной фон */ } document.body.appendChild(tip); return tip; };
-  document.addEventListener('mouseover', (e) => {
+  const show = (e) => {
     const m = e.target.closest && e.target.closest('.medal-round[data-tip]');
     if (!m) { if (cur) hide(); return; }
     if (m === cur) return;
@@ -4364,10 +4368,15 @@ const credits = {
     t.querySelector('b').textContent = name; t.querySelector('span').textContent = rest;
     t.hidden = false;
     const r = m.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-    const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    let y = r.top - h - 6; if (y < 8) y = Math.min(r.bottom + 6, window.innerHeight - h - 8);
+    const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+    let y = r.top - h - 6; if (y < 8) y = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8));
     t.style.left = x + 'px'; t.style.top = y + 'px';
-  });
+  };
+  document.addEventListener('mouseover', show);
+  document.addEventListener('focusin', show);
+  document.addEventListener('focusout', hide);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('resize', hide);
   document.addEventListener('scroll', hide, true);
   document.addEventListener('click', hide, true);
 })();
