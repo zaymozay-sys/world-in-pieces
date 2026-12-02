@@ -46,7 +46,8 @@ const Hero = (() => {
     return Math.max(step, Math.round(x / step) * step);
   }
   // Сколько опыта нужно, чтобы с уровня L перейти на L + 1: строго больше, чем на предыдущий уровень.
-  const winsFor = (L) => C.xp.wins0 * Math.pow(C.xp.winsEnd / C.xp.wins0, (clampL(L) - 1) / (MAX_LEVEL - 2));   // боёв на уровень: растёт в геометрической прогрессии
+  const oldWinsFor = (L) => C.xp.wins0 * Math.pow(C.xp.winsEnd / C.xp.wins0, (clampL(L) - 1) / (MAX_LEVEL - 2));
+  const winsFor = (L) => { const early=C.xp.earlyWins?.[clampL(L)-1]; return early==null?oldWinsFor(L):Math.min(oldWinsFor(L),early*H_B.gameLength); }; // ускорение только начальных уровней
   const NEED = [0];
   for (let L = 1; L < MAX_LEVEL; L++) {
     let x = nice(winsFor(L) * C.xp.perWin * growth(L));

@@ -86,6 +86,11 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.ok(await page.locator('.shop-product .shop-comparison').count() > 0);
       const beforeTry = await page.evaluate(() => JSON.stringify([Profile.data.items,Profile.data.loadout,Profile.data.coins]));
       await page.locator('.shop-product [data-tryon]').first().click();
+      const dialog = page.locator('.tryon[role="dialog"]');
+      assert.equal(await dialog.locator('h3').count(), 1);
+      assert.ok(await dialog.evaluate(e => { const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1; }));
+      const actionSize = await dialog.locator('[data-act="tryon-close"]').evaluate(e=>({height:e.getBoundingClientRect().height,minHeight:getComputedStyle(e).minHeight}));
+      assert.ok(actionSize.height>=43, 'Высота кнопки примерки: '+JSON.stringify(actionSize));
       assert.equal(await page.locator('.tryon-stats').count(),1);
       assert.ok(await page.locator('.tryon-stats tr[data-stat]').count()>0);
       assert.equal(await page.locator('.tryon-stats tr[data-stat] .ui-stat-icon').count(),await page.locator('.tryon-stats tr[data-stat]').count(),'Все строки сравнения имеют оригинальные значки');
@@ -126,6 +131,12 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.coins = 1e7; Screens.refresh(); });
       await page.locator('.shop-catalog [data-buy-cat]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.shop-seal').count(), 1);
+      const flashed = page.locator('.shop-catalog .bought-flash');
+      assert.equal(await flashed.count(), 1);
+      const content = await flashed.innerHTML();
+      const spec = await flashed.getAttribute('data-buy-cat');
+      await page.waitForFunction(() => !document.querySelector('.bought-flash'));
+      assert.equal(await page.locator('.shop-catalog [data-buy-cat="'+spec+'"]').first().innerHTML(), content, 'Кнопка сохраняет цену и пиктограммы после отклика');
       const sample = await page.evaluate(() => {
         const id=Gear.itemsFor(Profile.data.faction).find(x=>x.rarity!=='epic').id;
         const entries=Array.from({length:4},()=>Gear.makeEntry(id,1));

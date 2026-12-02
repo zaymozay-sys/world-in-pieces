@@ -59,6 +59,23 @@ function modalLayout() {
       p.on('pageerror', e => errors.push(e.message));
       await p.goto(base + '#dev-map-village');
       await p.waitForFunction(() => typeof Profile !== 'undefined' && Profile.data.testX10 === true && typeof MapView !== 'undefined' && !!MapView.map && document.body.classList.contains('mode-map'));
+      // Впервые открытая подсказка читается целиком даже на телефоне лёжа.
+      const hintVisible = await p.evaluate(() => {
+        const wins = Profile.data.wins;
+        Profile.data.wins = 0;
+        Profile.data.tips = Profile.data.tips || {};
+        delete Profile.data.tips['b:shop'];
+        Screens.openShop();
+        const box = document.querySelector('.modal .tip-box');
+        const copy = box && box.querySelector('p');
+        const pass = !!copy && box.getBoundingClientRect().height > 0 &&
+          getComputedStyle(copy).webkitLineClamp === 'none' &&
+          copy.scrollHeight <= copy.clientHeight + 2 && copy.scrollWidth <= copy.clientWidth + 2;
+        Screens.close();
+        Profile.data.wins = wins;
+        return pass;
+      });
+      if (!hintVisible) findings.push(`${width}x${height} shop: подсказка обрезана или скрыта`);
       await p.evaluate(() => { Profile.data.wins = 100; Profile.data.xp = Hero.totalFor(51); Profile.data.coins = 10001234; });
       // Длинное сообщение помещается на экране, предупреждение не вытесняется обычным уведомлением.
       const notices = await p.evaluate(() => {

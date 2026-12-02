@@ -196,7 +196,7 @@ const Screens = (() => {
     const lock = got && level < unlockLvl ? `<p class="hint">${_t("Цвет значка откроется на уровне {0} (сейчас {1}).", [unlockLvl, level])}</p>` : '';
     const html = `<div class="medal-pop-back"><div class="medal-pop" role="dialog" aria-label="${Medals.nameFor(id).replace(/"/g, '&quot;')}">
         ${id==='style:tactician'&&medalIco('tactician')?`<div class="medal-detail-art">${medalIco('tactician')}</div>`:''}<h3>${Medals.secretKey(id) && !got ? '???' : Medals.nameFor(id)}</h3><p>${how}</p>${rankLine}${bonus ? `<p>${_t("Награда: постоянный бонус {0}.", [bonus])}</p>` : ''}
-        <p class="mp-status ${got ? 'got' : ''}">${status}</p>${lock}${got ? favBtn(id) : ''}<button type="button" data-act="medal-close">${_t("Понятно")}</button></div></div>`;
+        <p class="mp-status ${got ? 'got' : ''}">${status}</p><progress class="dialog-progress" max="${Math.max(1, need)}" value="${got ? Math.max(1, need) : Math.max(0, Math.min(prog, need))}" aria-label="${status}"></progress>${lock}<div class="dialog-actions">${got ? favBtn(id) : ''}<button type="button" class="primary" data-act="medal-close">${_t("Понятно")}</button></div></div></div>`;
     const old = root.querySelector('.medal-pop-back'); if (old) old.remove();
     root.querySelector('.modal').insertAdjacentHTML('beforeend', html);
   }
@@ -207,7 +207,11 @@ const Screens = (() => {
     if (root) return;
     root = document.createElement('div');
     root.className = 'modal-back';
-    root.addEventListener('click', (e) => { const bb = e.target.closest && e.target.closest('button'); keepScroll = !!(bb && Object.keys(bb.dataset).some((k) => /^(buy|vgCos|k?Treat|tryon|vchoice|sh$)/.test(k))); }, true);   // 1.8.4: после покупки список остаётся на месте
+    root.addEventListener('click', (e) => {
+      const bb = e.target.closest && e.target.closest('button');
+      keepScroll = !!(bb && Object.keys(bb.dataset).some((k) => /^(buy|vgCos|k?Treat|tryon|vchoice|sh$)/.test(k)));
+      purchaseCoins.set(e, Profile.data.coins);
+    }, true);
     root.addEventListener('click', onClick);
     root.addEventListener('click', markBought);
     root.addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('tgroup')) titleOpen[d.dataset.g] = d.open; if (d.classList && d.classList.contains('res-fold')) st.forgeResOpen = d.open; }, true);
@@ -470,24 +474,29 @@ const Screens = (() => {
     }
   }
   // 1.8.4: после нажатия «Купить» строка на секунду загорается зелёным, на кнопке — «✓ Куплено»: видно, куда ушла покупка, даже если список длинный.
+  const purchaseCoins = new WeakMap();
   function markBought(e) {
     const b = e.target.closest && e.target.closest('button');
-    if (!b || !root) return;
+    if (!b || !root || !(Profile.data.coins < purchaseCoins.get(e))) return;
     const ent = Object.entries(b.dataset).find(([k]) => /^(buy|vgCos|k?Treat)/.test(k));
     if (!ent) return;
     const attr = 'data-' + ent[0].replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()), val = ent[1];
-    const nb = [...root.querySelectorAll('[' + attr + ']')].find((x) => x.getAttribute(attr) === val);
+    const nb = [...root.querySelectorAll('[' + attr + ']')].find((x) => x.getAttribute(attr) === val && x.dataset.n === b.dataset.n);
     if (!nb) return;
     const row = nb.closest('.card, .shop-row, li, .row') || nb.parentNode;
     if (nb === b) return;
     row.classList.add('just-bought');
-    const old = nb.textContent;                                 // кнопка не перерисовалась — покупка не прошла
-    nb.dataset.was = old; nb.classList.add('bought-flash'); nb.textContent = _t("✓ Куплено");
-    setTimeout(() => { if (nb.isConnected) { nb.classList.remove('bought-flash'); nb.textContent = old; } row.classList.remove('just-bought'); }, 1600);
+    // Не менять содержимое кнопки: цена, значки и обработчики остаются на месте.
+    nb.classList.add('bought-flash');
+    setTimeout(() => { nb.classList.remove('bought-flash'); row.classList.remove('just-bought'); }, 1600);
   }
   // 1.8.4: плашка подтверждения зелёная с галочкой; сообщения-отказы («Не хватает…», «нельзя…») — жёлтые, без галочки
   function markToasts() {
-    for (const t of root.querySelectorAll('.gear-toast')) t.classList.toggle('warn', /не хват|нельзя|недоступ|нет |нужн|сначала|не получ|не удал|уже /i.test(t.textContent));
+    for (const t of root.querySelectorAll('.gear-toast')) {
+      t.classList.toggle('warn', /не хват|нельзя|недоступ|нет |нужн|сначала|не получ|не удал|уже |not enough|cannot|can't|unavailable|\bneed\b|\bfirst\b|\balready\b|failed/i.test(t.textContent));
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-atomic', 'true');
+    }
   }
   // 1.8.1: недоступная «Сварить» подписывает причину прямо на кнопке
   function markNeeds() {
@@ -4353,7 +4362,7 @@ const credits = {
   let tip = null, cur = null;
   const hide = () => { if (tip) tip.hidden = true; cur = null; };
   const make = () => { if (tip) return tip; tip = document.createElement('div'); tip.className = 'medal-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); try { if (Art.has('ui/card-scroll')) tip.style.setProperty('--scrollimg', `url('${new URL(Art.url('ui/card-scroll'), location.href).href}')`); } catch (e) { /* без картинки — цветной фон */ } document.body.appendChild(tip); return tip; };
-  document.addEventListener('mouseover', (e) => {
+  const show = (e) => {
     const m = e.target.closest && e.target.closest('.medal-round[data-tip]');
     if (!m) { if (cur) hide(); return; }
     if (m === cur) return;
@@ -4364,10 +4373,15 @@ const credits = {
     t.querySelector('b').textContent = name; t.querySelector('span').textContent = rest;
     t.hidden = false;
     const r = m.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-    const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    let y = r.top - h - 6; if (y < 8) y = Math.min(r.bottom + 6, window.innerHeight - h - 8);
+    const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+    let y = r.top - h - 6; if (y < 8) y = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8));
     t.style.left = x + 'px'; t.style.top = y + 'px';
-  });
+  };
+  document.addEventListener('mouseover', show);
+  document.addEventListener('focusin', show);
+  document.addEventListener('focusout', hide);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('resize', hide);
   document.addEventListener('scroll', hide, true);
   document.addEventListener('click', hide, true);
 })();

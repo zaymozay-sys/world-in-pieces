@@ -5,12 +5,12 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const dest = path.join(__dirname, 'screens-265');
+const dest = path.join(__dirname, 'screens-274');
 fs.mkdirSync(dest, { recursive: true });
 const game = pathToFileURL(path.join(root, 'index.html')).href;
 const promo = pathToFileURL(path.join(root, 'promo.html')).href;
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   try {
     for (const [name, width, height, hash, scene] of [
       ['map', 1440, 900, 'map-village'],
@@ -19,6 +19,10 @@ const promo = pathToFileURL(path.join(root, 'promo.html')).href;
       ['valor', 1440, 900, 'map-village', 'valor'],
       ['herocard', 1440, 900, 'map-village', 'herocard'],
       ['dungeon', 1440, 900, 'map-village', 'tower'],
+      ['townhall', 1440, 900, 'map-village', 'village'],
+      ['tavern', 1440, 900, 'map-village', 'tavern'],
+      ['alchemist', 1440, 900, 'map-village', 'alchemist'],
+      ['market', 1440, 900, 'map-village', 'market'],
       ['battle', 1440, 900, 'fight-wolf-3-solo'],
       ['battle-phone', 390, 844, 'fight-wolf-3-solo']
     ]) {
@@ -38,7 +42,7 @@ const promo = pathToFileURL(path.join(root, 'promo.html')).href;
       await page.waitForTimeout(2200);
       await page.evaluate(() => document.fonts.ready);
       assert.deepEqual(errors, [], name);
-      await page.screenshot({ path: path.join(dest, name + '.png'), animations: 'disabled' });
+      await page.screenshot({ path: path.join(dest, name + '.jpg'), type: 'jpeg', quality: 95, animations: 'disabled' });
       await ctx.close();
       console.log('Снимок:', name);
     }
@@ -54,7 +58,8 @@ const promo = pathToFileURL(path.join(root, 'promo.html')).href;
         const root = page.locator('#promo-' + (lang === 'ru' ? 'russian' : 'english'));
         assert.equal(await root.isVisible(), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, lang + ' ' + width);
-        const shots = root.locator('img[src*="screens-265/"]');
+        const shots = root.locator('img[src*="screens-274/"]');
+        assert.ok(await shots.count() >= 12, lang + ': missing screenshots');
         for (let i = 0; i < await shots.count(); i++) {
           const image = shots.nth(i);
           await image.scrollIntoViewIfNeeded();

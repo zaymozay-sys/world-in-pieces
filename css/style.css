@@ -415,9 +415,10 @@ button.magic.on {
 button.magic { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .magic-icon { width: 36px; height: 36px; flex: none; margin: -4px 0; }
 button.magic.on .magic-icon { animation: spark .6s ease-in-out infinite alternate; }
+button.magic.on .magic-icon,.tile.divination .gem { filter:drop-shadow(0 0 4px #d0b3ff); }
 @keyframes spark {
-  from { filter: drop-shadow(0 0 2px #b58cff); transform: scale(1); }
-  to   { filter: drop-shadow(0 0 7px #e6d4ff); transform: scale(1.12); }
+  from { transform: scale(1); }
+  to   { transform: scale(1.08); }
 }
 
 /* ---------- Огненный крест ---------- */
@@ -3871,6 +3872,12 @@ body.phone .map-info:not(.open) .goal-strip:not(:empty) { display: -webkit-box; 
 
 .just-bought { box-shadow: inset 0 0 0 2px #5fbf78, 0 0 14px rgba(95, 191, 120, .55) !important; transition: box-shadow .4s; }
 button.bought-flash { background: #2d6a3f !important; border-color: #5fbf78 !important; color: #eaffea !important; }
+/* Успешная покупка не меняет ширину, подпись или значки кнопки. */
+button.bought-flash { border-image:none!important;box-shadow:inset 0 0 0 1px #b2dd9b,0 0 8px #70b88566!important; }
+@media(prefers-reduced-motion:reduce){
+  .just-bought,button.bought-flash {transition:none!important;animation:none!important}
+  button.magic.on .magic-icon,.tile.divination .gem,button.magic.new-spell {animation:none!important}
+}
 
 .tgrp { margin: 14px 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #c9b48a; }
 
@@ -4409,9 +4416,9 @@ button.nope { animation: nope .3s ease; }
 @keyframes lvlShine { 0% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
 .overlay b.lvlup { background: linear-gradient(100deg, currentColor 0 40%, #fff6cf 50%, currentColor 60% 100%) no-repeat; background-size: 300% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: lvlShine 1.4s ease-out .3s 1 both; }
 @keyframes toastPop { 0% { opacity: 0; transform: scale(.94); } 50% { transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
-@keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
+@keyframes toastSparks { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
 .gear-toast:not(.warn) { position: relative; animation: toastPop .35s ease-out; }
-.gear-toast:not(.warn)::before, .gear-toast:not(.warn)::after { content: ""; position: absolute; left: 14px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: #ffd36a; box-shadow: 14px -8px 0 #ffe9a8, 30px 6px 0 #ffd36a, 44px -10px 0 #fff3c4; pointer-events: none; --dx: 14px; --dy: -14px; animation: spark .8s ease-out .1s 1 both; }
+.gear-toast:not(.warn)::before, .gear-toast:not(.warn)::after { content: ""; position: absolute; left: 14px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: #ffd36a; box-shadow: 14px -8px 0 #ffe9a8, 30px 6px 0 #ffd36a, 44px -10px 0 #fff3c4; pointer-events: none; --dx: 14px; --dy: -14px; animation: toastSparks .8s ease-out .1s 1 both; }
 .gear-toast:not(.warn)::after { left: auto; right: 14px; --dx: -14px; box-shadow: -14px -8px 0 #ffe9a8, -30px 6px 0 #ffd36a, -44px -10px 0 #fff3c4; }
 @media (prefers-reduced-motion: reduce) { .overlay b.lvlup { animation: none; -webkit-text-fill-color: currentColor; background: none; } .gear-toast:not(.warn), .gear-toast:not(.warn)::before, .gear-toast:not(.warn)::after { animation: none; } .gear-toast:not(.warn)::before, .gear-toast:not(.warn)::after { display: none; } }
 
