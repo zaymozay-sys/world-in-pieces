@@ -34,13 +34,14 @@
 .modal[data-scene="artistWorkshop"] .npc-say {background:#28212deb;border-color:#aa91b76e;}
 .modal[data-scene="artistWorkshop"] .npc-say b {font:700 clamp(17px,3vw,23px)/1.25 Georgia,serif;color:#f2dcbd;}
 .modal[data-scene="artistWorkshop"] .card-list > .card {border:1px solid #bba37d70;border-left:3px solid var(--t,#bba37d);border-radius:6px;background:linear-gradient(135deg,#3b3040,#201e28);box-shadow:0 3px 8px #0006;min-width:0;}
-.modal[data-scene="artistWorkshop"] .artist-rune {grid-template-columns:minmax(0,100px) minmax(0,1fr);padding:10px;gap:8px 12px;}
-.modal[data-scene="artistWorkshop"] .artist-rune > .icon-wrap {width:100%;height:auto;aspect-ratio:1;border:1px solid #bea37b50;border-radius:5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--t,#bca17a) 24%,transparent),#201a25 70%);}
+.modal[data-scene="artistWorkshop"] .card-list:has(>.artist-rune) {grid-template-columns:minmax(0,1fr);}
+.modal[data-scene="artistWorkshop"] .artist-rune {grid-template-columns:minmax(0,100px) minmax(0,1fr);padding:10px;gap:8px 12px;width:100%;max-width:100%;box-sizing:border-box;}
+.modal[data-scene="artistWorkshop"] .artist-rune > .icon-wrap {width:100%;height:auto;aspect-ratio:1;box-sizing:border-box;border:1px solid #bea37b50;border-radius:5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--t,#bca17a) 24%,transparent),#201a25 70%);}
 .modal[data-scene="artistWorkshop"] .artist-rune .icon-wrap :is(.rune-icon,.rune-img) {width:90%;height:90%;max-height:92px;object-fit:contain;filter:drop-shadow(0 4px 6px #0009);}
 .modal[data-scene="artistWorkshop"] .artist-rune .item-title {font:700 17px/1.2 Georgia,serif;color:#efd9b8;}
-.modal[data-scene="artistWorkshop"] .artist-rune-effect {background:#1d1b29b8;border-left-color:var(--t,#bca17a);}
+.modal[data-scene="artistWorkshop"] .artist-rune-effect {background:#1d1b29b8;border-left-color:var(--t,#bca17a);min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
 .modal[data-scene="artistWorkshop"] .artist-rune[data-rune-state="coin"] .card-act button {opacity:.62;}
-.modal[data-scene="artistWorkshop"] .artist-collection {padding:8px;border:3px double var(--atelier-brass);border-radius:6px;background:linear-gradient(145deg,#342b39,#1d1d26);}
+.modal[data-scene="artistWorkshop"] .artist-collection {padding:8px;border:3px double var(--atelier-brass);border-radius:6px;box-sizing:border-box;max-width:100%;background:linear-gradient(145deg,#342b39,#1d1d26);}
 .modal[data-scene="artistWorkshop"] .artist-stone {padding:6px 3px;gap:4px;border:1px solid #a78f704d;border-bottom:2px solid var(--stone);border-radius:5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--stone) 18%,transparent),#211e28 70%);}
 .modal[data-scene="artistWorkshop"] .artist-stone .jew-stone-art {width:62px;height:62px;max-width:100%;object-fit:contain;}
 .modal[data-scene="artistWorkshop"] .artist-stone small {color:#e1d2b9;line-height:1.3;}

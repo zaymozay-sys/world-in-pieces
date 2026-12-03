@@ -1,0 +1,55 @@
+/* Storybook: a single chronicle seal, current objective and five collected shards. */
+.modal.quest-journal .journal-intro {display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border:3px double #b79b64;border-radius:6px;background:linear-gradient(120deg,#48331f,#241f1c);}
+.modal.quest-journal .journal-intro::before {content:"";width:46px;height:46px;display:block;background:url('../art/ui/quest-chronicle-seal.svg') center/contain no-repeat;filter:drop-shadow(0 2px 3px #0008);}
+.modal.quest-journal .journal-intro .hint {color:#ead4aa;margin:0;line-height:1.4;}
+.modal.quest-journal .journal-story-path {border:3px double #c1a16d;border-radius:7px;padding:12px;background:radial-gradient(ellipse at 20% 12%,#89614638,transparent 60%),linear-gradient(140deg,#3c2b2c,#201c24);box-shadow:0 4px 10px #0008;}
+.modal.quest-journal .journal-story-head {grid-template-columns:clamp(65px,16vw,94px) minmax(0,1fr);gap:12px;padding:6px 8px;border-bottom:1px solid #b5966466;}
+.modal.quest-journal .journal-story-head img {width:100%;filter:drop-shadow(0 3px 7px #d6a64855);}
+.modal.quest-journal .journal-story-head b {font-size:clamp(17px,3.5vw,23px);}
+.modal.quest-journal .journal-story-steps {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:6px 0;}
+.modal.quest-journal .journal-story-steps>span {position:relative;width:min(52px,100%);height:auto;aspect-ratio:1;justify-self:center;border:1px solid #a58a61;border-radius:7px;background:radial-gradient(#b49e6140,#2a222c 70%);color:#d9c3a0;font-weight:700;font-size:16px;}
+.modal.quest-journal .journal-story-steps>span.locked {opacity:.75;border-color:#7f7469;background:#242329;}
+.modal.quest-journal .journal-story-steps>span.open {border:2px solid #dfb96d;box-shadow:0 0 10px #ddb45e55;color:#ffe0a2;}
+.modal.quest-journal .journal-story-steps>span.done {border-color:#aac98c;background-color:#273b2f;background-image:linear-gradient(#24312645,#24312645),var(--shard);background-size:contain;background-repeat:no-repeat;background-position:center;text-shadow:0 1px 4px #000,0 0 3px #000;color:#fff3bc;}
+.modal.quest-journal .journal-story-steps>span:nth-child(1) {--shard:url('../art/ui/shard-1.webp');}
+.modal.quest-journal .journal-story-steps>span:nth-child(2) {--shard:url('../art/ui/shard-2.webp');}
+.modal.quest-journal .journal-story-steps>span:nth-child(3) {--shard:url('../art/ui/shard-3.webp');}
+.modal.quest-journal .journal-story-steps>span:nth-child(4) {--shard:url('../art/ui/shard-4.webp');}
+.modal.quest-journal .journal-story-steps>span:nth-child(5) {--shard:url('../art/ui/shard-5.webp');}
+.modal.quest-journal .journal-story-next {border:1px solid #b597617f;background:linear-gradient(125deg,#3c3023,#221e22);border-radius:6px;}
+.modal.quest-journal .journal-story-next b {font:700 17px/1.3 Georgia,serif;}
+.modal.quest-journal .journal-chains {border:3px double #aa8d5d;background:linear-gradient(145deg,#382b20,#211c1c);}
+.chapter-chain {border:1px solid #b5976478;background:linear-gradient(140deg,#443427,#241f25);}
+.chapter-chain>summary>div>b {color:#f5dba4;}
+.chapter-chain[open] .chapter-intro {padding:9px 10px;border-left:2px solid #bfa16c;background:#19191ec4;}
+.chapter-steps li {border-color:#a38a5960;background:linear-gradient(120deg,#382b23,#222127);}
+.chapter-steps li[data-chapter-state="active"] {border-left:3px solid #cfad6c;}
+.chapter-steps li[data-chapter-state="claimable"] {border-left:3px solid #a9cc8c;background:#303a28;}
+.chapter-steps li[data-chapter-state="done"] {border-left:3px solid #819d73;}
+.chapter-steps li[data-chapter-state="locked"] {opacity:.7;}
+.modal.scene-theme :is(.npc-say,.chapter-intro) {border-radius:6px;}
+.modal.scene-theme .npc-say p.hint {line-height:1.5;}
+
+/* Accepted quests retain the original giver artwork and separate progress from reward. */
+.modal.quest-journal .journal-quest {grid-template-columns:clamp(64px,11vw,82px) minmax(0,1fr) minmax(115px,.32fr);gap:10px;padding:10px;border:1px solid #a9956560;border-left:3px solid #c4a36b;border-radius:7px;background:linear-gradient(135deg,#3b3025,#1d2023);box-shadow:0 3px 8px #0006;}
+.modal.quest-journal .journal-quest .journal-giver-art {width:100%;filter:drop-shadow(0 3px 4px #0008);}
+.modal.quest-journal .journal-quest .item-title {font:700 17px/1.3 Georgia,serif;color:#f2d9a8;}
+.modal.quest-journal .journal-quest .journal-state {width:max-content;max-width:100%;padding:3px 6px;border:1px solid currentColor;border-radius:4px;font-size:11px;}
+.modal.quest-journal .journal-quest .quest-reward {padding:5px 7px;border:1px solid #b0955e4d;border-radius:4px;background:#29251f;}
+.modal.quest-journal .journal-quest .journal-quest-progress {padding:7px;border:1px solid #a98a5b4d;border-radius:5px;background:#211f1b;}
+.modal.quest-journal .journal-quest.quest-ready {border-left-color:#a8d183;background:linear-gradient(135deg,#35422c,#202522);}
+.modal.quest-journal .journal-quest.is-done {border-left-color:#a8a092;}
+.modal.today-journal .today-overview {border-radius:7px;background:linear-gradient(95deg,#292019e8,#211b15ac),url('../art/ui/bg-library.webp') center 45%/cover;}
+.modal.today-journal .today-task {border-radius:7px;background:linear-gradient(145deg,#3a3025,#1e2224);}
+.modal.today-journal .today-task[data-state="done"] {background:linear-gradient(145deg,#344635,#202822);}
+.modal.today-journal .today-task[data-state="ready"] {border-color:#a9d78c;background:linear-gradient(145deg,#38472d,#222920);}
+@media(max-width:700px){
+ .modal.quest-journal .journal-intro {grid-template-columns:38px minmax(0,1fr);gap:6px;padding:7px;}
+ .modal.quest-journal .journal-intro::before {width:38px;height:38px;}
+ .modal.quest-journal .journal-intro button {grid-column:1/-1;}
+ .modal.quest-journal .journal-story-path {padding:8px;}
+ .modal.quest-journal .journal-story-head {grid-template-columns:64px minmax(0,1fr);padding:5px;gap:8px;}
+ .modal.quest-journal .journal-quest {grid-template-columns:56px minmax(0,1fr);padding:8px;gap:7px;}
+ .modal.quest-journal .journal-quest-progress {grid-column:1/-1;}
+ .modal.quest-journal .journal-story-steps>span {font-size:14px;}
+}
