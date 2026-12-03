@@ -126,6 +126,40 @@ const Wiki = (() => {
     tile(spellArt('mob-ward'),_t("Щит"),_t("Принимает урон вместо здоровья."),pct(Balance.abilities.ward.pct)+'%')
   )) + diagram(_t("Подготовительные заклинания"),tiles(...['mirror','sacrifice','fury','temper'].map(key=>tile(spellArt(key),MAGICS[key].name,MAGICS[key].tip))));
 
+  // Атлас развития: цвета, пороги и бонусы берём из актуальных игровых данных.
+  const journeySteps = () => Tiers.LIST.map(t => ({
+    id:t.id, name:t.name, color:t.color, edge:t.edge,
+    from:Tiers.firstLevel(t.id)
+  })).map((t,i,all) => ({...t,to:i===all.length-1 ? Hero.MAX_LEVEL : all[i+1].from-1}));
+  const journeyDiagram = () => diagram(_t("Путь героя"),'<div class="wk-journey-cover">' +
+      '<div class="wk-journey-cover-copy"><strong>'+esc(_t("От первого шага до легенды"))+'</strong><span>'+esc(_t("{0} уровней · {1} цветов",[Hero.MAX_LEVEL,Tiers.LIST.length]))+'</span></div></div>' +
+    '<ol class="wk-journey">' + journeySteps().map(t=>'<li class="wk-journey-step" style="--wk-tier:'+t.color+';--wk-edge:'+t.edge+'"><span class="wk-journey-gem" aria-hidden="true"></span><div><b>'+esc(t.name)+'</b><span>'+esc(_t("Уровни {0}–{1}",[t.from,t.to]))+'</span></div><strong>'+t.to+'</strong></li>').join('')+'</ol>',
+    _t("Каждые десять уровней — новый цвет. Сила героя растёт и внутри цвета."));
+  const talentsDiagram = () => {
+    const points=Talents.pointsFor(Hero.MAX_LEVEL);
+    return diagram(_t("Три ветви талантов"),'<div class="wk-talent-crown">'+img('ui/medal-tactician','wk-diagram-icon')+
+      '<strong>'+esc(_t("Очко таланта за каждые {0} уровней",[Talents.EVERY]))+'</strong><span>'+esc(_t("На максимальном уровне: {0} очков",[points]))+'</span></div>'+
+      '<div class="wk-talent-tree">'+Talents.TREE.map(b=>'<section class="wk-talent-branch" data-branch="'+b.id+'"><h4>'+esc(b.name)+'</h4>'+b.list.map(id=>'<div class="wk-talent-node">'+statArt(id)+'<b>'+esc(Talents.NAMES[id])+'</b><span>'+esc(_t("+{0} за ступень",[Talents.PER[id]]))+'</span><div class="wk-talent-pips" aria-hidden="true">'+Array.from({length:Talents.RANK_MAX},()=>'<i></i>').join('')+'</div></div>').join('')+'</section>').join('')+'</div>',
+      _t("Это три направления выбора, а не обязательная цепочка. Очки можно распределять между любыми талантами."));
+  };
+  const medalDiagrams = () => {
+    const medalArt = {kill:'medal-elite',streak:'medal-lines',strike:'medal-strike',shot:'medal-shot',style:'medal-tactician',world:'medal-visit',secret:'medal-caches',daily:'medal-daily',elixir:'medal-alchemist'};
+    const groups=Medals.GROUP_ORDER.map(key=>({key,group:Medals.GROUPS[key],perk:Medals.PERKS[key]}));
+    return diagram(_t("Лестница доблести"),'<div class="wk-medal-ladder">'+Tiers.LIST.map((t,i)=>'<div class="wk-medal-step" style="--wk-tier:'+t.edge+'"><span class="wk-medal-seal" aria-hidden="true">'+(i+1)+'</span><b>'+esc(t.name)+'</b><span>'+esc(_t("Обычное существо: {0}",[Medals.RANK_WINS_COMMON[i]]))+'</span><span>'+esc(_t("Босс: {0}",[Medals.RANK_WINS_BOSS[i]]))+'</span></div>').join('')+'</div>',
+      _t("Числа показывают необходимое количество побед для ступени. Пороги боссов и обычных существ различаются."))
+    + diagram(_t("Зал наград"),'<div class="wk-medal-gallery">'+groups.map(({key,group,perk})=>'<div class="wk-medal-card"><div class="wk-medal-niche">'+img('ui/'+medalArt[key],'wk-medal-art')+'</div><b>'+esc(group.name)+'</b><span>'+esc(_t("Наград: {0}",[group.ids().length]))+'</span><div class="wk-medal-bonuses">'+Object.entries(group.bonus).map(([id,n])=>'<span title="'+esc(Gear.STAT_NAMES[id]).replace(/"/g,'&quot;')+'">'+statArt(id)+'+'+n+(Gear.CAPS[id]?'%':'')+'</span>').join('')+'</div>'+(perk?'<strong>'+esc(perk.name)+'</strong><small>'+esc(perk.desc)+'</small>':'')+'</div>').join('')+'</div>',
+      _t("Полный набор медалей даёт бонус и реликвию; некоторые наборы открывают особое умение."))
+    + diagram(_t("Рождение легенды"),'<div class="wk-legend-story">'+
+      tile(img('ui/medal-visit','wk-diagram-icon'),_t("Достижение"),_t("Победы и исследование"))+
+      '<i aria-hidden="true">→</i>'+tile(img('ui/medal-tactician','wk-diagram-icon'),_t("Награда"),_t("Медали и постоянные бонусы"))+
+      '<i aria-hidden="true">→</i>'+tile(img('heroes/legend-human-m','wk-legend-portrait'),_t("Легенда героя"),_t("История ваших приключений"))+'</div>');
+  };
+  const peoplesDiagram = () => diagram(_t("Народы и их боевой почерк"),'<div class="wk-people-gallery">'+Factions.ORDER.map(id=>{
+    const f=Factions.LIST[id], gender=id==='elf'?'f':'m';
+    return '<article class="wk-people-card" style="--wk-faction:'+f.color+'"><div class="wk-people-portrait">'+img('heroes/legend-'+id+'-'+gender,'wk-people-art')+img('ui/emblem-'+id,'wk-people-emblem')+'</div>'+
+      '<div class="wk-people-copy"><h4>'+esc(f.name)+'</h4><span>'+esc(f.people)+'</span><div class="wk-people-power">'+GEM_SVG[f.gem]+spellArt('ability-'+f.ability.id)+'<b>'+esc(f.ability.name)+'</b></div><p>'+esc(f.ability.desc)+'</p><p>'+esc(f.perkText)+'</p></div></article>';
+  }).join('')+'</div>',_t("Родной цвет заряжает способность народа. Все народы могут пользоваться остальными заклинаниями."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -135,6 +169,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'xp', sec: 'battle', title: () => _t("Уровни, цвета и опыт"), keys: 'опыт уровень цвет красный максимум 100',
       body: () => p(_t("Уровней всего {0}. Каждый десяток уровней — один цвет: {1}.", [typeof Hero !== 'undefined' ? Hero.MAX_LEVEL : 100, tierNames().join(', ')]))
+        + journeyDiagram()
         + p(_t("Опыт за победу зависит от цвета существа и вашего: за каждый цвет выше вашего опыта на {0}% больше (не больше ×{1}), за каждый цвет ниже — на {2}% меньше (не меньше ×{3}). Ваш цвет считается плавно: внутри десятка он растёт с каждым уровнем.", [pct(Balance.hero.diff.up), Balance.hero.diff.max, pct(Balance.hero.diff.down), Balance.hero.diff.min]))
         + p(_t("Существа не растут вместе с героем: существо одного цвета и ступени всегда одинаковое — и на карте, и в бою.")),
       go: [] },
@@ -265,11 +300,12 @@ const Wiki = (() => {
       go: [] },
     { id: 'talents', sec: 'battle', title: () => _t("Таланты"), keys: 'таланты очки сброс сила ярость хитрость здоровье броня блок проворство рикошет ветви',
       body: () => p(_t("За каждые {0 уровень|уровня|уровней} героя даётся очко таланта. Очки вы вкладываете сами: до {1 ступени|ступеней|ступеней} в каждый талант. Бонус складывается с характеристиками вещей, рун и медалей.", [Talents.EVERY, Talents.RANK_MAX]))
+        + talentsDiagram()
         + Talents.TREE.map((b) => `<h4 class="wk-fam">${esc(b.name)}</h4>` + ul(b.list.map((id) => `<b>${esc(Talents.NAMES[id])}</b>: ${_t("+{0} за ступень", [Talents.PER[id]])}`))).join('')
         + p(_t("К {4}-му уровню набирается {0 очко|очка|очков}, а талантов {1} по {2 ступени|ступеней|ступеней}, поэтому всё сразу не взять: выбирайте. Сбросить все таланты можно за плату ({3} на 1-м уровне, дороже с уровнем) — вне боя, в окне героя.", [Talents.pointsFor(Hero.MAX_LEVEL), Talents.IDS.length, Talents.RANK_MAX, Balance.talents.respec, Hero.MAX_LEVEL])),
       go: [] },
     { id: 'medals', sec: 'battle', title: () => _t("Медали"), keys: 'медали награды достижения бонус серии мастер',
-      body: () => p(_t("Медали выдаются за достижения: победы над видами существ, серии побед, удары, выстрелы, заклинания, эликсиры, мир и подземелья. Каждая даёт постоянный бонус к характеристикам, а наборы медалей и «мастерские» награды дают ещё больше. Всего видов наград: {0 набор|набора|наборов} и {1 мастерская|мастерские|мастерских}.", [Medals.GROUPS ? Object.keys(Medals.GROUPS).length : 0, Medals.MASTER ? Object.keys(Medals.MASTER).length : 0])),
+      body: () => p(_t("Медали выдаются за достижения: победы над видами существ, серии побед, удары, выстрелы, заклинания, эликсиры, мир и подземелья. Каждая даёт постоянный бонус к характеристикам, а наборы медалей и «мастерские» награды дают ещё больше. Всего видов наград: {0 набор|набора|наборов} и {1 мастерская|мастерские|мастерских}.", [Medals.GROUPS ? Object.keys(Medals.GROUPS).length : 0, Medals.MASTER ? Object.keys(Medals.MASTER).length : 0])) + medalDiagrams(),
       go: [] },
     { id: 'field', sec: 'battle', title: () => _t("Урон и камни поля"), keys: 'урон камни номинал обсидиан сапфир рубин изумруд линия бонус взрыв каскад цепочка',
       body: () => p(_t("Поле состоит из камней четырёх видов: сапфир, рубин, изумруд и обсидиан. У каждого камня есть номинал: ×1, а с шансом {0}% ×3 и с шансом {1}% ×5. Номинал — это вес камня при подсчёте.", [pct(Balance.board.multiplierChance.x3), pct(Balance.board.multiplierChance.x5)]))
@@ -393,6 +429,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'peoples', sec: 'world', title: () => _t("Четыре народа"), keys: 'народы фракции люди гномы эльфы ящеры герой способность',
       body: () => p(_t("Перед игрой вы выбираете народ: у каждого свой родной цвет камней, способность в бою и особая выгода."))
+        + peoplesDiagram()
         + Object.entries(Factions.LIST).map(([fid, f]) => `<div class="wk-resident">${img('ui/emblem-' + fid, 'wk-portrait')}<div><b>${esc(f.name)}</b> — ${esc(f.people)}<div>${esc(f.desc)}</div><div><b>${_t("Способность")}:</b> ${esc(f.ability.name)} — ${esc(f.ability.desc)}</div><div><b>${_t("Выгода")}:</b> ${esc(f.perkText)}</div></div></div>`).join(''),
       go: [] },
     { id: 'ranks', sec: 'games', title: () => _t("Ранги арены"), keys: 'ранги арена звёзды титулы бронза серебро медали',
