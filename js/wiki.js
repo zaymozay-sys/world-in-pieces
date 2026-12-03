@@ -160,6 +160,60 @@ const Wiki = (() => {
       '<div class="wk-people-copy"><h4>'+esc(f.name)+'</h4><span>'+esc(f.people)+'</span><div class="wk-people-power">'+GEM_SVG[f.gem]+spellArt('ability-'+f.ability.id)+'<b>'+esc(f.ability.name)+'</b></div><p>'+esc(f.ability.desc)+'</p><p>'+esc(f.perkText)+'</p></div></article>';
   }).join('')+'</div>',_t("Родной цвет заряжает способность народа. Все народы могут пользоваться остальными заклинаниями."));
 
+  // Атлас мастерских: только игровые предметы, рецепты и актуальные характеристики.
+  const itemArt = id => img('items/'+id,'wk-workshop-icon');
+  const workArt = id => img('ui/'+id,'wk-workshop-icon');
+  const resArt = id => img('resources/'+id,'wk-workshop-icon');
+  const bonusText = stats => Object.entries(stats || {}).filter(([,v])=>v>0).map(([k,v])=>'<span class="wk-workshop-bonus">'+statArt(k)+'<span>'+esc(Gear.STAT_NAMES[k]||k)+' +'+v+(Gear.CAPS[k]?'%':'')+'</span></span>').join('');
+  const slotExample = {main:'crown-sword',off:'crown-shield',head:'crown-head',shoulders:'crown-shoulders',chest:'crown-chest',arms:'guard-arms',gloves:'crown-gloves',legs:'guard-legs',amulet:'crown-amulet',bag:'bag-satchel',leash:'leash-rope',compass:'compass-brass',ranged:'archer-bow',belt:'crown-belt'};
+  const equipmentDiagram = () => {
+    const slot = key => '<div class="wk-equip-slot">'+itemArt(slotExample[key])+'<b>'+esc(Gear.SLOT_NAMES[key])+'</b></div>';
+    return diagram(_t("Анатомия экипировки"),'<div class="wk-equip-layout"><div class="wk-equip-side">'+Gear.SLOTS.slice(0,7).map(slot).join('')+'</div>'+
+      '<div class="wk-equip-hero">'+img('heroes/human-m-body-3','wk-equip-portrait')+'<span>'+esc(_t("Пример экипированного героя"))+'</span></div><div class="wk-equip-side">'+Gear.SLOTS.slice(7).map(slot).join('')+'</div></div>',
+      _t("Иллюстрации показывают назначение ячеек, а не обязательный набор вещей. Двуручное оружие занимает обе руки."));
+  };
+  const setDiagram = () => {
+    const id='crown', set=Gear.SETS[id], w=Gear.SET_WINDOWS[id], items=Gear.ITEMS.filter(it=>it.set===id);
+    return diagram(_t("Как растёт сила комплекта"),'<div class="wk-workshop-banner wk-workshop-armory"><div><b>'+esc(set.name)+'</b><span>'+esc(_t("Окно силы: {0}–{1} цвет",[w[0],w[1]]))+'</span></div></div>'+
+      '<div class="wk-set-treasury">'+items.map(it=>'<div>'+itemArt(it.id)+'<b>'+esc(it.name)+'</b></div>').join('')+'</div>'+
+      '<div class="wk-set-ladder">'+Object.entries(set.bonuses).map(([n,stats])=>'<div class="wk-set-step"><strong>'+n+'</strong><span>'+bonusText(stats)+'</span></div>').join('')+'</div>',
+      _t("На примере Короны: при достижении очередного числа надетых частей активируется дополнительная ступень. Предыдущие бонусы сохраняются."));
+  };
+  const forgeDiagrams = () => {
+    const id='crown-sword',tier=1,base=Gear.item({id,tier}),max=Gear.durMax(tier);
+    return diagram(_t("Лестница закалки"),'<div class="wk-workshop-banner wk-workshop-forge"><div>'+itemArt(id)+'<b>'+esc(base.name)+'</b></div></div>'+
+      '<div class="wk-temper-ladder">'+Array.from({length:Gear.TEMPER_MAX+1},(_,plus)=>{const it=Gear.item({id,tier,plus});return '<div class="wk-temper-step"><strong>+'+plus+'</strong>'+bonusText(it.stats)+'</div>';}).join('')+'</div>',
+      _t("Закалка усиливает характеристики вещи. Цвет предмета при этом не меняется."))
+    + diagram(_t("Износ и ремонт"),'<div class="wk-durability">'+[max,Math.ceil(max/2),0,max].map((value,i)=>'<div class="wk-dur-stage">'+itemArt(id)+'<b>'+esc([_t("Новая вещь"),_t("Изношенная"),_t("Сломанная"),_t("После ремонта")][i])+'</b><div class="wk-dur-bar"><i style="width:'+Math.round(100*value/max)+'%"></i></div><span>'+value+' / '+max+'</span></div>').join('')+'</div>',
+      _t("В боях прочность уменьшается. В Кузнице можно восстановить её за монеты."));
+  };
+  const craftDiagram = () => {
+    const id='crown-sword', tier=1, recipe=Forge.recipe(id,tier), item=Gear.item({id,tier});
+    if(!recipe.ok) return '';
+    return diagram(_t("Рецепт по шагам"),'<div class="wk-workshop-banner wk-workshop-forge"><div><b>'+esc(item.name)+'</b><span>'+esc(Tiers.get(tier).name)+'</span></div></div>'+
+      '<div class="wk-recipe-materials">'+recipe.res.map(r=>'<div class="wk-recipe-part">'+resArt(r.kind)+'<b>'+esc(Bestiary.RESOURCES[r.kind].name)+'</b><strong>×'+r.n+'</strong></div>').join('')+
+      '<div class="wk-recipe-part">'+workArt('coin-copper')+'<b>'+esc(_t("Монеты"))+'</b><strong>'+esc(Tiers.moneyText(recipe.coins))+'</strong></div></div>'+
+      '<div class="wk-recipe-arrow" aria-hidden="true">↓</div><div class="wk-recipe-result">'+itemArt(id)+'<b>'+esc(item.name)+'</b></div>',
+      _t("Показан реальный пример рецепта для первого цвета. В Кузнице материалы и цена меняются при выборе цвета и варианта рецепта."));
+  };
+  const runeDiagrams = () => diagram(_t("Атлас рун"),'<div class="wk-workshop-banner wk-workshop-artist"><div><b>'+esc(_t("Мастерская художника"))+'</b></div></div><div class="wk-rune-atlas">'+Runes.ORDER.map(id=>{
+    const r=Runes.CATALOG[id];
+    return '<div class="wk-rune-card" style="--wk-rune:'+r.color+'">'+img('runes/'+id,'wk-workshop-icon')+'<b>'+esc(r.name)+'</b><span>'+esc(Runes.descAt(id,3))+'</span></div>';
+  }).join('')+'</div>',_t("Бонусы показаны для третьего цвета героя; старые руны можно обновлять."))
+  + diagram(_t("Гнёзда рун и слияние"),'<div class="wk-rune-slots">'+Tiers.LIST.map(t=>'<div style="--wk-tier:'+t.edge+'"><b>'+esc(t.name)+'</b><span>'+Runes.socketsFor({tier:t.id})+'</span></div>').join('')+'</div>'+
+    '<div class="wk-diagram-equation">'+img('runes/rune-might','wk-workshop-icon')+'<i>+</i>'+img('runes/rune-might','wk-workshop-icon')+'<i>→</i>'+img('runes/rune-might2','wk-workshop-icon')+'</div>',
+    _t("Числа показывают доступные гнёзда. Две руны мощи сливаются в двойную для двуручного оружия."));
+  const gemDiagrams = () => diagram(_t("Самоцветы стражей"),'<div class="wk-workshop-banner wk-workshop-jeweler"><div><b>'+esc(_t("Ювелирная лавка"))+'</b></div></div><div class="wk-gem-atlas">'+Array.from({length:Stones.COLORS},(_,i)=>{
+    const c=i+1;
+    return '<div class="wk-gem-card" style="--wk-gem:'+Stones.HEX[i]+'">'+itemArt('stone-'+c)+'<b>'+esc(Stones.name(c))+'</b><span>'+esc(_t("Инкрустация"))+'</span>'+bonusText(Stones.gemBonus(c))+'</div>';
+  }).join('')+'</div>',_t("Каждый камень даёт свой бонус при инкрустации. Огранка — другой способ улучшения."))
+  + diagram(_t("Огранка, гнёзда и печати"),'<div class="wk-gem-paths">'+
+    '<div>'+tile(itemArt('stone-1'),_t("Огранка"),_t("Один камень расходуется на грань вещи."),_t("+{0} Сила",[Stones.cutBonus(1).power]))+'</div>'+
+    '<div>'+tile(workArt('punch'),_t("Пробойник"),_t("Открывает гнездо; камень фиксируется смолой."),_t("До {0} гнёзд",[Stones.MAX_HOLES]))+'</div>'+
+    '<div>'+tile(itemArt('seal-stone'),_t("Печать стража"),_t("Возвращает на ранее достигнутый этаж стража."),_t("{0} камня одного цвета",[Stones.SEAL_COST]))+'</div></div>'+
+    '<div class="wk-diagram-equation">'+itemArt('stone-1')+'<i>+</i>'+resArt('resin')+'<i>→</i>'+itemArt('crown-head')+'</div>',
+    _t("Огранка и инкрустация действуют одновременно. Камень из гнезда можно извлечь, а новая огранка заменяет старую. Третье гнездо открывается особой заслугой. Огранка пояса увеличивает запас стрелок."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -220,6 +274,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'gear', sec: 'gear', title: () => _t("Снаряжение и комплекты"), keys: 'вещи слоты комплекты цвет примерка',
       body: () => p(_t("Вещи надеваются в оружейной вашего дома. Цвет вещи показывает, с какого уровня её можно надеть."))
+        + equipmentDiagram()
         + p(_t("Слоты: {0}.", [Gear.SLOTS.map((s) => Gear.SLOT_NAMES[s]).join(', ')]))
         + p(_t("Комплекты ({0}); части комплекта вместе дают бонус. Особые комплекты ({1}) продаются не везде: их добывают особым способом.", [Object.keys(Gear.SETS).length, [...Gear.LOCKED_SETS].map((k) => { const s = Gear.SETS[k]; return typeof s.name === 'function' ? s.name() : (s.name || k); }).join(', ')]))
         + p(_t("Три уникальных комплекта — «Молот», «Бастион» и «Легенда Подземелий» — намного сильнее остальных. Молот достаётся трофеем за бой с тенью на арене, Бастион — за хранителя глубин, Легенда — за рекордную глубину подземелья."))
@@ -235,6 +290,7 @@ const Wiki = (() => {
       go: [['forge', () => _t("Кузница")]] },
     { id: 'sets', sec: 'gear', title: () => _t("Комплекты вещей"), keys: 'комплекты наборы бонусы молот бастион легенда окно силы',
       body: () => p(_t("Часть комплекта даёт бонус за каждую надетую вещь, а чем больше частей, тем сильнее эффект. У каждого комплекта есть «окно силы» — цвета, на которых он сильнее всего."))
+        + setDiagram()
         + Object.entries(Gear.SETS).map(([sid, st]) => {
           const pics = Object.values(Gear.ITEMS).filter((it) => it.set === sid).slice(0, 8).map((it) => `<button type="button" class="wk-pic" data-wart="i:${it.id}" title="${esc(it.name)}">${img('items/' + it.id, 'wk-ico')}</button>`).join('');
           const w = Gear.SET_WINDOWS && Gear.SET_WINDOWS[sid];
@@ -243,15 +299,18 @@ const Wiki = (() => {
       go: [['forge', () => _t("Кузница")], ['shop', () => _t("Лавка")]] },
     { id: 'forge', sec: 'gear', title: () => _t("Кузница и износ"), keys: 'кузница улучшение цвета ремонт износ рецепты',
       body: () => p(_t("Кузница улучшает цвет вещей (от Красного до Обсидианового) и создаёт новые вещи из ресурсов, что выпадают из существ. Вещи изнашиваются в боях; ремонт стоит монет."))
+        + forgeDiagrams()
         + p(_t("Если не хватает ресурса, его можно обменять на соседний цвет прямо в Кузнице.")),
       go: [['forge', () => _t("Кузница")]] },
     { id: 'runes', sec: 'gear', title: () => _t("Руны"), keys: 'руны мощь жизнь журавль мастерская слияние',
       body: () => p(_t("Руны рисует и наносит Журавль в Мастерской художника: до двух на вещь. Сила руны зависит от цвета героя в момент нанесения; Журавль может обновить старые руны за монеты."))
+        + runeDiagrams()
         + p(_t("Руна мощи наносится только на одноручное оружие, двойная руна мощи — только на двуручное. Две обычные руны мощи можно слить в двойную."))
         + ul(Runes.ORDER.map((id) => `${img('runes/' + id)}<b>${esc(Runes.CATALOG[id].name)}</b>`)),
       go: [['artistWorkshop', () => _t("Мастерская художника")]] },
     { id: 'gems', sec: 'gear', title: () => _t("Самоцветы и огранка"), keys: 'самоцветы огранка ювелир пробойник смола печать',
       body: () => p(_t("Самоцветы стражей и скорпионов подземелья сорока-ювелир превращает в огранку вещей: одна огранка на вещь, новая заменяет старую, камень не возвращается. Она же сплавляет печати и скупает камни."))
+        + gemDiagrams()
         + p(_t("Гнёзда под самоцветы делает пробойник, его продаёт Журавль.")),
       go: [['jeweler', () => _t("Ювелирная лавка")]] },
     { id: 'buildings', sec: 'home', title: () => _t("Когда открываются здания"), keys: 'здания открываются победы лавка кузница таверна',
@@ -336,9 +395,10 @@ const Wiki = (() => {
       go: [] },
     { id: 'craft', sec: 'gear', title: () => _t("Кузница и руны пошагово"), keys: 'кузница рецепт ковка закалка руна самоцвет гнездо мастерская пошагово инструкция',
       body: () => `<h4 class="wk-fam">${_t("Как сделать вещь")}</h4>`
+        + craftDiagram()
         + ul([_t("Добудьте ресурсы: обычная вещь требует {0} вида, редкая — {1}, эпическая — {2}.", [Forge.SHARES.common.length, Forge.SHARES.rare.length, Forge.SHARES.epic.length + 1]), _t("Откройте Кузницу, выберите вещь и цвет: рецепт покажет, каких ресурсов и сколько не хватает."), _t("Если одного ресурса мало, обменяйте соседний цвет там же, в Кузнице."), _t("Заплатите монеты мастеру и заберите вещь.")])
         + `<h4 class="wk-fam">${_t("Как усилить вещь")}</h4>`
-        + ul([_t("<b>Закалка</b>: до {0 ступени|ступеней|ступеней}, каждая даёт прибавку к характеристикам вещи.", [Gear.TEMPER_MAX]), _t("<b>Гнёзда и самоцветы</b>: пробойник, его продаёт Журавль, делает гнездо; ювелир вставляет огранку (одна на вещь)."), _t("<b>Руны</b>: Журавль в Мастерской наносит до двух рун на вещь. Сила руны зависит от вашего цвета в момент нанесения, старые руны можно обновить за монеты."), _t("<b>Ремонт</b>: следите за прочностью, она падает в боях; чинят вещи за монеты.")])
+        + ul([_t("<b>Закалка</b>: до {0 ступени|ступеней|ступеней}, каждая даёт прибавку к характеристикам вещи.", [Gear.TEMPER_MAX]), _t("<b>Гнёзда и самоцветы</b>: пробойник открывает гнездо, смола закрепляет самоцвет. Огранка у ювелира — отдельное улучшение."), _t("<b>Руны</b>: Журавль в Мастерской наносит до двух рун на вещь. Сила руны зависит от вашего цвета в момент нанесения, старые руны можно обновить за монеты."), _t("<b>Ремонт</b>: следите за прочностью, она падает в боях; чинят вещи за монеты.")])
         + p(_t("Рецепты, ресурсы и цены подробнее — в статьях об этих предметах.")),
       go: [['forge', () => _t("Кузница")]] },
     { id: 'petcare', sec: 'home', title: () => _t("Питомцы: уход и обучение"), keys: 'питомец уход корм лакомство дрессировка учёба ум яйцо приручение питомник',
