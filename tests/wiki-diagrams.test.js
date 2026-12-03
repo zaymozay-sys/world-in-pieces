@@ -114,3 +114,16 @@ assert.strictEqual(count(html('supplylist'),'wk-diagram'),2);
 assert.strictEqual(count(html('trophyelix'),'wk-diagram'),1);
 for(const id of ['elixirs','supplylist','trophyelix'])assert(!/undefined|NaN/.test(html(id)));
 console.log('wiki-diagrams: alchemy durations, tier healing, cooldowns and trophy recovery match game data');
+
+global.LHGames = require('../js/lhgames.js');
+global.Run = require('../js/run.js');
+global.Chess = require('../js/chess.js');
+assert.strictEqual(count(html('lighthouse'),'wk-diagram'),6);
+assert.strictEqual((html('lighthouse').match(/class="wk-token-row"/g)||[]).length,LHGames.GAMES.length);
+assert.strictEqual(count(html('arena'),'wk-diagram'),4);
+assert(html('arena').includes(String(World.challengeScore(true,.6,20,1))));
+assert(html('arena').includes(String(Run.MASTER_LEVEL)));
+assert.strictEqual(count(html('ranks'),'wk-diagram'),1);
+assert.strictEqual(count(html('chess'),'wk-arena-wave'),Chess.NLEV);
+for(const id of ['lighthouse','arena','ranks','chess'])assert(!/undefined|NaN/.test(html(id)));
+console.log('wiki-diagrams: Lighthouse practice boards, arena ranks and runs, chess rewards match game data');
