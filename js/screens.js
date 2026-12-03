@@ -776,7 +776,7 @@ const Screens = (() => {
         : `<span class="shop-unavailable">${escText(check.reason)}</span>`;
       const collection = it.set ? `<span class="shop-set-progress">${_t("В комплекте надето {0}/{1}", [worn[it.set] || 0, Gear.setMaxPieces(it.set)])}</span>` : '';
       const possession = have ? `<span class="shop-owned">${_t("Уже есть: {0}", [have.count])}${have.worn ? ' · ' + _t("Надето") : ''}</span>` : '';
-      const foot = `<span class="shop-meta">${possession}${collection}</span><span class="shop-comparison">${comparison}</span><span class="shop-price">${money(price)}</span>${afford ? '' : '<span class="shop-unavailable">' + _t("Не хватает монет") + '</span>'}`;
+      const foot = `<span class="shop-meta">${possession}${collection}</span><span class="shop-comparison">${comparison}</span><span class="shop-price"><small>${_t("Цена")}</small>${money(price)}</span>${afford ? '' : '<span class="shop-unavailable">' + _t("Не хватает монет") + '</span>'}`;
       const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Сравнить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>`;
       return itemCard(it, foot, act, 'shop-product');
     }).join('');
@@ -875,7 +875,9 @@ const Screens = (() => {
     }).join('')}</div>`;
   }
   const shopSections = () => [['gear', _t("Вещи")], ['cons', _t("Расходники")], ['resources', _t("Ресурсы")]];
-  const shopSectionTabs = (s) => '<nav class="shop-sections" aria-label="' + _t("Лавка") + '">' + shopSections().map(([id, label]) => `<button type="button" data-shop-section="${id}" aria-pressed="${s.section === id}" class="${s.section === id ? 'on' : ''}">${label}</button>`).join('') + '</nav>';
+  const SHOP_SECTION_ART = { gear:'items/guard-shield', cons:'items/elixir', resources:'resources/ore' };
+  const shopSectionTabs = (s) => '<nav class="shop-sections" aria-label="' + _t("Лавка") + '">' + shopSections().map(([id, label]) => `<button type="button" data-shop-section="${id}" aria-pressed="${s.section === id}" class="${s.section === id ? 'on' : ''}"><img src="${Art.url(SHOP_SECTION_ART[id])}" alt="" draggable="false"><span>${label}</span></button>`).join('') + '</nav>';
+  const shopCounter = (s) => `<section class="shop-counter-scene" aria-label="${_t("Лавка")}"><div><strong>${s.tab === 'sell' ? _t("Приём товаров") : _t("Витрина лавки")}</strong><p>${s.tab === 'sell' ? _t("Выберите вещи, которые хотите продать.") : _t("Выберите раздел и осмотрите товары.")}</p></div></section>`;
   const shopSection = (s, id, html) => `<section class="shop-section shop-${id}" ${s.section === id ? '' : 'hidden'}>${html}</section>`;
   function clearSale(s) { s.saleSelected.clear(); s.saleConfirm = null; }
   const saleValue = (entry, it) => Gear.sellValue(Math.round(it.price * Gear.wearFactor(entry)), it.tier);
@@ -956,7 +958,7 @@ const Screens = (() => {
           + shopSection(s, 'cons', '<div class="card-list">' + cons + '</div>')
           + shopSection(s, 'resources', '<div class="card-list">' + res + '</div>');
       }
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Лавка\">{0}{1}\n        <div class=\"screen-body tavern-body\"{2}>{3}{4}</div></div>", [head(_t("Лавка")), tabs([['buy', _t("Купить")], ['sell', _t("Продать")]], s.tab), sceneStyle('shop'), s.msg ? `<div class="gear-toast">${s.msg}</div>` : '', body]);
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Лавка\">{0}{1}\n        <div class=\"screen-body tavern-body\"{2}>{3}{4}</div></div>", [head(_t("Лавка")), tabs([['buy', _t("Купить")], ['sell', _t("Продать")]], s.tab), sceneStyle('shop'), s.msg ? `<div class="gear-toast">${s.msg}</div>` : '', shopCounter(s) + body]);
     },
     click(b) {
       const s = st.shop, d = b.dataset;

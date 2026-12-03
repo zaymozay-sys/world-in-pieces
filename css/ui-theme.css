@@ -2974,3 +2974,49 @@ body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font
  .lh-round-result.lh-record,.lh-game-room .lh-water i,.lh-game-room .lh-lamp,.lh-game-room .lh-knot.ok,.modal.forge-workshop[data-forge-tab="temper"] .forge-scene-banner::after {animation:none}
  .lh-game-room .lh-water {transition:none}
 }
+
+/* 2.8.9: лавка — иллюстрированный прилавок и витрины; предметы остаются без рамок. */
+.modal.shop-workshop {--work-accent:#d6b476}
+.modal.shop-workshop .shop-counter-scene {
+  display:flex;align-items:center;min-height:92px;margin:4px 0 9px;padding:12px 15px;
+  border:3px double #a4824d;border-radius:7px;
+  background:linear-gradient(90deg,#141719d9,#1c211d7a 55%,#17161438),url('../art/ui/shop-counter.webp') center 48%/cover;
+}
+.modal.shop-workshop .shop-counter-scene strong {color:#f5db9e;font:700 clamp(21px,3vw,29px)/1.2 var(--ui-display);text-shadow:0 2px 6px #000}
+.modal.shop-workshop .shop-counter-scene p {margin:5px 0 0;color:#eadcc4;line-height:1.4;font-size:13px;text-shadow:0 1px 5px #000}
+.modal.shop-workshop .shop-sections {background:linear-gradient(180deg,#2d2923,#171c1c);padding:5px;gap:5px;border-color:#9c8053}
+.modal.shop-workshop .shop-sections button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:57px;border-image:none;border:1px solid #826c49;background:linear-gradient(155deg,#3f3528,#202525);border-radius:5px;color:#ead7ad}
+.modal.shop-workshop .shop-sections button img {width:38px;height:38px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px #000a)}
+.modal.shop-workshop .shop-sections button span {min-width:0;overflow-wrap:anywhere}
+.modal.shop-workshop .shop-sections button.on {color:#ffe6ad;background:radial-gradient(ellipse at 50% 0%,#6c5733,#2f3124 80%);border:1px solid #d0af6a;box-shadow:inset 0 -3px #d0af6a}
+.modal.shop-workshop .shop-catalog.shop-grid-view>.card {
+  background:linear-gradient(180deg,#17141115 0%,#17141106 135px,#271f18e8 220px,#1a2020 100%),url('../art/ui/shop-display.webp') top center/100% auto no-repeat,#1a2020;
+  border:1px solid #987c50;border-top:2px solid var(--t,#b99760);border-radius:7px;padding:9px;gap:6px;
+}
+.modal.shop-workshop .shop-grid-view>.card>.icon-wrap {background:transparent;border:0;box-shadow:none;padding:0}
+.modal.shop-workshop .shop-grid-view>.card>.card-body {padding-top:3px}
+.modal.shop-workshop .shop-grid-view>.card .item-title {color:#f1e3c6;font-weight:700;min-width:0}
+.modal.shop-workshop .shop-product .shop-price {
+  color:#ffe3a4;padding:7px 9px;border-top:1px solid #9c805669;border-bottom:1px solid #9c805645;
+  background:linear-gradient(100deg,#33291b,#25211a);border-radius:4px;
+}
+.modal.shop-workshop .shop-product .shop-price small {font-size:11px;font-weight:400;color:#cbb68f;text-transform:none}
+.modal.shop-workshop .shop-grid-view .shop-product .shop-price {justify-content:center}
+.modal.shop-workshop .shop-product .shop-comparison {background:#171d1cbf;border:1px solid #776b4e44;padding:6px;border-radius:5px}
+.modal.shop-workshop .shop-section:is(.shop-cons,.shop-resources) .card-list>.card {
+  background:linear-gradient(180deg,#1c1a1830,#231e18d9 118px,#1a2020 100%),url('../art/ui/shop-display.webp') top center/100% auto no-repeat,#1a2020;
+  border:1px solid #8b7450;border-top:2px solid var(--t,#b99760);
+}
+.modal.shop-workshop .shop-section:is(.shop-cons,.shop-resources) .card-list>.card>:is(.item-icon,.res-icon,.icon-wrap) {width:clamp(95px,12vw,126px);height:clamp(95px,12vw,126px);background:transparent;border:0;box-shadow:none}
+.modal.shop-workshop .sale-summary {background:linear-gradient(90deg,#24231ae0,#20211ce6),url('../art/ui/shop-counter.webp') center/cover;border:3px double #b7965d}
+.modal.shop-workshop .sale-catalog>.card {background:linear-gradient(135deg,#332b20e8,#1a2020f2);border-color:#987c5066}
+.modal.shop-workshop .sale-product.selected {outline:2px solid #d1ba79;outline-offset:-2px}
+.modal.shop-workshop .sh-card.locked {background:linear-gradient(145deg,#23251fe8,#101714f0),url('../art/ui/shop-display.webp') center/cover;border-color:#7f704b}
+@media(max-width:700px) {
+ .modal.shop-workshop .shop-counter-scene {min-height:68px;padding:8px 10px}
+ .modal.shop-workshop .shop-counter-scene p {font-size:12px}
+ .modal.shop-workshop .shop-sections button {flex-direction:column;gap:2px;min-height:56px;font-size:12px;padding:3px}
+ .modal.shop-workshop .shop-sections button img {width:25px;height:25px}
+ .modal.shop-workshop .shop-catalog.shop-grid-view>.card {padding:7px;background-image:linear-gradient(180deg,#17141114,#17141114 85px,#271f18e8 150px,#1a2020 100%),url('../art/ui/shop-display.webp')}
+ .modal.shop-workshop .shop-product .shop-price {padding:5px}
+}

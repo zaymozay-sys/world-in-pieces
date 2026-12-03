@@ -943,6 +943,8 @@ const ART_FILES = {
  "ui/shard-4": "art/ui/shard-4.webp",
  "ui/shard-5": "art/ui/shard-5.webp",
  "ui/shard-6": "art/ui/shard-6.webp",
+ "ui/shop-counter": "art/ui/shop-counter.webp",
+ "ui/shop-display": "art/ui/shop-display.webp",
  "ui/slot-frame": "art/ui/slot-frame.webp",
  "ui/spark-blue": "art/ui/spark-blue.webp",
  "ui/spark-green": "art/ui/spark-green.webp",

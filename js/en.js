@@ -1,6 +1,13 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Лавка получила новые авторские витрины и прилавок.": "The shop has new original display shelves and a counter.",
+  "Обновлены разделы товаров, ценники и оформление продажи.": "Product sections, price tags and the selling interface have been updated.",
+  "Витрина лавки": "Shop display",
+  "Приём товаров": "Trade counter",
+  "Выберите вещи, которые хотите продать.": "Choose the items you wish to sell.",
+  "Выберите раздел и осмотрите товары.": "Choose a section and browse the goods.",
+  "Цена": "Price",
   "Выбирай вещь, чтобы увидеть улучшение заранее.": "Choose an item to preview its upgrade.",
   "Проверь чертёж и подготовь материалы.": "Check the blueprint and prepare the materials.",
   "Закалка усилит вещь до доступного предела.": "Tempering strengthens an item up to the available limit.",
