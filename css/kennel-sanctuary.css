@@ -1,0 +1,52 @@
+/* Companion sanctuary: warm wood, moss-green textiles, and existing pet illustrations. */
+.modal.scene-theme[data-scene="kennel"] {--scene-accent:#d1dda6;--scene-dark:#34432d;--pet-brass:#b9a178}
+.modal[data-scene="kennel"] .npc-row {
+ display:grid;grid-template-columns:clamp(100px,23vw,154px) minmax(0,1fr);gap:14px;padding:13px;
+ border:3px double var(--pet-brass);border-radius:7px;background:linear-gradient(145deg,#3c4930,#232c23);
+}
+.modal[data-scene="kennel"] .npc-row::before {
+ content:"";display:block;grid-column:1/-1;aspect-ratio:16/6;min-height:110px;
+ background:url('../art/ui/kennel-interior-illustrated.svg') center 53%/cover no-repeat;
+ border:3px double var(--pet-brass);border-radius:5px;box-shadow:0 3px 9px #0008;
+}
+.modal[data-scene="kennel"] .npc-portrait {width:100%;height:auto;aspect-ratio:1;border-radius:7px}
+.modal[data-scene="kennel"] .npc-say {background:#273326e8;border-color:#b7c18777}
+.modal[data-scene="kennel"] .npc-say b {font:700 clamp(18px,3vw,24px)/1.25 Georgia,serif;color:#f0e1b7}
+.modal[data-scene="kennel"] .pet-overview {
+ background:linear-gradient(135deg,#30452deb,#19271fe8),url('../art/ui/kennel-interior-illustrated.svg') center/cover;
+ border-color:#b9ab7c;
+}
+.modal[data-scene="kennel"] .pet-overview-head {background:radial-gradient(ellipse at 22% 50%,#a1ba6a3b,transparent 72%)}
+.modal[data-scene="kennel"] .pet-metric {background:linear-gradient(145deg,#31432a,#1b281f);border-color:#abbb8066}
+.modal[data-scene="kennel"] .pet-metric progress {accent-color:#a6bb72}
+.modal[data-scene="kennel"] .screen-body > :is(h3,h4) {font:700 22px/1.35 Georgia,serif;color:#dbe3b1;margin:15px 0 8px}
+.modal[data-scene="kennel"] .kennel-companions {
+ padding:6px;border:1px solid #b9a17877;border-radius:6px;background:#202c21;
+}
+.modal[data-scene="kennel"] .kennel-companions button.on {border-color:#c1ce8f;background:linear-gradient(140deg,#536443,#2f4230)}
+.modal[data-scene="kennel"] .kennel-illustrated {
+ grid-template-columns:clamp(76px,15vw,112px) minmax(0,1fr) minmax(0,auto);
+ padding:12px;border:1px solid #b9a17870;border-left:3px solid #a9bc7b;border-radius:6px;
+ background:radial-gradient(ellipse at 12% 50%,#8ea0662e,transparent 65%),linear-gradient(135deg,#354531,#202b22);
+ box-shadow:0 3px 7px #0007;
+}
+.modal[data-scene="kennel"] .kennel-illustrated[data-kennel-kind="egg"] {background:radial-gradient(ellipse at 12% 50%,#dbc08035,transparent 65%),linear-gradient(135deg,#463c2b,#29271e);border-left-color:#e0c08a}
+.modal[data-scene="kennel"] .kennel-illustrated[data-kennel-kind="treat"] {background:linear-gradient(135deg,#493b29,#2a271e);border-left-color:#d7b779}
+.modal[data-scene="kennel"] .kennel-art {width:100%;max-width:112px}
+.modal[data-scene="kennel"] .kennel-illustrated .item-title,.modal[data-scene="kennel"] .pet-item-card .item-title {font:700 17px/1.3 Georgia,serif;color:#eadfba}
+.modal[data-scene="kennel"] .kennel-illustrated .card-act button {max-width:100%;overflow-wrap:anywhere}
+.modal[data-scene="kennel"] .pet-item-card {border-color:#a99b6c80;background:linear-gradient(135deg,#354334,#202b24)}
+.modal[data-scene="kennel"] .pet-item-card .pet-item-art {width:clamp(76px,15vw,106px);height:auto;aspect-ratio:1;flex:none}
+.modal[data-scene="kennel"] .pet-item-card .pet-item-art img {width:100%;height:100%;object-fit:contain}
+.modal[data-scene="kennel"] .card:has(> .pet-ico) > .pet-ico {width:clamp(82px,16vw,112px);height:clamp(82px,16vw,112px);background:none;border:0;box-shadow:none;overflow:visible}
+.modal[data-scene="kennel"] .card:has(> .pet-ico) > .pet-ico :is(img,svg) {width:100%;height:100%;object-fit:contain}
+.modal[data-scene="kennel"] .kennel-hatch-progress {height:10px;accent-color:#d8b775}
+@media(max-width:640px) {
+ .modal[data-scene="kennel"] .npc-row {grid-template-columns:84px minmax(0,1fr);padding:9px;gap:9px}
+ .modal[data-scene="kennel"] .npc-row::before {aspect-ratio:16/7}
+ .modal[data-scene="kennel"] .npc-say {padding:9px}
+ .modal[data-scene="kennel"] .kennel-illustrated {grid-template-columns:76px minmax(0,1fr);gap:7px;padding:8px}
+ .modal[data-scene="kennel"] .kennel-illustrated .card-act {grid-column:1/-1;width:100%}
+ .modal[data-scene="kennel"] .kennel-illustrated .card-act button {width:100%}
+ .modal[data-scene="kennel"] .pet-item-card .pet-item-art {width:76px}
+}
