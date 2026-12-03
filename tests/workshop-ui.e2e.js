@@ -265,6 +265,24 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
         fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`wardrobe-${width}.png`)});
       }
+      await page.locator('.modal[data-scene="village"] [data-tab="home"]').click();
+      const residence=page.locator('.modal[data-scene="village"] .screen-body');
+      assert.match(await residence.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/bg-home\.webp/);
+      assert.equal(await residence.locator('.home-slot').count(),6);
+      await page.evaluate(()=>{Screens.close();Inventory.open('left',{armory:true});});
+      const armory=page.locator('.home-modal');
+      assert.equal(await armory.locator('.home-layout').getAttribute('data-arm'),'1');
+      assert.ok(await armory.locator('.doll-frame .dslot').count()>10);
+      if(width<700) await armory.locator('[data-itab="gear"]').click();
+      assert.equal(await armory.locator('.bag-gear').evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+      if(width<700) await armory.locator('[data-itab="pack"]').click();
+      assert.equal(await armory.locator('.bag-pack').evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+      assert.ok(await armory.locator('.bag-pack').evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`hero-residence-${width}.png`)});
+      }
+      await page.evaluate(()=>Inventory.close());
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);
