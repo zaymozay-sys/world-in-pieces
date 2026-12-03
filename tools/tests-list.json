@@ -11,6 +11,7 @@
   "tests/battlelog207.test.js",
   "tests/unlocks.test.js",
   "tests/engine.test.js",
+  "tests/wiki-diagrams.test.js",
   "tests/gear.test.js",
   "tests/economy.test.js",
   "tests/gamelength.test.js",

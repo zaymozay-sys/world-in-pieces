@@ -3,6 +3,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    и всегда доступно в меню. Для версии без записи берётся ближайшая меньшая. */
 const Whatsnew = (() => {
   const NOTES = {
+    '2.7.7': () => [
+      _t("В Библиотеке появились шесть иллюстрированных схем основных правил боя."),
+      _t("На реальных полях показаны обмен камней, длинные линии, множители и каскады."),
+      _t("Схемы адаптированы для телефона и компьютера; игровой прогресс не изменяется."),
+    ],
     '2.7.6': () => [
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'The promo page introduces a dedicated Hero Legend section in both languages.' : 'В промо появился отдельный раздел «Легенда героя» на русском и английском.',
       typeof I18N !== 'undefined' && I18N.lang === 'en' ? 'Explore an interactive example of a level 62 hero, including gear, medals, records and adventures.' : 'Интерактивный пример героя 62-го уровня: экипировка, медали, рекорды и приключения.',

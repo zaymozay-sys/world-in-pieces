@@ -1,4 +1,4 @@
-name: Выпуск 2.7.6
+name: Выпуск 2.7.7
 
 on:
   push:
@@ -22,13 +22,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-276-${{ github.ref }}
+  group: release-277-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   candidate:
     name: Полная регрессия, сохранения и архив
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,7 @@ jobs:
           node tests/startup261.e2e.js
           node tests/save.e2e.js
           node tests/wiki-sync.e2e.js
+          node tests/wiki-diagrams.e2e.js
           # Check persistence on the actual deployment protocol; file:// storage is implementation-defined.
           python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/wip-whatsnew-server.log 2>&1 &
           WIP_HTTP_PID=$!
@@ -76,21 +77,21 @@ jobs:
           if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.7.6"
+          test "$(node -p "require('./package.json').version")" = "2.7.7"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.7.6') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.7.7') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.7.6.zip
-          unzip -tq world-in-pieces-2.7.6.zip
-          sha256sum world-in-pieces-2.7.6.zip > world-in-pieces-2.7.6.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.7.7.zip
+          unzip -tq world-in-pieces-2.7.7.zip
+          sha256sum world-in-pieces-2.7.7.zip > world-in-pieces-2.7.7.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.7.6-candidate
+          name: world-in-pieces-2.7.7-candidate
           path: |
-            world-in-pieces-2.7.6.zip
-            world-in-pieces-2.7.6.zip.sha256
+            world-in-pieces-2.7.7.zip
+            world-in-pieces-2.7.7.zip.sha256
           if-no-files-found: error
 
 
@@ -98,26 +99,26 @@ jobs:
     name: Публикация проверенного релиза
     if: github.ref == 'refs/heads/main'
     needs: candidate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.7.6-candidate
+          name: world-in-pieces-2.7.7-candidate
       - name: Опубликовать тестовый релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.7.6.zip
-          sha256sum -c world-in-pieces-2.7.6.zip.sha256
-          if gh release view v2.7.6 >/dev/null 2>&1; then
-            echo 'Релиз v2.7.6 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.7.7.zip
+          sha256sum -c world-in-pieces-2.7.7.zip.sha256
+          if gh release view v2.7.7 >/dev/null 2>&1; then
+            echo 'Релиз v2.7.7 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.7.6" >/dev/null 2>&1; then
-            echo 'Тег v2.7.6 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.7.7" >/dev/null 2>&1; then
+            echo 'Тег v2.7.7 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.7.6 world-in-pieces-2.7.6.zip world-in-pieces-2.7.6.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.7.6" --notes "Интерактивная Легенда героя в промо RU/EN, демонстрационный герой 62-го уровня, улучшенная мобильная навигация. Проверены сохранения, интерфейсы и десять боёв новичка."
+          gh release create v2.7.7 world-in-pieces-2.7.7.zip world-in-pieces-2.7.7.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.7.7" --notes "Библиотека: шесть иллюстрированных схем боя, реальные поля 6×6, обмен, длинные комбинации и каскад. RU/EN, телефон и ПК. Игровые правила и сохранения не изменены."

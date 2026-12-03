@@ -1,0 +1,45 @@
+const assert = require('assert');
+const { launch } = require('../tools/browser.js');
+const { pathToFileURL } = require('url');
+const path = require('path');
+const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index.html')).href;
+(async () => {
+  const browser = await launch();
+  try {
+    for (const width of [320,390,1280]) for (const lang of ['ru','en']) {
+      const ctx = await browser.newContext({viewport:{width,height:844}});
+      await ctx.addInitScript(l => { window.WIP_LANG = l; },lang);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.goto(url,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(() => typeof Screens !== 'undefined' && typeof Wiki !== 'undefined');
+      await page.evaluate(() => {
+        Profile.data.streak = {...Streak.clean(Profile.data.streak),last:Daily.today(),claimed:Daily.today(),total:1,pos:1};
+        document.getElementById('splash')?.remove();
+        Screens.open('wiki');
+      });
+      await page.locator('.wiki-res [data-wart="battle"]').click();
+      await page.locator('.wk-diagram').first().waitFor();
+      assert.strictEqual(await page.locator('.wk-diagram').count(),6);
+      assert.strictEqual(await page.locator('.wk-diagram-board').count(),13);
+      assert.strictEqual(await page.locator('.wk-diagram-cell').count(),13*36);
+      assert.strictEqual(await page.locator('.wk-diagram-reject').count(),4);
+      assert.strictEqual(await page.locator('.wk-diagram-line').count(),4);
+      const body = await page.locator('.wk-diagram').first().innerText();
+      assert(body.includes(lang === 'ru' ? 'Соседние клетки' : 'Adjacent cells'));
+      assert(await page.evaluate(() => {
+        const outer = document.querySelector('.wiki-codex').getBoundingClientRect();
+        return [...document.querySelectorAll('.wk-diagram,.wk-diagram-board')].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left >= outer.left-2 && r.right <= outer.right+2;
+        });
+      }), 'Diagrams overflow the article');
+      await page.locator('[data-wback]').click();
+      assert(await page.locator('.wiki-res [data-wart="battle"]').count());
+      assert.deepStrictEqual(errors,[]);
+      await ctx.close();
+      console.log(width,lang,'OK');
+    }
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
