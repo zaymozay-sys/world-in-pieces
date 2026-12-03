@@ -355,6 +355,34 @@ const Wiki = (() => {
     worldTile('<div class="wk-pet-duo">'+petArt('dog')+'<span aria-hidden="true">×</span>'+img('monsters/wolf','wk-world-beast')+'</div>'+board(battleSamples()[1].after,_t("Поле питомца")),_t("Поле питомца"),_t("Питомец играет самостоятельно"))
   ])+'</div>',_t("Если питомец проиграет, его противник перейдёт к герою после победы над первым."));
 
+
+  // Все числа здесь относятся исключительно к игровым предметам и берутся из модулей игры.
+  const flask = k => img('items/elx-'+k,'wk-alchemy-flask');
+  const alchemyCard = (k,t=1) => worldTile(flask(k),Elixirs.KINDS[k].name,Elixirs.describe(k,t));
+  const alchemyModes = () => [
+    ['turn',_t("До конца хода")],['long',_t("{0} собственных ходов",[Elixirs.LONG_TURNS])],['instant',_t("Мгновенный эффект")]
+  ].map(([mode,label])=>'<section class="wk-alchemy-group"><h4>'+esc(label)+'</h4>'+worldGrid(Elixirs.ORDER.filter(k=>Elixirs.KINDS[k].mode===mode&&!Elixirs.KINDS[k].tonic&&!Elixirs.KINDS[k].noBrew).map(k=>alchemyCard(k)))+'</section>').join('');
+  const alchemyRecipe = () => {
+    const k='health', t=1, res=Forge.ownList(k,t)[0];
+    return diagram(_t("Как сварить эликсир"),'<div class="wk-workshop-banner wk-workshop-alchemy"><div>'+img('npc/alchemist-portrait','wk-alchemy-flask')+'<b>'+esc(_t("Алхимик"))+'</b></div></div><div class="wk-alchemy-recipe">'+
+      tile(resArt(res),Bestiary.RESOURCES[res].name,Tiers.get(t).name,'×'+Elixirs.need(t))+
+      '<span aria-hidden="true">+</span>'+tile(workArt('coin-gold'),_t("Плата за варку"),Tiers.moneyText(Elixirs.price(t)))+
+      '<span aria-hidden="true">→</span>'+tile(flask(k),Elixirs.KINDS[k].name,Tiers.get(t).name,'×1')+'</div>',
+      _t("Пример первого цвета: одинаковые игровые ресурсы нужного цвета и монеты. Допустимые ресурсы показывает Алхимик."));
+  };
+  const alchemyHealing = () => diagram(_t("Шкала лечения"),'<div class="wk-alchemy-ladder">'+Tiers.LIST.map(t=>'<div class="wk-alchemy-tier" style="--wk-tier:'+t.color+'"><span>'+esc(t.name)+'</span><div class="wk-alchemy-bar"><i style="width:'+Math.round(Elixirs.heal(t.id)/Elixirs.heal(Elixirs.MAX_TIER)*100)+'%"></i></div><strong>+'+Elixirs.heal(t.id)+'</strong></div>').join('')+'</div>',
+    _t("Показано базовое количество восстанавливаемых очков здоровья по цветам."));
+  const alchemyCooldown = () => diagram(_t("Когда можно выпить снова"),'<div class="wk-alchemy-cooldown">'+Object.keys(Elixirs.INSTANT_CDS).map(k=>{
+    const cd=Elixirs.INSTANT_CDS[k];
+    return '<div class="wk-alchemy-cdrow">'+flask(k)+'<b>'+esc(Elixirs.KINDS[k].name)+'</b><div class="wk-alchemy-turns">'+Array.from({length:4},(_,i)=>'<span class="'+(i%cd===0?'on':'wait')+'">'+(i+1)+(i%cd===0?' ✓':' ·')+'</span>').join('')+'</div></div>';
+  }).join('')+'</div>',_t("Галочка — доступный собственный ход, если выпить эликсир в первом ходу и каждый раз после перезарядки."));
+  const alchemyEffects = () => diagram(_t("Цвет меняет свойства"),worldGrid([1,Elixirs.FX_MIN,Elixirs.MAX_TIER].map(t=>worldTile(flask('defense'),Tiers.get(t).name,Elixirs.describe('defense',t)))),_t("Пример эликсира брони. Дополнительные свойства зависят от вида."));
+  const alchemyTonics = () => diagram(_t("Тоники и особые эффекты"),worldGrid(Elixirs.ORDER.filter(k=>Elixirs.KINDS[k].tonic||Elixirs.KINDS[k].noBrew).map(k=>alchemyCard(k))),_t("Тоники используются в бою. Тоник дороги сохраняет эффект в нескольких боях; Стойкость выдаётся за заслуги и не варится."));
+  const alchemyDiagrams = () => alchemyRecipe()+diagram(_t("Когда действует эликсир"),alchemyModes(),_t("Все эти эликсиры используются в свой ход боя и не тратят ход."))+alchemyHealing()+alchemyCooldown()+alchemyEffects()+alchemyTonics();
+  const supplyDiagrams = () => diagram(_t("Свитки Библиотекаря"),worldGrid(Forge.SCROLLS.map(k=>worldTile(itemArt(k),Gear.CONSUMABLES[k].name,Gear.CONSUMABLES[k].desc))),_t("Свитки относятся к боевым расходникам. Свиток спешки не имеет цвета."))
+    + diagram(_t("Другие боевые расходники"),worldGrid(['dust','honeyjar','storm','stoneskin'].map(k=>worldTile(itemArt(k),Gear.CONSUMABLES[k].name,Gear.CONSUMABLES[k].desc))),_t("Эликсиры жизни и силы находятся в отдельном разделе Алхимика."));
+  const trophyDiagram = () => diagram(_t("Как вернуть трофеи"),'<div class="wk-alchemy-recipe">'+tile(img('monsters/wolf','wk-world-beast'),_t("Существо победило"),_t("Забирает до {0}",[Trophy.MAX_TAKE]))+'<span aria-hidden="true">→</span>'+tile(flask('health'),_t("Запас существа"),Trophy.KINDS.map(k=>Elixirs.KINDS[k].name).join(' · '))+'<span aria-hidden="true">→</span>'+tile(img('heroes/legend-human-m','wk-world-beast'),_t("Победа героя"),_t("Возвращается неиспользованный запас"))+'</div>',_t("Действует для обычных существ, которые могут забирать трофеи."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -471,7 +499,7 @@ const Wiki = (() => {
       go: [['kennel', () => _t("Питомник")]] },
     { id: 'elixirs', sec: 'home', title: () => _t("Эликсиры и зелья"), keys: 'эликсиры зелья алхимик',
       body: () => p(_t("Алхимик варит зелья и эликсиры из добытых ресурсов. Эликсиры пьются в бою в любой свой ход и ход не тратят: одни действуют 10 ходов, Сила — один ход, остальные мгновенные (Жизнь — раз в ход, Камни и Превращение — раз в 3 хода). Боевые расходники лечат и усиливают прямо в бою."))
-        + p(_t("Для обычной охоты выгоднее постоянное усиление снаряжения. Полный запас эликсиров и снарядов берегите для сложных целей: его стоимость может превышать добычу за несколько побед.")),
+        + p(_t("Для обычной охоты выгоднее постоянное усиление снаряжения. Полный запас эликсиров и снарядов берегите для сложных целей: его стоимость может превышать добычу за несколько побед.")) + alchemyDiagrams(),
       go: [['alchemist', () => _t("Алхимик")]] },
     { id: 'lighthouse', sec: 'games', title: () => _t("Маяк: мини-игры и жетоны"), keys: 'маяк мини-игры жетоны обвал зеркала прилив канаты кладоискатель',
       body: () => p(_t("Хранитель маяка предлагает пять мини-игр: «Обвал», «Зеркала», «Прилив», «Канаты» и «Кладоискатель». В каждой {0 зачётный раунд|зачётных раунда|зачётных раундов} в день; дополнительные раунды — за билеты.", [LHGames.DAILY_PLAYS]))
@@ -608,7 +636,7 @@ const Wiki = (() => {
       go: [['arena', () => _t("Арена")]] },
     { id: 'trophyelix', sec: 'world', title: () => _t("Трофейные эликсиры существ"), keys: 'эликсиры существо победило забирает пьёт трофей',
       body: () => p(_t("Если существо победило героя на карте, оно забирает у него эликсиры (от 1 до {0 штуки|штук|штук} по цвету существа) и пьёт их в следующих боях, пока его не победят. Тогда всё, что не выпито, возвращается герою.", [Trophy.MAX_TAKE]))
-        + p(_t("Существа ценят силу, броню, блок и жизнь. Жизнь они пьют, когда ХП осталось меньше {0}%.", [pct(Trophy.HEALTH_BELOW)])),
+        + p(_t("Существа ценят силу, броню, блок и жизнь. Жизнь они пьют, когда ХП осталось меньше {0}%.", [pct(Trophy.HEALTH_BELOW)])) + trophyDiagram(),
       go: [] },
     { id: 'spellcolors', sec: 'battle', title: () => _t("Магии по цветам"), keys: 'магии цвета слоты открытие заклинания таблица',
       body: () => p(_t("Заклинания открываются с началом цвета. В бой берётся не больше {0 магии|магий|магий}; ещё по слоту добавляется на цветах {1}.", [slotInfo().base, slotInfo().steps]))
@@ -642,7 +670,7 @@ const Wiki = (() => {
         + `<div class="wk-grid">${World.RANKS.map((r, i) => `<div class="wk-card">${img('ui/rank-' + (i + 1), 'wk-portrait')}<span>${esc(r)}</span></div>`).join('')}</div>`,
       go: [['arena', () => _t("Арена")]] },
     { id: 'supplylist', sec: 'gear', title: () => _t("Расходники, стрелы и эликсиры"), keys: 'расходники зелья стрелы боеприпасы эликсиры свитки пыль каталог',
-      body: () => p(_t("Всё, что берётся в бой и тратится: расходники ранца, боеприпасы и эликсиры Алхимика."))
+      body: () => p(_t("Всё, что берётся в бой и тратится: расходники ранца, боеприпасы и эликсиры Алхимика.")) + supplyDiagrams()
         + `<h4 class="wk-fam">${_t("Расходники")}</h4><div class="wk-grid">${Object.keys(Gear.CONSUMABLES).map((id) => card('c:' + id, 'items/' + id, Gear.CONSUMABLES[id].name)).join('')}</div>`
         + `<h4 class="wk-fam">${_t("Стрелы и снаряды")}</h4><div class="wk-grid">${Object.keys(Ammo.CATALOG).map((id) => card('a:' + id, 'items/ammo-' + id, Ammo.CATALOG[id].name)).join('')}</div>`
         + `<h4 class="wk-fam">${_t("Эликсиры")}</h4><div class="wk-grid">${Object.keys(Elixirs.KINDS).map((id) => card('x:' + id, 'items/elx-' + id, Elixirs.KINDS[id].name)).join('')}</div>`,

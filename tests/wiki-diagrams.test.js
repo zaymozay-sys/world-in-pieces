@@ -102,3 +102,15 @@ assert(html('petcare').includes(String(Pets.TAME_WINS)));
 assert(html('pets').includes(String(Pets.HATCH_BATTLES)));
 for(const id of ['pets','petcare','pettraits','pair'])assert(!/undefined|NaN/.test(html(id)));
 console.log('wiki-diagrams: pet origins, care, traits, equipment and independent boards match game data');
+
+global.Elixirs = require('../js/elixirs.js');
+global.Trophy = require('../js/trophy.js');
+global.Ammo = require('../js/ammo.js');
+assert.strictEqual(count(html('elixirs'),'wk-diagram'),6);
+assert.strictEqual((html('elixirs').match(/class="wk-alchemy-tier"/g)||[]).length,Elixirs.MAX_TIER);
+assert.strictEqual((html('elixirs').match(/class="wk-alchemy-cdrow"/g)||[]).length,Object.keys(Elixirs.INSTANT_CDS).length);
+for(const t of Tiers.LIST) assert(html('elixirs').includes('+'+Elixirs.heal(t.id)));
+assert.strictEqual(count(html('supplylist'),'wk-diagram'),2);
+assert.strictEqual(count(html('trophyelix'),'wk-diagram'),1);
+for(const id of ['elixirs','supplylist','trophyelix'])assert(!/undefined|NaN/.test(html(id)));
+console.log('wiki-diagrams: alchemy durations, tier healing, cooldowns and trophy recovery match game data');
