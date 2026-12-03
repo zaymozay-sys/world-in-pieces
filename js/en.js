@@ -4900,5 +4900,12 @@
   "Двенадцать схем Арены, Маяка и шахмат: учебные поля, жетоны, ранги и забеги.": "Twelve Arena, Lighthouse and chess diagrams: practice boards, tokens, ranks and runs.",
   "Примеры вычисляются из игровых правил, а сохранения не затрагиваются.": "Examples are computed from game rules without changing saves.",
   "Всего 86 схем в Библиотеке.": "86 diagrams in the Library.",
+  "Схема {0}": "Diagram {0}",
+  "Содержание статьи": "Article contents",
+  "↑ К началу статьи": "↑ Back to article top",
+  "Очистить поиск": "Clear search",
+  "Обновлено оформление Библиотеки: навигация по разделам и содержание длинных статей.": "The Library has redesigned section navigation and contents for long articles.",
+  "Схемы получили единое оформление, улучшены мобильные размеры и читаемость.": "Diagrams share a unified design with improved mobile sizing and legibility.",
+  "Все 86 схем сохранены; правила игры не изменены.": "All 86 diagrams are retained; game rules are unchanged.",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
