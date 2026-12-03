@@ -4946,5 +4946,8 @@
   "Журнал заданий получил летопись Великого Сердца и подробные цепочки.": "The quest journal now includes the Great Heart chronicle and detailed quest chains.",
   "У жителей появились новые сюжетные реплики и реакции на завершение поручений.": "Villagers have new narrative dialogue and reactions to completed quests.",
   "Прогресс и награды существующих заданий сохранены.": "Existing quest progress and rewards are preserved.",
+  "Завершён этап развития одиночной игры: Библиотека, летопись и сюжетные цепочки.": "The single-player development stage is complete: Library, chronicle and quest chains.",
+  "Уточнена проверка начисления наград за каждого противника в совместных боях.": "Reward verification now accounts for each defeated opponent in companion battles.",
+  "Предыдущий прогон: 100 боёв, 89 побед, 11 поражений, без ошибок.": "Previous run: 100 battles, 89 victories, 11 defeats, no errors.",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
