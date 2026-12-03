@@ -376,6 +376,16 @@ const Screens = (() => {
     upgrade: 'gems/ruby', craft: 'ui/medal-craft', temper: 'spells/temper', refit: 'items/hammer',
     ammo: 'items/ammo-bolt', compass: 'items/arrow-home', swap: 'resources/ore', repair: 'items/ancient-shield'
   };
+  const FORGE_SAY = {
+    upgrade: () => _t("Выбирай вещь, чтобы увидеть улучшение заранее."),
+    craft: () => _t("Проверь чертёж и подготовь материалы."),
+    temper: () => _t("Закалка усилит вещь до доступного предела."),
+    refit: () => _t("Перековка позволит надеть вещь раньше."),
+    ammo: () => _t("Выбирай подходящий ресурс для варки."),
+    compass: () => _t("Подготовь стрелки для дальней дороги."),
+    swap: () => _t("Здесь можно обменять ресурсы соседних цветов."),
+    repair: () => _t("Вернём снаряжению прочность.")
+  };
   function decorateForgeStations(modal) {
     const nav = modal.querySelector('.tabs:not(.sub)');
     if (!nav) return;
@@ -393,7 +403,10 @@ const Screens = (() => {
     if (selected && stock) {
       const scene = document.createElement('div'); scene.className = 'forge-scene-banner';
       const title = document.createElement('strong'); title.textContent = selected.textContent;
-      scene.append(title); stock.before(scene);
+      const portrait = document.createElement('img'); portrait.className = 'forge-master-portrait'; portrait.src = Art.url('npc/forge-master-portrait'); portrait.alt = '';
+      const speech = document.createElement('div'); speech.className = 'forge-master-speech';
+      const line = document.createElement('p'); const phrase = FORGE_SAY[selected.dataset.tab]; line.textContent = phrase ? phrase() : '';
+      speech.append(title, line); scene.append(portrait, speech); stock.before(scene);
     }
   }
   function decorateWorkshop() {
@@ -2106,7 +2119,7 @@ const Screens = (() => {
     if (g) return `<section class="lh-game-room" data-lh-kind="${g.kind}"><h3 class="lh-game-heading">${LHGames.GAME_NAME[g.kind]()}</h3>${LH_HTML[g.kind](g)}</section>`;
     const row = (k, text) => {
       const left = LHGames.left(d, k, day), can = LHGames.canPlay(d, k, day);
-      const art = {av:'gems/ruby',mr:'gems/onyx',td:'gems/sapphire',rp:'gems/emerald',dg:'gems/ruby'}[k];
+      const art = 'ui/lh-board-' + k;
       return `<article class="lh-game-card" data-lh-kind="${k}"><header class="lh-game-card-head"><img src="${Art.url(art)}" alt="" draggable="false"><span class="item-title">${LHGames.GAME_NAME[k]()}</span></header><div class="lh-game-card-body"><p class="hint lh-rules">${text}</p>
         <p class="hint">${_t("Рекорд: {0}. Зачётных раундов сегодня: {1} из {2}. Билетов: {3}.", [d.best[k], left, LHGames.DAILY_PLAYS, d.tickets])}</p>
         <p class="hint">${_t("Жетоны: от 1 до 5 за раунд — от {0 очка|очков|очков} и выше.", [LHGames.TIERS[k][0]])}</p>
@@ -2122,7 +2135,7 @@ const Screens = (() => {
   }
   function lhResult(g) {
     if (!g.res) return '';
-    return `<div class="gear-toast">${_t("Раунд окончен: {0 очко|очка|очков}. Жетонов: +{1}.", [g.res.score, g.res.tokens])}${g.res.record ? ' ' + _t("Новый рекорд!") : ''}</div>`;
+    return `<div class="gear-toast lh-round-result${g.res.record ? ' lh-record' : ''}" role="status"><img src="${Art.url('ui/lh-token')}" alt="" draggable="false"><div><b>${_t("Раунд окончен: {0 очко|очка|очков}. Жетонов: +{1}.", [g.res.score, g.res.tokens])}</b>${g.res.record ? `<span class="lh-record-label">${_t("Новый рекорд!")}</span>` : ''}</div></div>`;
   }
   // 2.0.9: оформление мини-игр маяка — рамки сцены, табло с чипами, всплывающие очки
   const LH_IC = {

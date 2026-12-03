@@ -36,11 +36,15 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Screens.openLighthouse(); });
       await page.locator('[data-tab="games"]').click();
       assert.equal(await page.locator('.lh-game-card').count(),5);
+      assert.equal(await page.locator('.lh-game-card-head img').count(),5);
+      const thumbs=await page.locator('.lh-game-card-head img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return imgs.map(i=>i.getAttribute('src'));});
+      assert.equal(new Set(thumbs).size,5);
       for(const kind of ['av','mr','td','rp','dg']){
         await page.locator('[data-lhplay="'+kind+'"]').click();
         const room=page.locator('.lh-game-room');
         assert.equal(await room.getAttribute('data-lh-kind'),kind);
         assert.equal(await room.locator('.lh-cell').count(),36);
+        assert.ok((await room.locator('.lh-stage').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('lh-board-'+kind+'.webp'));
         assert.ok(await room.locator('.lh-stage').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>200;}));
         if(kind==='av'||kind==='td'){
           const art=room.locator('.lh-gem-art');
@@ -57,6 +61,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.locator('.forge-stations [aria-pressed="true"]').count(),1);
       assert.ok(await stations.evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44;})));
       assert.equal(await page.locator('.forge-scene-banner').count(),1);
+      assert.ok(await page.locator('.forge-master-portrait').evaluate(async i=>{await i.decode();return i.naturalWidth>0;}));
       const pick=page.locator('.forge-workshop [data-pick]').first();
       if(await pick.count()){
         await pick.click();
