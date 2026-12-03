@@ -1,0 +1,64 @@
+/* Gem-cutter's studio: existing guardian stone artwork remains unchanged. */
+.modal.scene-theme[data-scene="jeweler"] {--scene-accent:#c4e1d1;--scene-dark:#233d35;--jew-brass:#c5aa76}
+.modal[data-scene="jeweler"] .npc-row {
+ display:grid;grid-template-columns:clamp(100px,23vw,158px) minmax(0,1fr);gap:14px;padding:13px;
+ background:linear-gradient(135deg,#2e443b,#1b2a28);border:3px double var(--jew-brass);border-radius:7px;
+}
+.modal[data-scene="jeweler"] .npc-row::before {
+ content:"";display:block;grid-column:1/-1;aspect-ratio:16/6;min-height:110px;
+ background:url('../art/ui/jeweler-interior-illustrated.svg') center 59%/cover no-repeat;
+ border:3px double var(--jew-brass);border-radius:5px;box-shadow:0 4px 10px #0008;
+}
+.modal[data-scene="jeweler"] .npc-portrait {width:100%;height:auto;aspect-ratio:1;border-radius:7px}
+.modal[data-scene="jeweler"] .npc-say {background:#202d29ed;border-color:#b0c3a478}
+.modal[data-scene="jeweler"] .npc-say b {font:700 clamp(18px,3vw,24px)/1.25 Georgia,serif;color:#e3d6af}
+.modal[data-scene="jeweler"] .jew-stones {
+ padding:10px;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr));
+ background:linear-gradient(140deg,#344d41,#192923);border:3px double var(--jew-brass);border-radius:7px;
+ box-shadow:inset 0 0 20px #0818148c,0 3px 10px #0007;
+}
+.modal[data-scene="jeweler"] .jew-stone {
+ min-height:132px;padding:8px 3px;gap:5px;align-content:start;
+ background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--stone) 24%,transparent),transparent 65%),linear-gradient(145deg,#30483a,#172822);
+ border:1px solid #b59c6f65;border-radius:5px;box-shadow:inset 0 0 10px #0917108f;
+}
+.modal[data-scene="jeweler"] .jew-stone .jew-stone-art {width:86px;height:86px;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.modal[data-scene="jeweler"] .jew-stone.on {border-color:var(--stone);box-shadow:inset 0 0 0 2px var(--stone),0 0 10px color-mix(in srgb,var(--stone) 30%,transparent)}
+.modal[data-scene="jeweler"] .jew-stone:focus-visible {outline:2px solid #f7e6b0;outline-offset:2px}
+.modal[data-scene="jeweler"] .jew-stone:disabled {opacity:.58}
+.modal[data-scene="jeweler"] .jew-stone b {
+ color:#f1dcaa;font-size:13px;font-variant-numeric:tabular-nums;
+ padding:2px 8px;border:1px solid #b59c6f66;border-radius:9px;background:#18251e;
+}
+.modal[data-scene="jeweler"] .jew-list {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.modal[data-scene="jeweler"] .jew-row {
+ grid-template-columns:clamp(82px,14vw,112px) minmax(0,1fr) minmax(100px,auto);
+ gap:10px;padding:12px;border:1px solid #b59c6f77;border-left:3px solid var(--stone);
+ border-radius:6px;background:radial-gradient(ellipse at 10% 40%,color-mix(in srgb,var(--stone) 14%,transparent),transparent 65%),linear-gradient(145deg,#304238,#1e2927);
+ box-shadow:0 3px 8px #0007;
+}
+.modal[data-scene="jeweler"] .jew-art {width:100%;min-width:0}
+.modal[data-scene="jeweler"] .jew-art > :is(svg,img,.item-icon,.jew-seal-art,.jew-stone-art) {width:100%;max-width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.modal[data-scene="jeweler"] .jew-row .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="jeweler"] .jew-row .item-title {font:700 17px/1.3 Georgia,serif;color:#eeddb9}
+.modal[data-scene="jeweler"] .jew-compare > div {padding:8px;border:1px solid #b2a47955;background:#172820b0}
+.modal[data-scene="jeweler"] .jew-cut[data-cut-state="ready"] .jew-compare > div:last-child {border-color:#a7c89588;background:#344b34a0}
+.modal[data-scene="jeweler"] .jew-compare .jew-stone-art,.modal[data-scene="jeweler"] .jew-need .jew-stone-art {width:31px;height:31px;object-fit:contain}
+.modal[data-scene="jeweler"] .jew-row .card-act {min-width:0;max-width:100%}
+.modal[data-scene="jeweler"] .jew-row button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:640px) {
+ .modal[data-scene="jeweler"] .npc-row {grid-template-columns:84px minmax(0,1fr);padding:9px;gap:10px}
+ .modal[data-scene="jeweler"] .npc-row::before {aspect-ratio:16/7}
+ .modal[data-scene="jeweler"] .npc-say {padding:9px}
+ .modal[data-scene="jeweler"] .jew-stones {grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:6px}
+ .modal[data-scene="jeweler"] .jew-stone {min-height:112px}
+ .modal[data-scene="jeweler"] .jew-stone .jew-stone-art {height:66px;width:66px}
+ .modal[data-scene="jeweler"] .jew-row {grid-template-columns:72px minmax(0,1fr);padding:8px;gap:7px}
+ .modal[data-scene="jeweler"] .jew-art > :is(svg,img,.item-icon,.jew-seal-art,.jew-stone-art) {height:72px;max-width:72px}
+ .modal[data-scene="jeweler"] .jew-row .card-act {grid-column:1/-1;flex-wrap:wrap}
+ .modal[data-scene="jeweler"] .jew-compare > div {padding:5px}
+}
+@media(max-width:360px) {
+ .modal[data-scene="jeweler"] .jew-cut {grid-template-columns:minmax(0,1fr)}
+ .modal[data-scene="jeweler"] .jew-cut .jew-art {justify-self:center;width:90px}
+}
