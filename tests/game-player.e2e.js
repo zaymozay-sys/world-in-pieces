@@ -146,6 +146,7 @@ async function snapshot() {
     return {
       name: d.name, faction: d.faction, level: Profile.level(),
       wins: d.wins || 0, xp: d.xp || 0, coins: d.coins || 0,
+      defeated: Object.values(d.bestiary || {}).reduce((n,e)=>n+(e.wins||0),0),
       medals: (d.medals?.earned || []).map(m=>m.id), quests: {...(d.quests||{})},
       resources: { ...(d.resources || {}) },
       backpack: { ...(d.backpack || {}) },
@@ -229,6 +230,8 @@ async function fight(number) {
     const root = document.querySelector('.overlay');
     return {
       text: (root?.innerText || '').slice(0, 1400),
+      rewardBlocks: root?.querySelectorAll('.rw-block').length || 0,
+      opponentLabels: [...(root?.querySelectorAll('.rw-head')||[])].map(e=>e.textContent.trim()),
       chips: [...(root?.querySelectorAll('.loot-chip') || [])].map((x) =>
         x.dataset.cap || x.getAttribute('title') || x.innerText.trim()).filter(Boolean)
     };
@@ -244,12 +247,17 @@ async function fight(number) {
   await page.waitForFunction(() => document.body.classList.contains('mode-map'), null, { timeout: 20000 });
   const after = await snapshot();
   const headline = reward.text.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4).join(' ');
-  const result = after.wins > before.wins ? 'win' : /Поражение|Defeat/i.test(headline) ? 'loss' : 'unknown';
+  const result = /Поражение|Defeat/i.test(headline) ? 'loss' : /Победа|Victory/i.test(headline) ? 'win' : 'unknown';
   const delta = compareInventory(before, after);
   report.battles.push({ number, enemy, result, before, after, delta, reward });
   ensure(result !== 'unknown', 'Итог боя определён корректно', headline);
   ensure(after.xp >= before.xp && after.level >= before.level, 'Опыт и уровень не уменьшились');
-  if(result==='win') ensure(delta.xp>0 && after.wins===before.wins+1,'Победа начислена один раз, опыт получен');
+  // A duo grants one defeat and reward per defeated foe, including a partial loss.
+  // Independently compare the results blocks with both persistent counters.
+  const earned = after.wins-before.wins, defeated = after.defeated-before.defeated;
+  const detail={earned,defeated,rewardBlocks:reward.rewardBlocks,labels:reward.opponentLabels,xp:delta.xp,headline};
+  ensure(earned===reward.rewardBlocks && defeated===reward.rewardBlocks,'Каждый поверженный противник засчитан ровно один раз',detail);
+  if(result==='win') ensure(reward.rewardBlocks>0 && delta.xp>0,'Победа с наградой и опытом',detail);
   ensure(before.name === after.name && before.faction === after.faction,
     'Герой не менялся между боями');
   record('Бой ' + number + '/' + BATTLE_COUNT + ': ' + (result === 'win' ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ'),

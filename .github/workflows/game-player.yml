@@ -1,10 +1,13 @@
 name: Game player — manual battle testing
 
 on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/game-player.yml']
   workflow_dispatch:
     inputs:
       mode:
-        description: "Smoke: 1 battle; full: 10; release: 30 battles with loot report"
+        description: "Smoke: 1; full: 10; release: 30; soak: 100 battles"
         type: choice
         required: true
         default: release
@@ -12,6 +15,7 @@ on:
           - smoke
           - full
           - release
+          - soak
 
 permissions:
   contents: read
@@ -24,9 +28,9 @@ jobs:
   game-player:
     name: Automatic game player (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
-      WIP_PLAYER_MODE: ${{ inputs.mode }}
+      WIP_PLAYER_MODE: ${{ github.event_name == 'pull_request' && 'soak' || inputs.mode }}
       CI: "true"
     steps:
       - name: Checkout game
