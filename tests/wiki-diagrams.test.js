@@ -91,3 +91,14 @@ assert.strictEqual(count(html('daily'),'wk-day-tile'),Streak.REWARDS.length);
 assert.strictEqual(count(html('market'),'wk-trader-present'),Trader.STAY);
 for(const id of ['buildings','village','economy','market','bank','crafts','house','residents','daily']) assert(!/undefined|NaN/.test(html(id)));
 console.log('wiki-diagrams: village, trade, bank, crafts and rewards match game data');
+
+global.Pets = require('../js/pets.js');
+assert.strictEqual(count(html('pets'),'wk-world-card'), Object.keys(Pets.HOME).length+Object.keys(Pets.EGGS).length);
+assert.strictEqual(count(html('petcare'),'wk-diagram'),3);
+assert.strictEqual(count(html('pettraits'),'wk-diagram'),6);
+assert.strictEqual(count(html('pettraits'),'wk-world-card'),Pets.TRAIT_IDS.length+5+Pets.TALENT_IDS.length+Object.keys(Pets.EVOS).length+Pets.GEAR_IDS.length+Pets.AMULET_IDS.length);
+assert.strictEqual(count(html('pair'),'wk-diagram-board'),2);
+assert(html('petcare').includes(String(Pets.TAME_WINS)));
+assert(html('pets').includes(String(Pets.HATCH_BATTLES)));
+for(const id of ['pets','petcare','pettraits','pair'])assert(!/undefined|NaN/.test(html(id)));
+console.log('wiki-diagrams: pet origins, care, traits, equipment and independent boards match game data');
