@@ -17,6 +17,10 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
         assert.equal(await panel.locator('.result-metric').count(), 4);
         assert.equal(await panel.locator('.rw-title').count(), 1);
         assert.equal(await panel.locator('.to-map').count(), 1);
+        const emblem=panel.locator('.result-emblem');
+        const isBoss=await panel.evaluate(e=>e.classList.contains('result-boss'));
+        assert.match(await emblem.evaluate(e=>getComputedStyle(e).backgroundImage),new RegExp('result-'+(isBoss?'boss':outcome==='win'?'victory':'defeat')+'\\.svg'));
+        assert.ok(await emblem.evaluate(e=>{const b=e.getBoundingClientRect();return b.width>=44&&b.right<=innerWidth+1;}));
         if (await panel.locator('.rw-block').count()) {
           const progress = panel.locator('.result-xp progress').first();
           assert.ok(await progress.count());
