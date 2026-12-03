@@ -1,9 +1,19 @@
 const { chromium } = require('playwright');
+const version = require('../js/version.js').GAME_VERSION;
 (async () => {
   const browser = await chromium.launch({ headless: true });
   let failures = 0;
   for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
+    // Use a returning hero so delayed onboarding cannot replace the screen under test.
+    await page.addInitScript(version => {
+      const d = new Date();
+      const day = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+      localStorage.setItem('gem-match-profile-v2', JSON.stringify({
+        name: 'Wiki smoke', faction: 'human', wins: 1, tutorial: {done:true}, seenVersion: version,
+        streak: {last:day, claimed:day, total:1, pos:1}
+      }));
+    }, version);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {

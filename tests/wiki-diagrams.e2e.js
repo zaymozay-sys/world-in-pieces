@@ -45,15 +45,19 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
       }), 'Diagrams overflow the article');
       await page.locator('[data-wback]').click();
       assert(await page.locator('.wiki-res [data-wart="battle"]').count());
-      for (const [id,count] of [['field',3],['magic',2],['stats',1],['effects',2],['xp',1],['talents',1],['medals',3],['peoples',1],['gear',1],['sets',1],['forge',2],['runes',2],['gems',2],['craft',1]]) {
+      for (const [id,count] of [['field',3],['magic',2],['stats',1],['effects',2],['xp',1],['talents',1],['medals',3],['peoples',1],['gear',1],['sets',1],['forge',2],['runes',2],['gems',2],['craft',1],['zones',3],['dungeon',4],['compass',1],['story',1],['hunt',3]]) {
         // The list can re-render between Playwright's actionability check and click.
         // These checks verify article contents; activate the current DOM button atomically.
         await page.locator('.wiki-res [data-wart="'+id+'"]').evaluate(el=>el.click());
+        if(id==='story') {
+          assert.strictEqual(await page.locator('.wk-story-spoilers').getAttribute('open'),null);
+          await page.locator('.wk-story-spoilers summary').evaluate(el=>el.click());
+        }
         await page.locator('.wk-diagram').first().waitFor();
         assert.strictEqual(await page.locator('.wk-diagram').count(),count);
         assert(await page.evaluate(() => {
           const outer = document.querySelector('.wiki-codex').getBoundingClientRect();
-          return [...document.querySelectorAll('.wk-diagram,.wk-diagram-tile,.wk-diagram-value-gem,.wk-journey-step,.wk-talent-branch,.wk-medal-card,.wk-people-card,.wk-equip-slot,.wk-rune-card,.wk-gem-card,.wk-recipe-part')].every(el => {
+          return [...document.querySelectorAll('.wk-diagram,.wk-diagram-tile,.wk-diagram-value-gem,.wk-journey-step,.wk-talent-branch,.wk-medal-card,.wk-people-card,.wk-equip-slot,.wk-rune-card,.wk-gem-card,.wk-recipe-part,.wk-world-card,.wk-depth-step,.wk-map-plate,.wk-story-card')].every(el => {
             const r=el.getBoundingClientRect();
             return r.width>0 && r.left>=outer.left-2 && r.right<=outer.right+2;
           });
@@ -61,7 +65,7 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
         const visibleText=await page.locator('.wk-diagram').allTextContents();
         assert(!visibleText.some(s=>/undefined|NaN/.test(s)));
         if(lang==='en') assert(!visibleText.some(s=>/[А-Яа-яЁё]/.test(s)),id+' untranslated');
-        if(lang==='ru' && [390,1280].includes(width) && ['xp','talents','medals','peoples','gear','gems','craft'].includes(id)) {
+        if(lang==='ru' && [390,1280].includes(width) && ['xp','talents','medals','peoples','gear','gems','craft','zones','dungeon','hunt'].includes(id)) {
           fs.mkdirSync('test-results/wiki-art',{recursive:true});
           await page.locator('.wk-diagram').first().screenshot({path:'test-results/wiki-art/'+id+'-'+width+'.png',timeout:5000}).catch(e=>console.warn('Optional preview:',e.message));
         }
