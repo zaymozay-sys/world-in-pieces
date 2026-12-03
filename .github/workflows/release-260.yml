@@ -112,7 +112,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: world-in-pieces-2.9.0-candidate
-      - name: Опубликовать тестовый релиз
+      - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -127,4 +127,6 @@ jobs:
             echo 'Тег v2.9.0 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.0 world-in-pieces-2.9.0.zip world-in-pieces-2.9.0.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.9.0" --notes "Художественная ревизия города, дома героя, карты, событий, подземелья, боевых результатов и сюжетной летописи. Пять новых геральдических иллюстраций. RU/EN, телефон и ПК. Правила и сохранения не изменены."
+          gh release create v2.9.0 world-in-pieces-2.9.0.zip world-in-pieces-2.9.0.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.0" --notes "Художественная ревизия города, дома героя, карты, событий, подземелья, боевых результатов и сюжетной летописи. Пять новых геральдических иллюстраций. RU/EN, телефон и ПК. Правила и сохранения не изменены."
+          # 2.8.9 already passed the full release workflow; keep its tag and assets unchanged.
+          gh release edit v2.8.9 --prerelease=false --latest=false
