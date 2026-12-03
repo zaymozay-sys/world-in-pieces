@@ -4109,11 +4109,11 @@ const credits = {
   };
   /* =============== БАЗА ЗНАНИЙ (2.0.9) =============== */
   const wikiFilters = () => [
-    ['all', _t("Все")], ['battle', _t("Правила")], ['m:', _t("Существа")],
+    ['all', _t("Все")], ...Wiki.SECTIONS().map(([id,name])=>['s:'+id,name]), ['battle', _t("Правила")], ['m:', _t("Существа")],
     ['p:', _t("Питомцы")], ['i:', _t("Снаряжение")],
     ['supply', _t("Расходники")], ['b:', _t("Здания")]
   ];
-  const wikiFilterMatch = (a, f) => f === 'all' || (f === 'battle'
+  const wikiFilterMatch = (a, f) => f === 'all' || (f.startsWith('s:') ? !a.hidden && a.sec === f.slice(2) : f === 'battle'
     ? !a.hidden : f === 'supply' ? /^(c:|a:|x:)/.test(a.id) : a.id.startsWith(f));
   const wikiList = (q) => {
     const query = String(q || '').trim();
@@ -4129,6 +4129,18 @@ const credits = {
     if (query || filter !== 'all') return `<p class="wiki-count">${_t("Найдено: {0}",[list.length])}</p><div class="wiki-list">${list.map(entry).join('')}</div>`;
     return Wiki.SECTIONS().map(([sid, name]) => { const section = list.filter(a => a.sec === sid); return `<section class="wiki-index-section"><h3 class="wiki-sec">${name}<small>${section.length}</small></h3><div class="wiki-list">${section.map(entry).join('')}</div></section>`; }).join('');
   };
+  // Contents links are built from the rendered article, not from a second manual list.
+  const wikiArticleBody = a => {
+    const tpl=document.createElement('template'); tpl.innerHTML=Wiki.linked(a);
+    const figures=[...tpl.content.querySelectorAll('figure.wk-diagram')].filter(el=>!el.closest('details'));
+    const titles=figures.map((el,i)=>{
+      el.dataset.wanchor=String(i);el.tabIndex=-1;
+      return el.querySelector('figcaption')?.textContent?.trim()||_t("Схема {0}",[i+1]);
+    });
+    const nav=titles.length>1?`<nav class="wiki-contents" aria-label="${_t("Содержание статьи")}"><h4>${_t("Содержание статьи")}</h4><div>${titles.map((t,i)=>`<button type="button" data-wjump="${i}"><small>${i+1}</small><span>${escText(t)}</span></button>`).join('')}</div></nav>`:'';
+    const back=titles.length>1?`<div class="wiki-end"><button type="button" data-wtop>${_t("↑ К началу статьи")}</button></div>`:'';
+    return nav+`<div class="wiki-art-content">${tpl.innerHTML}</div>`+back;
+  };
   const wiki = {
     html() {
       const s = st.wiki, a = s.art ? Wiki.find(s.art) : null;
@@ -4138,15 +4150,23 @@ const credits = {
         const artType = /^m:/.test(a.id) ? _t("Бестиарий") : /^p:/.test(a.id) ? _t("Питомцы") : /^i:/.test(a.id) ? _t("Снаряжение") : /^b:/.test(a.id) ? _t("Здания") : /^c:|^a:|^x:/.test(a.id) ? _t("Предметы") : (Wiki.SECTIONS().find(([sid]) => sid === a.sec) || [null, _t("Энциклопедия")])[1];
         const hasCover = bk && typeof Art !== 'undefined' && Art.has(bk) && !/^b:/.test(a.id);
         body = `<article class="wiki-art wiki-codex"><nav class="wiki-art-nav"><button type="button" data-wback>${(s.hist || []).length ? _t("← Назад") : _t("← К списку")}</button><span class="wiki-art-category">${artType}</span></nav>`
-          + `<div class="wiki-art-head">${hasCover ? (a.hidden ? `<div class="wiki-art-cover wiki-art-cover-portrait"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>` : `<div class="wiki-art-cover wiki-art-cover-scene"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>`) : ''}<div class="wiki-art-heading"><span class="wiki-art-kicker">${artType}</span><h3>${a.title()}</h3></div></div><div class="wiki-art-content">${Wiki.linked(a)}</div>`
+          + `<div class="wiki-art-head">${hasCover ? (a.hidden ? `<div class="wiki-art-cover wiki-art-cover-portrait"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>` : `<div class="wiki-art-cover wiki-art-cover-scene"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>`) : ''}<div class="wiki-art-heading"><span class="wiki-art-kicker">${artType}</span><h3>${a.title()}</h3></div></div>` + wikiArticleBody(a)
           + `${(a.go || []).length ? `<div class="wiki-go">${a.go.map(([id, lab]) => `<button type="button" data-wgo="${id}">${_t("Открыть: {0}", [lab()])}</button>`).join('')}</div>` : ''}`
           + `${see.length ? `<div class="wiki-see"><b>${_t("Смотрите также")}:</b> ${see.map((x) => `<button type="button" class="wk-link" data-wart="${x.id}">${x.title()}</button>`).join(' · ')}</div>` : ''}</article>`;
       } else {
-        body = `<section class="wiki-index-cover"><h3>${_t("Энциклопедия")}</h3><input type="search" class="wiki-q" data-wq aria-label="${_t("Поиск по базе знаний")}" placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"></section><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
+        body = `<section class="wiki-index-cover"><h3>${_t("Энциклопедия")}</h3><div class="wiki-search-row"><input type="search" class="wiki-q" data-wq aria-label="${_t("Поиск по базе знаний")}" placeholder="${_t("Поиск по базе знаний")}" value="${escText(s.q || '')}"><button type="button" data-wclear aria-label="${_t("Очистить поиск")}" title="${_t("Очистить поиск")}">×</button></div></section><div class="wiki-filterbar" role="group" aria-label="${_t("Категории")}">${wikiFilters().map(([id, name]) => `<button type="button" data-wfilter="${id}" class="wiki-filter ${(s.filter || 'all') === id ? 'on' : ''}" aria-pressed="${(s.filter || 'all') === id}">${name}</button>`).join('')}</div><div class="wiki-res">${wikiList(s.q)}</div>`;
       }
       return `<div class="modal" role="dialog" aria-label="${_t("База знаний")}">${head(_t("База знаний"))}<div class="screen-body tavern-body">${body}</div></div>`;
     },
     click(b) {
+      if(b.dataset.wjump!==undefined){
+        const n=Number(b.dataset.wjump);if(!Number.isInteger(n)||n<0)return;
+        const figure=root.querySelector('[data-wanchor="'+n+'"]');
+        if(figure){figure.scrollIntoView({block:'start',behavior:'auto'});figure.focus({preventScroll:true});}
+        return;
+      }
+      if(b.dataset.wtop!==undefined){const sb=root.querySelector('.screen-body');if(sb)sb.scrollTop=0;root.querySelector('[data-wback]')?.focus({preventScroll:true});return;}
+      if(b.dataset.wclear!==undefined){st.wiki.q='';const inp=root.querySelector('[data-wq]');if(inp){inp.value='';inp.focus();}const res=root.querySelector('.wiki-res');if(res)res.innerHTML=wikiList('');return;}
       if (b.dataset.wfilter) {
         st.wiki.filter = b.dataset.wfilter;
         root.querySelectorAll('[data-wfilter]').forEach((el) => {
