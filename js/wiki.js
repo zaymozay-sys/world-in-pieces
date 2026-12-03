@@ -66,6 +66,66 @@ const Wiki = (() => {
     ),_t("Новая линия собирается автоматически: это каскад. Новые совпадения снова разбираются по тем же правилам."));
   };
 
+  // Схемы пользуются теми же иллюстрациями и функциями расчёта, что и бой.
+  const tile = (art, title, detail, value = '') => '<div class="wk-diagram-tile">' + art + '<b>' + esc(title) + '</b>' + (value ? '<strong>' + esc(value) + '</strong>' : '') + '<span>' + esc(detail) + '</span></div>';
+  const tiles = (...items) => '<div class="wk-diagram-tiles">' + items.join('') + '</div>';
+  const statArt = key => img('ui/stat-' + key, 'wk-diagram-icon');
+  const spellArt = key => img('spells/' + key, 'wk-diagram-icon');
+  const statTile = (key, text, value = '') => tile(statArt(key),Gear.STAT_NAMES[key],text,value);
+  const combatExample = () => {
+    const c = typeof Combat !== 'undefined' ? Combat : require('./combat.js');
+    const gems = [1,3,5], power = 4, armor = 3;
+    const sum = gems.reduce((a,b) => a+b,0), pre = sum + power;
+    return {gems,power,armor,sum,pre,normal:c.mitigate(pre,armor),critical:c.mitigate(pre*2,armor),floor:c.mitigate(pre,100)};
+  };
+  const fieldDiagrams = () => {
+    const ex = combatExample();
+    const gem = (key,label,detail) => tile(GEM_SVG[key],label,detail);
+    return diagram(_t("Четыре вида камней"),tiles(
+      gem('sapphire',_t("Сапфир"),_t("Запас магии")),
+      gem('ruby',_t("Рубин"),_t("Запас магии")),
+      gem('emerald',_t("Изумруд"),_t("Запас магии")),
+      gem('onyx',_t("Обсидиан"),_t("Обычный урон"))
+    ),_t("В режиме Магии все четыре вида камней наносят урон."))
+    + diagram(_t("Пример расчёта обычного удара"),
+      '<div class="wk-diagram-equation">' + ex.gems.map(n => '<span class="wk-diagram-value-gem">' + GEM_SVG.onyx + '<b>×' + n + '</b></span>').join('<i>+</i>') +
+      '<i>=</i><strong>' + ex.sum + '</strong></div>' +
+      '<div class="wk-diagram-equation"><strong>' + ex.sum + '</strong><i>+</i>' + tile(statArt('power'),_t("Сила"),'', String(ex.power)) + '<i>−</i>' + tile(statArt('defense'),_t("Броня"),'', String(ex.armor)) + '<i>=</i>' + tile(statArt('health'),_t("Потеря здоровья"),'', String(ex.normal)) + '</div>',
+      _t("Сумма номиналов {0} + Сила {1} − Броня {2} = {3}. Пример без других усилений и случайных эффектов.",[ex.sum,ex.power,ex.armor,ex.normal]))
+    + diagram(_t("Броня, блок, рикошет и ярость"),tiles(
+      statTile('defense',_t("После брони"),String(ex.normal)),
+      statTile('block',_t("Цель не теряет здоровье"),'0'),
+      statTile('ricochet',_t("Урон получает нападающий"),String(ex.normal)),
+      statTile('fury',_t("Удвоение до вычета брони"),String(ex.critical))
+    ),_t("Блок и Рикошет проверяются независимо. Броня сама по себе не может полностью погасить ненулевой удар."));
+  };
+  const magicDiagrams = () => {
+    const cost = Combat.spellCost({buffs:[]},'heal');
+    return diagram(_t("Как оплачивается заклинание"), '<div class="wk-diagram-equation">' +
+      ['sapphire','ruby','emerald'].map(key => '<span class="wk-diagram-value-gem">' + GEM_SVG[key] + '<b>' + cost + '</b></span>').join('<i>+</i>') +
+      '<i>→</i>' + tile(spellArt('heal'),MAGICS.heal.name,_t("Пример без изменения цены")) + '</div>',
+      _t("Нужно не меньше {0} камней каждого из трёх цветов. При применении из каждого запаса вычитается {0}.",[cost]))
+    + diagram(_t("Открытие слотов заклинаний"),tiles(...Array.from({length:10},(_,i)=>{
+      const level=i*10+1;
+      return tile('',_t("Уровень {0}",[level]),tierNames()[i],String(Hero.spellSlots(level)));
+    })),_t("Число показывает доступные слоты. Удар и приём народа занимать слот не должны."));
+  };
+  const statDiagram = () => diagram(_t("Атлас характеристик"),tiles(
+    statTile('power',_t("Усиливает обычный удар")),
+    statTile('health',_t("Максимум здоровья")),
+    statTile('defense',_t("Снижает получаемый удар")),
+    ...[
+      ['initiative',_t("Первый ход")],['ricochet',_t("Отражение удара")],['block',_t("Отмена урона цели")],
+      ['fury',_t("Двойной удар")],['cunning',_t("Перехват магических камней")],['venom',_t("Урон от яда")],
+      ['leech',_t("Шанс восстановить здоровье")],['leechPower',_t("Доля урона для восстановления")]
+    ].map(([key,label])=>statTile(key,label,_t("До {0}%",[Gear.CAPS[key]])))
+  ),_t("Показаны базовые пределы характеристик экипировки; временные эффекты рассчитываются отдельно."));
+  const effectDiagrams = () => diagram(_t("Эффекты существ"),tiles(
+    tile(spellArt('mob-stun'),_t("Оглушение"),_t("Пропуск хода; Блок может защитить.")),
+    tile(spellArt('mob-toxin'),_t("Отрава"),_t("Здоровье уменьшается несколько ходов; Броня не защищает."),_t("Ходов: {0}",[Balance.abilities.toxin.turns])),
+    tile(spellArt('mob-ward'),_t("Щит"),_t("Принимает урон вместо здоровья."),pct(Balance.abilities.ward.pct)+'%')
+  )) + diagram(_t("Подготовительные заклинания"),tiles(...['mirror','sacrifice','fury','temper'].map(key=>tile(spellArt(key),MAGICS[key].name,MAGICS[key].tip))));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -91,6 +151,7 @@ const Wiki = (() => {
       go: [['kennel', () => _t("Питомник")]] },
     { id: 'magic', sec: 'battle', title: () => _t("Заклинания"), keys: 'магия заклинания молния огонь лечение',
       body: () => p(_t("Заклинание тратит собранные камни; цена показана на кнопке. Новые заклинания открываются с новым цветом. В бой берётся не больше {0 магии|магий|магий} (на цветах {1} добавляется по слоту): выбирайте их в окне героя, менять можно бесплатно вне боя. Удар и приём фракции в слоты не входят.", [slotInfo().base, slotInfo().steps]))
+        + magicDiagrams()
         + ul(Object.entries(MAGICS).sort((a, b) => (Balance.spellUnlock[a[0]] || 1) - (Balance.spellUnlock[b[0]] || 1)).map(([k, m]) => `${typeof spellIconHtml === 'function' ? '<span class="wk-spell">' + spellIconHtml(k, 'wk-' + k) + '</span>' : ''}<b>${esc(m.name)}</b> (${_t("с {0}-го цвета", [Math.ceil((Balance.spellUnlock[k] || 1) / 10)])}): ${esc(m.tip || '')}`)),
       go: [] },
     { id: 'abilities', sec: 'battle', title: () => _t("Приёмы существ"), keys: 'приёмы существ воровство вой оглушение яд щит',
@@ -98,7 +159,7 @@ const Wiki = (() => {
         + ul(Object.values(Bestiary.ABILITIES).map((a) => `<b>${esc(a.name)}</b>: ${esc(a.desc)}`)),
       go: [['best', () => _t("Бестиарий")]] },
     { id: 'stats', sec: 'battle', title: () => _t("Характеристики"), keys: 'сила здоровье броня проворство рикошет блок ярость хитрость',
-      body: () => ul([
+      body: () => statDiagram() + ul([
         _t("<b>Сила</b> — прибавка к каждому вашему удару."),
         _t("<b>Здоровье</b> — прибавка к максимуму здоровья."),
         _t("<b>Броня</b> — вычитается из каждого удара врага."),
@@ -212,17 +273,18 @@ const Wiki = (() => {
       go: [] },
     { id: 'field', sec: 'battle', title: () => _t("Урон и камни поля"), keys: 'урон камни номинал обсидиан сапфир рубин изумруд линия бонус взрыв каскад цепочка',
       body: () => p(_t("Поле состоит из камней четырёх видов: сапфир, рубин, изумруд и обсидиан. У каждого камня есть номинал: ×1, а с шансом {0}% ×3 и с шансом {1}% ×5. Номинал — это вес камня при подсчёте.", [pct(Balance.board.multiplierChance.x3), pct(Balance.board.multiplierChance.x5)]))
+        + fieldDiagrams()
         + ul([_t("<b>Сапфиры, рубины и изумруды</b> копятся в запасе: из них оплачивается заклинание. Цена заклинания — столько камней каждого вида."), _t("<b>Обсидиан</b> — боевой камень: по сумме номиналов собранных обсидианов считается урон удара. Сила героя добавляется к ним."), _t("<b>Обсидиан ×5</b> при сборе взрывается и задевает соседние камни; соседний обсидиан ×5 взрывается следом.")])
         + p(_t("Урон удара = (номиналы собранных обсидианов + Сила) × множитель магии × Ярость − Броня врага. Ярость удваивает удар с шансом по вашей характеристике, Блок и Рикошет врага могут его отбить."))
         + p(_t("Линия из четырёх камней даёт ×2 к сбору и дополнительный ход, из пяти — ×3, из шести — ×10. Когда после сбора камни падают и складываются в новые линии, это каскад: он идёт без траты хода."))
         + p(_t("Неверный ход, который ничего не собирает, штрафует: {0}% максимального здоровья, и {1} таких хода подряд — поражение.", [pct(Balance.invalid.penalty), Balance.invalid.limit])),
       go: [] },
     { id: 'effects', sec: 'battle', title: () => _t("Состояния и эффекты"), keys: 'оглушение отрава яд щит блок рикошет жертва зеркало ярость молния закалка эффекты состояния',
-      body: () => p(_t("Эффекты, которые вешают на вас существа и заклинания, и что с ними делать."))
+      body: () => p(_t("Эффекты, которые вешают на вас существа и заклинания, и что с ними делать.")) + effectDiagrams()
         + `<h4 class="wk-fam">${_t("От существ")}</h4>`
         + ul([_t("<b>Оглушение</b>: накопив камни, существо заставляет вас пропустить ход. Блок даёт шанс устоять."), _t("<b>Отрава</b>: накопив камни, существо травит вас: вы теряете здоровье {0 ход|хода|ходов} подряд. Броня и Блок яд не останавливают.", [Balance.abilities.toxin.turns]), _t("<b>Щит</b>: накопив камни, существо ставит щит на {0}% своего здоровья; пока щит цел, урон идёт в него.", [pct(Balance.abilities.ward.pct)]), _t("<b>Трясина, Липкость, Морок</b> и другие приёмы описаны в статье о приёмах существ.")])
         + `<h4 class="wk-fam">${_t("От ваших заклинаний")}</h4>`
-        + ul([_t("<b>Жертва</b>: сжигает {0}% вашего здоровья и утраивает следующий сбор.", [Balance.magic.sacrifice.hpPct]), _t("<b>Кулак ярости</b>: следующий удар ×{0}, если ваш родной цвет господствует на поле.", [Balance.magic.fury.mult]), _t("<b>Зеркало</b>: один следующий удар врага отражается в него."), _t("<b>Шаровая молния</b>: в этот ход каждый собранный камень бьёт с множителем ×{0}.", [Balance.magic.lightning.mult]), _t("<b>Закалка</b>: выбранный камень и четыре соседних поднимаются на ступень номинала, ход тратится.")]),
+        + ul([_t("<b>Жертва</b>: сжигает {0}% вашего здоровья и утраивает следующий обычный удар.", [Balance.magic.sacrifice.hpPct]), _t("<b>Кулак ярости</b>: следующий удар ×{0}, если ваш родной цвет господствует на поле.", [Balance.magic.fury.mult]), _t("<b>Зеркало</b>: один следующий удар врага отражается в него."), _t("<b>Шаровая молния</b>: в этот ход каждый собранный камень бьёт с множителем ×{0}.", [Balance.magic.lightning.mult]), _t("<b>Закалка</b>: выбранный камень и четыре соседних поднимаются на ступень номинала, ход не тратится; один раз за собственный ход.")]),
       go: [] },
     { id: 'start', sec: 'battle', title: () => _t("Первые шаги"), keys: 'начало новичок старт с чего начать советы',
       body: () => p(_t("Выберите народ и сразу идите на карту. Первые бои ведите с крысами и другими слабыми существами рядом с деревней: они дают опыт и первые трофеи."))
@@ -467,6 +529,6 @@ const Wiki = (() => {
     return hits.map((a, i) => [a, inTitle(a), i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map((x) => x[0]);   // названия, совпавшие с запросом, — выше
   }
   const find = (id) => all().find((a) => a.id === id);
-  return { get ARTICLES() { return all(); }, BASE, SECTIONS, search, qmatch, find, linked, battleSamples, banner: (a) => a.banner || (BANNER[a.id] ? 'ui/' + BANNER[a.id] : null), see: (a) => (SEE[a.id] || { m: ['bestiary', 'abilities'], p: ['petlist', 'pets'], i: ['itemlist', 'sets'], c: ['supplylist', 'elixirs'], a: ['supplylist', 'abilities'], x: ['supplylist', 'elixirs'], b: ['buildinglist', 'buildings', 'village'] }[a.id.slice(0, 1)] || []).map(find).filter(Boolean), img };
+  return { get ARTICLES() { return all(); }, BASE, SECTIONS, search, qmatch, find, linked, battleSamples, combatExample, banner: (a) => a.banner || (BANNER[a.id] ? 'ui/' + BANNER[a.id] : null), see: (a) => (SEE[a.id] || { m: ['bestiary', 'abilities'], p: ['petlist', 'pets'], i: ['itemlist', 'sets'], c: ['supplylist', 'elixirs'], a: ['supplylist', 'abilities'], x: ['supplylist', 'elixirs'], b: ['buildinglist', 'buildings', 'village'] }[a.id.slice(0, 1)] || []).map(find).filter(Boolean), img };
 })();
 if (typeof module !== 'undefined') module.exports = Wiki;

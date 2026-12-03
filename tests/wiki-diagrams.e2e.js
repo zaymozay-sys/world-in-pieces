@@ -37,6 +37,21 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
       }), 'Diagrams overflow the article');
       await page.locator('[data-wback]').click();
       assert(await page.locator('.wiki-res [data-wart="battle"]').count());
+      for (const [id,count] of [['field',3],['magic',2],['stats',1],['effects',2]]) {
+        await page.locator('.wiki-res [data-wart="'+id+'"]').click();
+        assert.strictEqual(await page.locator('.wk-diagram').count(),count);
+        assert(await page.evaluate(() => {
+          const outer = document.querySelector('.wiki-codex').getBoundingClientRect();
+          return [...document.querySelectorAll('.wk-diagram,.wk-diagram-tile,.wk-diagram-value-gem')].every(el => {
+            const r=el.getBoundingClientRect();
+            return r.width>0 && r.left>=outer.left-2 && r.right<=outer.right+2;
+          });
+        }),id+' overflows the article');
+        const visibleText=await page.locator('.wk-diagram').allTextContents();
+        assert(!visibleText.some(s=>/undefined|NaN/.test(s)));
+        if(lang==='en') assert(!visibleText.some(s=>/[А-Яа-яЁё]/.test(s)),id+' untranslated');
+        await page.locator('[data-wback]').click();
+      }
       assert.deepStrictEqual(errors,[]);
       await ctx.close();
       console.log(width,lang,'OK');

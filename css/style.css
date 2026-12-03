@@ -5217,6 +5217,20 @@ body .fi-pop .fi-more { display: block; width: 100%; margin-top: 8px; min-height
 .wk-diagram-sequence[data-stages="4"] .wk-diagram-arrow{display:none}
 @media(max-width:540px){.wk-diagram{padding:12px 9px}.wk-diagram-sequence{flex-direction:column;flex-wrap:nowrap;gap:8px}.wk-diagram-stage{flex:none;width:min(100%,220px)}.wk-diagram-arrow{transform:rotate(90deg)}.wk-diagram-line{grid-template-columns:18px minmax(0,1fr) 34px;gap:5px}.wk-diagram-line>span:last-child{grid-column:2 / -1}}
 @media(max-width:540px){.wk-diagram-sequence[data-stages="4"]{grid-template-columns:minmax(0,1fr)}.wk-diagram-sequence[data-stages="4"] .wk-diagram-arrow{display:block}}
+
+.wk-diagram-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));gap:10px;align-items:stretch}
+.wk-diagram-tile{min-width:0;padding:10px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;background:#17131f80;border:1px solid #8d704955;border-radius:9px;text-align:center;overflow-wrap:anywhere}
+.wk-diagram-tile>.wk-diagram-icon,.wk-diagram-tile>svg{width:64px;height:64px;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 5px #0008)}
+.wk-diagram-tile>b{font-size:15px;color:#f4e4c7}
+.wk-diagram-tile>strong,.wk-diagram-equation>strong{font-size:22px;color:#ffe1a1;line-height:1.2}
+.wk-diagram-tile>span{font-size:13px;color:#d9cde0;line-height:1.35}
+.wk-diagram-tile>span:empty{display:none}
+.wk-diagram-equation{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;min-width:0}
+.wk-diagram-equation>i{font-style:normal;font-weight:700;color:#f4d49a;font-size:22px}
+.wk-diagram-equation>.wk-diagram-tile{flex:0 1 94px}
+.wk-diagram-value-gem{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;color:#f4d49a;font-size:16px}
+.wk-diagram-value-gem svg{width:46px;height:46px;display:block}
+@media(max-width:540px){.wk-diagram-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.wk-diagram-tile{padding:8px 5px}.wk-diagram-tile>.wk-diagram-icon,.wk-diagram-tile>svg{width:50px;height:50px}.wk-diagram-equation{gap:5px}.wk-diagram-value-gem svg{width:35px;height:35px}.wk-diagram-equation>.wk-diagram-tile{flex:0 1 78px}}
 .wk-example-match{filter:drop-shadow(0 0 5px #ffd56b)}
 .wk-example-match svg{filter:drop-shadow(0 0 4px #ffd56b)}
 
