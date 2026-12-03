@@ -5642,3 +5642,14 @@ body.anim-min .spell-feedback i, body.anim-off .spell-feedback i { display: none
 body.anim-off .fighter .battle-notice, body.anim-min .fighter .battle-notice,
 body.anim-off .board-feedback, body.anim-min .board-feedback,
 body.anim-off .center-pop, body.anim-min .center-pop { animation: none; }
+
+/* 2.8.2: питомник — компактные иллюстрации, шкала доверия и пара полей. */
+.wk-workshop-kennel{background-image:linear-gradient(0deg,#18111ce8,transparent 75%),url('../art/ui/bg-kennel.webp')}
+.wk-pet-duo{display:flex;justify-content:center;align-items:center;gap:4px;width:100%;min-width:0}
+.wk-pet-duo>.wk-world-beast{width:44%;max-width:120px;min-width:0}.wk-pet-duo>.wk-workshop-icon{width:35%;height:auto;aspect-ratio:1;min-width:0}
+.wk-pet-duo>span{color:#e9ca8a;font:bold 18px Georgia,serif}
+.wk-pet-trust{width:100%;height:14px;background:#17121b;border:1px solid #b38b50;border-radius:12px;overflow:hidden;margin:9px 0}
+.wk-pet-trust>i{display:block;height:100%;background:linear-gradient(90deg,#7a512a,#e2b978);border-radius:10px}
+.wk-pet-pair .wk-world-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wk-pet-pair .wk-diagram-stage{width:100%;flex:none;max-width:220px}
+@media(max-width:540px){.wk-pet-pair .wk-world-grid{grid-template-columns:minmax(0,1fr)}}
