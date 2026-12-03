@@ -34,6 +34,8 @@ const screenshots = new Set(['tavern', 'library', 'alchemist', 'kennel', 'bank',
       await p.evaluate(()=>{Screens.close();Profile.addRes('ore',1,3);Screens.open('market');});
       await p.locator('[data-tab="lots"]').click();
       assert.equal(await p.locator('.market-overview progress').getAttribute('max'),String(await p.evaluate(()=>Village.maxLots(Profile.data.village))));
+      assert.equal(await p.locator('.market-overview img').count(),0,'lot counter must not duplicate the merchant portrait');
+      assert.equal(await p.locator('.npc-row .npc-portrait').count(),1,'merchant portrait remains in the dialogue');
       await p.locator('[data-tab="sell"]').click();
       await p.locator('[data-mk-kind="res"]').click();
       const ore=p.locator('[data-mk-pick="ore:1"]');

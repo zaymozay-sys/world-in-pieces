@@ -1199,8 +1199,7 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 .modal.scene-theme[data-scene="kennel"] { --scene-accent: #c0d89a; --scene-dark: #2d402b; }
 .modal.scene-theme[data-scene="alchemist"] { --scene-accent: #a9dfc5; --scene-dark: #253c33; }
 .modal.scene-theme[data-scene="market"] { --scene-accent: #e7bd8c; --scene-dark: #483321; }
-.modal[data-scene="market"] .market-overview {display:grid;grid-template-columns:clamp(84px,20vw,130px) minmax(0,1fr);align-items:center;gap:12px;padding:12px;margin:8px 0;border:3px double #b3915e;background:linear-gradient(120deg,#3d2c1fe8,#1c1c1fe8),url('../art/ui/bg-market.webp') center/cover}
-.modal[data-scene="market"] .market-overview img {width:100%;aspect-ratio:1;object-fit:contain}
+.modal[data-scene="market"] .market-overview {display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:12px;margin:8px 0;border:3px double #b3915e;background:linear-gradient(120deg,#3d2c1fe8,#1c1c1fe8),url('../art/ui/bg-market.webp') center/cover}
 .modal[data-scene="market"] .market-overview>div {display:grid;gap:6px;min-width:0;color:#e7d8bf;overflow-wrap:anywhere}
 .modal[data-scene="market"] .market-overview b {font:700 clamp(18px,3vw,25px)/1.2 Georgia,serif;color:#f0d2a0}
 .modal[data-scene="market"] .market-overview strong {font-size:23px;color:#e7b968}
