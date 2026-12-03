@@ -2,13 +2,21 @@ const assert = require('assert');
 const { launch } = require('../tools/browser.js');
 const { pathToFileURL } = require('url');
 const path = require('path');
+const fs = require('fs');
+const version = require('../js/version.js').GAME_VERSION;
 const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index.html')).href;
 (async () => {
   const browser = await launch();
   try {
     for (const width of [320,390,1280]) for (const lang of ['ru','en']) {
       const ctx = await browser.newContext({viewport:{width,height:844}});
-      await ctx.addInitScript(l => { window.WIP_LANG = l; },lang);
+      await ctx.addInitScript(({lang,version}) => {
+        window.WIP_LANG = lang;
+        // Use a returning hero: a fresh profile starts the tutorial after 4.6s,
+        // which would replace the open Library during these long article checks.
+        const d=new Date(), day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+        localStorage.setItem('gem-match-profile-v2',JSON.stringify({name:'Wiki',faction:'human',wins:1,tutorial:{done:true},seenVersion:version,streak:{last:day,claimed:day,total:1,pos:1}}));
+      },{lang,version});
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
@@ -37,6 +45,28 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
       }), 'Diagrams overflow the article');
       await page.locator('[data-wback]').click();
       assert(await page.locator('.wiki-res [data-wart="battle"]').count());
+      for (const [id,count] of [['field',3],['magic',2],['stats',1],['effects',2],['xp',1],['talents',1],['medals',3],['peoples',1]]) {
+        // The list can re-render between Playwright's actionability check and click.
+        // These checks verify article contents; activate the current DOM button atomically.
+        await page.locator('.wiki-res [data-wart="'+id+'"]').evaluate(el=>el.click());
+        await page.locator('.wk-diagram').first().waitFor();
+        assert.strictEqual(await page.locator('.wk-diagram').count(),count);
+        assert(await page.evaluate(() => {
+          const outer = document.querySelector('.wiki-codex').getBoundingClientRect();
+          return [...document.querySelectorAll('.wk-diagram,.wk-diagram-tile,.wk-diagram-value-gem,.wk-journey-step,.wk-talent-branch,.wk-medal-card,.wk-people-card')].every(el => {
+            const r=el.getBoundingClientRect();
+            return r.width>0 && r.left>=outer.left-2 && r.right<=outer.right+2;
+          });
+        }),id+' overflows the article');
+        const visibleText=await page.locator('.wk-diagram').allTextContents();
+        assert(!visibleText.some(s=>/undefined|NaN/.test(s)));
+        if(lang==='en') assert(!visibleText.some(s=>/[А-Яа-яЁё]/.test(s)),id+' untranslated');
+        if(lang==='ru' && [390,1280].includes(width) && ['xp','talents','medals','peoples'].includes(id)) {
+          fs.mkdirSync('test-results/wiki-art',{recursive:true});
+          await page.locator('.wk-diagram').first().screenshot({path:'test-results/wiki-art/'+id+'-'+width+'.png',timeout:5000}).catch(e=>console.warn('Optional preview:',e.message));
+        }
+        await page.locator('[data-wback]').evaluate(el=>el.click());
+      }
       assert.deepStrictEqual(errors,[]);
       await ctx.close();
       console.log(width,lang,'OK');
