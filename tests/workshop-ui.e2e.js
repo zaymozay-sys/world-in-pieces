@@ -19,15 +19,18 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         MapView.state.evUsed[e.id] = 0; MapView.showEvent(e);
         const choices=document.querySelectorAll('.discovery-card .discovery-choice').length;
         const illustrated=!!document.querySelector('.discovery-card .discovery-head img');
+        const safe=getComputedStyle(document.querySelector('.discovery-choice.safe')).backgroundImage;
+        const risky=getComputedStyle(document.querySelector('.discovery-choice.risky')).backgroundImage;
         const coins = Profile.data.coins;
         document.querySelector('#map-card [data-ev="take"][data-mode="safe"]').click();
         const card = document.querySelector('#map-card .mc-compact-loot');
-        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, choices,illustrated, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
+        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, choices,illustrated,safe,risky, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
       });
       if (loot) {
         assert.ok(loot.coins > 0 && loot.card && loot.icons);
         assert.equal(loot.choices,2);
         assert.equal(loot.illustrated,true);
+        assert.notEqual(loot.safe,loot.risky);
         assert.ok(loot.width <= Math.min(width,420)+1);
         await page.locator('#map-card [data-act="close"]').click();
       }
@@ -283,6 +286,16 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`hero-residence-${width}.png`)});
       }
       await page.evaluate(()=>Inventory.close());
+      await page.evaluate(()=>document.getElementById('m-log').click());
+      const diary=page.locator('#map-card .jr-cover');
+      assert.equal(await diary.count(),1);
+      assert.match(await diary.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/map-overview\.webp/);
+      assert.ok(await diary.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`explorer-atlas-${width}.png`)});
+      }
+      await page.locator('#map-card [data-act="close"]').click();
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);
