@@ -1,6 +1,18 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Выбирай вещь, чтобы увидеть улучшение заранее.": "Choose an item to preview its upgrade.",
+  "Проверь чертёж и подготовь материалы.": "Check the blueprint and prepare the materials.",
+  "Закалка усилит вещь до доступного предела.": "Tempering strengthens an item up to the available limit.",
+  "Перековка позволит надеть вещь раньше.": "Refitting lets you equip the item sooner.",
+  "Выбирай подходящий ресурс для варки.": "Choose a suitable material for crafting.",
+  "Подготовь стрелки для дальней дороги.": "Prepare arrows for the road ahead.",
+  "Здесь можно обменять ресурсы соседних цветов.": "Here you can exchange resources of adjacent colors.",
+  "Вернём снаряжению прочность.": "Let's restore your equipment's durability.",
+  "Чертёж": "Blueprint",
+  "Пять мини-игр Маяка получили новое оформление и оригинальные камни.": "All five Lighthouse games received updated visuals and original gems.",
+  "В кузнице предметы до и после улучшения показаны рядом, материалы — под сравнением.": "The forge shows items before and after upgrades side by side, with materials below.",
+  "На телефоне перековка, закалка и починка получили удобный переход от списка к предмету.": "On phones, refitting, tempering and repair now have a dedicated item detail view.",
   "Прочность": "Durability",
   "Ум": "Intellect",
   "Сыт ещё {0} {1}": "Fed for {0} more {1}",

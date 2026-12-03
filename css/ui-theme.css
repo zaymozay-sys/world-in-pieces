@@ -1199,7 +1199,8 @@ body.bt-gold.mode-battle .fighter.right.active { filter: drop-shadow(0 0 6px rgb
 .modal.scene-theme[data-scene="kennel"] { --scene-accent: #c0d89a; --scene-dark: #2d402b; }
 .modal.scene-theme[data-scene="alchemist"] { --scene-accent: #a9dfc5; --scene-dark: #253c33; }
 .modal.scene-theme[data-scene="market"] { --scene-accent: #e7bd8c; --scene-dark: #483321; }
-.modal[data-scene="market"] .market-overview {display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;padding:12px;margin:8px 0;border:3px double #b3915e;background:linear-gradient(120deg,#3d2c1fe8,#1c1c1fe8),url('../art/ui/bg-market.webp') center/cover}
+.modal[data-scene="market"] .market-overview {display:grid;grid-template-columns:clamp(84px,20vw,130px) minmax(0,1fr);align-items:center;gap:12px;padding:12px;margin:8px 0;border:3px double #b3915e;background:linear-gradient(120deg,#3d2c1fe8,#1c1c1fe8),url('../art/ui/bg-market.webp') center/cover}
+.modal[data-scene="market"] .market-overview img {width:100%;aspect-ratio:1;object-fit:contain}
 .modal[data-scene="market"] .market-overview>div {display:grid;gap:6px;min-width:0;color:#e7d8bf;overflow-wrap:anywhere}
 .modal[data-scene="market"] .market-overview b {font:700 clamp(18px,3vw,25px)/1.2 Georgia,serif;color:#f0d2a0}
 .modal[data-scene="market"] .market-overview strong {font-size:23px;color:#e7b968}
@@ -2757,3 +2758,219 @@ body.ui-columns.phone .more-menu:not([hidden]) {
 }
 body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font-family:system-ui,sans-serif;letter-spacing:0}
 @media(max-width:370px){#map-menu .mm-panel-title{font-size:14px}body #map-menu .mm-side button{font-size:12px}}
+
+/* 2.8.8 — Маяк: отдельные игровые сцены и оригинальные огранённые камни. */
+.lh-games-intro {display:flex;align-items:center;gap:12px;padding:8px 14px;margin:6px 0 14px;border:1px solid #aa875d77;border-radius:9px;background:linear-gradient(120deg,#443421bb,#161923dd);color:#f3dfad}
+.lh-games-intro img {width:52px;height:52px;object-fit:contain;flex:none}
+.lh-games-intro p {margin:0;line-height:1.45}
+.lh-games-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lh-game-card,.lh-game-room {--lh-accent:#d99e63;min-width:0}
+[data-lh-kind="mr"] {--lh-accent:#e9d292}
+[data-lh-kind="td"] {--lh-accent:#79c2e9}
+[data-lh-kind="rp"] {--lh-accent:#a6d0a5}
+[data-lh-kind="dg"] {--lh-accent:#d8a46a}
+.lh-game-card {display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--lh-accent);border-radius:10px;background:linear-gradient(155deg,#2c292b,#171b23 65%);box-shadow:0 4px 12px #0007}
+.lh-game-card-head {display:flex;align-items:center;gap:12px;padding:10px 12px;background:radial-gradient(ellipse at 10% 20%,color-mix(in srgb,var(--lh-accent) 20%,#17191d),#17191d 80%);border-bottom:1px solid color-mix(in srgb,var(--lh-accent) 45%,transparent)}
+.lh-game-card-head img {width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 3px 5px #0009)}
+.lh-game-card-head .item-title,.lh-game-heading {color:var(--lh-accent);font:700 clamp(18px,3vw,23px)/1.2 var(--ui-display)}
+.lh-game-card-body {display:flex;flex-direction:column;flex:1;padding:10px 12px;gap:7px}
+.lh-game-card-body .hint {margin:0;line-height:1.5}
+.lh-game-card-body .lh-rules {color:#e7dac0}
+.lh-game-card-body .mc-act {margin-top:auto;padding-top:7px}
+.lh-game-card-body .mc-act button {width:100%;min-height:44px}
+.lh-game-heading {text-align:center;margin:8px 0 10px}
+.lh-game-room .lh-hud {gap:8px;margin:8px auto 10px}
+.lh-game-room .lh-chip {border-radius:6px;border:1px solid #9e805b88;background:linear-gradient(145deg,#33302a,#151920);min-width:76px;padding:6px 12px}
+.lh-game-room .lh-chip small {color:#dcc7a1;font-size:11px;letter-spacing:0;text-transform:none}
+.lh-game-room .lh-chip.main {border-color:var(--lh-accent);background:linear-gradient(145deg,#55412c,#211c1c)}
+.lh-game-room .lh-chip.main b {color:#ffe4a0}
+.lh-game-room .lh-stage {max-width:min(480px,max(260px,calc(100dvh - 365px)));border:4px double #b3915b;border-radius:10px;box-shadow:0 0 0 2px #33291e,0 8px 22px #0009,inset 0 0 20px #0009}
+.lh-game-room .lh-stage.av {background:linear-gradient(#211b1788,#191518bb),url('../art/gems/board.webp') center/cover}
+.lh-game-room .lh-stage.mr {background:radial-gradient(ellipse at 0 50%,#4a432c,#181b25 70%)}
+.lh-game-room .lh-stage.td {background:linear-gradient(#1c3448aa,#111e30bb),url('../art/gems/board.webp') center/cover;border-color:#849aac}
+.lh-game-room .lh-stage.rp {background:repeating-linear-gradient(90deg,#52412a 0 28px,#3f3020 28px 31px)}
+.lh-game-room .lh-stage.dg {background:radial-gradient(ellipse at 50% 0,#725437,#2a2119 80%)}
+.lh-game-room .lh-stage:is(.av,.td) .lh-cell:not(.wet):not(.sel) {border-radius:5px;background:linear-gradient(145deg,#100e1588,#302b3288);box-shadow:inset 0 0 0 1px #92785144,inset 0 -2px 4px #0007}
+.lh-stone .lh-gem-art {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.lh-game-room .lh-stone {width:92%}
+.lh-game-room .lh-stage.mr .lh-mir {width:13%;height:82%;background:linear-gradient(90deg,#534a42,#e8d7aa 18%,#b8d8eb 30%,#f7fcff 48%,#7790a5 75%,#705d43 88%);border:1px solid #bca985;border-radius:4px}
+.lh-game-room .lh-stage.rp .lh-knot {width:65%;box-shadow:0 0 0 3px #201b16,0 0 0 5px var(--c),0 3px 8px #0009}
+.lh-game-room .lh-stage.dg .lh-cell.dg:not(.dug):not(.ghost) {border-radius:6px;background:radial-gradient(ellipse at 30% 20%,#b18b5c88,transparent 50%),linear-gradient(145deg,#78583c,#412e22);box-shadow:inset 0 1px 2px #c6a47477,inset 0 -3px 5px #0007,0 1px 2px #0007}
+.lh-game-room>.mc-act button {min-height:44px}
+/* Кузница: просторный верстак; сравнение рядом, материалы ниже. */
+.modal.forge-workshop .forge-detail {min-width:0;padding:10px;border:1px solid #b48d575e;border-radius:9px;background:linear-gradient(150deg,#33281fdd,#1d1d22ee);box-shadow:inset 0 0 16px #0005}
+.modal.forge-workshop .forge-detail-workbench,.modal.forge-workshop .forge-comparing {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.modal.forge-workshop .forge-detail-workbench > *, .modal.forge-workshop .forge-comparing > * {grid-column:1/-1;grid-row:auto;min-width:0}
+.modal.forge-workshop .forge-comparing>.arrow-down {grid-row:1;grid-column:1/-1;margin:0;padding:8px;border-bottom:1px solid #c89a5d66;text-align:center;color:#f2cc94}
+.modal.forge-workshop .forge-comparing>.forge-before {grid-column:1;grid-row:2}
+.modal.forge-workshop .forge-comparing>.forge-result {grid-column:2;grid-row:2}
+.modal.forge-workshop .forge-detail .forge-before,.modal.forge-workshop .forge-detail .forge-result {height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px;background:radial-gradient(ellipse at 50% 20%,#65462866,transparent 65%),#1e2026}
+.modal.forge-workshop .forge-detail .forge-result {border-color:#b0c894;background:radial-gradient(ellipse at 50% 20%,#62835155,transparent 65%),#1e2026}
+.modal.forge-workshop .forge-detail>.card .icon-wrap,.modal.forge-workshop .craft-unit>.card .icon-wrap {width:min(124px,100%);height:124px;flex:0 0 auto;margin:auto}
+.modal.forge-workshop .forge-detail>.card .card-body {width:100%;min-width:0}
+.modal.forge-workshop .forge-detail>.card .item-title {white-space:normal;overflow-wrap:anywhere}
+.modal.forge-workshop .forge-upgrade-materials {grid-column:1/-1;grid-row:auto;padding:12px}
+.modal.forge-workshop .forge-detail .row {flex-wrap:wrap}
+.modal.forge-workshop .forge-detail button[data-do-upgrade],.modal.forge-workshop .forge-detail button[data-do-temper],.modal.forge-workshop .forge-detail button[data-do-refit] {width:100%;min-height:44px}
+.modal.forge-workshop .item-list .itembtn.on {border-color:#e6bc75;box-shadow:inset 0 0 10px #b8843d44}
+.modal.forge-workshop .craft-unit {background:linear-gradient(145deg,#392c22dd,#1e2127ee);border-radius:9px;padding:10px}
+@media(max-width:600px) {
+ .lh-games-grid {grid-template-columns:minmax(0,1fr)}
+ .lh-game-room .lh-stage {max-width:min(100%,max(260px,calc(100dvh - 300px)))}
+ .modal.forge-workshop .forge-detail>.card .icon-wrap,.modal.forge-workshop .craft-unit>.card .icon-wrap {width:min(100px,100%);height:100px}
+ .modal.forge-workshop .forge-detail {padding:7px}
+}
+@media(prefers-reduced-motion:reduce) {.lh-game-room .lh-cell,.lh-game-room .lh-stone {transition:none}}
+
+@media(max-width:700px) {
+ .modal.forge-workshop .forge-split[data-view="list"] .forge-detail {display:none}
+ .modal.forge-workshop .forge-comparing>.forge-back {grid-row:1;grid-column:1/-1;justify-self:start}
+ .modal.forge-workshop .forge-comparing>.arrow-down {grid-row:2}
+ .modal.forge-workshop .forge-comparing>.forge-before,.modal.forge-workshop .forge-comparing>.forge-result {grid-row:3}
+}
+
+/* 2.8.8 — кузница: рабочие места, древесина, тёмное железо, медные детали. */
+.modal.forge-workshop {--forge-tone:#c89159;--forge-ink:#f3dec0}
+.modal.forge-workshop[data-forge-tab="craft"] {--forge-tone:#d8b47d}
+.modal.forge-workshop[data-forge-tab="temper"] {--forge-tone:#83b4c4}
+.modal.forge-workshop[data-forge-tab="refit"] {--forge-tone:#e4a16c}
+.modal.forge-workshop[data-forge-tab="repair"] {--forge-tone:#b7bfae}
+.modal.forge-workshop[data-forge-tab="swap"] {--forge-tone:#9dbb8d}
+.modal.forge-workshop[data-forge-tab="compass"],.modal.forge-workshop[data-forge-tab="ammo"] {--forge-tone:#b0a3ce}
+.modal.forge-workshop .forge-stations {display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:4px;padding:6px;background:linear-gradient(180deg,#2d2622,#141518);overflow:visible;flex:none}
+.modal.forge-workshop .forge-stations .tab-sep {display:none}
+.modal.forge-workshop .forge-stations button {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-width:0;min-height:64px;padding:4px;white-space:normal;line-height:1.2;text-align:center;overflow-wrap:anywhere;background:linear-gradient(155deg,#403932,#202126);border:1px solid #766044;border-image:none;border-radius:5px;color:#e9d8b7;font-size:12px}
+.modal.forge-workshop .forge-stations button img {height:31px;width:40px;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
+.modal.forge-workshop .forge-stations button.on {color:#fff1ca;border:1px solid var(--forge-tone);border-bottom:3px solid var(--forge-tone);background:radial-gradient(ellipse at 50% 0%,#725036,#302820 80%);box-shadow:inset 0 0 10px #f6bd6b29}
+.modal.forge-workshop .forge-scene-banner {display:flex;align-items:flex-end;min-height:86px;padding:10px 14px;margin:0 0 8px;border:3px double var(--forge-tone);border-radius:8px;background:linear-gradient(90deg,#181316e8 0%,#201a1799 45%,#18131620),url('../art/ui/bg-forge.webp') center 47%/cover;color:var(--forge-ink)}
+.modal.forge-workshop .forge-scene-banner strong {font:700 clamp(20px,3vw,28px)/1.2 var(--ui-display);text-shadow:0 2px 7px #000;overflow-wrap:anywhere}
+.modal.forge-workshop .screen-body>.stock-line {background:#1c1c1de0;border:1px solid #9b785451;padding:6px 9px;border-radius:6px;margin-bottom:9px}
+.modal.forge-workshop .forge-detail {background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--forge-tone) 18%,transparent),transparent 70%),linear-gradient(150deg,#392a22,#181b22);border-color:color-mix(in srgb,var(--forge-tone) 55%,transparent)}
+.modal.forge-workshop .forge-detail>.card,.modal.forge-workshop .craft-unit>.card {background:radial-gradient(ellipse at 50% 25%,#8d5b343a,transparent 65%),linear-gradient(145deg,#2b2523,#181c22);border-color:#806746}
+.modal.forge-workshop .forge-detail>.card.forge-result {background:radial-gradient(ellipse at 50% 25%,#b9a77535,transparent 65%),linear-gradient(145deg,#30291f,#1b211e);border-color:#b0c894}
+.modal.forge-workshop .forge-detail>.card .icon-wrap,.modal.forge-workshop .craft-unit>.card .icon-wrap {background:radial-gradient(ellipse at 50% 48%,#9c7a4144,transparent 68%);border:0;box-shadow:none}
+.modal.forge-workshop .forge-stage-label {display:block;width:100%;font:700 12px/1.2 var(--ui-display);text-transform:uppercase;letter-spacing:.07em;color:#ddc49d;padding:4px;border-bottom:1px solid #b0946740;margin-bottom:3px}
+.modal.forge-workshop .forge-result .forge-stage-label {color:#d3e6b6}
+.modal.forge-workshop .forge-stat-deltas {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px}
+.modal.forge-workshop .forge-stat-delta {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;background:#141817b3;border:1px solid #8a775a55;color:#e7d9bf;font-size:13px}
+.modal.forge-workshop .forge-stat-delta .gain {color:#b5dfa1}
+.modal.forge-workshop .forge-stat-delta .loss {color:#f1ac95}
+.modal.forge-workshop .forge-materials {border:1px solid #af875459;background:linear-gradient(155deg,#382b24,#191b22);padding:10px;border-radius:8px}
+.modal.forge-workshop .forge-materials .costs {display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.modal.forge-workshop .forge-materials .costs>.need,.modal.forge-workshop .forge-materials .vopt {display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:5px 8px;background:#1b1c20;border:1px solid #81664a;border-radius:5px}
+.modal.forge-workshop .forge-materials .costs>.need.no,.modal.forge-workshop .forge-materials .vopt.no {border-style:dashed;border-color:#b97d67}
+.modal.forge-workshop .forge-materials .costs>.need.ok,.modal.forge-workshop .forge-materials .vopt.ok {border-color:#809a68}
+.modal.forge-workshop .forge-materials .vopt.on {outline:2px solid #e9c382;outline-offset:-2px}
+.modal.forge-workshop .forge-materials .res-icon {height:38px;width:38px;flex:none;object-fit:contain}
+.modal.forge-workshop .forge-cost-label {display:grid;gap:2px;min-width:0;text-align:left;font-size:12px}
+.modal.forge-workshop .forge-cost-label b {font-size:15px;font-variant-numeric:tabular-nums}
+.modal.forge-workshop .forge-materials .vgroup {display:flex;flex-wrap:wrap;gap:3px;max-width:100%}
+.modal.forge-workshop .forge-durability {height:14px;padding:2px;background:#121418;border:1px solid #b79e71;border-radius:5px;box-shadow:inset 0 2px 5px #0009}
+.modal.forge-workshop .forge-durability i {height:100%;background:linear-gradient(180deg,#c6d29f,#6a8f59);border-radius:3px;box-shadow:0 0 6px #b4cf8055}
+.modal.forge-workshop .craft-unit {border-color:#9a734d;background:linear-gradient(145deg,#352720,#1c1e23)}
+.modal[data-scene="market"] .market-lots-overview {grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px) {
+ .modal.forge-workshop .forge-stations {grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px}
+ .modal.forge-workshop .forge-stations button {font-size:11px;min-height:55px;padding:3px 2px}
+ .modal.forge-workshop .forge-stations button img {height:25px;width:30px}
+ .modal.forge-workshop .forge-scene-banner {min-height:64px;padding:8px 10px}
+}
+@media(max-height:480px) and (orientation:landscape) {
+ .modal.forge-workshop .forge-stations button {min-height:44px;flex-direction:row}
+ .modal.forge-workshop .forge-stations button img {height:24px;width:24px}
+}
+
+/* Живописный кузнечный верстак и листы чертежей. Фон — отдельная игровая иллюстрация. */
+.modal.forge-workshop .forge-detail {
+  background:linear-gradient(90deg,#18171b24,#18171b65 25%,#18171b65 75%,#18171b24),url('../art/ui/forge-workbench.webp') center / cover;
+  padding:clamp(9px,2.2vw,20px);border:1px solid #937046;border-radius:8px;
+}
+.modal.forge-workshop .forge-detail>.card {
+  background:radial-gradient(ellipse at 50% 32%,#81572e3d,transparent 72%),linear-gradient(145deg,#2b241de8,#181a21ed);
+}
+.modal.forge-workshop .forge-detail>.card.forge-result {
+  background:radial-gradient(ellipse at 50% 32%,#b2a15c30,transparent 70%),linear-gradient(145deg,#322b22ed,#1b211eed);
+}
+.modal.forge-workshop .forge-blueprint {
+  align-items:stretch;padding:10px;border:1px solid #b58c53;border-radius:6px;
+  background:linear-gradient(90deg,#1715193b,#1b171a96 30%,#1b171a96 70%,#1715193b),url('../art/ui/forge-workbench.webp') center/cover;
+}
+.modal.forge-workshop .forge-blueprint-heading {
+  grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:3px 6px 7px;
+  color:#f3dcac;font:700 13px/1.25 var(--ui-display);letter-spacing:.025em;
+}
+.modal.forge-workshop .forge-blueprint-heading i {flex:1;height:1px;background:linear-gradient(90deg,#c69b5d22,#c69b5dbb,#c69b5d22)}
+.modal.forge-workshop .forge-blueprint>.card {
+  min-width:0;align-self:stretch;padding:10px;border:1px solid #ba976c;border-radius:4px;
+  background:linear-gradient(140deg,#3a2b20e8,#2a241fee),url('../art/ui/parchment.webp') center/cover;
+  box-shadow:inset 0 0 16px #37211366,0 2px 7px #0008;
+}
+.modal.forge-workshop .forge-blueprint>.card .icon-wrap {
+  position:relative;isolation:isolate;width:min(140px,100%);height:140px;
+  background:radial-gradient(ellipse,#c0aa7660,transparent 65%);
+}
+.modal.forge-workshop .forge-blueprint>.card .icon-wrap::before {
+  content:"";position:absolute;inset:5%;z-index:-1;pointer-events:none;
+  background:linear-gradient(#d6bc8b14 1px,transparent 1px),linear-gradient(90deg,#d6bc8b14 1px,transparent 1px);
+  background-size:12px 12px;mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);border:1px solid #d9bd8b30;
+}
+.modal.forge-workshop .forge-blueprint .forge-materials {border-color:#b28b5b88;background:linear-gradient(145deg,#2d251fdc,#171b22f2)}
+.modal.forge-workshop .forge-spark::before {animation:forge-hammer-mark .55s cubic-bezier(.2,.7,.2,1) both}
+.modal.forge-workshop .forge-spark::after {
+  background:radial-gradient(circle at 12% 72%,#ffcf83 0 2px,transparent 3px),radial-gradient(circle at 23% 42%,#ffb85a 0 1.5px,transparent 3px),
+  radial-gradient(circle at 40% 74%,#ef9b4b 0 2px,transparent 3px),radial-gradient(circle at 56% 35%,#ffdc9b 0 2px,transparent 3px),
+  radial-gradient(circle at 73% 77%,#e89840 0 1px,transparent 3px),radial-gradient(circle at 89% 26%,#ffce79 0 2px,transparent 3px);
+  animation-duration:1.05s;
+}
+@keyframes forge-hammer-mark {0%{transform:translateY(-50%) scale(.72)}45%{transform:translateY(-50%) scale(1.12)}100%{transform:translateY(-50%) scale(1)}}
+@media(max-width:700px) {
+ .modal.forge-workshop .forge-detail {padding:8px;background-position:center}
+ .modal.forge-workshop .forge-blueprint {padding:7px}
+ .modal.forge-workshop .forge-blueprint>.card .icon-wrap {width:min(112px,100%);height:112px}
+}
+@media(prefers-reduced-motion:reduce) {.modal.forge-workshop .forge-spark::before,.modal.forge-workshop .forge-spark::after {animation:none}}
+
+/* Маяк: пять рисованных игровых полей, единая композиция и контрастные интерактивные слои. */
+.lh-game-card-head {padding:8px 10px;gap:12px;min-height:106px}
+.lh-game-card-head img {width:clamp(86px,21vw,112px);height:clamp(86px,21vw,112px);flex:none;object-fit:cover;border-radius:6px;border:1px solid var(--lh-accent);box-shadow:0 3px 8px #000a}
+.lh-game-card-head .item-title {flex:1;min-width:0;overflow-wrap:anywhere}
+.lh-game-room .lh-stage {background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+.lh-game-room .lh-stage.av {background-image:url('../art/ui/lh-board-av.webp');border-color:#c6a66b}
+.lh-game-room .lh-stage.mr {background-image:url('../art/ui/lh-board-mr.webp');border-color:#d2bb78}
+.lh-game-room .lh-stage.td {background-image:url('../art/ui/lh-board-td.webp');border-color:#87b5c4}
+.lh-game-room .lh-stage.rp {background-image:url('../art/ui/lh-board-rp.webp');border-color:#ad986b}
+.lh-game-room .lh-stage.dg {background-image:url('../art/ui/lh-board-dg.webp');border-color:#bd9766}
+.lh-game-room .lh-stage:is(.av,.td) .lh-cell:not(.wet):not(.sel) {background:linear-gradient(145deg,#100e155e,#302b3248);box-shadow:inset 0 0 0 1px #c0a76e66,inset 0 -2px 4px #0007}
+.lh-game-room .lh-stage .lh-cell:focus-visible {outline:2px solid #fff0ab;outline-offset:-3px}
+.lh-game-room .lh-stage.mr .lh-cell:not(.lit) {background:#16212b50}
+.lh-game-room .lh-stage.mr .lh-cell.lit {background:radial-gradient(ellipse,#ffe0a65b,#87634229);box-shadow:inset 0 0 0 1px #eaca7999}
+.lh-game-room .lh-stage.mr .lh-mir {background:linear-gradient(90deg,#50381b,#c4a264 13%,#f9e5ac 22%,#92b3c7 32%,#e8fbfe 49%,#7194b2 67%,#e0c389 79%,#624321 95%);box-shadow:0 2px 5px #000a,0 0 0 1px #33291b}
+.lh-game-room .lh-stage.mr .lh-lamp {border-radius:50%;background:radial-gradient(circle,#fff9c2,#d8a639 50%,#814c22 65%,transparent 70%);width:26px;height:26px}
+.lh-game-room .lh-water {background:linear-gradient(170deg,#90d8ff89,#277daeb8 34%,#0c385ccc 100%),repeating-linear-gradient(130deg,transparent 0 17px,#b3f2f523 20px,transparent 27px);box-shadow:inset 0 0 18px #81ddfc66;backdrop-filter:blur(.4px)}
+.lh-game-room .lh-water i {background:radial-gradient(ellipse at 10px 14px,#aee9fbd9 5px,transparent 7px) 0 0/20px 18px repeat-x;opacity:.8}
+.lh-game-room .lh-ropes .r1 {stroke-width:.32}
+.lh-game-room .lh-ropes .r2 {stroke:#0005;stroke-dasharray:.04 .08;stroke-width:.24}
+.lh-game-room .lh-stage.rp .lh-knot {border:3px double #c1a37a;background:radial-gradient(circle at 35% 25%,#ffffff85,var(--c) 50%,#1c1818 110%)}
+.lh-game-room .lh-stage.dg .lh-cell.dg:not(.dug):not(.ghost) {background:radial-gradient(ellipse at 28% 21%,#b88c565c,transparent 45%),linear-gradient(145deg,#8c6c46ab,#493323d6);box-shadow:inset 0 1px 2px #d8b67e99,inset 0 -3px 5px #0008,0 1px 2px #0007}
+.lh-game-room .lh-stage.dg .lh-crack {font-size:0;width:50%;height:58%;background:#ed966b;clip-path:polygon(41% 0,55% 29%,40% 44%,74% 60%,57% 100%,47% 68%,14% 56%,34% 33%);filter:drop-shadow(0 0 4px #ff9d6e);animation:none}
+.lh-game-room .lh-round-result {display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;padding:9px 13px;background:linear-gradient(135deg,#513926,#211c1c);border:1px solid #d7b677;border-radius:8px;color:#f9deb1}
+.lh-round-result img {width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px #000a)}
+.lh-record-label {display:block;color:#fbe19e;font-weight:700;margin-top:3px}
+.lh-round-result.lh-record {box-shadow:0 0 14px #d5a64a66;animation:lh-record-glow .7s ease-out both}
+@keyframes lh-record-glow {0%{box-shadow:0 0 24px #f2c576aa}100%{box-shadow:0 0 14px #d5a64a66}}
+/* Кузнец — небольшая атмосферная реплика, меняющаяся с видом работы. */
+.modal.forge-workshop .forge-scene-banner {align-items:center;gap:10px;position:relative;overflow:hidden}
+.modal.forge-workshop .forge-master-portrait {width:76px;height:76px;flex:none;object-fit:cover;border:2px solid #b89d6b;border-radius:7px;box-shadow:0 2px 10px #000a}
+.modal.forge-workshop .forge-master-speech {min-width:0;z-index:1}
+.modal.forge-workshop .forge-master-speech p {color:#eddbc2;font-size:13px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 5px #000}
+.modal.forge-workshop[data-forge-tab="temper"] .forge-scene-banner::after {content:"";position:absolute;right:0;bottom:0;width:24%;height:100%;pointer-events:none;background:radial-gradient(ellipse at 65% 85%,#b9e7f33b,transparent 65%);animation:forge-steam 3.5s ease-in-out infinite alternate}
+@keyframes forge-steam {from{opacity:.3;transform:translateY(10px)}to{opacity:.9;transform:translateY(-8px)}}
+@media(max-width:700px) {
+ .lh-game-card-head {min-height:92px}
+ .modal.forge-workshop .forge-master-portrait {width:56px;height:56px}
+ .modal.forge-workshop .forge-master-speech p {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .lh-round-result.lh-record,.lh-game-room .lh-water i,.lh-game-room .lh-lamp,.lh-game-room .lh-knot.ok,.modal.forge-workshop[data-forge-tab="temper"] .forge-scene-banner::after {animation:none}
+ .lh-game-room .lh-water {transition:none}
+}

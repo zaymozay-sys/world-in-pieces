@@ -33,8 +33,55 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       }
       const altar=await page.evaluate(()=>{const e=MapView.world.events.find(x=>x.kind==='altar');if(!e)return false;MapView.state.evUsed[e.id]=0;MapView.showEvent(e);return true;});
       if(altar){assert.equal(await page.locator('[data-discovery="altar"] [data-ev="bless"] img').count(),2);await page.locator('#map-card [data-act="close"]').click();}
+      await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Screens.openLighthouse(); });
+      await page.locator('[data-tab="games"]').click();
+      assert.equal(await page.locator('.lh-game-card').count(),5);
+      assert.equal(await page.locator('.lh-game-card-head img').count(),5);
+      const thumbs=await page.locator('.lh-game-card-head img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return imgs.map(i=>i.getAttribute('src'));});
+      assert.equal(new Set(thumbs).size,5);
+      for(const kind of ['av','mr','td','rp','dg']){
+        await page.locator('[data-lhplay="'+kind+'"]').click();
+        const room=page.locator('.lh-game-room');
+        assert.equal(await room.getAttribute('data-lh-kind'),kind);
+        assert.equal(await room.locator('.lh-cell').count(),36);
+        assert.ok((await room.locator('.lh-stage').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('lh-board-'+kind+'.webp'));
+        assert.ok(await room.locator('.lh-stage').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>200;}));
+        if(kind==='av'||kind==='td'){
+          const art=room.locator('.lh-gem-art');
+          assert.ok(await art.count()>0);
+          await art.first().evaluate(e=>e.decode());
+        }
+        await room.locator('[data-lhquit]').click();
+      }
+      await page.evaluate(() => Screens.close());
       await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Profile.data.coins = 0; Screens.open('forge'); });
+      const stations=page.locator('.forge-stations [data-tab]');
+      assert.ok(await stations.count()>=2);
+      assert.equal(await page.locator('.forge-stations [data-tab] img').count(),await stations.count());
+      assert.equal(await page.locator('.forge-stations [aria-pressed="true"]').count(),1);
+      assert.ok(await stations.evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44;})));
+      assert.equal(await page.locator('.forge-scene-banner').count(),1);
+      assert.ok(await page.locator('.forge-master-portrait').evaluate(async i=>{await i.decode();return i.naturalWidth>0;}));
+      const pick=page.locator('.forge-workshop [data-pick]').first();
+      if(await pick.count()){
+        await pick.click();
+        const comparison=page.locator('.forge-comparing');
+        if(await comparison.count()){
+          assert.equal(await comparison.locator('.forge-stage-label').count(),2);
+          assert.ok(await comparison.evaluate(el=>{const a=el.querySelector('.forge-before').getBoundingClientRect(),b=el.querySelector('.forge-result').getBoundingClientRect();return a.right<=b.left+1&&Math.abs(a.top-b.top)<2;}));
+        }
+      }
       await page.locator('[data-tab="craft"]').click();
+      assert.equal(await page.locator('.forge-stations [data-tab="craft"]').getAttribute('aria-pressed'),'true');
+      assert.ok(await page.locator('.craft-unit .forge-cost-label').count()>0);
+      assert.ok(await page.locator('.forge-blueprint').count()>0);
+      assert.equal(await page.locator('.forge-blueprint-heading').count(),await page.locator('.forge-blueprint').count());
+      assert.match(await page.locator('.forge-blueprint').first().evaluate(el=>getComputedStyle(el).backgroundImage),/forge-workbench\.webp/);
+      assert.ok(await page.evaluate(async()=>{const i=new Image();i.src=Art.url('ui/forge-workbench');await i.decode();return i.naturalWidth===1200&&i.naturalHeight===800;}));
+      if(process.env.CI){
+        const fs=require('node:fs'); const dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,'forge-workbench-'+width+'.png')});
+      }
       assert.ok(await page.locator('.craft-unit .forge-readiness progress').count() > 0);
       await page.locator('[data-forge-ready]').click();
       assert.equal(await page.locator('.craft-unit').count(), 0);
@@ -174,8 +221,12 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       });
       await page.locator('[data-tab="craft"]').click();
       assert.match(await page.locator('.craft-unit [data-craft]:enabled').first().evaluate(e=>getComputedStyle(e).borderImageSource),/btn-gold\.webp/,'Создание вещи — основное золотое действие');
+      await page.evaluate(()=>{window.__forgeSounds=0;Sound.forge=()=>{window.__forgeSounds++;};});
       await page.locator('.craft-unit [data-craft]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.forge-spark').count(), 1);
+      assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
+      await page.evaluate(()=>Screens.refresh());
+      assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);
