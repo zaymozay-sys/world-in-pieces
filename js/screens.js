@@ -1707,7 +1707,7 @@ const Screens = (() => {
         : _t("<button type=\"button\" class=\"primary\" data-buy-ticket=\"1\" {0}>Купить билет</button>", [Profile.data.coins >= price ? '' : 'disabled']);
       const lottery = _t("<h3>Лотерея</h3><div class=\"cards\"><div class=\"card quest-card\">\n          <div class=\"card-body\"><span class=\"item-title\">Билет удачи</span>\n            <span class=\"item-foot\">Один билет в день — приз выпадает всегда: ресурсы, монеты, расходник, реже вещь, совсем редко — джекпот.</span>\n            <span class=\"item-foot quest-reward\">Цена: {0}</span></div>\n          <div class=\"card-act\">{1}</div></div></div>", [money(price), ticketAct]);
       const lotteryCard = lottery.replace('class="card quest-card"', 'class="card quest-card tavern-lottery" data-ticket-state="' + (bought ? 'bought' : Profile.data.coins >= price ? 'available' : 'unavailable') + '"').replace('<div class="card-body">', '<span class="tavern-ticket-art" aria-hidden="true"><svg viewBox="0 0 100 78" fill="none"><path d="M8 11H92V25Q77 39 92 53V67H8V53Q23 39 8 25Z" fill="#a86a32" stroke="#f2d494" stroke-width="2"/><path d="M15 17H85V23Q72 39 85 55V61H15V55Q28 39 15 23Z" fill="#d5a969" stroke="#70441e"/><path d="M50 23L54 34L66 34L56 41L60 53L50 46L40 53L44 41L34 34L46 34Z" fill="#70441e" stroke="#f6e2ab"/><path d="M27 20V58M73 20V58" stroke="#70441e" stroke-dasharray="2 3"/><path d="M18 31l5 8-5 8-5-8zM82 31l5 8-5 8-5-8z" fill="#70441e" stroke="#f8e3ae" stroke-width=".7"/><path d="M31 20h38M31 58h38" stroke="#f8e3ae" stroke-width=".8"/><circle cx="50" cy="39" r="22" stroke="#70441e" stroke-width=".8" stroke-dasharray="1.5 2.5"/></svg></span><div class="card-body">');
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || GOBLIN_LINES[0], quests, lotteryCard]);
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Таверна\">{0}\n        <div class=\"screen-body tavern-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Старый гоблин-трактирщик</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Задания</h3><div class=\"cards\">{4}</div>{5}\n        </div></div>", [head(_t("Таверна")), scene, portrait, s.msg || chainLine('tavern') || GOBLIN_LINES[0], quests, lotteryCard]);
     },
     click(b) {
       if (b.dataset.buyTicket) {
@@ -1746,6 +1746,20 @@ const Screens = (() => {
     if (!chain.some(q=>q.ready||q.accepted)) return '';
     return `<section class="isle-chain"><b>${_t("История Затерянного острова")}</b><div class="isle-chain-steps">${chain.map((q,i)=>`<div class="${q.claimed?'done':q.ready?'current':'locked'}"><span>${i+1}. ${q.title.replace(/^.*?: /,'')}</span><small>${q.claimed?_t("Завершено"):q.done&&q.accepted?_t("К сдаче"):q.accepted?_t("В работе"):q.ready?_t("Доступно"):_t("Закрыто")}</small></div>`).join('')}</div></section>`;
   }
+  const chainStatus = state => ({done:_t("Завершено"),locked:_t("Закрыто"),active:_t("В работе"),claimable:_t("К сдаче"),available:_t("Доступно")})[state];
+  function chainPanel(c) {
+    if(!c||!c.started)return '';
+    return `<details class="journal-chain chapter-chain" data-chain="${c.id}"><summary><div><b>${escText(c.title)}</b><span>${c.done} / ${c.total}</span></div><progress max="${c.total}" value="${c.done}" aria-label="${escText(c.title)}"></progress><small>${c.complete?_t("История завершена"):escText(c.next.title)}</small></summary><p class="chapter-intro">${escText(c.complete?c.ending:c.intro)}</p><ol class="chapter-steps">${c.steps.map((q,i)=>`<li data-chapter-state="${q.state}"><span>${q.state==='done'?'✓':i+1}</span><div><b>${escText(q.title)}</b><small>${chainStatus(q.state)}</small></div></li>`).join('')}</ol></details>`;
+  }
+  const characterChainPanel = giver => Quests.CHAINS.filter(c=>c.giver===giver&&c.id!=='isle-').map(c=>chainPanel(Quests.chainProgress(Profile.data,c.id))).join('');
+  const chainLine = giver => {
+    const c=Quests.CHAINS.find(c=>c.giver===giver);if(!c)return '';
+    const p=Quests.chainProgress(Profile.data,c.id);if(!p.started)return '';
+    if(p.complete)return p.ending;
+    if(p.next.state==='claimable')return _t("Ты справился с поручением. Забери награду — продолжим историю.");
+    if(p.next.state==='available')return _t("Следующая глава уже ждёт тебя.");
+    return '';
+  };
   // Общий рендер карточек заданий одного собеседника (giver — 'tavern' | 'mill').
   function questCards(giver) {
     // 2.2.7: у трактирщика новичку показываем не больше двух ещё не взятых заданий; остальные открываются по мере выполнения
@@ -1756,7 +1770,7 @@ const Screens = (() => {
       if (free > 0) { free--; return true; }
       hidden++; return false;
     });
-    return (giver==='lighthouse'?islandChainPanel():'') + all.map((q) => {
+    return (giver==='lighthouse'?islandChainPanel():characterChainPanel(giver)) + all.map((q) => {
       let act;
       if (q.claimed) act = _t("<span class=\"badge done\">Получено</span>");
       else if (!q.accepted) act = _t("<button type=\"button\" class=\"primary\" data-accept=\"{0}\">Взять задание</button>", [q.id]);
@@ -1772,6 +1786,17 @@ const Screens = (() => {
   // Особые реплики отдельных поручений (иначе — общие по персонажу)
   const QUEST_SAY = {
     accept: {
+      'fest-1': _t("Слышишь, как пусто на дороге? Гости не придут, пока боятся путей. Помоги вернуть им спокойствие."),
+      'fest-2': _t("Принеси в дом немного тепла. Три украшения — и гостям будет куда возвращаться."),
+      'fest-3': _t("У каждого гостя свой вкус. Собери разные припасы, чтобы никого не забыть."),
+      'mel-1': _t("Не всё решается силой, дружок. Бобёр оставил головоломку — попробуй взглянуть на неё иначе."),
+      'mel-2': _t("Жернова не останавливаются посреди работы. Попробуй выдержать три волны забега."),
+      'mel-3': _t("Редкий зверь редко показывается путникам. Если встретишь его, вспомни о нашем договоре."),
+      'bob-1': _t("Откроем первую страницу летописи. Две победы — и я покажу тебе прямую четвёрку."),
+      'bob-2': _t("У каждого зверя своя повадка. Встреть четырёх разных, а я научу тебя видеть второй ход."),
+      'bob-3': _t("Опыт растёт не от слов, а от дороги. Достигни пятого уровня, и мы займёмся каскадом."),
+      'bob-4': _t("Каскад можно подготовить заранее. Пятнадцать побед помогут научиться замечать закономерности."),
+      'bob-5': _t("Двенадцать встреч — двенадцать историй. Собери их, и мы откроем последнюю страницу уроков."),
       'isle-5': _t("Три страницы у нас. Вернись на вышку и восстанови порядок событий. Возможно, там осталась последняя запись."),
       'isle-4': _t("В дневнике капитана не хватает трёх страниц. Осмотри лагерь, вышку и обломки шлюпки. Не ищи боя без необходимости."),
       'isle-1': _t("Когда-то за горизонт ушла экспедиция. Капитан отметил остров в дневнике, но команда не вернулась. Для начала выясни, кто теперь живёт на острове."),
@@ -1782,6 +1807,17 @@ const Screens = (() => {
       'lh-diary': _t("Капитан сам расскажет, где что лежит — если его как следует попросить. Дневник всегда при нём."),
     },
     claim: {
+      'fest-1': _t("Дороги снова открыты! Теперь нужно место, где гости почувствуют себя дома."),
+      'fest-2': _t("Вот теперь уютно. Осталось наполнить стол припасами, и праздник состоится."),
+      'fest-3': _t("Слышишь музыку? Это и твой праздник. Садись ближе к огню!"),
+      'mel-1': _t("А ведь и правда, терпение важнее спешки! Теперь проверим твою выносливость."),
+      'mel-2': _t("Три волны позади. Остался трофей, который я поставлю на полку над жерновами."),
+      'mel-3': _t("Вот это находка! Пусть каждый, кто зайдёт на мельницу, знает историю нашего дела."),
+      'bob-1': _t("Запись сделана. Теперь посмотрим, как из простых камней складывается дополнительный ход."),
+      'bob-2': _t("Ты уже знаешь, что мир не повторяется. Вот следующий урок — учись видеть продолжение."),
+      'bob-3': _t("Терпение окупилось. Теперь камни сами подскажут тебе путь к четвёрке."),
+      'bob-4': _t("Хорошо. Последний урок потребует ещё больше наблюдательности."),
+      'bob-5': _t("Теперь ты можешь сам учить других. Летопись открыта — продолжай свою историю."),
       'isle-5': _t("Теперь всё ясно. Команда укрылась на острове, а затем попыталась подать сигнал проходящим кораблям. Мы нашли их последнюю запись. Спасибо тебе."),
       'isle-4': _t("Теперь у нас все три страницы. Экспедиция пыталась уйти, но что-то заставило её вернуться в глубь острова. Это ещё не конец истории."),
       'isle-1': _t("Так вот кто поселился на острове. Твои наблюдения подтверждают: с тех пор, как капитан покинул эти воды, там многое изменилось."),
@@ -1861,7 +1897,7 @@ const Screens = (() => {
       const quests = questCards('mill');
       const scene = (typeof Art !== 'undefined' && Art.hasScene('mill'))
         ? ` style="background-image:linear-gradient(180deg, rgba(20,16,10,.7), rgba(20,16,10,.88)), url('${Art.sceneUrl('mill')}');background-size:cover;background-position:center"` : '';
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Мельница\">{0}\n        <div class=\"screen-body tavern-body mill-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Мельник-мыш</b><p class=\"hint\">{3}</p></div></div>\n          {5}\n          <h3>Задания</h3><div class=\"cards\">{4}</div>\n        </div></div>", [head(_t("Мельница")), scene, portrait, s.msg || MOUSE_LINES[0], quests, millForecast()]);
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Мельница\">{0}\n        <div class=\"screen-body tavern-body mill-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Мельник-мыш</b><p class=\"hint\">{3}</p></div></div>\n          {5}\n          <h3>Задания</h3><div class=\"cards\">{4}</div>\n        </div></div>", [head(_t("Мельница")), scene, portrait, s.msg || chainLine('mill') || MOUSE_LINES[0], quests, millForecast()]);
     },
     click(b) { questClick(b, 'mill'); },
   };
@@ -1895,7 +1931,7 @@ const Screens = (() => {
             <path d="M30 28 Q50 8 70 28 L66 32 Q50 20 34 32Z" fill="#2d4a6e"/></svg>`;
       const scene = (typeof Art !== 'undefined' && Art.hasScene('lighthouse'))
         ? ` style="background-image:linear-gradient(180deg, rgba(14,20,28,.55), rgba(14,20,28,.85)), url('${Art.sceneUrl('lighthouse')}');background-size:cover;background-position:center"` : '';
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Маяк\">{0}\n        <div class=\"screen-body tavern-body mill-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Тюлень-смотритель</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Поручения</h3><div class=\"cards\">{4}</div>\n        </div></div>", [head(_t("Маяк")), scene, portrait, s.msg || sealLine(), questCards('lighthouse')]);
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Маяк\">{0}\n        <div class=\"screen-body tavern-body mill-body\"{1}>\n          <div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n            <div class=\"npc-say\"><b>Тюлень-смотритель</b><p class=\"hint\">{3}</p></div></div>\n          <h3>Поручения</h3><div class=\"cards\">{4}</div>\n        </div></div>", [head(_t("Маяк")), scene, portrait, s.msg || chainLine('lighthouse') || sealLine(), questCards('lighthouse')]);
     },
     click(b) { questClick(b, 'lighthouse'); },
   };
@@ -2483,7 +2519,7 @@ const Screens = (() => {
         storyBlock += (cyc ? `<p class="hint">${_t("Новый поход: {0}. Стражи крепче, награды больше.", [cyc])}</p>` : '')
           + (newsList.length ? `<h4>${_t("Вести из деревни")}</h4><ul class="story-news-list">${newsList.map((n) => `<li>${n}</li>`).join('')}</ul>` : '')
           + (Story.finished(story) ? `${typeof Art !== 'undefined' && Art.has('items/heart') ? `<img class="heart-pic" src="${Art.url('items/heart')}" alt="">` : ''}<p class="hint"><i>${Story.EPILOGUE}</i></p><button type="button" class="primary" data-story-new="1">${_t("Начать новый поход")}</button>` : '');
-        body = _t("<div class=\"npc-row\"><span class=\"npc-portrait\">{0}</span>\n            <div class=\"npc-say\"><b>Бобёр-хранитель</b><p class=\"hint\">{1}</p></div></div>\n          {2}\n          <h3>Поручение дня</h3><div class=\"cards\"><div class=\"card quest-card {3}\">\n            <div class=\"card-body\"><span class=\"item-title\">Дежурный обход</span>\n              <span class=\"item-foot\">Победите в бою, впервые исследуйте достопримечательность или завершите занятие питомца сегодня.</span>\n              <span class=\"item-foot quest-reward\">Награда: {6} и порция каменной пыли</span></div>\n            <div class=\"card-act\">{4}</div></div></div>\n          <p class=\"hint\">Поручение обновляется каждый день, в полночь по вашему времени.</p>\n          {5}", [portrait, s.msg || BEAVER_LINES[0], storyBlock, q.claimed ? 'is-done' : '', qAct, trainBlock, money(Daily.libraryCoins(Profile.level()))]);
+        body = _t("<div class=\"npc-row\"><span class=\"npc-portrait\">{0}</span>\n            <div class=\"npc-say\"><b>Бобёр-хранитель</b><p class=\"hint\">{1}</p></div></div>\n          {2}\n          <h3>Поручение дня</h3><div class=\"cards\"><div class=\"card quest-card {3}\">\n            <div class=\"card-body\"><span class=\"item-title\">Дежурный обход</span>\n              <span class=\"item-foot\">Победите в бою, впервые исследуйте достопримечательность или завершите занятие питомца сегодня.</span>\n              <span class=\"item-foot quest-reward\">Награда: {6} и порция каменной пыли</span></div>\n            <div class=\"card-act\">{4}</div></div></div>\n          <p class=\"hint\">Поручение обновляется каждый день, в полночь по вашему времени.</p>\n          {5}", [portrait, s.msg || chainLine('library') || BEAVER_LINES[0], storyBlock, q.claimed ? 'is-done' : '', qAct, trainBlock, money(Daily.libraryCoins(Profile.level()))]);
         body += lessonsBlock(s);
       }
       return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Библиотека\">{0}{1}\n        <div class=\"screen-body tavern-body\"{2}>{3}</div></div>", [head(_t("Библиотека")), tabs([['npc', _t("Бобёр")], ['beasts', _t("Бестиарий")], ['items', _t("Вещи")], ['medals', _t("Медали")], ['chess', _t("Шахматы")], ['scrolls', _t("Свитки")], ['diary', _t("Дневник")]], s.tab), scene, body]);
@@ -4301,17 +4337,13 @@ const credits = {
     const npc=portraits[q.giver];
     return npc && Art.hasNpc(npc) ? Art.npcPortrait(npc) : Art.has('map/'+q.giver) ? Art.icon('map/'+q.giver,'journal-place-art') : villageStateIcon('available');
   };
-  const journalChains = (all) => {
-    const prefixes=['fest-','mel-','bob-','isle-'];
-    const chains=prefixes.map(prefix=>{
-      const known=all.filter(q=>q.id.startsWith(prefix));
-      if(!known.length)return '';
-      const total=Quests.LIST.filter(q=>q.id.startsWith(prefix)).length;
-      const done=known.filter(q=>q.claimed).length;
-      const title=String(known[0].title).split(':')[0];
-      return `<div class="journal-chain" data-chain="${prefix}"><b>${title}</b><span>${done} / ${total}</span><progress max="${total}" value="${done}" aria-label="${title}"></progress></div>`;
-    }).filter(Boolean);
+  const journalChains = () => {
+    const chains=Quests.CHAINS.map(c=>chainPanel(Quests.chainProgress(Profile.data,c.id))).filter(Boolean);
     return chains.length ? `<section class="journal-chains"><h3>${_t("Цепочки заданий")}</h3><div>${chains.join('')}</div></section>` : '';
+  };
+  const journalStory = () => {
+    const p=Story.progress(Profile.data.story), next=p.next&&Story.BY_ID[p.next.id];
+    return `<section class="journal-story-path"><div class="journal-story-head">${Art.has('items/heart')?'<img src="'+Art.url('items/heart')+'" alt="">':''}<div><b>${_t("Осколки Великого Сердца")}</b><small>${p.done} / ${p.total}</small><progress max="${p.total}" value="${p.done}" aria-label="${_t("Сюжет")}"></progress></div></div><div class="journal-story-steps">${p.steps.map((ch,i)=>`<span class="${ch.done?'done':ch.locked?'locked':'open'}" title="${ch.done?_t("Завершено"):ch.locked?_t("Закрыто"):_t("Доступно")}">${ch.done?'✓':i+1}</span>`).join('')}</div>${p.complete?`<p>${escText(Story.EPILOGUE)}</p>`:next?`<div class="journal-story-next"><div><small>${_t("Следующая цель")}</small><b>${escText(next.title)}</b><span>${escText(next.where)}</span></div><button type="button" data-journal-story="${next.id}">${_t("Показать на карте")}</button></div>`:''}</section>`;
   };
   const questJournal = {
     html() {
@@ -4332,12 +4364,13 @@ const credits = {
       const nav = Object.keys(groups).map(k => [k, labels[k] + ' · ' + groups[k].length]);
       return `<div class="modal quest-journal" role="dialog" aria-label="${_t("Журнал заданий")}">${head(_t("Журнал заданий"))}${tabs(nav, s.tab)}
         <div class="screen-body"><div class="journal-intro"><span class="hint">${_t("Взятые задания и награды в одном месте.")}</span><button type="button" data-journal-daily="1">${_t("Задания дня")}</button></div>
-        ${journalChains(all)}
+        ${journalStory()}${journalChains()}
         <div class="card-list">${rows || `<p class="hint">${_t("В этом разделе нет заданий.")}</p>`}</div></div></div>`;
     },
     click(b) {
       if (b.dataset.tab && ['active', 'ready', 'done'].includes(b.dataset.tab)) { st.questJournal.tab = b.dataset.tab; return render(); }
       if (b.dataset.journalDaily) return open('today');
+      if(b.dataset.journalStory){const p=Story.progress(Profile.data.story);if(p.next?.id===b.dataset.journalStory){close();MapView.focusBoss(b.dataset.journalStory);}return;}
       if (b.dataset.questLocate) {
         const q = questJournalRows().find(x => x.id === b.dataset.questLocate && !x.claimed);
         if (q) { close(); MapView.focusQuest(q); }
