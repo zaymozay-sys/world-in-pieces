@@ -46,3 +46,18 @@ assert.strictEqual(count(html('medals'),'wk-medal-card'),Medals.GROUP_ORDER.leng
 assert.strictEqual(count(html('peoples'),'wk-people-card'),Factions.ORDER.length);
 for(const id of ['xp','talents','medals','peoples']) assert(!/undefined|NaN/.test(html(id)));
 console.log('wiki-diagrams: progression, talent and reward atlas match game data');
+global.Forge = require('../js/forge.js');
+global.Runes = require('../js/runes.js');
+global.Stones = require('../js/stones.js');
+global.ART_FILES = require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname,'../js/art-files.js'),'utf8')+'\nART_FILES');
+global.GEM_TYPES = Object.keys(GEM_SVG);
+global.Art = require('../js/art.js');
+assert.strictEqual(count(html('gear'),'wk-equip-slot'),Gear.SLOTS.length);
+assert.strictEqual(count(html('gear'),'wk-workshop-icon'),Gear.SLOTS.length);
+assert.strictEqual(count(html('sets'),'wk-set-step'),Object.keys(Gear.SETS.crown.bonuses).length);
+assert.strictEqual(count(html('forge'),'wk-temper-step'),Gear.TEMPER_MAX+1);
+assert.strictEqual(count(html('runes'),'wk-rune-card'),Runes.ORDER.length); // styles are separate attributes
+assert.strictEqual(count(html('gems'),'wk-gem-card'),Stones.COLORS);
+assert.strictEqual(count(html('craft'),'wk-recipe-part'),Forge.recipe('crown-sword',1).res.length+1);
+for(const id of ['gear','sets','forge','runes','gems','craft']) assert(!/undefined|NaN/.test(html(id)));
+console.log('wiki-diagrams: equipment, craft, rune and guardian-gem atlas match game data');
