@@ -98,6 +98,11 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.locator('[data-restier="'+tier+'"]').evaluate(e => e.classList.contains('on')),true);
       await page.evaluate(() => { Profile.data.xp = Hero.totalFor(21); Screens.close(); });
       await page.evaluate(() => Screens.open('shop'));
+      assert.equal(await page.locator('.shop-counter-scene').count(),1);
+      assert.equal(await page.locator('.shop-sections button img').count(),3);
+      assert.ok(await page.locator('.shop-sections button img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return imgs.every(i=>i.naturalWidth>0);}));
+      assert.ok(await page.evaluate(async()=>{const keys=['ui/shop-counter','ui/shop-display'];return (await Promise.all(keys.map(async k=>{const i=new Image();i.src=Art.url(k);await i.decode();return i.naturalWidth>0;}))).every(Boolean);}));
+      assert.match(await page.locator('.shop-counter-scene').evaluate(e=>getComputedStyle(e).backgroundImage),/shop-counter\.webp/);
       assert.equal(await page.locator('.shop-catalog.shop-grid-view').count(), 1);
       for(const key of ['grid','list','reset']){
         const b=page.locator('[data-shop-view="'+key+'"]');
@@ -151,6 +156,11 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         const icon = e.querySelector('.item-icon').getBoundingClientRect();
         const style=getComputedStyle(e); return {center: Math.abs((card.left+card.right-a.left-a.right)/2), size:a.width, icon:icon.width, border:style.borderTopWidth, shadow:style.boxShadow, background:style.backgroundColor};
       });
+      assert.match(await page.locator('.shop-grid-view > .card').first().evaluate(e=>getComputedStyle(e).backgroundImage),/shop-display\.webp/);
+      if(process.env.CI) {
+        const fs=require('node:fs');const dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true});await page.locator('.shop-grid-view > .card').first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(dir,'shop-display-'+width+'.png')});
+      }
       assert.ok(art.center <= 3, 'Изображение товара должно быть по центру: '+JSON.stringify(art));
       assert.ok(art.size >= (width === 390 ? 100 : 135), 'Витрина должна показывать крупный предмет: '+JSON.stringify(art));
       assert.ok(art.icon >= art.size-4, 'Предмет должен занимать практически всю область изображения');

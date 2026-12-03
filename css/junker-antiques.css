@@ -1,0 +1,52 @@
+/* Antiquities hut: illustrated interior, appraisal cards, and clearly separated bulk sale. */
+.modal.scene-theme[data-scene="junker"] {--scene-accent:#dec5a1;--scene-dark:#45382d;--junker-brass:#b49a72}
+.modal[data-scene="junker"] .screen-body > .npc-row::before {
+  content:"";display:block;grid-column:1/-1;aspect-ratio:16/6;min-height:110px;
+  background:url('../art/ui/junker-interior-illustrated.svg') center 52%/cover no-repeat;
+  border:3px double var(--junker-brass);border-radius:5px;box-shadow:0 3px 9px #0008;
+}
+.modal[data-scene="junker"] .npc-row {
+  display:grid;grid-template-columns:clamp(100px,23vw,160px) minmax(0,1fr);
+  gap:15px;padding:13px;border:3px double var(--junker-brass);border-radius:7px;
+  background:linear-gradient(135deg,#44372c,#27241f);box-shadow:0 3px 9px #0008;
+}
+.modal[data-scene="junker"] .npc-portrait {width:100%;height:auto;aspect-ratio:1;border-radius:7px}
+.modal[data-scene="junker"] .npc-say {background:#2c241ded;border-color:#b49a7280}
+.modal[data-scene="junker"] .npc-say b {font:700 clamp(18px,3vw,24px)/1.25 Georgia,serif;color:#ebd4ac}
+.modal[data-scene="junker"] .screen-body > h3 {font:700 23px/1.35 Georgia,serif;margin:17px 0 9px}
+.modal[data-scene="junker"] .screen-body > :is(.cards,.card-list) {
+  padding:10px;border:3px double #a58b67;border-radius:7px;background:linear-gradient(145deg,#40352a,#25221f);
+}
+.modal[data-scene="junker"] .card-list:has([data-junk-item]) {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:10px;
+}
+.modal[data-scene="junker"] .card:has([data-junk-item]) {
+  display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:7px;min-width:0;padding:12px;
+  border:1px solid #b49a727f;border-top:3px solid var(--t,#b49a72);border-radius:6px;
+  background:radial-gradient(ellipse at 50% 30%,#a08a5333,transparent 62%),linear-gradient(140deg,#3b3128,#252421);
+  box-shadow:0 3px 7px #0008;
+}
+.modal[data-scene="junker"] .card:has([data-junk-item]) > :is(.icon-wrap,.item-icon) {
+  display:grid;place-items:center;align-self:center;width:min(116px,100%);height:116px;
+  border:0;background:radial-gradient(ellipse,#d0b47e24,transparent 72%);box-shadow:none;overflow:visible;border-radius:0;
+}
+.modal[data-scene="junker"] .card:has([data-junk-item]) > :is(.icon-wrap,.item-icon) :is(img,svg) {width:100%;height:100%;object-fit:contain}
+.modal[data-scene="junker"] .card:has([data-junk-item]) > .card-body {width:100%;min-width:0;overflow-wrap:anywhere;flex:1}
+.modal[data-scene="junker"] .card:has([data-junk-item]) .item-title {font:700 17px/1.3 Georgia,serif;color:#efdbbb}
+.modal[data-scene="junker"] .card:has([data-junk-item]) > .card-act {width:100%;margin:0;justify-content:center}
+.modal[data-scene="junker"] [data-junk-item] {width:100%;min-height:44px;white-space:normal}
+.modal[data-scene="junker"] .reset:has([data-junk-all]) {
+  margin:10px 0;padding:9px;border:1px solid #d0ab6a7a;background:linear-gradient(135deg,#51402b,#2e261d);border-radius:6px;
+}
+.modal[data-scene="junker"] [data-junk-all] {min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.modal[data-scene="junker"] .quest-card {border-left:3px solid #bb9d6e;background:linear-gradient(130deg,#4a3b2deb,#28231ded),url('../art/ui/parchment.webp') center/cover}
+.modal[data-scene="junker"] .quest-card .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="junker"] .quest-card .card-act button {min-height:44px;white-space:normal}
+@media(max-width:640px) {
+ .modal[data-scene="junker"] .npc-row {grid-template-columns:84px minmax(0,1fr);padding:9px;gap:10px}
+ .modal[data-scene="junker"] .npc-row::before {aspect-ratio:16/7}
+ .modal[data-scene="junker"] .npc-say {padding:9px}
+ .modal[data-scene="junker"] .screen-body > :is(.cards,.card-list) {padding:7px}
+ .modal[data-scene="junker"] .card-list:has([data-junk-item]) {grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:7px}
+ .modal[data-scene="junker"] .card:has([data-junk-item]) > :is(.icon-wrap,.item-icon) {height:100px;width:min(100px,100%)}
+}

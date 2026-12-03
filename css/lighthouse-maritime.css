@@ -1,0 +1,57 @@
+/* Lighthouse: maritime atmosphere on the overview screens, not on the active puzzle. */
+.modal.scene-theme[data-scene="lighthouse"] {--scene-accent:#c5e0e3;--scene-dark:#253b43;--lh-brass:#b59b6d}
+.modal[data-scene="lighthouse"] .screen-body:has(> .npc-row)::before {
+  content:"";display:block;aspect-ratio:16/6;min-height:110px;margin:0 0 10px;
+  background:url('../art/ui/lighthouse-interior-illustrated.svg') center 46%/cover no-repeat;
+  border:3px double var(--lh-brass);border-radius:7px;box-shadow:0 4px 12px #0008;
+}
+.modal[data-scene="lighthouse"] .npc-row {
+  grid-template-columns:clamp(100px,23vw,160px) minmax(0,1fr);gap:16px;padding:14px;
+  border:3px double var(--lh-brass);border-radius:7px;
+  background:linear-gradient(130deg,#354b52,#202a33);box-shadow:0 3px 9px #0007;
+}
+.modal[data-scene="lighthouse"] .npc-portrait {width:100%;height:auto;aspect-ratio:1;border-radius:7px}
+.modal[data-scene="lighthouse"] .npc-say {background:#1d2b36e8;border-color:#98b8bd77}
+.modal[data-scene="lighthouse"] .npc-say b {font:700 clamp(18px,3vw,25px)/1.25 Georgia,serif;color:#d5e8e6}
+.modal[data-scene="lighthouse"] .screen-body > h3 {font:700 23px/1.35 Georgia,serif;margin:16px 0 9px}
+.modal[data-scene="lighthouse"] .screen-body > .cards {
+  padding:10px;border:3px double var(--lh-brass);border-radius:7px;background:linear-gradient(145deg,#293b43,#1d2630);
+}
+.modal[data-scene="lighthouse"] .quest-card {
+  padding:12px;min-width:0;border:1px solid #a5b6b266;border-left:3px solid #aed1da;
+  background:linear-gradient(125deg,#394950ea,#222c32ed),url('../art/ui/parchment.webp') center/cover;
+  border-radius:5px;box-shadow:0 2px 7px #0006;
+}
+.modal[data-scene="lighthouse"] .quest-card .card-body {min-width:0;overflow-wrap:anywhere}
+.modal[data-scene="lighthouse"] .quest-card .item-title {font:700 17px/1.35 Georgia,serif;color:#e0ece8}
+.modal[data-scene="lighthouse"] .quest-card .card-act button {min-height:44px;max-width:100%;white-space:normal}
+.modal[data-scene="lighthouse"] .isle-chain {
+  padding:12px;border:3px double var(--lh-brass);border-radius:7px;
+  background:linear-gradient(145deg,#394d53,#202c35);color:#e9ddbd;
+}
+.modal[data-scene="lighthouse"] .isle-chain-steps>div {background:#182a33aa;border-color:#a4b6b85c}
+.modal[data-scene="lighthouse"] .isle-chain-steps .current {border-color:#d6b77d}
+.modal[data-scene="lighthouse"] .isle-chain-steps .done {border-color:#9cbf8f}
+.modal[data-scene="lighthouse"] .lh-games-intro {
+  padding:12px;border:3px double var(--lh-brass);border-radius:7px;
+  background:linear-gradient(90deg,#172833ee,#21313be8),url('../art/ui/lighthouse-interior-illustrated.svg') center/cover;
+  color:#e7dcc0;
+}
+.modal[data-scene="lighthouse"] .lh-game-card {border-radius:7px;box-shadow:0 4px 10px #0008}
+.modal[data-scene="lighthouse"] .lh-game-card-head {
+  background:radial-gradient(ellipse at 5% 40%,color-mix(in srgb,var(--lh-accent) 22%,#283940),#1c2831 75%);
+}
+.modal[data-scene="lighthouse"] .lh-game-card-body {background:linear-gradient(145deg,#24323b,#1a232c)}
+.modal[data-scene="lighthouse"] .cards .card:has([data-lhbuy]) {
+  background:linear-gradient(130deg,#34454c,#1e2b34);border:1px solid #b59b6d99;border-radius:7px;
+}
+.modal[data-scene="lighthouse"] .cards .card:has([data-lhbuy]) .item-title {display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#e7d8b2}
+.modal[data-scene="lighthouse"] .cards .card:has([data-lhbuy]) .item-title .item-icon {width:64px;height:64px;box-shadow:none;border:0;background:none}
+.modal[data-scene="lighthouse"] [data-lhbuy] {min-height:44px;white-space:normal}
+@media(max-width:640px) {
+ .modal[data-scene="lighthouse"] .screen-body:has(> .npc-row)::before {aspect-ratio:16/7}
+ .modal[data-scene="lighthouse"] .npc-row {grid-template-columns:84px minmax(0,1fr);padding:10px;gap:10px}
+ .modal[data-scene="lighthouse"] .npc-say {padding:9px}
+ .modal[data-scene="lighthouse"] .screen-body > .cards {padding:7px}
+ .modal[data-scene="lighthouse"] .isle-chain {padding:8px}
+}
