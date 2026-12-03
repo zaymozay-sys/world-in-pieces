@@ -383,6 +383,44 @@ const Wiki = (() => {
     + diagram(_t("Другие боевые расходники"),worldGrid(['dust','honeyjar','storm','stoneskin'].map(k=>worldTile(itemArt(k),Gear.CONSUMABLES[k].name,Gear.CONSUMABLES[k].desc))),_t("Эликсиры жизни и силы находятся в отдельном разделе Алхимика."));
   const trophyDiagram = () => diagram(_t("Как вернуть трофеи"),'<div class="wk-alchemy-recipe">'+tile(img('monsters/wolf','wk-world-beast'),_t("Существо победило"),_t("Забирает до {0}",[Trophy.MAX_TAKE]))+'<span aria-hidden="true">→</span>'+tile(flask('health'),_t("Запас существа"),Trophy.KINDS.map(k=>Elixirs.KINDS[k].name).join(' · '))+'<span aria-hidden="true">→</span>'+tile(img('heroes/legend-human-m','wk-world-beast'),_t("Победа героя"),_t("Возвращается неиспользованный запас"))+'</div>',_t("Действует для обычных существ, которые могут забирать трофеи."));
 
+
+  // Учебные поля Маяка создаются на отдельных копиях с фиксированным зерном, не из сохранения игрока.
+  const gameArt = id => img('ui/'+id,'wk-workshop-icon');
+  const lighthouseBoard = (cells, label, marks=[]) => board(Array.from(cells),label,{mark:marks});
+  const miniGrid = cells => '<div class="wk-mini-grid">'+cells.join('')+'</div>';
+  const miniCell = (content,cls='') => '<span class="wk-mini-cell '+cls+'">'+content+'</span>';
+  const mirrorExample = () => {
+    const p=LHGames.mrNew(384).puz, lit=LHGames.mrTrace(p).lit;
+    return miniGrid(Array.from(p.mir,(m,i)=>miniCell((m===1?'／':m===2?'＼':p.gems[i]>=0?GEM_SVG[['sapphire','ruby','emerald','onyx'][p.gems[i]]]:'·'),lit[i]?'lit':'')));
+  };
+  const ropeExample = () => {
+    const p=LHGames.rpNew(384), colors=['#ee6966','#7db9ff','#f1cd68','#73d8a0','#cd90ed'];
+    let at=0; const paths=p.lens.map(n=>{const a=p.solution.slice(at,at+n);at+=n;return a;});
+    return '<div class="wk-mini-grid">'+Array.from(p.node,(k,i)=>{
+      const path=paths.findIndex(a=>a.includes(i)); return '<span class="wk-mini-cell wk-rope-cell" style="--rope:'+colors[path]+'">'+(k>=0?'●':'·')+'</span>';
+    }).join('')+'</div>';
+  };
+  const digExample = () => {
+    const p=LHGames.dgNew(384), i=Array.from(p.kind).findIndex(k=>k===0), h=LHGames.dgHint(p,i);
+    return miniGrid(Array.from(p.kind,(k,n)=>miniCell(n===i?'<b>'+h.t+' / '+h.x+'</b>':'?',n===i?'lit':'')));
+  };
+  const lhPlate = (id,body,note) => diagram(LHGames.GAME_NAME[id](),'<div class="wk-lh-plate">'+body+'</div>',note);
+  const lighthouseDiagrams = () => lhPlate('av',lighthouseBoard(LHGames.avNew(384).typ,_t("Учебное поле"))+tile(gameArt('lh-token'),_t("Запас камней"),'',String(LHGames.AV_RESERVE)),_t("Камни пополняются из конечного запаса. Линия из четырёх создаёт особый камень, из пяти и больше — линейный."))
+    +lhPlate('mr',mirrorExample()+tile(img('npc/seal-lighthouse-portrait','wk-world-beast'),_t("Направьте луч"),'',String(LHGames.MR_BOARDS)),_t("Поворачивайте зеркала, чтобы луч освещал все самоцветы. Светлые клетки показывают текущий путь луча."))
+    +lhPlate('td',miniGrid(Array.from(LHGames.tdNew(384).typ,(k,i)=>miniCell(GEM_SVG[['sapphire','ruby','emerald','onyx'][k]],i>=LHGames.N*(LHGames.N-2)?'water':'')))+tiles(tile('',_t("Подъём воды"),_t("Ходов"),String(LHGames.TD_RISE)),tile('',_t("Предел воды"),_t("Рядов"),String(LHGames.TD_MAX))),_t("Линия из четырёх отгоняет воду на ряд, из пяти и больше — на два."))
+    +lhPlate('rp',ropeExample()+tile('',_t("Пары узлов"),'',String(LHGames.RP_PAIRS)),_t("Пример решения: соединяйте узлы одного цвета соседними клетками, не перекрещивая пути."))
+    +lhPlate('dg',digExample()+tiles(tile('',_t("Самоцветы"),'',String(LHGames.DG_TREAS)),tile('',_t("Трещины"),'',String(LHGames.DG_TRAPS)),tile('',_t("Раскопки"),'',String(LHGames.DG_DIGS))),_t("На открытой клетке указано число соседних самоцветов и трещин."))
+    +diagram(_t("Очки и жетоны Маяка"),'<div class="wk-token-table">'+LHGames.GAMES.map(k=>'<div class="wk-token-row"><b>'+esc(LHGames.GAME_NAME[k]())+'</b><div>'+LHGames.TIERS[k].map((n,i)=>'<span>'+gameArt('lh-token')+'<strong>'+n+'</strong><small>×'+(i+1)+'</small></span>').join('')+'</div></div>').join('')+'</div>',_t("Пороги очков для получения от одного до пяти жетонов. Ниже первого порога — ноль жетонов."));
+  const arenaDiagrams = () => diagram(_t("Условия дня"),worldGrid(World.ARENA_RULES.map((r,i)=>worldTile(gameArt('rank-'+(i+1)),r.name,r.desc))),_t("Условие меняется ежедневно; победа даёт бонус к монетам {0}%.",[pct(World.RULE_BONUS)]))
+    +diagram(_t("Испытание дня"),worldGrid([worldTile(img('heroes/legend-human-m','wk-world-beast'),_t("Стандартный герой"),_t("Уровень {0}",[World.CH_HERO.level])),worldTile(img('monsters/wolf','wk-world-beast'),_t("Одинаковый противник"),_t("Попыток: {0}",[World.CH_TRIES])),worldTile(gameArt('medal-arena'),_t("Лучший результат"),_t("Пример победы"),String(World.challengeScore(true,.6,20,1)))]),_t("Пример очков: победа с 60% здоровья за 20 ходов."))
+    +diagram(_t("Забег: выбор после волны"),'<div class="wk-token-table">'+[1,5,10,Run.MAX_WAVE].map(w=>'<div class="wk-arena-wave"><b>'+esc(_t("Волна {0}",[w]))+'</b><span>'+esc(_t("Награда за волну"))+'</span><strong>'+Run.waveReward(w,100)+'</strong></div>').join('')+'</div>'+worldGrid([worldTile(gameArt('coin-gold'),_t("Забрать копилку"),_t("Вся накопленная награда"),'100%'),worldTile(gameArt('medal-arena'),_t("Поражение"),_t("Остаётся часть копилки"),String(pct(Run.LOSS_KEEP))+'%')]),_t("Условный пример с базовой наградой 100 монет. Монетных волн в сутки: {0}.",[Run.DAILY_WAVES]))
+    +diagram(_t("Забег мастера"),worldGrid([1,5,10,Run.MAX_WAVE].map(w=>{const m=Run.masterScale(w);return worldTile(gameArt('rank-'+Math.min(10,Math.ceil(w/3))),_t("Волна {0}",[w]),_t("Здоровье ×{0} · Урон ×{1}",[m.hp.toFixed(2),m.dmg.toFixed(2)]));})),_t("Открывается на уровне {0}. Рекорд ведётся отдельно.",[Run.MASTER_LEVEL]));
+  const rankDiagram = () => {
+    const a=World.freshArena();const stages=Array.from({length:World.STARS+1},(_,i)=>{const card=worldTile(gameArt('rank-'+(a.rank+1)),World.RANKS[a.rank],_t("Звёзды"),'★'.repeat(a.stars)+'☆'.repeat(World.STARS-a.stars));if(i<World.STARS)World.arenaResult(a,true);return card;});
+    return diagram(_t("От звезды к рангу"),worldGrid(stages),_t("Победа даёт звезду. После {0} звёзд ранг повышается; обычное поражение отнимает звезду, но не ранг.",[World.STARS]));
+  };
+  const chessDiagram = () => diagram(_t("Лестница шахматных наград"),'<div class="wk-lh-plate">'+img('chess/bob','wk-world-beast')+'<div class="wk-token-table">'+Chess.COINS.map((n,i)=>'<div class="wk-arena-wave"><b>'+esc(Tiers.LIST[i].name)+'</b><span>'+esc(_t("Первая победа"))+'</span><strong>'+esc(Tiers.moneyText(n))+'</strong></div>').join('')+'</div></div>',_t("Награда выдаётся только за первую победу на уровне без использования подсказок."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -503,15 +541,15 @@ const Wiki = (() => {
       go: [['alchemist', () => _t("Алхимик")]] },
     { id: 'lighthouse', sec: 'games', title: () => _t("Маяк: мини-игры и жетоны"), keys: 'маяк мини-игры жетоны обвал зеркала прилив канаты кладоискатель',
       body: () => p(_t("Хранитель маяка предлагает пять мини-игр: «Обвал», «Зеркала», «Прилив», «Канаты» и «Кладоискатель». В каждой {0 зачётный раунд|зачётных раунда|зачётных раундов} в день; дополнительные раунды — за билеты.", [LHGames.DAILY_PLAYS]))
-        + p(_t("За раунд даётся от 1 до 5 жетонов — по набранным очкам. Жетоны меняются в лавке маяка на билеты на лишний раунд и украшения визитки героя; боевых вещей там нет, поэтому игра не усиливает героя в боях.")),
+        + p(_t("За раунд даётся от 0 до 5 жетонов — по набранным очкам. Жетоны меняются на билеты и украшения; боевых преимуществ они не дают.")) + lighthouseDiagrams(),
       go: [['lighthouse', () => _t("Маяк")]] },
     { id: 'chess', sec: 'games', title: () => _t("Шахматы с Бобром"), keys: 'шахматы бобёр библиотека монеты подсказка',
       body: () => p(_t("В Библиотеке на вкладке «Шахматы» можно сыграть с Бобром: вы — белые. Десять уровней по цветам; за первую победу на каждом уровне — монеты, чем выше уровень, тем больше."))
-        + p(_t("Подсказка доступна в любой момент, но партия с подсказкой не даёт награды за первую победу. Ход можно вернуть, а после партии — открыть разбор ошибок.")),
+        + p(_t("Подсказка доступна в любой момент, но партия с подсказкой не даёт награды за первую победу. Ход можно вернуть, а после партии — открыть разбор ошибок.")) + chessDiagram(),
       go: [['library', () => _t("Библиотека")]] },
     { id: 'arena', sec: 'games', title: () => _t("Арена"), keys: 'арена тени ранги титулы испытание дня',
       body: () => p(_t("Тени — копии героев других народов: побеждайте их, чтобы подниматься в рангах ({0}) и получать титулы. Испытание дня — одно поле и один противник на всех, три попытки.", [World.RANKS.join(', ')]))
-        + p(_t("Забег мастера доступен с 71-го уровня. Тени получают всё больше здоровья и урона с каждой волной, чередуют оглушение, отраву и щит; рекорд мастера ведётся отдельно.")),
+        + p(_t("Забег мастера доступен с 71-го уровня. Тени получают всё больше здоровья и урона с каждой волной, чередуют оглушение, отраву и щит; рекорд мастера ведётся отдельно.")) + arenaDiagrams(),
       go: [['arena', () => _t("Арена")]] },
     { id: 'bestiary', sec: 'world', title: () => _t("Существа: каталог"), keys: 'существа монстры звери бестиарий каталог',
       body: () => p(_t("Все существа игры по семействам. Нажмите на существо, чтобы узнать, что с него падает, какие у него приёмы и где его искать."))
@@ -667,7 +705,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'ranks', sec: 'games', title: () => _t("Ранги арены"), keys: 'ранги арена звёзды титулы бронза серебро медали',
       body: () => p(_t("За победы над тенями на арене вы получаете звёзды ({0} на ранг) и поднимаетесь в рангах; за ранги даются титулы и награды.", [World.STARS]))
-        + `<div class="wk-grid">${World.RANKS.map((r, i) => `<div class="wk-card">${img('ui/rank-' + (i + 1), 'wk-portrait')}<span>${esc(r)}</span></div>`).join('')}</div>`,
+        + rankDiagram() + `<div class="wk-grid">${World.RANKS.map((r, i) => `<div class="wk-card">${img('ui/rank-' + (i + 1), 'wk-portrait')}<span>${esc(r)}</span></div>`).join('')}</div>`,
       go: [['arena', () => _t("Арена")]] },
     { id: 'supplylist', sec: 'gear', title: () => _t("Расходники, стрелы и эликсиры"), keys: 'расходники зелья стрелы боеприпасы эликсиры свитки пыль каталог',
       body: () => p(_t("Всё, что берётся в бой и тратится: расходники ранца, боеприпасы и эликсиры Алхимика.")) + supplyDiagrams()
