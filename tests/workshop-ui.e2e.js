@@ -221,8 +221,12 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       });
       await page.locator('[data-tab="craft"]').click();
       assert.match(await page.locator('.craft-unit [data-craft]:enabled').first().evaluate(e=>getComputedStyle(e).borderImageSource),/btn-gold\.webp/,'Создание вещи — основное золотое действие');
+      await page.evaluate(()=>{window.__forgeSounds=0;Sound.forge=()=>{window.__forgeSounds++;};});
       await page.locator('.craft-unit [data-craft]:enabled').first().click();
       assert.equal(await page.locator('.workshop-success.forge-spark').count(), 1);
+      assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
+      await page.evaluate(()=>Screens.refresh());
+      assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);

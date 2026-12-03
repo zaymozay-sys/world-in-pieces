@@ -420,6 +420,7 @@ const Screens = (() => {
       if (notice) {
         notice.classList.add('workshop-success', cur === 'forge' ? 'forge-spark' : 'shop-seal');
         notice.setAttribute('role', 'status');
+        if (cur === 'forge' && typeof Sound !== 'undefined' && typeof Sound.forge === 'function') Sound.forge();
       }
     }
     if (cur === 'forge') {

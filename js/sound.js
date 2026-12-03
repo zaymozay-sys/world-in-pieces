@@ -223,6 +223,14 @@ const Sound = (() => {
 
   return {
     piano, hang, celesta, gong,
+    // Негромкий одиночный металлический удар только после завершения работы кузнеца.
+    forge() {
+      if (muted) return;
+      const c = audio(); if (!c) return;
+      const time = c.currentTime + 0.005;
+      additive(c, master, 310, time, [[1,1,.27],[2.23,.48,.22],[3.71,.27,.16],[5.15,.12,.09]], .038, .008);
+      burst(c, master, time, .032, 2300, .9, .019);
+    },
     get muted() { return muted; },
     setMuted(v) {
       muted = Boolean(v);
