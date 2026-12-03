@@ -858,6 +858,7 @@ const ART_FILES = {
  "ui/family-stoneguards": "art/ui/family-stoneguards.webp",
  "ui/family-swamp": "art/ui/family-swamp.webp",
  "ui/family-undead": "art/ui/family-undead.webp",
+ "ui/forge-workbench": "art/ui/forge-workbench.webp",
  "ui/frame-bronze": "art/ui/frame-bronze.webp",
  "ui/frame-emerald": "art/ui/frame-emerald.webp",
  "ui/frame-gold": "art/ui/frame-gold.webp",

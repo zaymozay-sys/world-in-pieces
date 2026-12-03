@@ -69,6 +69,10 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       await page.locator('[data-tab="craft"]').click();
       assert.equal(await page.locator('.forge-stations [data-tab="craft"]').getAttribute('aria-pressed'),'true');
       assert.ok(await page.locator('.craft-unit .forge-cost-label').count()>0);
+      assert.ok(await page.locator('.forge-blueprint').count()>0);
+      assert.equal(await page.locator('.forge-blueprint-heading').count(),await page.locator('.forge-blueprint').count());
+      assert.match(await page.locator('.forge-blueprint').first().evaluate(el=>getComputedStyle(el).backgroundImage),/forge-workbench\.webp/);
+      assert.ok(await page.evaluate(async()=>{const i=new Image();i.src=Art.url('ui/forge-workbench');await i.decode();return i.naturalWidth===1200&&i.naturalHeight===800;}));
       if(process.env.CI){
         const fs=require('node:fs'); const dir=path.join(__dirname,'..','test-results','ui-scenes');
         fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,'forge-workbench-'+width+'.png')});

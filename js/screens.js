@@ -1378,7 +1378,7 @@ const Screens = (() => {
         const visible = recipes.filter(({ cost }) => !s.readyOnly || early || canPay(cost));
         const list = visible.map(({ b, cost }) => {
           const it = Gear.item({ id: b.id, tier: ct }), ckey = planKey({ mode: 'craft', itemId: b.id, tier: ct });
-          return `<div class="craft-unit">${itemCard(it, _t("{0} · из ресурсов цвета «{1}»", [Gear.RARITY_NAMES[b.rarity], Tiers.get(ct).name]), _t("<button type=\"button\" data-craft=\"{0}\" {1}>Создать</button>", [b.id, canPay(cost) ? '' : 'disabled']) + tryBtn('craft', b.id) + markBtn(b.id, ct))}<div class="forge-materials">${forgeSummary(cost)}${costHtml(cost, ckey)}</div></div>`;
+          return `<div class="craft-unit forge-blueprint"><div class="forge-blueprint-heading"><span>${_t("Чертёж")}</span><i aria-hidden="true"></i><span>${Tiers.get(ct).name}</span></div>${itemCard(it, _t("{0} · из ресурсов цвета «{1}»", [Gear.RARITY_NAMES[b.rarity], Tiers.get(ct).name]), _t("<button type=\"button\" data-craft=\"{0}\" {1}>Создать</button>", [b.id, canPay(cost) ? '' : 'disabled']) + tryBtn('craft', b.id) + markBtn(b.id, ct))}<div class="forge-materials">${forgeSummary(cost)}${costHtml(cost, ckey)}</div></div>`;
         }).join('');
         body = early ? `<p class="hint">${_t("Для начала — одна простая вещь. Остальные вещи и вкладки Кузницы откроются после первых боёв.")}</p><div class="card-list">${list}</div>` : _t("<div class=\"tabs sub\">{0}</div>\n          <p class=\"hint\">Цвет новой вещи (до цвета вашего уровня):</p>{1}<div class=\"card-list\">{2}</div>", [FILTERS.map(([k, label]) => `<button type="button" class="${k === s.filter ? 'on' : ''}" data-filter="${k}">${label}</button>`).join(''), tierPicker(top, ct, 'crafttier'), list]);
       }
