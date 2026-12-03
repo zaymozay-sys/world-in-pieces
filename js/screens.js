@@ -371,6 +371,31 @@ const Screens = (() => {
   }
   // Однократное подтверждение фактически совершённой покупки или работы.
   let workshopSuccess = null;
+  // Оригинальные предметные иллюстрации для рабочих мест кузницы; заголовки берём из самих вкладок.
+  const FORGE_ART = {
+    upgrade: 'gems/ruby', craft: 'ui/medal-craft', temper: 'spells/temper', refit: 'items/hammer',
+    ammo: 'items/ammo-bolt', compass: 'items/arrow-home', swap: 'resources/ore', repair: 'items/ancient-shield'
+  };
+  function decorateForgeStations(modal) {
+    const nav = modal.querySelector('.tabs:not(.sub)');
+    if (!nav) return;
+    nav.classList.add('forge-stations');
+    for (const btn of nav.querySelectorAll('button[data-tab]')) {
+      const art = FORGE_ART[btn.dataset.tab];
+      btn.setAttribute('aria-pressed', String(btn.classList.contains('on')));
+      if (!art || !Art.has(art)) continue;
+      const img = document.createElement('img'); img.src = Art.url(art); img.alt = ''; img.draggable = false;
+      const label = document.createElement('span'); label.textContent = btn.textContent;
+      btn.replaceChildren(img, label);
+    }
+    const selected = nav.querySelector('button.on');
+    const stock = modal.querySelector('.screen-body > .stock-line');
+    if (selected && stock) {
+      const scene = document.createElement('div'); scene.className = 'forge-scene-banner';
+      const title = document.createElement('strong'); title.textContent = selected.textContent;
+      scene.append(title); stock.before(scene);
+    }
+  }
   function decorateWorkshop() {
     if (cur !== 'forge' && cur !== 'shop') return;
     const modal = root.querySelector('.modal');
@@ -386,11 +411,15 @@ const Screens = (() => {
     }
     if (cur === 'forge') {
       modal.dataset.forgeTab = st.forge.tab;
+      decorateForgeStations(modal);
       const split = modal.querySelector('.forge-split'), detail = split && split.querySelector('.forge-detail');
       if (!detail) return;
       const cards = [...detail.querySelectorAll(':scope > .card')];
       if (cards.length === 2) {
         cards[0].classList.add('forge-before'); cards[1].classList.add('forge-result');
+        for (const [i, label] of [[0, _t("было")], [1, _t("станет")]]) {
+          const tag = document.createElement('span'); tag.className = 'forge-stage-label'; tag.textContent = label; cards[i].prepend(tag);
+        }
         detail.classList.add('forge-comparing');
       }
       if (st.forge.tab !== 'upgrade') return;
@@ -659,7 +688,7 @@ const Screens = (() => {
   }
   const haveNeed = (kind, tier, n) => {
     const have = Profile.res(kind, tier);
-    return `<span class="need ${have >= n ? 'ok' : 'no'}">${MonsterArt.resIcon(kind, tier)}${Bestiary.RESOURCES[kind].name} ${have}/${n}</span>`;
+    return `<span class="need ${have >= n ? 'ok' : 'no'}">${MonsterArt.resIcon(kind, tier)}${cur === 'forge' ? `<span class="forge-cost-label">${Bestiary.RESOURCES[kind].name}<b>${have}/${n}</b></span>` : `${Bestiary.RESOURCES[kind].name} ${have}/${n}`}</span>`;
   };
 
   /* =============== 1.6.5: ПОСТОЯННЫЙ КАТАЛОГ ЛАВКИ И ПРИМЕРКА =============== */
@@ -1056,7 +1085,7 @@ const Screens = (() => {
   ];
   // 2.0.7: позиция с двумя вариантами материала — два переключателя (data-vchoice = «ключ|позиция|вариант»); остальные — обычные счётчики
   const slotsHtml = (c, key) => c.slots.map((sl, i) => (sl.opts.length < 2 ? haveNeed(sl.opts[0].kind, c.tier, c.res.find((r) => r.kind === sl.opts[0].kind).n)
-    : `<span class="vgroup" role="group" aria-label="${_t("Материал на выбор")}">${sl.opts.map((o, k) => { const have = Profile.res(o.kind, c.tier); return `<button type="button" class="vopt ${k === sl.chosen ? 'on' : ''} ${have >= o.n ? 'ok' : 'no'}" aria-pressed="${k === sl.chosen}" data-vchoice="${key}|${i}|${k}">${MonsterArt.resIcon(o.kind, c.tier)}${Bestiary.RESOURCES[o.kind].name} ${have}/${o.n}</button>`; }).join('')}</span>`)).join('');
+    : `<span class="vgroup" role="group" aria-label="${_t("Материал на выбор")}">${sl.opts.map((o, k) => { const have = Profile.res(o.kind, c.tier); return `<button type="button" class="vopt ${k === sl.chosen ? 'on' : ''} ${have >= o.n ? 'ok' : 'no'}" aria-pressed="${k === sl.chosen}" data-vchoice="${key}|${i}|${k}">${MonsterArt.resIcon(o.kind, c.tier)}<span class="forge-cost-label">${Bestiary.RESOURCES[o.kind].name}<b>${have}/${o.n}</b></span></button>`; }).join('')}</span>`)).join('');
   const costBase = (c, key) => _t("<div class=\"costs\"><span class=\"need {0}\">Монеты: {1}</span>{2}</div>", [Profile.data.coins >= c.coins ? 'ok' : 'no', money(c.coins), c.slots && key ? slotsHtml(c, key) : c.res.map((r) => haveNeed(r.kind, r.tier, r.n)).join('')]);
   // 2.0.9: если не хватает — одной строкой, чего именно (вместо молча серой кнопки)
   const lackHtml = (c) => {
@@ -1075,6 +1104,14 @@ const Screens = (() => {
     return miss.length ? '<div class="lack"><b>' + _t("Не хватает") + ':</b> ' + miss.join(' ') + '</div>' : '';
   };
   const costHtml = (c, key) => costBase(c, key) + lackHtml(c);
+  // Отдельные ярлыки только для изменившихся характеристик.
+  const forgeStatDelta = (before, after) => {
+    const changed = Object.keys(after.stats).filter(k => after.stats[k] !== before.stats[k]);
+    return changed.length ? `<div class="forge-stat-deltas">${changed.map(k => {
+      const a = before.stats[k] || 0, b = after.stats[k] || 0;
+      return `<span class="forge-stat-delta"><span>${Gear.STAT_NAMES[k] || k}</span><span>${a} → <b class="${b > a ? 'gain' : 'loss'}">${b}</b></span></span>`;
+    }).join('')}</div>` : '';
+  };
   const forgeSummary = (c) => {
     const total = c.res.length + 1;
     const ready = c.res.filter((r) => Profile.res(r.kind, r.tier) >= r.n).length + Number(Profile.data.coins >= c.coins);
@@ -1226,7 +1263,7 @@ const Screens = (() => {
             const next = Gear.item({ ...Profile.item(s.sel), tier: it.tier + 1 });
             const lvlWarn = Hero.canWear(next.wt, Profile.level()) ? '' : _t("<p class=\"hint warn\">Вещь цвета «{0}» можно надеть с {1}-го уровня.</p>", [Tiers.get(next.tier).name, Hero.itemLevel(next.wt)]);
             const worn = Profile.equippedUid(it.uid), locked = worn && !canEditGear();
-            detail = _t("{0}<div class=\"arrow-down\">повышение до {1}</div>{2}\n              <h3>Стоимость (ресурсы того же цвета, что у вещи)</h3>{3}{4}\n              {5}\n              <div class=\"reset\"><button type=\"button\" data-do-upgrade=\"1\" {6}>Улучшить</button></div>", [itemCard(it, _t("Сейчас")), itemChip(next.tier), itemCard(next, Hero.pointsOn() ? _t("В очках снаряжения: {0} → {1}", [it.cost, next.cost]) : '') + (() => { const dl = Object.keys(next.stats).filter((k) => next.stats[k] !== it.stats[k]).map((k) => `${Gear.STAT_NAMES[k] || k} ${it.stats[k] || 0} → ${next.stats[k]}`).join(', '); return dl ? `<p class="hint">${_t("Было → стало: {0}", [dl])}</p>` : ''; })(), costHtml(cost, Forge.hasPlan(uref) ? planKey(uref) : null), lvlWarn, locked ? _t("<p class=\"hint warn\">Надетую вещь можно улучшать до первого хода боя или после его окончания.</p>") : '', canPay(cost) && !locked ? '' : 'disabled']);
+            detail = _t("{0}<div class=\"arrow-down\">повышение до {1}</div>{2}\n              <h3>Стоимость (ресурсы того же цвета, что у вещи)</h3>{3}{4}\n              {5}\n              <div class=\"reset\"><button type=\"button\" data-do-upgrade=\"1\" {6}>Улучшить</button></div>", [itemCard(it, _t("Сейчас")), itemChip(next.tier), itemCard(next, Hero.pointsOn() ? _t("В очках снаряжения: {0} → {1}", [it.cost, next.cost]) : '') + forgeStatDelta(it, next), costHtml(cost, Forge.hasPlan(uref) ? planKey(uref) : null), lvlWarn, locked ? _t("<p class=\"hint warn\">Надетую вещь можно улучшать до первого хода боя или после его окончания.</p>") : '', canPay(cost) && !locked ? '' : 'disabled']);
             if (Profile.item(it.uid).fit) detail += `<p class="hint">${_t("Перековка вещи сохранится после улучшения.")}</p>`;
             detail += `<div class="reset">${tryBtn('upgrade', it.uid)}</div>`;
           }
@@ -1265,8 +1302,8 @@ const Screens = (() => {
           if (!tc) detail = itemCard(it, _t("Закалка +{0} — максимум", [it.plus])) + intro;
           else {
             const nx = Gear.item({ ...e, plus: tc.plus }), can = it.plus < cap && Profile.data.coins >= tc.coins;
-            const delta = Object.keys(nx.stats).filter((k) => nx.stats[k] !== it.stats[k]).map((k) => `${Gear.STAT_NAMES[k] || k} ${it.stats[k]} → ${nx.stats[k]}`).join(', ');
-            detail = `${itemCard(it, '')}<div class="arrow-down">${_t("закалка до +{0}", [tc.plus])}</div>${itemCard(nx, delta || _t("Без прироста характеристик — бесплатно"))}${intro}
+            const delta = forgeStatDelta(it, nx);
+            detail = `${itemCard(it, '')}<div class="arrow-down">${_t("закалка до +{0}", [tc.plus])}</div>${itemCard(nx, delta ? '' : _t("Без прироста характеристик — бесплатно"))}${delta}${intro}
               <div class="costs"><span class="need ${Profile.data.coins >= tc.coins ? 'ok' : 'no'}">${_t("Монеты: {0}", [money(tc.coins)])}</span></div>
               <div class="row"><button type="button" class="primary" data-do-temper="1" ${can ? '' : 'disabled'}>${_t("Закалить")}</button></div>`;
             detail += `<div class="row">${tryBtn('temper', it.uid)}</div>`;
@@ -1282,7 +1319,7 @@ const Screens = (() => {
         if (s.sel && Profile.item(s.sel)) {
           const e = Profile.item(s.sel), it = Gear.item(e), miss = it.maxDur - it.dur;
           const btn = (n, label) => { const c = repairPrice(e, Math.min(n, miss)); return `<button type="button" data-do-repair="${n}" ${Profile.data.coins >= c && miss > 0 ? '' : 'disabled'}>${label} — ${money(c)}</button>`; };
-          detail = `${itemCard(it, '')}<div class="budget-bar"><i style="width:${Math.round(100 * it.dur / it.maxDur)}%"></i></div>
+          detail = `${itemCard(it, '')}<div class="budget-bar forge-durability" role="progressbar" aria-label="${_t("Прочность")}" aria-valuemin="0" aria-valuemax="${it.maxDur}" aria-valuenow="${it.dur}"><i style="width:${Math.round(100 * it.dur / it.maxDur)}%"></i></div>
             <p class="hint">${_t("Прочность {0} из {1}. Не хватает: {2}.", [it.dur, it.maxDur, miss])}</p>
             <div class="row">${[btn(1, '+1'), miss > 5 ? btn(5, '+5') : '', miss > 10 ? btn(10, '+10') : '', btn(miss, _t("Починить полностью"))].join('')}</div>`;
         }
@@ -3318,7 +3355,7 @@ const credits = {
         const lots = M.lots.map((l) => _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}{2}</span>\n            <span class=\"item-foot\">Цена: {3} · {4}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-mk-withdraw=\"{5}\">Снять</button></div></div>", [lotIcon(l), l.name, l.n > 1 ? ' × ' + l.n : '', money(l.price), Market.etaText(l.price, l.fair), l.id])).join('') || _t("<p class=\"hint\">Лотов нет. Выставьте что-нибудь на вкладке «Выставить».</p>");
         const log = M.log.map((r) => _t("<div class=\"bag-row\"><span>{0} — {1}{2} за {3}</span></div>", [new Date(r.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), r.name, r.n > 1 ? ' × ' + r.n : '', money(r.price)])).join('') || _t("<p class=\"hint\">Продаж ещё не было.</p>");
         const max=Village.maxLots(Profile.data.village);
-        body = `<section class="market-overview"><img src="art/npc/merchant-portrait.webp" alt=""><div><b>${_t("Мои лоты")}</b><strong>${M.lots.length} / ${max}</strong><progress value="${M.lots.length}" max="${max}" aria-label="${_t("Мои лоты")}"></progress></div></section>` + _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, max, lots, log]);
+        body = `<section class="market-overview market-lots-overview"><div><b>${_t("Мои лоты")}</b><strong>${M.lots.length} / ${max}</strong><progress value="${M.lots.length}" max="${max}" aria-label="${_t("Мои лоты")}"></progress></div></section>` + _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, max, lots, log]);
       } else if (s.tab === 'trader') {
         body = traderBody();
       } else {

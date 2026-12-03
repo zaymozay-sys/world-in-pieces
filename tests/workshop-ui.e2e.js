@@ -51,7 +51,28 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       }
       await page.evaluate(() => Screens.close());
       await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Profile.data.coins = 0; Screens.open('forge'); });
+      const stations=page.locator('.forge-stations [data-tab]');
+      assert.ok(await stations.count()>=2);
+      assert.equal(await page.locator('.forge-stations [data-tab] img').count(),await stations.count());
+      assert.equal(await page.locator('.forge-stations [aria-pressed="true"]').count(),1);
+      assert.ok(await stations.evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44;})));
+      assert.equal(await page.locator('.forge-scene-banner').count(),1);
+      const pick=page.locator('.forge-workshop [data-pick]').first();
+      if(await pick.count()){
+        await pick.click();
+        const comparison=page.locator('.forge-comparing');
+        if(await comparison.count()){
+          assert.equal(await comparison.locator('.forge-stage-label').count(),2);
+          assert.ok(await comparison.evaluate(el=>{const a=el.querySelector('.forge-before').getBoundingClientRect(),b=el.querySelector('.forge-result').getBoundingClientRect();return a.right<=b.left+1&&Math.abs(a.top-b.top)<2;}));
+        }
+      }
       await page.locator('[data-tab="craft"]').click();
+      assert.equal(await page.locator('.forge-stations [data-tab="craft"]').getAttribute('aria-pressed'),'true');
+      assert.ok(await page.locator('.craft-unit .forge-cost-label').count()>0);
+      if(process.env.CI){
+        const fs=require('node:fs'); const dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,'forge-workbench-'+width+'.png')});
+      }
       assert.ok(await page.locator('.craft-unit .forge-readiness progress').count() > 0);
       await page.locator('[data-forge-ready]').click();
       assert.equal(await page.locator('.craft-unit').count(), 0);
