@@ -275,6 +275,51 @@ const Wiki = (() => {
       worldTile(mapArt('guardhouse'),_t("Стража"),_t("Может отбить набег за плату"))
     ])+'<div class="wk-depth-chances">'+[0,Siege.HALL_MAX].map(l=>'<div><b>'+esc(_t("Ратуша: {0}",[l]))+'</b><strong>'+Siege.defense(l).minutes+' '+esc(_t("мин"))+'</strong><span>'+esc(_t("Потери добычи: {0}%",[pct(Siege.defense(l).theft)]))+'</span></div>').join('')+'</div>',_t("Если осада истекла, можно вернуть украденную добычу, победив похитителей."));
 
+  const villageIds=['hall','forge','shop','home','library','tavern','mill','kennel','bank','mail','artistWorkshop','jeweler'];
+  const villagePlate = () => {
+    const pts=villageIds.map(id=>{
+      const cells=HexMap.BUILDINGS[id].cells,q=cells.reduce((s,c)=>s+c[0],0)/cells.length,r=cells.reduce((s,c)=>s+c[1],0)/cells.length;
+      const p=HexMap.toPixel(q,r,16);return {id,x:p.x+245,y:p.y+214};
+    });
+    return '<svg class="wk-village-plate" viewBox="0 0 490 428" role="img" aria-label="'+esc(_t("Схема деревни"))+'"><ellipse cx="245" cy="214" rx="217" ry="192" fill="#27251e88" stroke="#b79a5c" stroke-dasharray="4 7"/>'+
+      '<path d="M28 214H462" stroke="#e4c78a55" stroke-width="12" stroke-linecap="round"/>'+pts.map((p,i)=>'<g><circle cx="'+p.x+'" cy="'+p.y+'" r="21" fill="#21171ecc" stroke="#bfa26a"/>'+
+      (hasArt('map/'+p.id)?'<image href="'+Art.url('map/'+p.id)+'" x="'+(p.x-27)+'" y="'+(p.y-27)+'" width="54" height="54"/>':'')+
+      '<circle cx="'+(p.x+20)+'" cy="'+(p.y+20)+'" r="10" fill="#d7b771" stroke="#302315"/><text x="'+(p.x+20)+'" y="'+(p.y+23.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#241a14">'+(i+1)+'</text></g>').join('')+'</svg>';
+  };
+  const buildingDiagrams = () => diagram(_t("Сердце деревни"),'<div class="wk-workshop-banner wk-siege-banner"><div><b>'+esc(_t("Путеводитель по поселению"))+'</b></div></div>'+villagePlate()+
+    '<div class="wk-village-index">'+villageIds.map((id,i)=>'<div><strong>'+(i+1)+'</strong>'+mapArt(id)+'<span>'+esc(HexMap.BUILDINGS[id].name)+'</span></div>').join('')+'</div>',
+    _t("Расположение основных зданий показано по игровым координатам; это условная схема, не масштабная карта."))
+    + diagram(_t("Когда открываются мастерские"),'<div class="wk-unlock-ladder">'+Object.entries(Unlocks.NEED).sort((a,b)=>a[1]-b[1]).map(([id,n])=>'<div class="wk-unlock-step"><strong>'+n+'</strong>'+mapArt(id)+'<div><b>'+esc(Unlocks.NAMES[id])+'</b><span>'+esc(_t("Побед: {0}",[n]))+(Unlocks.LEVEL_NEED[id]?' · '+esc(_t("Уровень {0}",[Unlocks.LEVEL_NEED[id]])):'')+'</span></div></div>').join('')+'</div>',_t("У Питомника есть дополнительное требование к уровню героя. Остальные здания без условий доступны сразу."));
+  const villageDiagrams = () => diagram(_t("Развитие мастерских"),'<div class="wk-village-upgrades">'+Village.IDS.map(id=>'<div class="wk-village-upgrade">'+img('ui/bg-'+(id==='hall'?'village':id),'wk-village-scene')+'<div><b>'+esc(Village.INFO[id].name)+'</b><span>'+esc(_t("До уровня {0}",[Village.maxOf(id)]))+'</span><strong>'+esc(Village.INFO[id].perk(Village.maxOf(id)))+'</strong></div></div>').join('')+'</div>',
+    _t("Показаны максимальные эффекты улучшений. Улучшения покупаются за монеты и остаются навсегда."))
+    + diagram(_t("Ратуша и торговые ряды"),'<div class="wk-workshop-banner wk-workshop-market"><div>'+mapArt('hall')+'<b>'+esc(HexMap.BUILDINGS.hall.name)+'</b></div></div><div class="wk-hall-ladder">'+[0,1,3,5,10].map(n=>'<div><b>'+esc(_t("Уровень {0}",[n]))+'</b><strong>'+Village.lots(n)+'</strong><span>'+esc(_t("Лоты"))+'</span><span>'+esc(_t("Сбор: {0}%",[Village.feePct(n)]))+'</span></div>').join('')+'</div>',_t("Рост Ратуши увеличивает число торговых мест, снижает сбор и усиливает оборону деревни."));
+  const economyDiagram = () => diagram(_t("Круговорот добычи"),'<div class="wk-economy-source">'+beastArt('wolf')+'<b>'+esc(_t("Победа и награда"))+'</b></div><div class="wk-economy-branches">'+
+    '<div><div class="wk-economy-head">'+workArt('coin-gold')+'<b>'+esc(_t("Монеты"))+'</b></div><div class="wk-recipe-arrow">↓</div>'+worldGrid([
+      worldTile(mapArt('shop'),_t("Лавка"),_t("Покупка вещей")),worldTile(mapArt('hall'),_t("Ратуша"),_t("Развитие зданий")),worldTile(mapArt('bank'),_t("Банк"),_t("Вклад"))
+    ])+'</div><div><div class="wk-economy-head">'+resArt('ore')+'<b>'+esc(_t("Ресурсы"))+'</b></div><div class="wk-recipe-arrow">↓</div>'+worldGrid([
+      worldTile(mapArt('forge'),_t("Кузница"),_t("Изготовление вещей")),worldTile(mapArt('alchemist'),_t("Алхимик"),_t("Расходники")),worldTile(mapArt('library'),_t("Библиотека"),_t("Свитки"))
+    ])+'</div></div>',_t("Добыча становится снаряжением и расходниками для новых приключений."));
+  const marketDiagrams = () => diagram(_t("Цена и время продажи"),'<div class="wk-workshop-banner wk-workshop-market"><div><b>'+esc(_t("Торговые ряды"))+'</b></div></div><div class="wk-market-table">'+[...Market.PRICE_STEPS,Market.NEVER].map(r=>{
+      const fair=100,price=Math.round(fair*r),m=Market.meanMinutes(price,fair);
+      return '<div><b>'+Math.round(r*100)+'%</b><span>'+esc(Tiers.moneyText(price))+'</span><i><em style="width:'+Math.min(100,(isFinite(m)?m:60)*100/60)+'%"></em></i><strong>'+esc(isFinite(m)?_t("В среднем {0} мин",[Math.round(m)]):_t("Не купят"))+'</strong></div>';
+    }).join('')+'</div>',_t("Пример при справедливой цене 100 медных монет. Это среднее ожидание, не гарантированный срок. Сбор за место платится при выставлении."))
+    + diagram(_t("Визиты странствующего торговца"),'<div class="wk-trader-intro">'+img('npc/trader-portrait','wk-world-beast')+'<div><b>'+esc(_t("Странствующий торговец"))+'</b><span>'+esc(_t("Визит раз в {0} дней",[Trader.CYCLE]))+'</span></div></div><div class="wk-trader-cycle">'+Array.from({length:Trader.CYCLE},(_,i)=>'<div class="'+(Trader.at(i*Trader.DAY,0).active?'wk-trader-present':'')+'"><b>'+(i+1)+'</b><span>'+esc(Trader.at(i*Trader.DAY,0).active?_t("Торговец"):_t("В пути"))+'</span></div>').join('')+'</div>',_t("Схема одного цикла, а не календарные даты. Редкие товары обмениваются на ресурсы."));
+  const bankDiagram = () => diagram(_t("Как растёт вклад"),'<div class="wk-workshop-banner wk-bank-banner"><div>'+workArt('coin-gold')+'<b>'+esc(_t("Банк"))+'</b></div></div><div class="wk-bank-ladder">'+[0,1,5,10,Math.ceil(Bank.RATE_MAX/Bank.RATE_STEP)].map(n=>'<div><b>'+esc(_t("Дней подряд: {0}",[n]))+'</b><div class="wk-bank-bar"><i style="width:'+Math.round(100*Bank.rate(n)/Bank.RATE_MAX)+'%"></i></div><strong>'+Number((Bank.rate(n)*100).toFixed(1))+'%</strong></div>').join('')+'</div>',_t("Ставка за сутки зависит от серии заходов. После пропуска серия сбрасывается; предел вклада зависит от уровня героя."));
+  const craftsDiagram = () => diagram(_t("Три промысла"),'<div class="wk-village-upgrades">'+Crafts.IDS.map(id=>'<div class="wk-village-upgrade">'+img('ui/bg-'+id,'wk-village-scene')+'<div><b>'+esc(Crafts.JOBS[id].name())+'</b><strong>'+esc(_t("{0} ч.",[Crafts.JOBS[id].hours]))+'</strong><span>'+esc(Crafts.JOBS[id].desc())+'</span></div></div>').join('')+'</div>',
+    _t("Запустите дело за монеты, дождитесь завершения и заберите результат. Время идёт даже при закрытой игре."));
+  const houseDiagram = () => diagram(_t("Уютный дом героя"),'<div class="wk-workshop-banner wk-workshop-armory"><div><b>'+esc(_t("Ваш дом"))+'</b></div></div><div class="wk-home-decor">'+Decor.SLOTS.map(s=>{
+    const it=Decor.ITEMS.find(x=>x.slot===s);
+    return worldTile(img('decor/'+it.id,'wk-world-beast'),Decor.SLOT_NAME[s](),it.name());
+  }).join('')+'</div>',_t("Украшения не повышают характеристики — это возможность сделать дом своим и получить косметические титулы."));
+  const residentsDiagram = () => diagram(_t("От поручения к награде"),'<div class="wk-trader-intro">'+img('npc/goblin-tavern-portrait','wk-world-beast')+'<div><b>'+esc(_t("Житель даёт поручение"))+'</b><span>'+esc(_t("Следующая цель"))+'</span></div></div>'+worldGrid([
+    worldTile(mapArt('tavern'),_t("Взять задание"),_t("Поговорите с жителем")),
+    worldTile(mapArt('hero-human-m'),_t("Выполнить цель"),_t("Следите за журналом заданий")),
+    worldTile(workArt('coin-gold'),_t("Забрать награду"),_t("Вернитесь к выдавшему поручение"))
+  ]),_t("Журнал подсказывает прогресс задания, а строка цели помогает найти нужное место или существо."));
+  const dailyDiagram = () => diagram(_t("Лента ежедневных наград"),'<div class="wk-day-rewards">'+Streak.REWARDS.map((r,i)=>'<div class="wk-day-tile"><strong>'+esc(_t("День {0}",[i+1]))+'</strong>'+
+    (r.coins?workArt('coin-gold')+'<span>'+esc(Tiers.moneyText(r.coins))+'</span>':'')+Object.entries(r.cons||{}).map(([id,n])=>itemArt(id)+'<span>×'+n+'</span>').join('')+'</div>').join('')+'</div>',
+    _t("Лента продолжается после пропуска. За полную неделю подряд есть дополнительная награда."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -376,11 +421,11 @@ const Wiki = (() => {
         + p(_t("Гнёзда под самоцветы делает пробойник, его продаёт Журавль.")),
       go: [['jeweler', () => _t("Ювелирная лавка")]] },
     { id: 'buildings', sec: 'home', title: () => _t("Когда открываются здания"), keys: 'здания открываются победы лавка кузница таверна',
-      body: () => p(_t("Здания открываются по числу побед; остальные доступны сразу."))
+      body: () => p(_t("Здания открываются по числу побед; остальные доступны сразу.")) + buildingDiagrams()
         + ul(Object.entries(Unlocks.NEED).sort((a, b) => a[1] - b[1]).map(([id, n]) => `${img('ui/bg-' + id, 'wk-thumb')}${_t("{0} — после {1}", [Unlocks.NAMES[id], n])}`)),
       go: [] },
     { id: 'village', sec: 'home', title: () => _t("Улучшения деревни"), keys: 'деревня ратуша мельница питомник алхимик улучшения',
-      body: () => p(_t("Золото можно вложить в здания деревни — улучшения остаются навсегда. Уровней у зданий до {0}.", [Village.MAX]))
+      body: () => p(_t("Золото можно вложить в здания деревни — улучшения остаются навсегда. Уровней у зданий до {0}.", [Village.MAX])) + villageDiagrams()
         + p(_t("В Гардеробе — титулы и рамки портрета.")),
       go: [['village', () => _t("Улучшения деревни")]] },
     { id: 'pets', sec: 'home', title: () => _t("Питомцы и яйца"), keys: 'питомец приручить яйцо инкубатор уход ум',
@@ -449,7 +494,7 @@ const Wiki = (() => {
         + p(_t("Если не знаете, что делать дальше, загляните в статьи о бое, уровнях и ваших заклинаниях.")),
       go: [] },
     { id: 'economy', sec: 'home', title: () => _t("Экономика: монеты и траты"), keys: 'монеты золото цены доход траты ремонт обмен продажа износ деньги',
-      body: () => p(_t("Монеты приносят победы над существами (чем сильнее существо и цвет, тем больше), сундуки, арена, задания жителей и сюжет. С цветом растут и доходы, и цены: вещь на высоком цвете стоит больше, чем на низком."))
+      body: () => p(_t("Монеты приносят победы над существами (чем сильнее существо и цвет, тем больше), сундуки, арена, задания жителей и сюжет. С цветом растут и доходы, и цены: вещь на высоком цвете стоит больше, чем на низком.")) + economyDiagram()
         + `<h4 class="wk-fam">${_t("Куда уходят монеты")}</h4>`
         + ul([_t("<b>Лавка</b>: вещи и расходники. Эпические вещи в лавке не продаются: их куют, находят или получают в событиях."), _t("<b>Кузница</b>: вещь стоит {0}% цены лавки (редкая и эпическая — {1}%), из них {2}% платятся монетами мастеру, остальное — ресурсами.", [pct(Forge.PRICE_SHARE.common), pct(Forge.PRICE_SHARE.rare), pct(Forge.COIN_SHARE)]), _t("<b>Ремонт</b>: вещи изнашиваются в боях. Прочность вещи — {0} плюс {1} за каждый цвет. Полный ремонт стоит треть цены вещи.", [Gear.DUR_BASE, Gear.DUR_STEP]), _t("<b>Закалка вещей</b>: до {0 ступени|ступеней|ступеней}, каждая дороже предыдущей (от {1}% до {2}% цены вещи).", [Gear.TEMPER_MAX, pct(Gear.TEMPER_COST ? Gear.TEMPER_COST[0] : 0.4), pct(Gear.TEMPER_COST ? Gear.TEMPER_COST[Gear.TEMPER_COST.length - 1] : 3.4)]), _t("<b>Деревня</b>: улучшения зданий остаются навсегда."), _t("<b>Таланты</b>: сброс очков стоит {0 монета|монеты|монет} (на первом уровне; дальше цена растёт с цветом).", [Balance.talents.respec]), _t("<b>Питомец</b>: корм, лакомства, дрессировка и ремонт.")])
         + `<h4 class="wk-fam">${_t("Обмен ресурсов")}</h4>`
@@ -477,7 +522,7 @@ const Wiki = (() => {
         + `<div class="wk-grid">${BASE.filter((a) => a.id !== 'glossary').map((a) => ({ id: a.id, t: String(a.title()) })).sort((x, y) => x.t.localeCompare(y.t, 'ru')).map((a) => wl(a.id, a.t)).join(' ')}</div>`,
       go: [] },
     { id: 'market', sec: 'home', title: () => _t("Торговые ряды и странствующий торговец"), keys: 'рынок торговые ряды лоты продажа торговец купцы комиссия',
-      body: () => p(_t("В Торговых рядах вы выставляете на продажу вещи, ресурсы, расходники и боеприпасы: до {0 лота|лотов|лотов} одновременно. Пока игра идёт без живых покупателей, лоты покупают странствующие купцы: чем ближе цена к справедливой, тем быстрее лот уйдёт. С продажи берётся комиссия {1}%.", [Market.MAX_LOTS, pct(Market.FEE)]))
+      body: () => p(_t("В Торговых рядах вы выставляете вещи, ресурсы, расходники и боеприпасы: базовый лимит {0 лота|лотов|лотов} одновременно. Лоты покупают странствующие купцы. Сбор за выставление — базовые {1}%; улучшение Ратуши снижает его.", [Market.MAX_LOTS, pct(Market.FEE)])) + marketDiagrams()
         + p(_t("Странствующий торговец приходит раз в {0 дня|дней|дней} на {1 день|дня|дней} (вкладка «Торговец» в Торговых рядах) и меняет редкие товары на ресурсы. Товаров четыре, у всех игроков одинаковых, и каждый можно купить один раз за визит.", [Trader.CYCLE, Trader.STAY])),
       go: [['market', () => _t("Торговые ряды")]] },
     { id: 'hunt', sec: 'world', title: () => _t("Охота, события недели и осада"), keys: 'охота редкий зверь события недели осада деревни похитители башни забор бонус',
@@ -497,7 +542,7 @@ const Wiki = (() => {
         + storyDiagram(),
       go: [] },
     { id: 'daily', sec: 'home', title: () => _t("Ежедневные награды"), keys: 'ежедневные лента заходов поручение библиотеки лотерея билет таверна головоломка дня серия',
-      body: () => ul([_t("<b>Лента заходов</b>: за каждый день, когда вы заходите, можно забрать одну из {0 награды|наград|наград} ленты. Пропуск ничего не сбрасывает, лента продолжается с того же места. За каждую полную неделю подряд — добавка {1}.", [Streak.REWARDS.length, Streak.WEEK_BONUS]), _t("<b>Поручение Библиотеки</b>: бобёр-хранитель даёт одно поручение в сутки: выиграть {0 бой|боя|боёв} за день", [Daily.LIB_GOAL]), _t("<b>Билет лотереи</b> в Таверне: один в сутки, беспроигрышный (любой исход что-то даёт), но в среднем отдача ниже цены, джекпот редок ({0}%).", [pct(Daily.TABLE.find((r) => r.kind === 'jackpot').chance)]), _t("<b>Головоломка дня</b>: одно поле на всех, 8 ходов, цель — набрать побольше очков (1–3 звезды).")])
+      body: () => dailyDiagram() + ul([_t("<b>Лента заходов</b>: за каждый день, когда вы заходите, можно забрать одну из {0 награды|наград|наград} ленты. Пропуск ничего не сбрасывает, лента продолжается с того же места. За каждую полную неделю подряд — добавка {1}.", [Streak.REWARDS.length, Streak.WEEK_BONUS]), _t("<b>Поручение Библиотеки</b>: бобёр-хранитель даёт одно поручение в сутки: выиграть {0 бой|боя|боёв} за день", [Daily.LIB_GOAL]), _t("<b>Билет лотереи</b> в Таверне: один в сутки, беспроигрышный (любой исход что-то даёт), но в среднем отдача ниже цены, джекпот редок ({0}%).", [pct(Daily.TABLE.find((r) => r.kind === 'jackpot').chance)]), _t("<b>Головоломка дня</b>: одно поле на всех, 8 ходов, цель — набрать побольше очков (1–3 звезды).")])
         + p(_t("Границы суток считаются по местному времени игрока.")),
       go: [] },
     { id: 'compass', sec: 'gear', title: () => _t("Компас и путевой дневник"), keys: 'компас стрелка домой метка пояс дневник телепорт',
@@ -506,14 +551,14 @@ const Wiki = (() => {
         + p(_t("Путевой дневник — одноразовый предмет, его делает Бобёр в Библиотеке. С ним метки на карте можно называть.")),
       go: [] },
     { id: 'bank', sec: 'home', title: () => _t("Банк"), keys: 'банк вклад проценты ставка серия',
-      body: () => p(_t("В Банке можно положить монеты под проценты. Ставка зависит от того, как давно вы заходите подряд: не заходили — ставка 0, каждый день серии добавляет {0}%, потолок {1}% в сутки. Проценты зачисляются при заходе в новые сутки. Предел вклада — {2}.", [(Bank.RATE_STEP * 100).toFixed(1), pct(Bank.RATE_MAX), Bank.CAP])),
+      body: () => p(_t("В Банке можно положить монеты под проценты. Каждый день серии добавляет {0}%, потолок {1}% в сутки. Проценты зачисляются при заходе в новые сутки. Базовый предел вклада — {2}, он растёт с уровнем героя.", [(Bank.RATE_STEP * 100).toFixed(1), pct(Bank.RATE_MAX), Bank.CAP])) + bankDiagram(),
       go: [] },
     { id: 'crafts', sec: 'home', title: () => _t("Промыслы"), keys: 'промыслы мельница питомник библиотека помол переписка корм',
-      body: () => p(_t("Промысел: «поставил, вернулся, забрал». Он занимает время (в том числе пока игра закрыта), стоит монет и возвращает чуть больше. В сутки не больше {0 сбора|сборов|сборов} на дело.", [Crafts.DAILY]))
+      body: () => p(_t("Промысел: «поставил, вернулся, забрал». Он занимает время (в том числе пока игра закрыта), стоит монет и возвращает чуть больше. В сутки не больше {0 сбора|сборов|сборов} на дело.", [Crafts.DAILY])) + craftsDiagram()
         + ul(Crafts.IDS.map((id) => _t("<b>{0}</b>: {1} ч. {2}", [esc(Crafts.JOBS[id].name()), Crafts.JOBS[id].hours, esc(Crafts.JOBS[id].desc())]))),
       go: [] },
     { id: 'house', sec: 'home', title: () => _t("Дом и зал трофеев"), keys: 'дом украшения зал трофеев титулы хозяин дома коллекционер',
-      body: () => p(_t("Дом украшают на {0} местах: {1}. Всего {2 украшение|украшения|украшений} за монеты. Силы они не дают, это просто красиво. Заполнив все места, вы получите титул «Хозяин дома»; 10 украшений в коллекции — «Коллекционер». Зал трофеев показывает ваши трофеи и медали.", [Decor.SLOTS.length, Decor.SLOTS.map((s) => Decor.SLOT_NAME[s]()).join(', '), Decor.ITEMS.length])),
+      body: () => p(_t("Дом украшают на {0} местах: {1}. Всего {2 украшение|украшения|украшений} за монеты. Силы они не дают, это просто красиво. Заполнив все места, вы получите титул «Хозяин дома»; 10 украшений в коллекции — «Коллекционер». Зал трофеев показывает ваши трофеи и медали.", [Decor.SLOTS.length, Decor.SLOTS.map((s) => Decor.SLOT_NAME[s]()).join(', '), Decor.ITEMS.length])) + houseDiagram(),
       go: [] },
     { id: 'mail', sec: 'home', title: () => _t("Почта и журнал судьбы"), keys: 'почта письма подарок журнал судьбы хроника',
       body: () => p(_t("Письма приходят от жителей деревни и от самой игры, когда выполнено условие: первая победа, уровень, медали и так далее. К части писем приложен подарок, его забирают один раз. Всего писем в игре: {0}.", [Mail.LETTERS.length]))
@@ -538,7 +583,7 @@ const Wiki = (() => {
         }).join(''),
       go: [] },
     { id: 'residents', sec: 'home', title: () => _t("Жители и поручения"), keys: 'жители поручения задания трактирщик мельник маяк старьёвщик алхимик награда',
-      body: () => p(_t("Жители деревни дают поручения с наградами. Строка «Следующая цель» внизу карты подскажет, что делать сейчас."))
+      body: () => p(_t("Жители деревни дают поручения с наградами. Строка «Следующая цель» внизу карты подскажет, что делать сейчас.")) + residentsDiagram()
         + Object.entries(BLD_NPC).map(([bid, npc]) => {
           const b = HexMap.BUILDINGS[bid]; if (!b) return '';
           const qs = (typeof Quests !== 'undefined' ? Quests.LIST : []).filter((q) => q.giver === bid);
