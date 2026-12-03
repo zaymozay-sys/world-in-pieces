@@ -285,7 +285,22 @@ const Quests = (() => {
     return true;
   }
 
-  return { LIST, ISLAND_CHEST_COINS, recordIslandClue, solveIslandSignal, islandObjectives, islandChain, list, find, canAccept, accept, canClaim, claim };
+
+  // Narrative overview only. Never mutates acceptance, reward or profile flags.
+  const CHAINS = [
+    {id:'fest-',giver:'tavern',title:()=>_t("Праздник в деревне"),intro:()=>_t("Трактирщик готовит общий праздник: сначала безопасные дороги, затем уют и угощение."),end:()=>_t("Гости собрались за одним столом. В деревне снова слышны смех и песни.")},
+    {id:'mel-',giver:'mill',title:()=>_t("Мукомол"),intro:()=>_t("Мельник мечтает доказать, что терпение и смекалка важны не меньше силы."),end:()=>_t("Мельник бережёт трофей на полке над жерновами — память о вашем общем деле.")},
+    {id:'bob-',giver:'library',title:()=>_t("Уроки Бобра"),intro:()=>_t("Бобёр записывает опыт героя в летопись и открывает уроки от простого к сложному."),end:()=>_t("Все пять уроков открыты. Теперь летопись продолжаете вы.")},
+    {id:'isle-',giver:'lighthouse',title:()=>_t("История Затерянного острова"),intro:()=>_t("Смотритель ищет следы экспедиции, которая так и не вернулась с острова."),end:()=>_t("Последняя запись экспедиции найдена; её история больше не потеряна.")}
+  ];
+  function chainProgress(data, id) {
+    const meta=CHAINS.find(c=>c.id===id);if(!meta)return null;
+    const steps=list(data,meta.giver).filter(q=>q.id.startsWith(id)).map(q=>({...q,state:q.claimed?'done':!q.ready?'locked':q.accepted?(q.done?'claimable':'active'):'available'}));
+    const next=steps.find(q=>!q.claimed)||null;
+    return {id,giver:meta.giver,title:meta.title(),intro:meta.intro(),ending:meta.end(),steps,next,done:steps.filter(q=>q.claimed).length,total:steps.length,started:steps.some(q=>q.accepted||q.claimed),complete:steps.every(q=>q.claimed)};
+  }
+
+  return { CHAINS, chainProgress, LIST, ISLAND_CHEST_COINS, recordIslandClue, solveIslandSignal, islandObjectives, islandChain, list, find, canAccept, accept, canClaim, claim };
 })();
 
 // Для тестов в Node.js (в браузере не используется).

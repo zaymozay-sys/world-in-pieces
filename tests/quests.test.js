@@ -222,3 +222,27 @@ console.log('quests: все тесты пройдены');
  assert.equal(Quests.solveIslandSignal(p,'wrong'),false);assert.equal(Quests.canClaim(p,'isle-5'),false);
  assert.ok(Quests.solveIslandSignal(p,'storm-light-depart'));assert.equal(Quests.solveIslandSignal(p,'storm-light-depart'),false);assert.ok(Quests.claim('isle-5'));assert.equal(Quests.claim('isle-5'),false);
 }
+
+{
+  const data=fresh(), snapshot=JSON.stringify(data);
+  for(const c of Quests.CHAINS){
+    const p=Quests.chainProgress(data,c.id);
+    assert.equal(p.done,0);assert.equal(p.total,c.id==='fest-'||c.id==='mel-'?3:5);
+    assert.equal(p.started,false);assert.equal(p.complete,false);
+  }
+  assert.equal(JSON.stringify(data),snapshot,'chain overview must not mutate a save');
+  data.accepted['fest-1']=true;data.wins=25;
+  assert.equal(Quests.chainProgress(data,'fest-').next.state,'claimable');
+  data.quests['fest-1']=true;
+  assert.equal(Quests.chainProgress(data,'fest-').next.id,'fest-2');
+  assert.equal(Quests.chainProgress(data,'fest-').next.state,'available');
+  data.quests['fest-2']=true;data.quests['fest-3']=true;
+  assert.equal(Quests.chainProgress(data,'fest-').complete,true);
+  const Story=require('../js/story.js');
+  const state={shards:{b1:true,b2:true,b3:true,b4:true}};
+  assert.equal(Story.progress(state).next.id,'b5');
+  assert.equal(Story.progress({shards:{}}).steps.find(c=>c.id==='b5').locked,true);
+  state.shards.b5=true;
+  assert.equal(Story.progress(state).complete,true);
+  assert.equal(Story.news(state),Story.NEWS[4],'final news must not be replaced by the previous chapter');
+}

@@ -73,6 +73,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await p.locator('[data-journal-state="received"]').count(),1);
       await p.evaluate(()=>{Profile.data.accepted['fest-1']=true;Screens.refresh();});
       assert.equal(await p.locator('[data-chain="fest-"] progress').getAttribute('max'), '3');
+      assert.equal(await p.locator('.journal-story-path progress').getAttribute('max'),'5');
+      assert.equal(await p.locator('.journal-story-path .journal-story-steps>span').count(),5);
+      assert.equal(await p.locator('[data-chain="fest-"]').getAttribute('open'),null);
+      await p.locator('[data-chain="fest-"] summary').click();
+      assert.equal(await p.locator('[data-chain="fest-"] [data-chapter-state="active"]').count(),1);
+      assert.equal(await p.locator('[data-chain="fest-"] [data-chapter-state="locked"]').count(),2);
+
       assert.equal(await p.evaluate(() => Screens.questPending()), 0);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
       await p.evaluate(()=>{Screens.close();MapView.devEnterTower(3);});

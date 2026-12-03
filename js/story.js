@@ -71,9 +71,13 @@ const Story = (() => {
     _t("Море успокоилось, а на севере дрожит земля: просыпается что-то огромное…"),
     _t("Грань цела. Над деревней всю ночь горит свет Сердца."),
   ];
-  const news = (story) => NEWS[Math.min(NEWS.length - 1, shards(story) + (finished(story) ? 1 : 0)) - 1] || '';
+  const news = (story) => newsAll(story).slice(-1)[0] || '';
   const newsAll = (story) => NEWS.slice(0, Math.min(NEWS.length, shards(story) + (finished(story) ? 1 : 0)));
   const EPILOGUE = _t("Сердцевина встала на место, и Великое Сердце забилось. Осколки вернулись в Грань, а твоё имя вписали в летопись. Но Грань велика: новые стражи уже слышат её зов…");
+  const progress = story => {
+    const steps=CHAPTERS.map(ch=>({id:ch.id,tier:ch.tier,final:!!ch.final,done:!!story?.shards?.[ch.id],locked:!!ch.final&&!finalOpen(story)}));
+    return {steps,done:steps.filter(ch=>ch.done).length,total:steps.length,next:steps.find(ch=>!ch.done&&!ch.locked)||null,complete:finished(story)};
+  };
   const cycle = (story) => (story && story.cycle) || 0;
   function newCycle(story) {                     // «новый поход»: осколки заново, стражи крепче
     if (!finished(story)) return false;
@@ -87,7 +91,7 @@ const Story = (() => {
     hurt: _t("Питомец пошатнулся, но не сдаётся. Ему нужен отдых в питомнике."),
   };
 
-  return { NEWS, news, newsAll, EPILOGUE, cycle, newCycle, PET_LINES, CHAPTERS, BY_ID, HP_MULT, POWER, scaleBoss, bossName, shards, finalOpen, finished, shardReward };
+  return { NEWS, news, newsAll, progress, EPILOGUE, cycle, newCycle, PET_LINES, CHAPTERS, BY_ID, HP_MULT, POWER, scaleBoss, bossName, shards, finalOpen, finished, shardReward };
 })();
 
 if (typeof module !== 'undefined') module.exports = Story;
