@@ -214,6 +214,67 @@ const Wiki = (() => {
     '<div class="wk-diagram-equation">'+itemArt('stone-1')+'<i>+</i>'+resArt('resin')+'<i>→</i>'+itemArt('crown-head')+'</div>',
     _t("Огранка и инкрустация действуют одновременно. Камень из гнезда можно извлечь, а новая огранка заменяет старую. Третье гнездо открывается особой заслугой. Огранка пояса увеличивает запас стрелок."));
 
+  const mapArt = id => img('map/'+id,'wk-workshop-icon');
+  const beastArt = id => img('monsters/'+id,'wk-world-beast');
+  const worldTile = (art,title,detail,extra='') => '<div class="wk-world-card">'+art+'<b>'+esc(title)+'</b><span>'+esc(detail)+'</span>'+(extra?'<strong>'+esc(extra)+'</strong>':'')+'</div>';
+  const worldGrid = items => '<div class="wk-world-grid">'+items.join('')+'</div>';
+  const mapPlate = () => {
+    // Учебный фрагмент — не карта конкретного сохранения. Геометрию берём из HexMap.
+    const cells=[], size=30, route=[[-2,0],[-1,0],[0,0],[1,0],[1,-1]], types=['meadow','forest','hills','swamp','water','village','fog'];
+    for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++)if(Math.abs(q+r)<=2){
+      const d=HexMap.dist({q,r},{q:0,r:0}), path=route.some(([a,b])=>a===q&&b===r);
+      const type=q===-2&&r===0?'village':path?'meadow':d===2&&q>=0?'fog':types[Math.abs(q*7+r*3)%5];
+      const p=HexMap.toPixel(q,r,size);cells.push({x:p.x+170,y:p.y+126,type,q,r});
+    }
+    const polygon=(x,y)=>Array.from({length:6},(_,i)=>{const a=(i*60-90)*Math.PI/180;return (x+size*Math.cos(a)).toFixed(2)+','+(y+size*Math.sin(a)).toFixed(2);}).join(' ');
+    const texture=t=>hasArt('map/tex-'+t)?'<image href="'+Art.url('map/tex-'+t)+'" width="1" height="1" preserveAspectRatio="xMidYMid slice"/>':'';
+    const fill={meadow:'#596648',forest:'#3e5138',hills:'#8d7861',swamp:'#53573a',water:'#315c70',village:'#9c805a',fog:'#23232b'};
+    const defs=types.map(t=>'<pattern id="wk-map-'+t+'" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="'+fill[t]+'"/>'+texture(t)+'</pattern>').join('');
+    const point=(q,r)=>cells.find(c=>c.q===q&&c.r===r);
+    const trail=route.map(([q,r])=>{const c=point(q,r);return c.x+','+c.y;}).join(' ');
+    const marker=(id,q,r)=>{const c=point(q,r);return hasArt('map/'+id)?'<image href="'+Art.url('map/'+id)+'" x="'+(c.x-20)+'" y="'+(c.y-20)+'" width="40" height="40"/>':'';};
+    return '<svg class="wk-map-plate" viewBox="0 0 340 252" role="img" aria-label="'+esc(_t("Учебный фрагмент карты")).replace(/"/g,'&quot;')+'"><defs>'+defs+'</defs>'+cells.map(c=>'<polygon points="'+polygon(c.x,c.y)+'" fill="url(#wk-map-'+c.type+')" stroke="#bc9a5b" stroke-width=".8"/>').join('')+'<polyline points="'+trail+'" fill="none" stroke="#f1d58b" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/>'+marker('hall',-2,0)+marker('hero-human-m',0,0)+marker('ev-cache',1,-1)+'</svg>';
+  };
+  const zoneDiagrams = () => diagram(_t("Атлас цветных земель"),'<div class="wk-journey-cover"><div class="wk-journey-cover-copy"><strong>'+esc(_t("За пределами деревни"))+'</strong></div></div>'+
+    '<div class="wk-zone-bands">'+Tiers.LIST.map(t=>'<div style="--wk-zone:'+t.edge+'"><i></i><b>'+esc(t.name)+'</b><span>'+esc(_t("Цвет {0}",[t.id]))+'</span></div>').join('')+'</div>',
+    _t("Чем дальше от деревни, тем опаснее существа. Цвет задаёт диапазон их уровней."))
+    + diagram(_t("Как читать карту"),mapPlate()+worldGrid([
+      worldTile(mapArt('hall'),_t("Деревня"),_t("Безопасная отправная точка")),
+      worldTile(mapArt('hero-human-m'),_t("Герой"),_t("Открывает соседние клетки")),
+      worldTile(mapArt('ev-cache'),_t("Тайник"),_t("Цель на открытой карте"))
+    ]),_t("Пунктир — пример маршрута. Тёмные клетки показывают туман войны. Схема не раскрывает координаты настоящего мира."))
+    + diagram(_t("Хозяева цветных земель"),worldGrid(Object.entries(HexMap.ZONES).map(([id,z])=>{
+      const boss=World.ZONE_BOSSES[id];
+      return worldTile(img('ui/zone-'+id,'wk-world-beast'),boss.title,boss.where,Tiers.get(z.tier).name);
+    })),_t("Хозяева зон отличаются от сюжетных стражей осколков."));
+  const dungeonDiagrams = () => {
+    const floors=[1,3,4,5,7,8,10,15];
+    return diagram(_t("Спуск в подземелье"),'<div class="wk-workshop-banner wk-dungeon-banner"><div><b>'+esc(_t("За каменными вратами"))+'</b></div></div><div class="wk-depth-ladder">'+floors.map(f=>{
+      const t=Tiers.get(HexMap.towerTier(f)),guard=Stones.guardColor(f);
+      return '<div class="wk-depth-step" style="--wk-zone:'+t.edge+'"><strong>'+esc(_t("Этаж {0}",[f]))+'</strong>'+mapArt(guard?'guardian-stone':'tower-stairs')+'<b>'+esc(t.name)+'</b><span>'+esc(guard?_t("Страж: {0}",[Stones.name(guard)]):_t("Ищите лестницу"))+'</span><small>×'+HexMap.towerDepth(f).toFixed(1)+'</small></div>';
+    }).join('')+'</div>',_t("Множитель показывает рост здоровья и урона существ от глубины. Каждый пятый этаж охраняется стражем."))
+    + diagram(_t("Минералы глубин"),worldGrid([3,7,8].map(f=>worldTile(mapArt('tower-stairs'),_t("Этаж {0}",[f]),Tiers.get(HexMap.towerTier(f)).name)))+
+      '<div class="wk-depth-minerals">'+Bestiary.DEEP_RESOURCES.map(k=>'<div>'+resArt(k)+'<span>'+esc(Bestiary.RESOURCES[k].name)+'</span></div>').join('')+'</div>',_t("На этих этажах гарантированно можно добыть все восемь видов минералов соответствующего цвета."))
+    + diagram(_t("Скорпионы и самоцветы"),worldGrid([1,5,10].map(c=>worldTile(beastArt('scorp'+c)+itemArt('stone-'+c),Stones.name(c),_t("Самоцвет своего цвета"))))+
+      '<div class="wk-depth-chances">'+[1,10,30,71].map(f=>'<div><b>'+esc(_t("Этаж {0}",[f]))+'</b><strong>'+Number((Stones.scorpChance(f)*100).toFixed(2))+'%</strong></div>').join('')+'</div>',_t("Скорпион может появиться на этаже; показан шанс выпадения самоцвета после победы."))
+    + diagram(_t("Печати и награды глубины"),'<div class="wk-depth-seals">'+[1,3,6,10].map(c=>worldTile(itemArt('stone-'+c)+itemArt('seal-stone'),Stones.name(c),_t("Этаж {0}",[Stones.sealFloor(c)]))).join('')+'</div>'+
+      '<div class="wk-depth-treasury">'+[10,15,20,25,30].map((f,i)=>worldTile(itemArt(['legend-blade','legend-crown','legend-robe','legend-gloves','legend-amulet'][i]),_t("Этаж {0}",[f]),_t("Награда за рекорд"))).join('')+'</div>',_t("Печать возвращает на уже достигнутый этаж. Награды Легенды Подземелий доступны с восьмого цвета героя."));
+  };
+  const compassDiagram = () => diagram(_t("Путеводитель странника"),worldGrid([
+    worldTile(itemArt('arrow-home'),Compass.NAME.home(),_t("Возврат к Ратуше")),
+    worldTile(itemArt('arrow-mark'),Compass.NAME.mark(),_t("Перенос к выбранной метке")),
+    worldTile(itemArt('travel-diary'),_t("Путевой дневник"),_t("Позволяет назвать метки"))
+  ])+'<div class="wk-rune-slots">'+[1,3,5,7,10].map(t=>'<div style="--wk-tier:'+Tiers.get(t).edge+'"><b>'+esc(Tiers.get(t).name)+'</b><span>'+Compass.cap(t)+'</span></div>').join('')+'</div>',_t("Числа показывают базовую вместимость каждого вида стрелок для пояса соответствующего цвета."));
+  const storyDiagram = () => '<details class="wk-story-spoilers"><summary>'+esc(_t("Показать стражей и финал сюжета"))+'</summary>'+diagram(_t("Осколки Великого Сердца"),'<div class="wk-story-gallery">'+Story.CHAPTERS.map((ch,i)=>'<div class="wk-story-card" style="--wk-zone:'+Tiers.get(ch.tier).edge+'">'+beastArt(ch.species)+'<div>'+img('ui/shard-'+(i+1),'wk-workshop-icon')+'<b>'+esc(ch.title)+'</b><span>'+esc(ch.where)+'</span></div></div>').join('')+'</div>',_t("Каждый страж отдаёт осколок один раз. Четыре осколка пробуждают последнего стража."))+'</details>';
+  const huntDiagrams = () => diagram(_t("Редкие обитатели мира"),worldGrid(RareHunt.SPECIES.map(id=>worldTile(beastArt(id),Bestiary.MONSTERS[id].name,_t("Редкий зверь")))),
+    _t("Цикл охоты: {0} дней, зверь остаётся на карте {1} дней.",[RareHunt.CYCLE,RareHunt.STAY]))
+    + diagram(_t("Круг недельных событий"),worldGrid(Events.LIST.map(e=>worldTile(img('ui/'+({hunt:'medal-arena',games:'medal-lines',travel:'medal-visit',craft:'medal-craft'}[e.id]),'wk-workshop-icon'),e.name(),e.desc()))),_t("События сменяются по понедельникам."))
+    + diagram(_t("Оборона деревни"),'<div class="wk-workshop-banner wk-siege-banner"><div><b>'+esc(_t("У ворот деревни"))+'</b></div></div>'+worldGrid([
+      worldTile(mapArt('gate-tower'),_t("Башни"),_t("Ослабляют нападающих")),
+      worldTile(mapArt('fence-side'),_t("Забор"),_t("Удерживает осаду и защищает добычу")),
+      worldTile(mapArt('guardhouse'),_t("Стража"),_t("Может отбить набег за плату"))
+    ])+'<div class="wk-depth-chances">'+[0,Siege.HALL_MAX].map(l=>'<div><b>'+esc(_t("Ратуша: {0}",[l]))+'</b><strong>'+Siege.defense(l).minutes+' '+esc(_t("мин"))+'</strong><span>'+esc(_t("Потери добычи: {0}%",[pct(Siege.defense(l).theft)]))+'</span></div>').join('')+'</div>',_t("Если осада истекла, можно вернуть украденную добычу, победив похитителей."));
+
   const BASE = [
     { id: 'battle', sec: 'battle', title: () => _t("Как устроен бой"), keys: 'бой battle combat камни линия ход таймер заклинания дополнительный ход',
       body: () => p(_t("Меняйте местами два соседних камня, чтобы собрать линию из трёх и больше камней одного цвета. Обсидиан наносит урон, а цветные камни дают запас для заклинаний. В режиме Магии урон наносят камни любого цвета."))
@@ -267,6 +328,7 @@ const Wiki = (() => {
       go: [['best', () => _t("Бестиарий")]] },
     { id: 'dungeon', sec: 'world', title: () => _t("Подземелье и скорпионы"), keys: 'подземелье башня этаж скорпион самоцвет страж',
       body: () => p(_t("Подземелье — отдельный лабиринт с туманом: в нём цвет существ от восьмого, а глубже восьмого этажа здоровье и урон растут на 30% за этаж. Каждый пятый этаж стережёт страж у лестницы."))
+        + dungeonDiagrams()
         + p(_t("Все восемь минералов гарантированно добываются на этажах 3 (цвет 8), 7 (цвет 9) и 8 (цвет 10)."))
         + p(_t("На этаже с шансом {0}% стоит скорпион (десять цветов, по цвету самоцветов). С него падает самоцвет своего цвета: шанс {1}% на первом этаже, +{2}% за этаж, не больше {3}%. Уровень героя на этот шанс не влияет.", [pct(HexMap.TOWER_SCORP_SPAWN || 0.7), Stones.SCORP.base * 100, Stones.SCORP.perFloor * 100, Stones.SCORP.cap * 100]))
         + p(_t("Вещи с существ подземелья падают только в комнатах, где вы ещё ни разу не побеждали; в зачищенной комнате остаются ресурсы и монеты."))
@@ -420,6 +482,7 @@ const Wiki = (() => {
       go: [['market', () => _t("Торговые ряды")]] },
     { id: 'hunt', sec: 'world', title: () => _t("Охота, события недели и осада"), keys: 'охота редкий зверь события недели осада деревни похитители башни забор бонус',
       body: () => `<h4 class="wk-fam">${_t("Охота за редким зверем")}</h4>`
+        + huntDiagrams()
         + p(_t("Раз в {0 дня|дней|дней} на карте на {1 день|дня|дней} появляется блуждающий редкий зверь ({2}) и уходит. Зверь один на всех игроков с одной картой.", [RareHunt.CYCLE, RareHunt.STAY, RareHunt.SPECIES.map((id) => Bestiary.MONSTERS[id].name).join(', ')]))
         + p(_t("За победу: монеты (втрое больше обычного тайника), {0} и трофей — счётчик побед над каждым видом хранится в зале трофеев.", [RareHunt.reward(1).res.map(([k, n]) => `${esc(Bestiary.RESOURCES[k].name)} ×${n}`).join(', ')]))
         + `<h4 class="wk-fam">${_t("События недели")}</h4>`
@@ -431,7 +494,7 @@ const Wiki = (() => {
     { id: 'story', sec: 'world', title: () => _t("Сюжет: Осколки Великого Сердца"), keys: 'сюжет осколки сердце стражи боссы дракон бобёр летопись',
       body: () => p(_t("Великое Сердце Грани раскололось, и самые крупные осколки достались сильнейшим существам — стражам своих земель. Бобёр-хранитель в Библиотеке ведёт летопись: кто владеет осколком и где его искать."))
         + p(_t("Стражей четыре, по одному на полосу цветов 2, 4, 6 и 8. Страж — обычное существо своего вида, но в {0 раз|раза|раз} крепче и сильнее, с короной на карте. Его можно побеждать снова, но осколок даётся один раз.", [Story.HP_MULT]))
-        + p(_t("Когда четыре осколка собраны, у северного края карты пробуждается последний страж — Древний дракон цвета 10. Победа над ним завершает сюжет.")),
+        + storyDiagram(),
       go: [] },
     { id: 'daily', sec: 'home', title: () => _t("Ежедневные награды"), keys: 'ежедневные лента заходов поручение библиотеки лотерея билет таверна головоломка дня серия',
       body: () => ul([_t("<b>Лента заходов</b>: за каждый день, когда вы заходите, можно забрать одну из {0 награды|наград|наград} ленты. Пропуск ничего не сбрасывает, лента продолжается с того же места. За каждую полную неделю подряд — добавка {1}.", [Streak.REWARDS.length, Streak.WEEK_BONUS]), _t("<b>Поручение Библиотеки</b>: бобёр-хранитель даёт одно поручение в сутки: выиграть {0 бой|боя|боёв} за день", [Daily.LIB_GOAL]), _t("<b>Билет лотереи</b> в Таверне: один в сутки, беспроигрышный (любой исход что-то даёт), но в среднем отдача ниже цены, джекпот редок ({0}%).", [pct(Daily.TABLE.find((r) => r.kind === 'jackpot').chance)]), _t("<b>Головоломка дня</b>: одно поле на всех, 8 ходов, цель — набрать побольше очков (1–3 звезды).")])
@@ -439,6 +502,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'compass', sec: 'gear', title: () => _t("Компас и путевой дневник"), keys: 'компас стрелка домой метка пояс дневник телепорт',
       body: () => p(_t("Стрелка компаса — расходник-телепорт: «домой» (к Ратуше) или «к метке» (на любую поставленную метку). Работают и хранятся только с надетым Поясом: запас каждого вида — {0} плюс цвет пояса.", [Compass.CAP_BASE]))
+        + compassDiagram()
         + p(_t("Путевой дневник — одноразовый предмет, его делает Бобёр в Библиотеке. С ним метки на карте можно называть.")),
       go: [] },
     { id: 'bank', sec: 'home', title: () => _t("Банк"), keys: 'банк вклад проценты ставка серия',
@@ -483,6 +547,7 @@ const Wiki = (() => {
       go: [] },
     { id: 'zones', sec: 'world', title: () => _t("Зоны мира"), keys: 'зоны карта цвета существа босс побережье подземелье башня',
       body: () => p(_t("Мир делится на зоны по цветам: чем дальше от деревни, тем выше цвет существ. В каждой зоне есть свой хозяин зоны."))
+        + zoneDiagrams()
         + ul(Object.entries(HexMap.ZONES).map(([z, d]) => `<b>${_t("Цвет {0}: {1}", [d.tier, esc(Tiers.get(d.tier).name)])}</b> — ${_t("хозяин зоны:")} ${mLink(d.species)}`))
         + p(`${_t("Подземелье и башня — отдельные места с туманом; подробности:")} ${wl('dungeon', _t("Подземелье и скорпионы"))}`)
         + p(_t("На побережье стоят цветные сундуки; ключи даёт тюлень на маяке, старьёвщик и алхимик. Серебряный сундук на дне открывается после трёх цветных.")),
