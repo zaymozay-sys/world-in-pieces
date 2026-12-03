@@ -385,8 +385,15 @@ const Screens = (() => {
       }
     }
     if (cur === 'forge') {
+      modal.dataset.forgeTab = st.forge.tab;
       const split = modal.querySelector('.forge-split'), detail = split && split.querySelector('.forge-detail');
       if (!detail) return;
+      const cards = [...detail.querySelectorAll(':scope > .card')];
+      if (cards.length === 2) {
+        cards[0].classList.add('forge-before'); cards[1].classList.add('forge-result');
+        detail.classList.add('forge-comparing');
+      }
+      if (st.forge.tab !== 'upgrade') return;
       const costs = detail.querySelector('.costs');
       if (!costs) return;
       const materials = document.createElement('section'); materials.className = 'forge-materials forge-upgrade-materials';
@@ -399,8 +406,7 @@ const Screens = (() => {
       for (const node of [...detail.children].slice([...detail.children].indexOf(costs))) materials.append(node);
       detail.append(materials);
       detail.classList.add('forge-detail-workbench');
-      const cards = detail.querySelectorAll(':scope > .card');
-      if (cards.length === 2) cards[1].classList.add('forge-result');
+
     } else if (st.shop.tab === 'buy') {
       const list = modal.querySelector('.cat-search');
       const catalog = list && modal.querySelector('.cat-search ~ .card-list');
@@ -1245,7 +1251,7 @@ const Screens = (() => {
             detail += `<div class="row">${tryBtn('refit', it.uid)}</div>`;
           }
         }
-        body = `<div class="two-col"><div class="item-list tall">${list}</div><div>${detail}</div></div>`;
+        body = `<div class="two-col forge-split" data-view="${s.view === 'detail' ? 'detail' : 'list'}"><div class="item-list tall">${list}</div><div class="forge-detail"><button type="button" class="forge-back" data-fback="1">${uiActionIcon('back')}<span>${_t("К списку")}</span></button>${detail}</div></div>`;
       } else if (s.tab === 'temper') {
         // 1.5.1: закалка вещей за золото. Предел шага даёт улучшение Кузницы (Ратуша → «Улучшения деревни»).
         const cap = Math.min(Gear.TEMPER_MAX, Village.temperCap(Profile.data.village));
@@ -1266,7 +1272,7 @@ const Screens = (() => {
             detail += `<div class="row">${tryBtn('temper', it.uid)}</div>`;
           }
         }
-        body = `<div class="two-col"><div class="item-list tall">${list}</div><div>${detail}</div></div>`;
+        body = `<div class="two-col forge-split" data-view="${s.view === 'detail' ? 'detail' : 'list'}"><div class="item-list tall">${list}</div><div class="forge-detail"><button type="button" class="forge-back" data-fback="1">${uiActionIcon('back')}<span>${_t("К списку")}</span></button>${detail}</div></div>`;
       } else if (s.tab === 'repair') {
         // 1.6.6: починка — полный ремонт вещи стоит треть её цены, пункты пропорционально; скидка народа на Кузницу действует
         const worn = Profile.data.items.map((e) => Gear.item(e)).filter((it) => it.dur < it.maxDur).sort((a, b) => a.dur / a.maxDur - b.dur / b.maxDur || b.tier - a.tier);
@@ -1282,7 +1288,7 @@ const Screens = (() => {
         }
         const allCost = worn.reduce((sum, it) => sum + repairPrice(Profile.item(it.uid)), 0);
         const all = worn.length > 1 ? `<div class="row"><button type="button" class="primary" data-do-repair-all="1" ${Profile.data.coins >= allCost ? '' : 'disabled'}>${_t("Починить всё ({0}) — {1}", [worn.length, money(allCost)])}</button></div>` : '';
-        body = `<div class="two-col"><div class="item-list tall">${list}</div><div>${detail}${all}</div></div>`;
+        body = `<div class="two-col forge-split" data-view="${s.view === 'detail' ? 'detail' : 'list'}"><div class="item-list tall">${list}</div><div class="forge-detail"><button type="button" class="forge-back" data-fback="1">${uiActionIcon('back')}<span>${_t("К списку")}</span></button>${detail}</div></div>${all}`;
       } else if (s.tab === 'swap') {
         // 1.7.5: обмен цветов ресурсов и подсказка «где добыть»
         // 2.0.6: обмен по фактическим ценам, количество выбирает игрок; меньше minTake обмен недоступен (потеря не меньше 10%)
@@ -1350,7 +1356,7 @@ const Screens = (() => {
     },
     click(b) {
       const s = st.forge, d = b.dataset;
-      if (d.tab) { s.tab = d.tab; s.msg = ''; return render(); }
+      if (d.tab) { s.tab = d.tab; s.msg = ''; s.view = 'list'; return render(); }
       if (d.cpMake) { s.msg = compassMake(d.cpMake) ? _t("Стрелка в поясе.") : _t("Не получилось: нужен пояс со свободным местом, монеты и ресурсы."); return changed(); }
       if (d.filter) { s.filter = d.filter; return render(); }
       if (d.forgeReady) { s.readyOnly = !s.readyOnly; return render(); }
@@ -1939,7 +1945,7 @@ const Screens = (() => {
   // ---- 1.8.8: мини-игры смотрителя маяка («Обвал», «Пирамида»), жетоны и лавка жетонов ----
   const lhData = () => (Profile.data.lh = LHGames.clean(Profile.data.lh));
   // камни мини-игр — те же рисунки, что на боевом поле (GEM_SVG); особый камень помечен значком поверх
-  const lhStone = (t, sp, extra) => (t < 0 ? '<i class="lh-hole"></i>' : `<i class="lh-stone${extra || ''}">${(typeof GEM_SVG !== 'undefined' && GEM_SVG[GEM_TYPES[t]]) || ''}${sp ? `<b class="lh-sp">${sp === 1 ? '✸' : '✦'}</b>` : ''}</i>`);
+  const lhStone = (t, sp, extra) => (t < 0 ? '<i class="lh-hole"></i>' : `<i class="lh-stone${extra || ''}">${typeof Art !== 'undefined' && Art.has('gems/' + GEM_TYPES[t]) ? `<img class="lh-gem-art" src="${Art.url('gems/' + GEM_TYPES[t])}" alt="" draggable="false">` : (typeof GEM_SVG !== 'undefined' && GEM_SVG[GEM_TYPES[t]]) || ''}${sp ? `<b class="lh-sp">${sp === 1 ? '✸' : '✦'}</b>` : ''}</i>`);
   // Уроки Бобра: поле 6×6 без новых камней, ходы ограничены; за первое прохождение — монеты и «способ»
   function lessonsBlock(s) {
     const lp = Profile.data.lessons = Lessons.clean(Profile.data.lessons);
@@ -2060,15 +2066,16 @@ const Screens = (() => {
   }
   function lhGamesHtml() {
     const s = st.lighthouse, d = lhData(), day = Daily.today(), g = s.game;
-    if (g) return LH_HTML[g.kind](g);
+    if (g) return `<section class="lh-game-room" data-lh-kind="${g.kind}"><h3 class="lh-game-heading">${LHGames.GAME_NAME[g.kind]()}</h3>${LH_HTML[g.kind](g)}</section>`;
     const row = (k, text) => {
       const left = LHGames.left(d, k, day), can = LHGames.canPlay(d, k, day);
-      return `<div class="card"><div class="card-body"><span class="item-title">${LHGames.GAME_NAME[k]()}</span><p class="hint">${text}</p>
+      const art = {av:'gems/ruby',mr:'gems/onyx',td:'gems/sapphire',rp:'gems/emerald',dg:'gems/ruby'}[k];
+      return `<article class="lh-game-card" data-lh-kind="${k}"><header class="lh-game-card-head"><img src="${Art.url(art)}" alt="" draggable="false"><span class="item-title">${LHGames.GAME_NAME[k]()}</span></header><div class="lh-game-card-body"><p class="hint lh-rules">${text}</p>
         <p class="hint">${_t("Рекорд: {0}. Зачётных раундов сегодня: {1} из {2}. Билетов: {3}.", [d.best[k], left, LHGames.DAILY_PLAYS, d.tickets])}</p>
         <p class="hint">${_t("Жетоны: от 1 до 5 за раунд — от {0 очка|очков|очков} и выше.", [LHGames.TIERS[k][0]])}</p>
-        <div class="mc-act"><button type="button" class="primary" data-lhplay="${k}" ${can ? '' : 'disabled'}>${left > 0 ? _t("Играть") : d.tickets ? _t("Играть за билет") : _t("На сегодня всё")}</button></div></div></div>`;
+        <div class="mc-act"><button type="button" class="primary" data-lhplay="${k}" ${can ? '' : 'disabled'}>${left > 0 ? _t("Играть") : d.tickets ? _t("Играть за билет") : _t("На сегодня всё")}</button></div></div></article>`;
     };
-    return `<p class="hint">${_t("Жетонов маяка: {0}. Игры дают только жетоны — на силу в бою они не влияют.", [d.tokens])}</p><div class="cards">
+    return `<div class="lh-games-intro"><img src="${Art.url('ui/lh-token')}" alt=""><p>${_t("Жетонов маяка: {0}. Игры дают только жетоны — на силу в бою они не влияют.", [d.tokens])}</p></div><div class="lh-games-grid">
       ${row('av', _t("В шахте над полем 60 камней и больше нет. Меняйте соседние камни местами и собирайте линии: четыре в ряд дают взрывной камень ✸ (убирает соседей), пять — линейный ✦ (убирает строку или столбец). Запас кончится — раунд окончен."))}
       ${row('mr', _t("Лампа слева пускает луч вправо. Нажатие на зеркало переворачивает его: «/» на «\\» и обратно. Направьте луч так, чтобы он прошёл через все камни. Три поля подряд, чем меньше лишних нажатий, тем больше очков."))}
       ${row('td', _t("Меняйте соседние камни и собирайте линии, пока не затопило. Каждые три хода вода поднимается на ряд: камни под водой не двигаются. Линия из четырёх отгоняет воду на ряд, из пяти — на два. Вода дошла до четвёртого ряда — раунд окончен."))}
@@ -3311,7 +3318,7 @@ const credits = {
         const lots = M.lots.map((l) => _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}{2}</span>\n            <span class=\"item-foot\">Цена: {3} · {4}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-mk-withdraw=\"{5}\">Снять</button></div></div>", [lotIcon(l), l.name, l.n > 1 ? ' × ' + l.n : '', money(l.price), Market.etaText(l.price, l.fair), l.id])).join('') || _t("<p class=\"hint\">Лотов нет. Выставьте что-нибудь на вкладке «Выставить».</p>");
         const log = M.log.map((r) => _t("<div class=\"bag-row\"><span>{0} — {1}{2} за {3}</span></div>", [new Date(r.at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), r.name, r.n > 1 ? ' × ' + r.n : '', money(r.price)])).join('') || _t("<p class=\"hint\">Продаж ещё не было.</p>");
         const max=Village.maxLots(Profile.data.village);
-        body = `<section class="market-overview"><div><b>${_t("Мои лоты")}</b><strong>${M.lots.length} / ${max}</strong><progress value="${M.lots.length}" max="${max}" aria-label="${_t("Мои лоты")}"></progress></div></section>` + _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, max, lots, log]);
+        body = `<section class="market-overview"><img src="art/npc/merchant-portrait.webp" alt=""><div><b>${_t("Мои лоты")}</b><strong>${M.lots.length} / ${max}</strong><progress value="${M.lots.length}" max="${max}" aria-label="${_t("Мои лоты")}"></progress></div></section>` + _t("<h3>Ваши лоты ({0}/{1})</h3><div class=\"card-list\">{2}</div><h3>Проданное</h3>{3}", [M.lots.length, max, lots, log]);
       } else if (s.tab === 'trader') {
         body = traderBody();
       } else {

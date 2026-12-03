@@ -1,6 +1,9 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Пять мини-игр Маяка получили новое оформление и оригинальные камни.": "All five Lighthouse games received updated visuals and original gems.",
+  "В кузнице предметы до и после улучшения показаны рядом, материалы — под сравнением.": "The forge shows items before and after upgrades side by side, with materials below.",
+  "На телефоне перековка, закалка и починка получили удобный переход от списка к предмету.": "On phones, refitting, tempering and repair now have a dedicated item detail view.",
   "Прочность": "Durability",
   "Ум": "Intellect",
   "Сыт ещё {0} {1}": "Fed for {0} more {1}",

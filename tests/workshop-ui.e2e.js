@@ -33,6 +33,23 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       }
       const altar=await page.evaluate(()=>{const e=MapView.world.events.find(x=>x.kind==='altar');if(!e)return false;MapView.state.evUsed[e.id]=0;MapView.showEvent(e);return true;});
       if(altar){assert.equal(await page.locator('[data-discovery="altar"] [data-ev="bless"] img').count(),2);await page.locator('#map-card [data-act="close"]').click();}
+      await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Screens.openLighthouse(); });
+      await page.locator('[data-tab="games"]').click();
+      assert.equal(await page.locator('.lh-game-card').count(),5);
+      for(const kind of ['av','mr','td','rp','dg']){
+        await page.locator('[data-lhplay="'+kind+'"]').click();
+        const room=page.locator('.lh-game-room');
+        assert.equal(await room.getAttribute('data-lh-kind'),kind);
+        assert.equal(await room.locator('.lh-cell').count(),36);
+        assert.ok(await room.locator('.lh-stage').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>200;}));
+        if(kind==='av'||kind==='td'){
+          const art=room.locator('.lh-gem-art');
+          assert.ok(await art.count()>0);
+          await art.first().evaluate(e=>e.decode());
+        }
+        await room.locator('[data-lhquit]').click();
+      }
+      await page.evaluate(() => Screens.close());
       await page.evaluate(() => { Profile.data.wins = 25; Profile.data.xp = Hero.totalFor(21); Profile.data.coins = 0; Screens.open('forge'); });
       await page.locator('[data-tab="craft"]').click();
       assert.ok(await page.locator('.craft-unit .forge-readiness progress').count() > 0);
