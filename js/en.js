@@ -3,6 +3,8 @@
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
   "Лавка получила новые авторские витрины и прилавок.": "The shop has new original display shelves and a counter.",
   "Обновлены разделы товаров, ценники и оформление продажи.": "Product sections, price tags and the selling interface have been updated.",
+  "Восемь городских заведений получили новое художественное оформление.": "Eight town establishments have received a new artistic design.",
+  "Шесть новых иллюстраций интерьеров, обновлённые витрины и рабочие зоны.": "Six new interior illustrations, updated displays and workstations.",
   "Витрина лавки": "Shop display",
   "Приём товаров": "Trade counter",
   "Выберите вещи, которые хотите продать.": "Choose the items you wish to sell.",

@@ -1,0 +1,110 @@
+/* Laboratory: all selectors are scoped to this scene. Existing assets and controls are retained. */
+.modal.scene-theme[data-scene="alchemist"] {
+  --scene-accent: #c5dca3;
+  --scene-dark: #283b32;
+  --alch-brass: #b59a66;
+  --alch-ink: #eee5cc;
+}
+.modal[data-scene="alchemist"] .screen-body > .npc-row {
+  grid-template-columns: minmax(110px, 168px) minmax(0,1fr);
+  gap: 18px; padding: 18px; min-height: 158px;
+  background: linear-gradient(90deg,#13231dbb,#17241de8 62%,#17241d80),url('../art/ui/bg-alchemist.webp') center 40%/cover;
+  border: 3px double var(--alch-brass);
+  box-shadow: inset 0 0 24px #0b1518a8,0 5px 12px #0007;
+}
+.modal[data-scene="alchemist"] .npc-row .npc-portrait {
+  width:100%; height:auto; aspect-ratio:1; border-radius:8px;
+  box-shadow:0 0 0 2px #c4b480,0 0 0 5px #303229,0 7px 18px #000a;
+}
+.modal[data-scene="alchemist"] .npc-row .npc-say {
+  background:linear-gradient(135deg,#192820ed,#131b19e8);
+  border-color:#a9bb8780;
+}
+.modal[data-scene="alchemist"] .npc-row .npc-say b {font-size:clamp(17px,3vw,25px); color:#e6dcaf}
+.modal[data-scene="alchemist"] .screen-body > h3 {
+  font:700 clamp(19px,3vw,25px)/1.4 Georgia,serif;
+  margin:18px 0 8px; letter-spacing:.025em;
+}
+.modal[data-scene="alchemist"] .alch-shelf {
+  grid-template-columns:repeat(auto-fill,minmax(min(225px,100%),1fr));
+  gap:12px; padding:10px;
+  border:1px solid #9e8b5a99; border-radius:8px;
+  background:linear-gradient(135deg,#1c2924dc,#151d20f5);
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-card,
+.modal[data-scene="alchemist"] .card-list:has([data-brew],[data-brew-key],[data-brew-breath]) > .card {
+  min-width:0; position:relative; overflow:hidden;
+  border:1px solid #99845b9c; border-bottom:3px solid #88754f;
+  border-radius:7px; padding:12px; gap:7px;
+  background:radial-gradient(ellipse at 50% 15%,#608a5940,transparent 60%),linear-gradient(155deg,#263b31,#171e20 75%);
+  box-shadow:inset 0 0 12px #080f1370,0 3px 7px #0008;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-card.in-basket {
+  border-color:#b0db91; box-shadow:inset 0 0 12px #acc88120,0 0 0 1px #b0db9160;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico {
+  position:relative; isolation:isolate; display:grid; place-items:center;
+  min-height:122px; padding:3px 0 10px;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico::before {
+  content:""; position:absolute; z-index:-1; inset:4% 8% 8%;
+  background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--t,#9ebd85) 28%,transparent),transparent 70%);
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico::after {
+  content:""; position:absolute; z-index:-1; bottom:2px; left:12%; right:12%; height:12px;
+  border-radius:50%; background:linear-gradient(180deg,#a48e6260,#131916); border:1px solid #b9a77b66;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon {
+  width:112px;height:112px;max-width:100%;filter:drop-shadow(0 3px 5px #0008);
+}
+.modal[data-scene="alchemist"] .alch-shelf .item-title,
+.modal[data-scene="alchemist"] .card-list:has([data-brew],[data-brew-key],[data-brew-breath]) .item-title {
+  color:var(--alch-ink);font-family:Georgia,serif;font-size:17px;line-height:1.25;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-body .item-foot {line-height:1.45}
+.modal[data-scene="alchemist"] .alch-shelf .sh-price {
+  color:#f2d49b;padding:4px 7px;border:1px solid #b59a6666;border-radius:4px;background:#191b17;
+}
+.modal[data-scene="alchemist"] .alch-shelf .sh-foot {border-top:1px solid #a9ac7540;padding-top:7px}
+.modal[data-scene="alchemist"] .alch-shelf .sh-card.locked {filter:none;border-style:dashed;opacity:.84}
+.modal[data-scene="alchemist"] .card-list:has([data-brew],[data-brew-key],[data-brew-breath]) > .card > :is(.item-icon,.alch-special-art) {
+  width:104px;height:104px;max-width:100%;filter:drop-shadow(0 3px 5px #0009);
+  background:radial-gradient(ellipse,#7e9b4d33,transparent 70%);
+}
+.modal[data-scene="alchemist"] .card-list :is([data-brew],[data-brew-key],[data-brew-breath]) {
+  min-height:44px;max-width:100%;white-space:normal;
+}
+.modal[data-scene="alchemist"] .sh-basket {
+  background:linear-gradient(145deg,#334333,#17241f);border:3px double #b4a477;
+  box-shadow:0 -4px 16px #0009;
+}
+.modal[data-scene="alchemist"] .sh-basket.empty {border-width:1px;box-shadow:none}
+.modal[data-scene="alchemist"] .sh-basket > b {font:700 17px Georgia,serif;color:#e9d5a3}
+.modal[data-scene="alchemist"] .brew-receipt {
+  position:relative;overflow:hidden;isolation:isolate;
+  background:linear-gradient(110deg,#304b32,#1b2d29);border:2px solid #b5c58e;
+  box-shadow:inset 0 0 14px #c6ec8f22,0 3px 12px #0009;
+}
+.modal[data-scene="alchemist"] .brew-receipt-art {position:relative;isolation:isolate}
+.modal[data-scene="alchemist"] .brew-receipt-art::before {
+  content:"";position:absolute;inset:-9px;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,#caff9b9c,transparent 70%);
+  animation:alch-flask-reveal .85s ease-out both;
+}
+@keyframes alch-flask-reveal {0%{opacity:0;transform:scale(.5)}45%{opacity:1;transform:scale(1.25)}100%{opacity:.55;transform:scale(1)}}
+@media(max-width:700px) {
+  .modal[data-scene="alchemist"] .screen-body > .npc-row {grid-template-columns:minmax(70px,96px) minmax(0,1fr);min-height:0;padding:10px;gap:12px}
+  .modal[data-scene="alchemist"] .npc-row .npc-say {padding:9px}
+  .modal[data-scene="alchemist"] .alch-shelf {grid-template-columns:minmax(0,1fr);padding:6px;gap:9px}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-card {display:grid;grid-template-columns:96px minmax(0,1fr);padding:9px;gap:6px 9px}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-ico {grid-row:1;grid-column:1;min-height:98px;align-self:start}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-body {grid-column:2;grid-row:1}
+  .modal[data-scene="alchemist"] .alch-shelf :is(.alch-status,.alch-ingredient,.sh-foot) {grid-column:1/-1}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon {width:94px;height:94px}
+  .modal[data-scene="alchemist"] .card-list:has([data-brew],[data-brew-key],[data-brew-breath]) > .card > :is(.item-icon,.alch-special-art) {width:80px;height:80px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .modal[data-scene="alchemist"] .brew-receipt-art::before {animation:none}
+}
+body.anim-off .modal[data-scene="alchemist"] .brew-receipt-art::before,
+body.anim-min .modal[data-scene="alchemist"] .brew-receipt-art::before {animation:none}

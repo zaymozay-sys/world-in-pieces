@@ -127,4 +127,4 @@ jobs:
             echo 'Тег v2.8.9 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.8.9 world-in-pieces-2.8.9.zip world-in-pieces-2.8.9.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.8.9" --notes "Художественное обновление Лавки: оригинальные прилавок и витрины, крупные предметы, ценники и иллюстрированные разделы. Оригинальные изображения и проверенные данные. RU/EN, телефон и ПК."
+          gh release create v2.8.9 world-in-pieces-2.8.9.zip world-in-pieces-2.8.9.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.8.9" --notes "Художественное обновление Лавки и восьми городских заведений: оригинальные прилавок и витрины, шесть новых иллюстраций интерьеров, обновлённые рабочие зоны. RU/EN, телефон и ПК."
