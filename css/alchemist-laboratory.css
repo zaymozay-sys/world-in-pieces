@@ -96,8 +96,10 @@
   .modal[data-scene="alchemist"] .screen-body > .npc-row {grid-template-columns:minmax(70px,96px) minmax(0,1fr);min-height:0;padding:10px;gap:12px}
   .modal[data-scene="alchemist"] .npc-row .npc-say {padding:9px}
   .modal[data-scene="alchemist"] .alch-shelf {grid-template-columns:minmax(0,1fr);padding:6px;gap:9px}
-  .modal[data-scene="alchemist"] .alch-shelf .sh-card {grid-template-columns:96px minmax(0,1fr);padding:9px;gap:6px 9px}
-  .modal[data-scene="alchemist"] .alch-shelf .sh-ico {min-height:98px}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-card {display:grid;grid-template-columns:96px minmax(0,1fr);padding:9px;gap:6px 9px}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-ico {grid-row:1;grid-column:1;min-height:98px;align-self:start}
+  .modal[data-scene="alchemist"] .alch-shelf .sh-body {grid-column:2;grid-row:1}
+  .modal[data-scene="alchemist"] .alch-shelf :is(.alch-status,.alch-ingredient,.sh-foot) {grid-column:1/-1}
   .modal[data-scene="alchemist"] .alch-shelf .sh-ico .item-icon {width:94px;height:94px}
   .modal[data-scene="alchemist"] .card-list:has([data-brew],[data-brew-key],[data-brew-breath]) > .card > :is(.item-icon,.alch-special-art) {width:80px;height:80px}
 }
