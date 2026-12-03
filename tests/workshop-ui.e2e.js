@@ -242,6 +242,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         ['arena','.arena-versus','bg-arena.webp',null],
         ['bank','.bank-account','bg-bank.webp',null],
         ['market','.npc-row','bg-market.webp','::before'],
+        ['village','.town-overview','bg-village.webp','::before'],
+        ['artistWorkshop','.npc-row','bg-artistWorkshop.webp','::before'],
       ]) {
         await page.evaluate(scene=>{Screens.close();Screens.open(scene);},scene);
         const panel=page.locator(`.modal[data-scene="${scene}"] ${selector}`);
@@ -252,6 +254,16 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
           const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
           fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`${scene}-hall-${width}.png`)});
         }
+      }
+      await page.evaluate(()=>{Screens.close();Screens.open('village');});
+      await page.locator('.modal[data-scene="village"] [data-tab="wardrobe"]').click();
+      const wardrobe=page.locator('.modal[data-scene="village"] .screen-body');
+      assert.match(await wardrobe.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/bg-home\.webp/);
+      assert.ok(await wardrobe.locator('.town-wardrobe').count()>0);
+      assert.ok(await wardrobe.locator('.town-wardrobe').evaluateAll(rows=>rows.filter(r=>r.getBoundingClientRect().width>0).every(r=>r.getBoundingClientRect().right<=innerWidth+1)));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`wardrobe-${width}.png`)});
       }
       assert.deepEqual(errors, []);
       await context.close();
