@@ -19,15 +19,18 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
         MapView.state.evUsed[e.id] = 0; MapView.showEvent(e);
         const choices=document.querySelectorAll('.discovery-card .discovery-choice').length;
         const illustrated=!!document.querySelector('.discovery-card .discovery-head img');
+        const safe=getComputedStyle(document.querySelector('.discovery-choice.safe')).backgroundImage;
+        const risky=getComputedStyle(document.querySelector('.discovery-choice.risky')).backgroundImage;
         const coins = Profile.data.coins;
         document.querySelector('#map-card [data-ev="take"][data-mode="safe"]').click();
         const card = document.querySelector('#map-card .mc-compact-loot');
-        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, choices,illustrated, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
+        return {coins:Profile.data.coins-coins, card:!!card, width:card?.getBoundingClientRect().width, choices,illustrated,safe,risky, icons:[...document.querySelectorAll('.mc-loot-item')].every(x=>!!x.querySelector('.mc-loot-icon') && !!x.querySelector('.mc-loot-label'))};
       });
       if (loot) {
         assert.ok(loot.coins > 0 && loot.card && loot.icons);
         assert.equal(loot.choices,2);
         assert.equal(loot.illustrated,true);
+        assert.notEqual(loot.safe,loot.risky);
         assert.ok(loot.width <= Math.min(width,420)+1);
         await page.locator('#map-card [data-act="close"]').click();
       }
@@ -237,6 +240,62 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
       await page.evaluate(()=>Screens.refresh());
       assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
+      // Civic halls use existing full-size paintings without changing rules.
+      for(const [scene,selector,asset,pseudo] of [
+        ['arena','.arena-versus','bg-arena.webp',null],
+        ['bank','.bank-account','bg-bank.webp',null],
+        ['market','.npc-row','bg-market.webp','::before'],
+        ['village','.town-overview','bg-village.webp','::before'],
+        ['artistWorkshop','.npc-row','bg-artistWorkshop.webp','::before'],
+      ]) {
+        await page.evaluate(scene=>{Screens.close();Screens.open(scene);},scene);
+        const panel=page.locator(`.modal[data-scene="${scene}"] ${selector}`);
+        assert.equal(await panel.count(),1);
+        assert.ok((await panel.evaluate((el,pseudo)=>getComputedStyle(el,pseudo).backgroundImage,pseudo)).includes(asset),`${scene}: original painting visible`);
+        assert.ok(await panel.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>100;}));
+        if(process.env.CI) {
+          const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+          fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`${scene}-hall-${width}.png`)});
+        }
+      }
+      await page.evaluate(()=>{Screens.close();Screens.open('village');});
+      await page.locator('.modal[data-scene="village"] [data-tab="wardrobe"]').click();
+      const wardrobe=page.locator('.modal[data-scene="village"] .screen-body');
+      assert.match(await wardrobe.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/bg-home\.webp/);
+      assert.ok(await wardrobe.locator('.town-wardrobe').count()>0);
+      assert.ok(await wardrobe.locator('.town-wardrobe').evaluateAll(rows=>rows.filter(r=>r.getBoundingClientRect().width>0).every(r=>r.getBoundingClientRect().right<=innerWidth+1)));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`wardrobe-${width}.png`)});
+      }
+      await page.locator('.modal[data-scene="village"] [data-tab="home"]').click();
+      const residence=page.locator('.modal[data-scene="village"] .screen-body');
+      assert.match(await residence.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/bg-home\.webp/);
+      assert.equal(await residence.locator('.home-slot').count(),6);
+      await page.evaluate(()=>{Screens.close();Inventory.open('left',{armory:true});});
+      const armory=page.locator('.home-modal');
+      assert.equal(await armory.locator('.home-layout').getAttribute('data-arm'),'1');
+      assert.ok(await armory.locator('.doll-frame .dslot').count()>10);
+      if(width<700) await armory.locator('[data-itab="gear"]').click();
+      assert.equal(await armory.locator('.bag-gear').evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+      if(width<700) await armory.locator('[data-itab="pack"]').click();
+      assert.equal(await armory.locator('.bag-pack').evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+      assert.ok(await armory.locator('.bag-pack').evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`hero-residence-${width}.png`)});
+      }
+      await page.evaluate(()=>Inventory.close());
+      await page.evaluate(()=>document.getElementById('m-log').click());
+      const diary=page.locator('#map-card .jr-cover');
+      assert.equal(await diary.count(),1);
+      assert.match(await diary.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/map-overview\.webp/);
+      assert.ok(await diary.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1));
+      if(process.env.CI) {
+        const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+        fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`explorer-atlas-${width}.png`)});
+      }
+      await page.locator('#map-card [data-act="close"]').click();
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);

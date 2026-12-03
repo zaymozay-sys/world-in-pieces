@@ -1,6 +1,10 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Обновлено художественное оформление города, дома героя и сумки.": "The town, the hero's home and travel bag have received updated artistic designs.",
+  "Карта, случайные события и подземелье получили обновлённые панели.": "The map, random encounters and dungeon have received refreshed panels.",
+  "Новые геральдические знаки итогов боя и иллюстрированная сюжетная летопись.": "New heraldic seals for battle results and an illustrated story chronicle.",
+  "Правила игры, награды и сохранения не изменены.": "Game rules, rewards and saves remain unchanged.",
   "Лавка получила новые авторские витрины и прилавок.": "The shop has new original display shelves and a counter.",
   "Обновлены разделы товаров, ценники и оформление продажи.": "Product sections, price tags and the selling interface have been updated.",
   "Восемь городских заведений получили новое художественное оформление.": "Eight town establishments have received a new artistic design.",

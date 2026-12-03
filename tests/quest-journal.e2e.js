@@ -57,6 +57,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await p.locator('.journal-quest progress').getAttribute('value'), '0');
       assert.equal(await p.locator('[data-journal-state="active"] .journal-state .village-state-icon').count(),1);
       assert.equal(await p.locator('.journal-giver-art').count(),1);
+      assert.match(await p.locator('.journal-intro').evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/quest-chronicle-seal\.svg/);
       assert.equal(await p.locator('.journal-quest').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
       await p.evaluate(() => { Profile.data.wins = 1; Screens.refresh(); });
       await p.locator('.quest-journal [data-tab="ready"]').click();
@@ -75,6 +76,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await p.locator('[data-chain="fest-"] progress').getAttribute('max'), '3');
       assert.equal(await p.locator('.journal-story-path progress').getAttribute('max'),'5');
       assert.equal(await p.locator('.journal-story-path .journal-story-steps>span').count(),5);
+      assert.equal(await p.locator('.journal-story-steps>span.locked').evaluateAll(els=>els.every(e=>!getComputedStyle(e).backgroundImage.includes('shard-'))),true,'Закрытые осколки не раскрывают артефакты');
       assert.equal(await p.locator('[data-chain="fest-"]').getAttribute('open'),null);
       await p.locator('[data-chain="fest-"] summary').click();
       assert.equal(await p.locator('[data-chain="fest-"] [data-chapter-state="active"]').count(),1);

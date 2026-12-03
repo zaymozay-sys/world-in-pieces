@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+ <defs><linearGradient id="gold" x2=".9" y2="1"><stop stop-color="#ffedb5"/><stop offset=".5" stop-color="#caa467"/><stop offset="1" stop-color="#764c2d"/></linearGradient><radialGradient id="wax"><stop stop-color="#654235"/><stop offset="1" stop-color="#30272a"/></radialGradient><linearGradient id="page" x2="0" y2="1"><stop stop-color="#f1dbad"/><stop offset="1" stop-color="#a67d4d"/></linearGradient></defs>
+ <circle cx="64" cy="64" r="58" fill="#241c18" stroke="#b89760" stroke-width="2"/><circle cx="64" cy="64" r="51" fill="url(#wax)" stroke="#dfc18b" stroke-width="1.5"/>
+ <circle cx="64" cy="64" r="45" fill="none" stroke="#c6a66f" stroke-width="1" stroke-dasharray="2 4"/>
+ <path d="M25 43Q47 36 64 48 81 36 103 43V88Q82 81 64 94 46 81 25 88Z" fill="#6f4228" stroke="url(#gold)" stroke-width="2.5"/>
+ <path d="M31 40Q47 39 64 51 81 39 97 40V82Q81 81 64 89 47 81 31 82Z" fill="url(#page)" stroke="#fae4af" stroke-width="1.5"/>
+ <path d="M64 51v38M36 50q11 0 21 5M36 57q11 0 21 5M36 64q11 0 21 5M71 55q10-5 21-5M71 62q10-5 21-5M71 69q10-5 21-5" fill="none" stroke="#77532e" stroke-width="1.5" stroke-linecap="round"/>
+ <path d="M62 19q7-6 12 1 4 6-10 18-14-12-10-18 4-7 8-1Z" fill="#c35248" stroke="#ebbb83" stroke-width="2"/><path d="M64 18 61 25 67 28 64 36" fill="none" stroke="#652b30" stroke-width="1.6"/>
+ <path d="M13 64l6-4 4 4-4 4zM105 64l6-4 4 4-4 4zM59 105l5-5 5 5-5 5z" fill="url(#gold)"/>
+</svg>

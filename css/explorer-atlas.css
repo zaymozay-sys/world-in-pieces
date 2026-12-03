@@ -1,0 +1,51 @@
+/* Explorer's atlas: unobtrusive navigation and a consistent expedition diary. */
+body.mode-map .map-mini {border:3px double #b79b66;background:#161b1a;box-shadow:0 2px 10px #000a;}
+body.mode-map .map-tools button.on,body.mode-map .map-tools button[aria-pressed="true"] {border-color:#d6b879;background:linear-gradient(145deg,#564329,#2b2a20);color:#ffe7ad;}
+body.mode-map #mm-sub-map button[data-map-filter] {border-radius:5px;border-color:#a58b5860;background:linear-gradient(105deg,#3a2b20,#22221e);}
+body.mode-map #mm-sub-map button[data-map-filter][aria-pressed="true"] {border-left:3px solid #a9c891;}
+body.mode-map #mm-sub-map button[data-map-filter][aria-pressed="false"] {border-left:3px solid #877b70;}
+body.mode-map .goal-strip:not(:empty) {border-left:2px solid #d6ad63;padding-left:6px;}
+.jr-card .jr-cover {position:relative;border:3px double #c5a66d;border-radius:6px;background:linear-gradient(100deg,#221c16ee,#24241cdb),url('../art/ui/map-overview.webp') center/cover;box-shadow:inset 0 0 18px #130e0b88,0 3px 8px #0006;}
+.jr-card .jr-cover::before {content:"";display:block;float:right;width:clamp(76px,20vw,150px);aspect-ratio:1.4;margin:0 0 4px 10px;background:url('../art/ui/map-overview.webp') center/contain no-repeat;filter:drop-shadow(0 3px 4px #000a);}
+.jr-card .jr-cover .mc-title {text-align:left;overflow-wrap:anywhere;}
+.jr-card .jr-cover progress {clear:both;}
+.jr-card .jr-section {border:1px solid #a68c5f70;border-radius:6px;background:linear-gradient(135deg,#332b21,#191d1e);}
+.jr-card .jr-section .jr-h {display:block;padding-bottom:5px;border-bottom:1px solid #b79b6055;}
+.jr-card .jr-summary span {background:#25261edb;border-color:#a98b5b70;}
+.jr-card .jr-bar {border:1px solid #9e885950;border-radius:6px;background:#13191a;}
+.jr-card .jr-chron .jr-event {padding:7px 0;}
+.jr-card .jr-event-art {filter:drop-shadow(0 2px 3px #000a);}
+
+/* Discoveries: each event keeps its own painted icon and distinct theme. */
+body.mode-map .map-card:is(.discovery-card,.discovery-result) {--discovery-accent:#bea173;border:3px double var(--discovery-accent);border-radius:8px;background:linear-gradient(150deg,#3b2d21,#181c20);}
+body.mode-map .discovery-card:is([data-discovery="altar"],[data-discovery="obelisk"]) {--discovery-accent:#b9a4cf;}
+body.mode-map .discovery-card:is([data-discovery="beast"],[data-discovery="spring"]) {--discovery-accent:#a6c28f;}
+body.mode-map .discovery-card[data-discovery="ambush"] {--discovery-accent:#bd8977;}
+body.mode-map .discovery-card:is([data-discovery="cave"],[data-discovery="wreck"]) {--discovery-accent:#9bafc9;}
+.discovery-card .discovery-head,.discovery-result .discovery-head {grid-template-columns:clamp(72px,18vw,106px) minmax(0,1fr);gap:12px;padding:9px;border:1px solid var(--discovery-accent);border-radius:6px;background:radial-gradient(ellipse at 15% 40%,color-mix(in srgb,var(--discovery-accent) 24%,transparent),transparent 65%),linear-gradient(120deg,#3a3025,#22252a);}
+.discovery-card .discovery-head img,.discovery-result .discovery-head img {width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 5px #000a);}
+.discovery-card[data-discovery="wreck"] .discovery-head {background:linear-gradient(105deg,#181a23c9,#241c1de8),url('../art/ui/bg-wreck.webp') center 40%/cover;}
+.discovery-card[data-discovery="ruins"] .discovery-head {background:linear-gradient(105deg,#181b21b8,#211c1be8),url('../art/ui/bg-castle.webp') center 36%/cover;}
+.discovery-card[data-discovery="merchant"] .discovery-head {background:linear-gradient(105deg,#292217a8,#241c17ed),url('../art/ui/bg-trader.webp') center 35%/cover;}
+body.mode-map .map-card.discovery-card .mc-act button.discovery-choice {border:1px solid var(--discovery-accent);border-image:none;border-radius:6px;background:linear-gradient(145deg,#4b3b25,#241f1c);color:#f3e2be;text-shadow:0 1px 2px #000;padding:8px;filter:none;}
+body.mode-map .map-card.discovery-card .mc-act button.discovery-choice.safe {border-color:#a3c88b;background:linear-gradient(140deg,#354d31,#202b23);}
+body.mode-map .map-card.discovery-card .mc-act button.discovery-choice.risky {border-color:#c08b70;background:linear-gradient(140deg,#59362c,#2b221e);}
+.discovery-card .discovery-choice b {font-size:14px;line-height:1.25;}
+.discovery-card .discovery-choice img {width:40px;height:40px;filter:drop-shadow(0 2px 3px #0009);}
+.discovery-card .discovery-xp {border-radius:4px;}
+.mc-compact-loot .mc-loot-icon {border:none;background:radial-gradient(ellipse,color-mix(in srgb,var(--loot-tier,#b99c66) 22%,transparent),transparent 70%);}
+.mc-compact-loot .mc-loot-item {border-color:#a28a5c65;background:#21231fc9;}
+
+/* Dungeon entry: ancient stone door, readable floor record and colored seal trays. */
+body.mode-map .map-card-wrap .map-card.dungeon-entry {border:3px double #a8a2a4;border-radius:7px;background:linear-gradient(145deg,#332b29,#151c25);}
+.dungeon-entry .dungeon-entry-head {grid-template-columns:clamp(76px,20vw,112px) minmax(0,1fr);padding:10px;gap:12px;border:1px solid #a8a2a490;border-radius:6px;background:linear-gradient(105deg,#25252ad9,#1e2735e8),url('../art/map/tex-cave-wall.webp') center/cover;}
+.dungeon-entry .dungeon-entry-head img {width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 5px 7px #000b);}
+.dungeon-entry .dungeon-entry-head p {display:inline-block;padding:4px 6px;border-left:2px solid #d0b879;background:#171d21bc;color:#f4dca6;}
+.dungeon-entry .dungeon-seal {border-radius:6px;background:radial-gradient(ellipse at 15% 45%,color-mix(in srgb,var(--seal-color,#b99a68) 24%,transparent),transparent 65%),linear-gradient(120deg,#332b2a,#171e26);}
+.dungeon-entry .dungeon-seal img {filter:drop-shadow(0 2px 5px var(--seal-color,#b99a68));}
+.dungeon-entry .dungeon-seal:focus-visible {outline:2px solid #ecd69e;outline-offset:1px;}
+@media(max-width:520px){
+ .jr-card .jr-cover::before {width:76px;margin-left:5px;}
+ .discovery-card .discovery-head,.discovery-result .discovery-head,.dungeon-entry .dungeon-entry-head {grid-template-columns:70px minmax(0,1fr);padding:7px;gap:8px;}
+ .discovery-card .discovery-choice img {width:32px;height:32px;}
+}

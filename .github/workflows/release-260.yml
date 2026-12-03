@@ -1,4 +1,4 @@
-name: Выпуск 2.8.9
+name: Выпуск 2.9.0
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-289-${{ github.ref }}
+  group: release-290-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -83,21 +83,21 @@ jobs:
           if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.8.9"
+          test "$(node -p "require('./package.json').version")" = "2.9.0"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.8.9') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.9.0') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.8.9.zip
-          unzip -tq world-in-pieces-2.8.9.zip
-          sha256sum world-in-pieces-2.8.9.zip > world-in-pieces-2.8.9.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.9.0.zip
+          unzip -tq world-in-pieces-2.9.0.zip
+          sha256sum world-in-pieces-2.9.0.zip > world-in-pieces-2.9.0.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.8.9-candidate
+          name: world-in-pieces-2.9.0-candidate
           path: |
-            world-in-pieces-2.8.9.zip
-            world-in-pieces-2.8.9.zip.sha256
+            world-in-pieces-2.9.0.zip
+            world-in-pieces-2.9.0.zip.sha256
           if-no-files-found: error
 
 
@@ -111,20 +111,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.8.9-candidate
-      - name: Опубликовать тестовый релиз
+          name: world-in-pieces-2.9.0-candidate
+      - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.8.9.zip
-          sha256sum -c world-in-pieces-2.8.9.zip.sha256
-          if gh release view v2.8.9 >/dev/null 2>&1; then
-            echo 'Релиз v2.8.9 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.9.0.zip
+          sha256sum -c world-in-pieces-2.9.0.zip.sha256
+          if gh release view v2.9.0 >/dev/null 2>&1; then
+            echo 'Релиз v2.9.0 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.8.9" >/dev/null 2>&1; then
-            echo 'Тег v2.8.9 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.0" >/dev/null 2>&1; then
+            echo 'Тег v2.9.0 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.8.9 world-in-pieces-2.8.9.zip world-in-pieces-2.8.9.zip.sha256 --target "$GITHUB_SHA" --prerelease --title "World in Pieces 2.8.9" --notes "Художественное обновление Лавки и восьми городских заведений: оригинальные прилавок и витрины, шесть новых иллюстраций интерьеров, обновлённые рабочие зоны. RU/EN, телефон и ПК."
+          gh release create v2.9.0 world-in-pieces-2.9.0.zip world-in-pieces-2.9.0.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.0" --notes "Художественная ревизия города, дома героя, карты, событий, подземелья, боевых результатов и сюжетной летописи. Пять новых геральдических иллюстраций. RU/EN, телефон и ПК. Правила и сохранения не изменены."
+          # 2.8.9 already passed the full release workflow; keep its tag and assets unchanged.
+          gh release edit v2.8.9 --prerelease=false --latest=false

@@ -1,0 +1,57 @@
+/* Town hall: a council table, a model of the village and a ledger of improvements. */
+.modal.scene-theme[data-scene="village"] {--scene-accent:#ecd4a2;--scene-dark:#403421;--council-brass:#bfa16b;}
+.modal[data-scene="village"] .town-overview {grid-template-columns:clamp(76px,19vw,138px) minmax(0,1fr);padding:13px;gap:12px;border:3px double var(--council-brass);border-radius:7px;background:linear-gradient(115deg,#3a291b,#241f19);box-shadow:0 4px 12px #0008;}
+.modal[data-scene="village"] .town-overview::before {content:"";grid-column:1/-1;display:block;height:clamp(112px,22vw,205px);background:url('../art/ui/bg-village.webp') center 62%/cover no-repeat;border:1px solid #cbaa70;border-radius:5px;box-shadow:inset 0 0 15px #1d130b60;}
+.modal[data-scene="village"] .town-overview > img {filter:drop-shadow(0 6px 5px #0009);}
+.modal[data-scene="village"] .town-overview > div {gap:7px;}
+.modal[data-scene="village"] .vg-card {border:1px solid #af8f585e;border-left:3px solid #bda373;border-radius:6px;background:linear-gradient(125deg,#453323,#221f1b);box-shadow:0 3px 8px #0005;}
+.modal[data-scene="village"] .vg-card .vg-pic {width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 5px 4px #0009);}
+.modal[data-scene="village"] .vg-card .item-title {font:700 17px/1.3 Georgia,serif;color:#f1d9ac;}
+.modal[data-scene="village"] .vg-card .vg-step {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;padding:5px 7px;margin-top:3px;background:#191c18a0;border:1px solid #ae976145;border-radius:4px;}
+.modal[data-scene="village"] .vg-card .vg-next {color:#c4e1a6;}
+.modal[data-scene="village"] .vg-card .vg-now {color:#d6c4a1;}
+.modal[data-scene="village"] .vg-card button:not(:disabled) {border-color:#d8bc81;}
+
+/* Wardrobe: gallery of heraldic awards, with distinct equipped/owned/locked states. */
+.modal[data-scene="village"] .screen-body:has(.town-wardrobe)::before {content:"";display:block;height:clamp(105px,20vw,176px);margin-bottom:9px;background:url('../art/ui/bg-home.webp') center 28%/cover no-repeat;border:3px double var(--council-brass);border-radius:6px;}
+.modal[data-scene="village"] .tgroup {padding:0 5px 5px;margin:6px 0;border:1px solid #a58b5b58;border-radius:6px;background:#221d18d9;}
+.modal[data-scene="village"] .tgroup > summary.tgrp {padding:11px 9px;font:700 15px/1.25 Georgia,serif;background:linear-gradient(110deg,#4b3825,#2b241c);border-radius:4px;}
+.modal[data-scene="village"] .tgroup > summary.tgrp small {font:600 12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#e8c58d;}
+.modal[data-scene="village"] .town-wardrobe {border:1px solid #ad925d60;border-left:3px solid var(--t,#bfa16b);border-radius:6px;background:linear-gradient(135deg,#3a3026,#1b1c1d);}
+.modal[data-scene="village"] .town-wardrobe .town-art {width:100%;height:auto;aspect-ratio:1;background:radial-gradient(ellipse,#bda36a27,transparent 70%);}
+.modal[data-scene="village"] .town-wardrobe .item-title {font:700 16px/1.3 Georgia,serif;}
+.modal[data-scene="village"] .town-wardrobe[data-town-state="equipped"] {border-color:#a9c783;background:linear-gradient(130deg,#34452e,#19261f);box-shadow:inset 0 0 0 1px #a9c78350;}
+.modal[data-scene="village"] .town-wardrobe[data-town-state="owned"] {border-left-color:#c0b37d;}
+.modal[data-scene="village"] .town-wardrobe[data-town-state="locked"] {border-left-color:#77716b;background:linear-gradient(135deg,#302c29,#202022);}
+.modal[data-scene="village"] .town-wardrobe[data-town-state="locked"] .town-art img {filter:saturate(.55) brightness(.75) drop-shadow(0 2px 3px #0008);}
+.modal[data-scene="village"] .town-wardrobe:has(img[src*="frame-"]) .town-art {border:1px solid #bda16e4d;border-radius:5px;background:radial-gradient(ellipse,#71604248,#171618);}
+
+/* Crane's atelier: a sunlit studio, individual engraved rune trays and a gemstone cabinet. */
+.modal.scene-theme[data-scene="artistWorkshop"] {--scene-accent:#e0c9f3;--scene-dark:#3a2b43;--atelier-brass:#bca17a;}
+.modal[data-scene="artistWorkshop"] .npc-row {display:grid;grid-template-columns:clamp(84px,20vw,134px) minmax(0,1fr);padding:12px;gap:11px;border:3px double var(--atelier-brass);border-radius:7px;background:linear-gradient(125deg,#40333e,#231e28);}
+.modal[data-scene="artistWorkshop"] .npc-row::before {content:"";display:block;grid-column:1/-1;height:clamp(112px,22vw,188px);background:url('../art/ui/bg-artistWorkshop.webp') center 39%/cover no-repeat;border:1px solid #bca17a;border-radius:5px;box-shadow:inset 0 0 14px #16101b55;}
+.modal[data-scene="artistWorkshop"] .npc-portrait {width:100%;height:auto;aspect-ratio:1;}
+.modal[data-scene="artistWorkshop"] .npc-say {background:#28212deb;border-color:#aa91b76e;}
+.modal[data-scene="artistWorkshop"] .npc-say b {font:700 clamp(17px,3vw,23px)/1.25 Georgia,serif;color:#f2dcbd;}
+.modal[data-scene="artistWorkshop"] .card-list > .card {border:1px solid #bba37d70;border-left:3px solid var(--t,#bba37d);border-radius:6px;background:linear-gradient(135deg,#3b3040,#201e28);box-shadow:0 3px 8px #0006;min-width:0;}
+.modal[data-scene="artistWorkshop"] .card-list:has(>.artist-rune) {grid-template-columns:minmax(0,1fr);}
+.modal[data-scene="artistWorkshop"] .artist-rune {grid-template-columns:minmax(0,100px) minmax(0,1fr);padding:10px;gap:8px 12px;width:100%;max-width:100%;box-sizing:border-box;}
+.modal[data-scene="artistWorkshop"] .artist-rune > .icon-wrap {width:100%;height:auto;aspect-ratio:1;box-sizing:border-box;border:1px solid #bea37b50;border-radius:5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--t,#bca17a) 24%,transparent),#201a25 70%);}
+.modal[data-scene="artistWorkshop"] .artist-rune .icon-wrap :is(.rune-icon,.rune-img) {width:90%;height:90%;max-height:92px;object-fit:contain;filter:drop-shadow(0 4px 6px #0009);}
+.modal[data-scene="artistWorkshop"] .artist-rune .item-title {font:700 17px/1.2 Georgia,serif;color:#efd9b8;}
+.modal[data-scene="artistWorkshop"] .artist-rune-effect {background:#1d1b29b8;border-left-color:var(--t,#bca17a);min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+.modal[data-scene="artistWorkshop"] .artist-rune[data-rune-state="coin"] .card-act button {opacity:.62;}
+.modal[data-scene="artistWorkshop"] .artist-collection {padding:8px;border:3px double var(--atelier-brass);border-radius:6px;box-sizing:border-box;max-width:100%;background:linear-gradient(145deg,#342b39,#1d1d26);}
+.modal[data-scene="artistWorkshop"] .artist-stone {padding:6px 3px;gap:4px;border:1px solid #a78f704d;border-bottom:2px solid var(--stone);border-radius:5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--stone) 18%,transparent),#211e28 70%);}
+.modal[data-scene="artistWorkshop"] .artist-stone .jew-stone-art {width:62px;height:62px;max-width:100%;object-fit:contain;}
+.modal[data-scene="artistWorkshop"] .artist-stone small {color:#e1d2b9;line-height:1.3;}
+
+@media(max-width:600px) {
+ .modal[data-scene="village"] .town-overview {padding:8px;gap:8px;}
+ .modal[data-scene="village"] .vg-card .item-title,.modal[data-scene="village"] .town-wardrobe .item-title {font-size:15px;}
+ .modal[data-scene="artistWorkshop"] .npc-row {grid-template-columns:78px minmax(0,1fr);padding:8px;gap:8px;}
+ .modal[data-scene="artistWorkshop"] .artist-rune {grid-template-columns:minmax(0,72px) minmax(0,1fr);gap:6px 8px;padding:8px;}
+ .modal[data-scene="artistWorkshop"] .artist-rune .icon-wrap :is(.rune-icon,.rune-img) {max-height:66px;}
+ .modal[data-scene="artistWorkshop"] .artist-collection {padding:5px;}
+ .modal[data-scene="artistWorkshop"] .artist-stone .jew-stone-art {width:45px;height:45px;}
+}

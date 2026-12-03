@@ -1,0 +1,73 @@
+/* Civic halls: the original city paintings are visible on the working surfaces,
+   rather than buried under the uniform dark modal background. */
+.modal.scene-theme[data-scene="arena"] { --scene-accent:#efc28c; --scene-dark:#502a28; --hall-brass:#c5a16a; }
+.modal[data-scene="arena"] .arena-versus {
+  align-items:start; gap:8px; padding:18px 12px 14px;
+  background:linear-gradient(180deg,#17131122 0%,#18151670 38%,#191412 100%),url('../art/ui/bg-arena.webp') center 36%/cover no-repeat;
+  border:3px double var(--hall-brass); border-radius:9px; box-shadow:inset 0 0 24px #17131188,0 4px 12px #0007;
+}
+.modal[data-scene="arena"] .arena-fighter {padding:8px 5px; border-radius:6px; background:linear-gradient(180deg,#12232bd9,#172022ed); border:1px solid #9ab6b58c;}
+.modal[data-scene="arena"] .arena-fighter[data-side="opponent"] {background:linear-gradient(180deg,#4e2922df,#291c19ed);border-color:#cc9b728c;}
+.modal[data-scene="arena"] .arena-fighter .arena-fig {width:min(152px,100%);border:0;background:radial-gradient(ellipse,#bfc5a42c,transparent 70%);filter:drop-shadow(0 5px 6px #0009);}
+.modal[data-scene="arena"] .arena-fighter[data-side="opponent"] .arena-fig {background:radial-gradient(ellipse,#dfb27a38,transparent 70%);}
+.modal[data-scene="arena"] .arena-fighter > b {font:700 clamp(15px,2.6vw,21px)/1.25 Georgia,serif;color:#f5e6be;}
+.modal[data-scene="arena"] .arena-fighter-label {border-bottom:1px solid #c5a16a66;padding:3px 5px;color:#f5ddaf;}
+.modal[data-scene="arena"] .arena-vs {align-self:center;padding:8px 0;border-block:1px solid var(--hall-brass);color:#ffe0a4;text-shadow:0 2px 5px #000;}
+.modal[data-scene="arena"] .arena-rank-panel {border:3px double var(--hall-brass);background:linear-gradient(135deg,#452b27,#20191b);}
+.modal[data-scene="arena"] .arena-metric {border:1px solid #ba966245;border-radius:5px;background:linear-gradient(145deg,#301b1ac9,#181b1ce8);padding:8px 4px;}
+.modal[data-scene="arena"] .arena-rule {margin-top:10px;padding:10px;border:1px solid #b5975e8c;border-radius:6px;background:linear-gradient(135deg,#523b23,#221c19);}
+.modal[data-scene="arena"] .arena-mode-panel {background:linear-gradient(90deg,#24201bd9,#231a18f5),url('../art/ui/bg-arena.webp') center 35%/cover;}
+.modal[data-scene="arena"] .arena-mode-panel[data-arena-mode="puzzle"] {background:linear-gradient(120deg,#392d42,#181d24);}
+.modal[data-scene="arena"] .arena-mode-panel .arena-mode-art img {filter:drop-shadow(0 5px 7px #000c);}
+.modal[data-scene="arena"] .arena-act button.primary {min-height:46px;}
+
+/* Bank: a gilded vault, clear balances and distinct deposit/withdrawal desks. */
+.modal.scene-theme[data-scene="bank"] {--scene-accent:#f4d79b;--scene-dark:#49321e;--vault-brass:#bd9a5d;}
+.modal[data-scene="bank"] .bank-vault {border:3px double var(--vault-brass);background:linear-gradient(160deg,#4b3522,#221c17 65%);box-shadow:inset 0 0 0 3px #251e17,0 4px 12px #0007;}
+.modal[data-scene="bank"] .bank-account {grid-template-columns:clamp(78px,18vw,116px) minmax(0,1fr);min-height:148px;padding:14px;gap:14px;border:1px solid #c6a36d;border-radius:7px;background:linear-gradient(90deg,#19151088,#1c1713df 35%,#1c1713a8),url('../art/ui/bg-bank.webp') center 47%/cover no-repeat;}
+.modal[data-scene="bank"] .bank-vault-art > :is(svg,img) {width:100%;height:auto;max-height:116px;filter:drop-shadow(0 5px 8px #000b);}
+.modal[data-scene="bank"] .bank-balance > b {font:700 clamp(22px,4vw,36px)/1.2 Georgia,serif;color:#ffdfa1;text-shadow:0 2px 4px #000;overflow-wrap:anywhere;}
+.modal[data-scene="bank"] .bank-metrics > div {background:linear-gradient(160deg,#31271b,#191915);border:1px solid #af925660;border-radius:6px;}
+.modal[data-scene="bank"] .bank-metrics > div > b {font-size:clamp(17px,3.2vw,23px);}
+.modal[data-scene="bank"] .bank-funds > div {border:1px solid #a78b536d;background:#29231aed;}
+.modal[data-scene="bank"] .bank-operations > section {padding:12px;border:1px solid #b2996680;border-radius:6px;}
+.modal[data-scene="bank"] .bank-operations > section.bank-deposit {border-top:3px solid #9dba7e;background:linear-gradient(145deg,#2e3929,#1b211c);}
+.modal[data-scene="bank"] .bank-operations > section.bank-withdraw {border-top:3px solid #d0a169;background:linear-gradient(145deg,#493326,#241d19);}
+.modal[data-scene="bank"] .bank-operations h3 {justify-content:flex-start;}
+.modal[data-scene="bank"] .bank-buttons > button:not(:disabled) {border-color:#ba9b63;}
+.modal[data-scene="bank"] .bank-buttons > button:disabled {opacity:.55;}
+
+/* Market: an open-air vista, notice-board lots and an illustrated selection tray. */
+.modal.scene-theme[data-scene="market"] {--scene-accent:#ead1a1;--scene-dark:#443527;--market-brass:#bc9961;}
+.modal[data-scene="market"] .npc-row {display:grid;grid-template-columns:clamp(78px,18vw,120px) minmax(0,1fr);gap:10px;padding:10px;border:3px double var(--market-brass);background:linear-gradient(145deg,#42301f,#241e19);}
+.modal[data-scene="market"] .npc-row::before {content:"";display:block;grid-column:1/-1;height:clamp(96px,18vw,172px);background:url('../art/ui/bg-market.webp') center 37%/cover no-repeat;border:1px solid #d3b479;border-radius:5px;box-shadow:inset 0 0 13px #21160855;}
+.modal[data-scene="market"] .npc-row .npc-portrait {width:100%;height:auto;aspect-ratio:1;}
+.modal[data-scene="market"] .npc-say {padding:9px;border-color:#b79a625e;background:#241e18e8;}
+.modal[data-scene="market"] .npc-say b {font:700 clamp(16px,3vw,21px)/1.25 Georgia,serif;color:#f0d7ab;}
+.modal[data-scene="market"] .market-lots-overview {padding:12px;border:3px double var(--market-brass);background:linear-gradient(110deg,#4a3321e8,#241d18f0);}
+.modal[data-scene="market"] .market-lots-overview > div {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;}
+.modal[data-scene="market"] .market-lots-overview progress {grid-column:1/-1;}
+.modal[data-scene="market"] .card-list > .card:not(.trader-offer) {border:1px solid #ac8d5c88;border-left:3px solid #c8a46a;background:linear-gradient(145deg,#413021,#211c18);box-shadow:0 2px 7px #0006;min-width:0;}
+.modal[data-scene="market"] .card-list > .card:not(.trader-offer) > :is(.item-icon,.res-icon,svg,img) {width:64px;height:64px;object-fit:contain;flex:none;}
+.modal[data-scene="market"] .card-list .card-body {min-width:0;overflow-wrap:anywhere;}
+.modal[data-scene="market"] .market-sell .bag-grid {padding:8px;border:1px solid #ba9c6168;border-radius:6px;background:linear-gradient(135deg,#31251c,#191b1c);}
+.modal[data-scene="market"] .market-sell .btile {border:1px solid #a58b5760;min-height:92px;}
+.modal[data-scene="market"] .market-sell .btile.on {border-color:#f0d397;box-shadow:inset 0 0 0 1px #e9c478;background:radial-gradient(ellipse,#80633c88,#2d251b 75%);}
+.modal[data-scene="market"] .market-detail {border:3px double var(--market-brass);padding:12px;box-shadow:0 3px 9px #0007;}
+.modal[data-scene="market"] .market-product-art {width:min(148px,100%);filter:drop-shadow(0 5px 6px #0008);}
+.modal[data-scene="market"] .market-detail .pick-act button {min-height:44px;width:100%;white-space:normal;}
+.modal[data-scene="market"] .trader-overview {border-radius:6px;background:linear-gradient(115deg,#493521d9,#201b17f5),url('../art/ui/bg-trader.webp') center/cover;}
+.modal[data-scene="market"] .trader-offer {border-radius:6px;box-shadow:0 3px 8px #0006;}
+
+@media(max-width:600px) {
+  .modal[data-scene="arena"] .arena-versus {padding:10px 5px;gap:4px;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);}
+  .modal[data-scene="arena"] .arena-fighter {padding:6px 3px;}
+  .modal[data-scene="arena"] .arena-fighter .arena-fig {width:min(116px,100%);}
+  .modal[data-scene="bank"] .bank-account {min-height:112px;padding:10px;gap:9px;}
+  .modal[data-scene="bank"] .bank-metrics > div {padding:6px 3px;min-width:0;}
+  .modal[data-scene="bank"] .bank-operations > section {padding:9px;}
+  .modal[data-scene="market"] .npc-row {grid-template-columns:76px minmax(0,1fr);gap:8px;padding:8px;}
+  .modal[data-scene="market"] .market-sell .bag-grid {padding:5px;}
+  .modal[data-scene="market"] .market-detail {padding:9px;}
+  .modal[data-scene="market"] .card-list > .card:not(.trader-offer) > :is(.item-icon,.res-icon,svg,img) {width:48px;height:48px;}
+}

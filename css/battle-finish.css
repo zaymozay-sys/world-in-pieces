@@ -1,0 +1,31 @@
+/* Battle: retain the board and responsive dock geometry; distinguish sides and the active turn. */
+body.mode-battle .fighter.left > .avatar {background:radial-gradient(ellipse at 50% 30%,#4a62623d,#182127 75%);}
+body.mode-battle .fighter.right > .avatar {background:radial-gradient(ellipse at 50% 30%,#71504460,#28191b 75%);}
+body.mode-battle .fighter.active > .avatar {box-shadow:0 0 0 2px #251c12,0 0 0 3px #daba77,0 0 10px #e7bb6766;}
+body.mode-battle .fighter > .hpbar {border-color:#c29b65;box-shadow:inset 0 1px 4px #0009,0 1px 3px #0006;}
+body.mode-battle .fighter > .hpbar > i {background:linear-gradient(#e3a18a,#ba3b43 48%,#772331);}
+body.mode-battle .fighter > .counters .counter {box-shadow:inset 0 1px 0 #c7ae7228;}
+body.mode-battle .fighter .hero-lvl {box-shadow:0 1px 3px #0008;}
+
+/* Result: individually drawn heraldic seals, compact reward ledger, separate outcome accents. */
+.overlay.battle-result.result-win {--result-accent:#e6c77e;--result-seal:url('../art/ui/result-victory.svg');--result-surface:#27392b;}
+.overlay.battle-result.result-loss {--result-accent:#dfad9b;--result-seal:url('../art/ui/result-defeat.svg');--result-surface:#3c2829;}
+.overlay.battle-result.result-boss {--result-accent:#ffe29a;--result-seal:url('../art/ui/result-boss.svg');--result-surface:#513b20;}
+.overlay.battle-result.result-neutral {--result-accent:#cbd2c3;--result-seal:url('../art/ui/result-neutral.svg');--result-surface:#323c39;}
+.overlay.battle-result .result-heading {grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 10px;padding:7px 9px;margin:0 0 6px;border:3px double var(--result-accent);border-radius:7px;background:linear-gradient(110deg,var(--result-surface),#221b18 78%);}
+.overlay.battle-result .result-emblem {width:58px;height:58px;margin:0;border:0;border-radius:0;font-size:0;box-shadow:none;background:var(--result-seal) center/contain no-repeat;filter:drop-shadow(0 3px 4px #0008);}
+.overlay.battle-result .rw-title {font-size:clamp(21px,4.5vmin,28px);font-family:Georgia,serif;overflow-wrap:anywhere;}
+.overlay.battle-result .result-foe {color:#e8d5b7;line-height:1.25;}
+.overlay.battle-result .result-content h3 {padding:3px 0;border-bottom:1px solid #b69a6350;}
+.overlay.battle-result .result-earned-xp {border:1px solid #c0a065;background:linear-gradient(115deg,#453320,#26221a);}
+.overlay.battle-result .result-content .rw-block {border-radius:5px;}
+.overlay.battle-result .result-loot-entry .loot-chip {background:radial-gradient(ellipse,#b0956226,transparent 75%);}
+.overlay.battle-result .result-loot-entry .loot-chip :is(svg,img) {filter:drop-shadow(0 2px 3px #0007);}
+.overlay.battle-result .result-metric {background:linear-gradient(135deg,#342a20,#1d2020);border-color:#ac935b55;}
+.overlay.battle-result .result-advice {background:linear-gradient(135deg,#422c29,#231d20);}
+.overlay.battle-result .to-map {margin-top:7px;}
+@media(max-width:520px){
+ .overlay.battle-result .result-heading {grid-template-columns:46px minmax(0,1fr);gap:3px 8px;padding:5px 7px;}
+ .overlay.battle-result .result-emblem {width:46px;height:46px;}
+ .overlay.battle-result .result-foe {font-size:12px;}
+}
