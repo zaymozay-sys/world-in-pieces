@@ -237,6 +237,22 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
       await page.evaluate(()=>Screens.refresh());
       assert.equal(await page.evaluate(()=>window.__forgeSounds),1);
+      // Civic halls use existing full-size paintings without changing rules.
+      for(const [scene,selector,asset,pseudo] of [
+        ['arena','.arena-versus','bg-arena.webp',null],
+        ['bank','.bank-account','bg-bank.webp',null],
+        ['market','.npc-row','bg-market.webp','::before'],
+      ]) {
+        await page.evaluate(scene=>{Screens.close();Screens.open(scene);},scene);
+        const panel=page.locator(`.modal[data-scene="${scene}"] ${selector}`);
+        assert.equal(await panel.count(),1);
+        assert.ok((await panel.evaluate((el,pseudo)=>getComputedStyle(el,pseudo).backgroundImage,pseudo)).includes(asset),`${scene}: original painting visible`);
+        assert.ok(await panel.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>100;}));
+        if(process.env.CI) {
+          const fs=require('node:fs'),dir=path.join(__dirname,'..','test-results','ui-scenes');
+          fs.mkdirSync(dir,{recursive:true}); await page.screenshot({path:path.join(dir,`${scene}-hall-${width}.png`)});
+        }
+      }
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`Кузница и Лавка ${width}px: проверка пройдена`);
