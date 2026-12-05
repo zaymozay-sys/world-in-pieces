@@ -243,6 +243,7 @@ const Screens = (() => {
   }
   function close() {
     rememberPosition();
+    if (cur === 'lighthouse') lhLeave(st.lighthouse);
     st.alchemist.receipt = null;
     st.alchemist.msg = '';
     if (root) { ModalFocus.close(root); root.remove(); root = null; }
@@ -2263,6 +2264,8 @@ const Screens = (() => {
     if (typeof Chron !== 'undefined' && r.record && g.s.score > 0) Profile.chron('lh', LHGames.GAME_NAME[g.kind]() + ' ' + g.s.score);
     Profile.save();
   }
+  // Закрытие окна и смена вкладки равнозначны кнопке завершения раунда.
+  function lhLeave(s) { if (s.game) { lhFinish(s.game); s.game = null; } }
   const lighthouse = {
     html() {
       const s = st.lighthouse, tab = s.tab || 'quests';
@@ -2271,7 +2274,7 @@ const Screens = (() => {
     },
     click(b) {
       const s = st.lighthouse, d = b.dataset;
-      if (d.tab) { s.tab = d.tab; s.msg = ''; if (d.tab !== 'games') s.game = null; return render(); }
+      if (d.tab) { if (d.tab !== 'games') lhLeave(s); s.tab = d.tab; s.msg = ''; return render(); }
       if (d.lhplay) {
         const dd = lhData(), k = d.lhplay;
         if (!LHGames.begin(dd, k, Daily.today())) { s.msg = _t("На сегодня раундов не осталось."); return render(); }
@@ -2279,7 +2282,7 @@ const Screens = (() => {
         Profile.save(); return render();
       }
       const g = s.game;
-      if (d.lhquit && g) { lhFinish(g); s.game = null; s.msg = ''; return render(); }
+      if (d.lhquit && g) { lhLeave(s); s.msg = ''; return render(); }
       if (d.lhbuy) { const r = LHGames.buy(lhData(), d.lhbuy); s.msg = r.ok ? _t("Готово.") : r.why === 'poor' ? _t("Не хватает жетонов.") : r.why === 'full' ? _t("Билетов уже много.") : _t("Уже есть."); if (r.ok) Profile.save(); return render(); }
       if (!g) return questClick(b, 'lighthouse');
       if (d.lhcell !== undefined && g.kind === 'av') {
@@ -4444,7 +4447,7 @@ const credits = {
     openMill: () => { st.mill.msg = ''; open('mill'); },
     openSparks: async () => { st.sparkshop.msg = ''; open('sparkshop'); await Spark.refresh(); if (cur === 'sparkshop') render(); },
     openMail: () => { st.village.tab = 'mail'; st.village.msg = ''; open('village'); },
-    openLighthouse: () => { st.lighthouse.msg = ''; st.lighthouse.tab = 'quests'; st.lighthouse.game = null; open('lighthouse'); },
+    openLighthouse: () => { lhLeave(st.lighthouse); st.lighthouse.msg = ''; st.lighthouse.tab = 'quests'; open('lighthouse'); },
     openLegend, openLegendSettings: () => open('herocard'), openHeroCard: openLegend,
     openWreck: () => { st.wreck.msg = ''; open('wreck'); },
     openChest: (kind) => { st.chest.msg = ''; st.chest.kind = kind || 'sapphire'; open('chest'); },
