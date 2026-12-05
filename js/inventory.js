@@ -163,11 +163,17 @@ const Profile = (() => {
     fitLoadout();
   }
 
-  // Снимает вещи не по уровню и лишние сверх лимита очков (например, после перехода со старой версии).
+  // При загрузке применяем те же правила экипировки, что и при выборе комплекта.
+  // Несовместимая вещь остаётся в сумке (например, после перехода со старой версии).
   function fitLoadout() {
     const L = Hero.levelOf(data.xp).level;
     const worn = () => Gear.SLOTS.filter((s) => data.loadout[s]).map((s) => ({ s, e: data.items.find((i) => i.uid === data.loadout[s]) }));
-    for (const { s, e } of worn()) if (!e || !Hero.canWear(Gear.item(e).wt, L)) data.loadout[s] = null;
+    const gear = Gear.emptyLoadout();
+    for (const { s, e } of worn()) {
+      const check = Gear.canEquip(gear, e, s, data.faction, L);
+      if (!check.ok) { data.loadout[s] = null; lastFixes.push('экипировка: снята вещь из ячейки ' + s); }
+      else gear[s] = e;
+    }
     const cost = () => worn().reduce((sum, { e }) => sum + Gear.item(e).cost, 0);
     while (Hero.pointsOn() && cost() > Hero.budget(L)) {
       const top = worn().sort((a, b) => Gear.item(b.e).cost - Gear.item(a.e).cost)[0];
