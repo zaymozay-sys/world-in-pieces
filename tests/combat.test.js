@@ -247,6 +247,15 @@ assert.strictEqual(Combat.continueMagic(true, true), true, 'молния + до�
 assert.strictEqual(Combat.continueMagic(true, false), false, 'молния, но хода без доп. хода — гаснет');
 assert.strictEqual(Combat.continueMagic(false, true), false, 'молния не была включена — доп. ход её не включает');
 assert.strictEqual(Combat.continueMagic(false, false), false);
+// Спешка продлевает текущий ход так же, как линия 4+: общая логика игры и симулятора.
+for (const [line, haste, expected] of [[false, true, true], [true, false, true], [true, true, true], [false, false, false]]) {
+  const lightning = fighter({ magic: true, haste });
+  assert.strictEqual(Combat.finishAction(lightning, line).extra, expected);
+  assert.strictEqual(lightning.magic, expected);
+  assert.strictEqual(lightning.haste, false);
+  assert.strictEqual(Combat.finishAction(lightning, false).extra, false);
+  assert.strictEqual(lightning.magic, false);
+}
 
 // Таймер хода: 3 пропуска подряд — поражение, до этого — просто счёт
 assert.deepStrictEqual(Combat.registerSkip(0), { skips: 1, defeated: false });

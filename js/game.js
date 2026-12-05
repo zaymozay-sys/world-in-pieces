@@ -3380,10 +3380,7 @@ async function takeTurn(side, a, b) {
   const extra = await resolveBoard(side);
   logTurn(side);
   if (flushTurnDamage()) await sleep(500);
-  // Шаровая молния действует до конца хода: пока идут дополнительные ходы за линию 4+ (extra),
-  // остаётся включённой и снова сработает на следующем сборе камней; выключается только когда
-  // ход реально переходит другой стороне (см. Combat.continueMagic, setTurn → clearTurnEndBuffs — тот же приём).
-  fighters[side].magic = Combat.continueMagic(fighters[side].magic, extra);
+  // Молния снимается или сохраняется в Combat.finishAction после учёта линии и спешки.
   renderMagic();
   if (checkEnd()) return 1;
 
@@ -3561,7 +3558,6 @@ async function afterSpell(side, finish = true, cascadeMult = 1) {
   const extra = await resolveBoard(side, cascadeMult);
   logTurn(side);
   if (flushTurnDamage()) await sleep(500);
-  if (finish) fighters[side].magic = Combat.continueMagic(fighters[side].magic, extra);   // Молния не переживает ход (Крест/Захват после неё)
   renderMagic();
   if (checkEnd()) return 1;
   if (isEmptyBoard() || !Engine.hasMoves(typOf())) await refillBoard();
