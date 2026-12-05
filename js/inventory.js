@@ -373,7 +373,7 @@ const Profile = (() => {
     spellPool() { const L = Hero.levelOf(data.xp).level; return ['lightning'].concat(Object.keys(Balance.spellUnlock)).filter((k) => Hero.isSpellUnlocked(k, L)); },
     spellLoadout() {
       const L = Hero.levelOf(data.xp).level, slots = Hero.spellSlots(L), pool = this.spellPool();
-      const chosen = Array.isArray(data.spells) ? data.spells.filter((k) => pool.includes(k)) : pool;
+      const chosen = Array.isArray(data.spells) ? [...new Set(data.spells.filter((k) => pool.includes(k)))] : pool;
       return chosen.slice(0, slots);
     },
     toggleSpell(k) {
@@ -391,7 +391,8 @@ const Profile = (() => {
     resetTalents() { const L = Hero.levelOf(data.xp).level, c = Talents.respecCost(L); if (!Talents.spent(data.talents)) return 'none'; if (data.coins < c) return 'coins'; data.coins -= c; data.talents = {}; save(); return 'ok'; },
     xpTip(lv) {
       if (lv.need === Infinity) return '';
-      const per = Math.max(1, Hero.xpReward('rat', Hero.tierFor(lv.level), lv.level));
+      // Оценка по обычному противнику именно текущего уровня, а не первого уровня цвета.
+      const per = Math.max(1, Hero.xpReward({ xp: 1 }, Hero.tierFor(lv.level), lv.level, lv.level));
       return _t("Опыт: {0} / {1} · ещё ≈{2 бой|боя|боёв}", [lv.into, lv.need, Math.ceil((lv.need - lv.into) / per)]);
     },
     // Добавляет опыт. Возвращает { from, to } — уровень до и после.

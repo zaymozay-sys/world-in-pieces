@@ -76,4 +76,22 @@ const converted = device([[KEY, oldSave]]);
 assert.equal(converted.run('Profile.data.loadout.main'), null);
 assert.equal(converted.run("Profile.data.items.some(e => e.id === 'crown-sword')"), true);
 assert.equal(converted.store.get(KEY + '-bak'), oldSave);
+// Переходы нескольких уровней, таланты и выбор заклинаний переживают обычное сохранение.
+const progress = device();
+assert.equal(progress.run('Profile.addXp(Hero.totalFor(15)).to'), 15);
+assert.equal(progress.run('Profile.talentLeft()'), 3);
+assert.equal(progress.run("Profile.addTalent('power')"), true);
+assert.equal(progress.run('Profile.talentLeft()'), 2);
+const spell = progress.run('Profile.spellLoadout()[0]');
+assert.equal(progress.run(`Profile.toggleSpell(${JSON.stringify(spell)})`), true);
+assert.equal(progress.run(`{
+  const lv = Profile.levelInfo(), per = Hero.xpReward({xp:1}, Hero.tierFor(lv.level), lv.level, lv.level);
+  const n = Math.ceil((lv.need-lv.into)/per);
+  Profile.xpTip(lv).includes('≈'+n);
+}`), true);
+const progressReloaded = device(progress.store);
+assert.equal(progressReloaded.run('Profile.level()'), 15);
+assert.equal(progressReloaded.run('Profile.talentLeft()'), 2);
+assert.equal(progressReloaded.run('Profile.data.talents.power'), 1);
+assert.equal(progressReloaded.run(`Profile.spellLoadout().includes(${JSON.stringify(spell)})`), false);
 console.log('profile transfer: перенос, резервная копия и повторная загрузка пройдены');
