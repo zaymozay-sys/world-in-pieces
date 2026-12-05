@@ -9,8 +9,9 @@ const Puzzle = (() => {
   const num = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
   function clean(p) {
     p = p && typeof p === 'object' ? p : {};
-    const moves = Array.isArray(p.moves) ? p.moves.filter((m) => Array.isArray(m) && m.length === 2 && m.every((v) => Number.isInteger(v) && v >= 0 && v < 36)).slice(0, MOVES) : [];
-    return { day: typeof p.day === 'string' ? p.day : '', moves, done: !!p.done, stars: Math.min(3, num(p.stars)), paid: Math.min(3, num(p.paid)), total: num(p.total), best: num(p.best), lvl: [1, 2, 3].includes(p.lvl) ? p.lvl : 2 };
+    const lvl = [1, 2, 3].includes(p.lvl) ? p.lvl : 2;
+    const moves = Array.isArray(p.moves) ? p.moves.filter((m) => Array.isArray(m) && m.length === 2 && m.every((v) => Number.isInteger(v) && v >= 0 && v < 36)).slice(0, LEVELS[lvl - 1].moves) : [];
+    return { day: typeof p.day === 'string' ? p.day : '', moves, done: !!p.done, stars: Math.min(3, num(p.stars)), paid: Math.min(3, num(p.paid)), total: num(p.total), best: num(p.best), lvl };
   }
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) || 1; };
   const stars = (score) => STARS.filter((t) => score >= t).length;

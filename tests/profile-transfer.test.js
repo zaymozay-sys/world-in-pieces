@@ -1,0 +1,97 @@
+// Проверка обычного переноса героя между устройствами без браузера и без сети.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.join(__dirname, '..');
+const files = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<script src="js\/([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]);
+const KEY = 'gem-match-profile-v2';
+const source = files.slice(0, files.indexOf('inventory.js') + 1).map(f => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
+function device(entries = [], fail = () => false) {
+  const store = new Map(entries);
+  const localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => { if (fail(k)) throw Error('storage full'); store.set(k, String(v)); }, removeItem: k => store.delete(k) };
+  const ctx = vm.createContext({ console, localStorage, window: { localStorage, addEventListener() {} }, setTimeout, clearTimeout, canEditGear: () => true });
+  vm.runInContext(source, ctx);
+  return { store, run: code => vm.runInContext(code, ctx) };
+}
+const first = device();
+const hero = first.run(`Profile.data.name = 'Герой'; Profile.exportSave()`);
+const second = device();
+const previous = second.run('Profile.exportSave()');
+assert.equal(second.run(`Profile.importSave(${JSON.stringify(hero)})`), true);
+assert.deepEqual(JSON.parse(second.store.get(KEY + '-before-import')), JSON.parse(previous));
+assert.equal(JSON.parse(second.store.get(KEY)).name, 'Герой');
+const reloaded = device(second.store);
+assert.equal(reloaded.run('Profile.data.name'), 'Герой');
+assert.equal(reloaded.run("Profile.backupSave('previous')"), second.store.get(KEY + '-before-import'));
+assert.equal(reloaded.run('Profile.restorePreviousSave()'), true);
+assert.equal(reloaded.run('Profile.data.name'), JSON.parse(previous).name);
+assert.equal(JSON.parse(reloaded.store.get(KEY + '-before-import')).name, 'Герой');
+assert.equal(reloaded.run('Profile.restorePreviousSave()'), true);
+assert.equal(reloaded.run('Profile.data.name'), 'Герой');
+const blocked = device(reloaded.store, k => k === KEY + '-before-import');
+assert.equal(blocked.run('Profile.restorePreviousSave()'), false);
+assert.equal(blocked.run('Profile.data.name'), 'Герой');
+const blockedMain = device(reloaded.store, k => k === KEY);
+assert.equal(blockedMain.run('Profile.restorePreviousSave()'), false);
+assert.equal(blockedMain.run('Profile.data.name'), 'Герой');
+assert.equal(blockedMain.store.get(KEY + '-before-import'), reloaded.store.get(KEY + '-before-import'));
+// Обрыв записи: исходный текст должен сохраниться отдельно для восстановления.
+const partial = '{"name":"Герой"';
+const recovered = device([[KEY, partial]]);
+assert.equal(recovered.store.get(KEY + '-bak'), partial);
+assert.equal(recovered.run("Profile.backupSave('original')"), partial);
+assert.ok(recovered.run('Profile.saveFixes.length > 0'));
+// Обычный сценарий оружейной: комплект сохраняет экземпляр, а не его копию.
+const armory = device();
+assert.equal(armory.run(`Profile.savePreset('Основной')`), true);
+assert.equal(armory.run(`Profile.data.loadout.main = null; !Profile.canSellItem(Profile.data.equipmentPresets[0].slots.main)`), true);
+assert.equal(armory.run(`Profile.applyPreset(0)`), null);
+assert.equal(armory.run(`Profile.data.loadout.main === Profile.data.equipmentPresets[0].slots.main`), true);
+assert.equal(armory.run(`{
+  const e = Gear.makeEntry('sword-novice', 1); Profile.addItem(e); Profile.toggleFavorite(e.uid);
+  !Profile.canSellItem(e.uid) && Profile.saleQuote([e.uid]) === null;
+}`), true);
+assert.equal(armory.run(`{
+  const e = Gear.makeEntry('sword-novice', 1); Profile.addItem(e);
+  const q = Profile.saleQuote([e.uid]), before = Profile.data.coins;
+  Profile.sellItems(q.uids, q.total);
+  !Profile.item(e.uid) && Profile.data.coins === before + q.total;
+}`), true);
+// Износ сохранённой вещи не приводит к частичному переодеванию героя.
+assert.equal(armory.run(`{
+  const uid = Profile.data.equipmentPresets[0].slots.main;
+  Profile.item(uid).dur = 0; Profile.data.loadout.main = null;
+  const before = JSON.stringify(Profile.data.loadout);
+  !!Profile.applyPreset(0) && before === JSON.stringify(Profile.data.loadout);
+}`), true);
+// Профиль старой версии после смены фракции: чужая вещь остаётся в сумке.
+const oldHero = device();
+const oldSave = oldHero.run(`{
+  Profile.data.xp = Hero.totalFor(40); Profile.data.faction = 'elf';
+  const e = Gear.makeEntry('crown-sword', 3); Profile.data.items.push(e); Profile.data.loadout.main = e.uid;
+  Profile.exportSave();
+}`);
+const converted = device([[KEY, oldSave]]);
+assert.equal(converted.run('Profile.data.loadout.main'), null);
+assert.equal(converted.run("Profile.data.items.some(e => e.id === 'crown-sword')"), true);
+assert.equal(converted.store.get(KEY + '-bak'), oldSave);
+// Переходы нескольких уровней, таланты и выбор заклинаний переживают обычное сохранение.
+const progress = device();
+assert.equal(progress.run('Profile.addXp(Hero.totalFor(15)).to'), 15);
+assert.equal(progress.run('Profile.talentLeft()'), 3);
+assert.equal(progress.run("Profile.addTalent('power')"), true);
+assert.equal(progress.run('Profile.talentLeft()'), 2);
+const spell = progress.run('Profile.spellLoadout()[0]');
+assert.equal(progress.run(`Profile.toggleSpell(${JSON.stringify(spell)})`), true);
+assert.equal(progress.run(`{
+  const lv = Profile.levelInfo(), per = Hero.xpReward({xp:1}, Hero.tierFor(lv.level), lv.level, lv.level);
+  const n = Math.ceil((lv.need-lv.into)/per);
+  Profile.xpTip(lv).includes('≈'+n);
+}`), true);
+const progressReloaded = device(progress.store);
+assert.equal(progressReloaded.run('Profile.level()'), 15);
+assert.equal(progressReloaded.run('Profile.talentLeft()'), 2);
+assert.equal(progressReloaded.run('Profile.data.talents.power'), 1);
+assert.equal(progressReloaded.run(`Profile.spellLoadout().includes(${JSON.stringify(spell)})`), false);
+console.log('profile transfer: перенос, резервная копия и повторная загрузка пройдены');

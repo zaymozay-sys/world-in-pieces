@@ -54,6 +54,16 @@ assert.deepStrictEqual(Forge.plan(ref, undefined).choice, Forge.plan(ref, Forge.
 { const two = Object.entries(D.craft).find(([, b]) => b[5] && b[5].slots.some((s) => s[2].length > 1)); const r = { mode: 'craft', itemId: two[0], tier: 5 };
   const slot = two[1][5].slots.findIndex((s) => s[2].length > 1), alt = two[1][5].slots[slot][2][1];
   const ch = Forge.autopick(r, (k) => (k === alt[0] ? 999 : 0)); assert.strictEqual(ch[slot], 1); }
+// Оба варианта материалов есть, но монет хватает только на альтернативный рецепт.
+{
+  const r = { mode: 'craft', itemId: 'crown-sword', tier: 3 };
+  const bag = { fang: 2, bone: 3, feather: 2, hide: 2 };
+  const have = k => bag[k] || 0;
+  const choice = Forge.autopick(r, have, coins => coins <= 84);
+  assert.deepStrictEqual(choice, [0, 0, 1]);
+  assert.strictEqual(Forge.plan(r, choice).coins, 84);
+  assert.deepStrictEqual(Forge.autopick(r, have, coins => coins <= 96), [0, 0, 0]);
+}
 // --- роли и материалы (ТЗ §2.1) ---
 for (const [id, byTier] of Object.entries(D.craft)) for (let t = 1; t <= 10; t++) for (const s of byTier[t].slots) for (const o of s[2]) {
   const roles = s[0].split('+');

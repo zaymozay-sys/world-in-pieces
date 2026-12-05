@@ -386,8 +386,12 @@ const Combat = (() => {
   function finishAction(f, extra) {
     for (const b of f.buffs) if (!b.untilTurnEnd) b.turns--;
     f.buffs = f.buffs.filter((b) => b.untilTurnEnd || b.turns > 0);
-    if (f.haste) { f.haste = false; return { extra: true, haste: true }; }
-    return { extra: !!extra, haste: false };
+    const haste = !!f.haste;
+    f.haste = false;
+    const retained = !!extra || haste;
+    // Молния действует до передачи хода, независимо от причины дополнительного хода.
+    f.magic = continueMagic(f.magic, retained);
+    return { extra: retained, haste };
   }
 
   // Снимает усиления «до конца хода» (эликсир силы) — вызывается, когда ход реально переходит другой стороне,

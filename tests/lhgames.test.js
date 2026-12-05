@@ -64,4 +64,17 @@ for (let k = 1; k <= 30; k++) {
   const t = g.kind.findIndex((v) => v === 1); assert.ok(L.dgDig(g, t).ok && g.found === 1); assert.ok(!L.dgDig(g, t).ok, 'дважды нельзя');
   const x = g.kind.findIndex((v) => v === 2); const d0 = g.digs; L.dgDig(g, x); assert.strictEqual(d0 - g.digs, 3, 'трещина: попытка + 2');
   const all = L.dgNew(6); all.kind.forEach((v, i) => { if (v === 1) L.dgDig(all, i); }); assert.ok(all.done && all.score >= 80, 'все самоцветы'); }
+// Закрытие окна после обычного раунда начисляет жетоны ровно один раз.
+{
+  const fs = require('node:fs'), vm = require('node:vm');
+  const src = fs.readFileSync(require('node:path').join(__dirname, '../js/screens.js'), 'utf8');
+  const code = src.slice(src.indexOf('  function lhFinish(g)'), src.indexOf('  const lighthouse = {'));
+  const profile = L.clean(null); let saves = 0;
+  const state = { game: { kind: 'av', s: { score: 155 }, res: null } };
+  const ctx = vm.createContext({ state, LHGames: L, lhData: () => profile, evNow: () => ({ id: '' }), Profile: { save: () => saves++ } });
+  vm.runInContext(code + '\n lhLeave(state); lhLeave(state);', ctx);
+  assert.strictEqual(state.game, null);
+  assert.strictEqual(profile.tokens, L.tokensFor('av', 155));
+  assert.strictEqual(saves, 1);
+}
 console.log('lhgames: все тесты пройдены');

@@ -233,7 +233,6 @@ function Battle(hero, mon, player) {
   function after(side, finish = true, extraIn = false, cascadeMult = 1, impact = null) {
     const extra = resolve(side, cascadeMult, impact) || extraIn;
     if (impact && extra) impact.extra = true;
-    if (finish) S.f[side].magic = Combat.continueMagic(S.f[side].magic, extra);
     if (checkEnd()) return 1;
     refillIfNeeded();
     if (!finish) return extra ? 2 : 1;
@@ -249,7 +248,7 @@ function Battle(hero, mon, player) {
       return 0;
     }
     const extra = resolve(side);
-    S.f[side].magic = TUNE && TUNE.lightOnce ? false : Combat.continueMagic(S.f[side].magic, extra);   // как в игре: Молния держится на доп. ходах
+    if (TUNE && TUNE.lightOnce) S.f[side].magic = false;
     if (checkEnd()) return 1;
     refillIfNeeded();
     return Combat.finishAction(S.f[side], extra).extra ? 2 : 1;

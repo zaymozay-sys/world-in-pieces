@@ -163,11 +163,17 @@ const Profile = (() => {
     fitLoadout();
   }
 
-  // Снимает вещи не по уровню и лишние сверх лимита очков (например, после перехода со старой версии).
+  // При загрузке применяем те же правила экипировки, что и при выборе комплекта.
+  // Несовместимая вещь остаётся в сумке (например, после перехода со старой версии).
   function fitLoadout() {
     const L = Hero.levelOf(data.xp).level;
     const worn = () => Gear.SLOTS.filter((s) => data.loadout[s]).map((s) => ({ s, e: data.items.find((i) => i.uid === data.loadout[s]) }));
-    for (const { s, e } of worn()) if (!e || !Hero.canWear(Gear.item(e).wt, L)) data.loadout[s] = null;
+    const gear = Gear.emptyLoadout();
+    for (const { s, e } of worn()) {
+      const check = Gear.canEquip(gear, e, s, data.faction, L);
+      if (!check.ok) { data.loadout[s] = null; lastFixes.push('экипировка: снята вещь из ячейки ' + s); }
+      else gear[s] = e;
+    }
     const cost = () => worn().reduce((sum, { e }) => sum + Gear.item(e).cost, 0);
     while (Hero.pointsOn() && cost() > Hero.budget(L)) {
       const top = worn().sort((a, b) => Gear.item(b.e).cost - Gear.item(a.e).cost)[0];
@@ -175,11 +181,11 @@ const Profile = (() => {
     }
   }
 
-  let data = fresh(), raw = null, gearUndo = null;
+  let data = fresh(), raw = null, gearUndo = null, loadFailed = false;
   try {
     raw = localStorage.getItem(KEY);
     let saved = JSON.parse(raw || 'null');
-    if (saved && (typeof saved !== 'object' || Array.isArray(saved))) saved = null;
+    if (raw !== null && (!saved || typeof saved !== 'object' || Array.isArray(saved))) { loadFailed = true; saved = null; }
     if (saved) saved = sanitize(saved);
     if (saved) data = migrate(saved);
     else {
@@ -191,10 +197,11 @@ const Profile = (() => {
         data.coins = 500 + data.wins * 100;
       }
     }
-  } catch (e) { /* без хранилища */ }
+  } catch (e) { loadFailed = raw !== null; }
   try { settle(); }
   catch (e) { data = fresh(); settle(); lastFixes = ['загрузка: сохранение не удалось привести в порядок']; }   // крайний случай: игра запускается, а не зависает
   // Если что-то пришлось чинить, исходный текст сохранения кладётся рядом (на случай, если починка убрала что-то нужное): ключ …-v2-bak
+  if (loadFailed) lastFixes.unshift('загрузка: исходное сохранение не удалось прочитать');
   if (lastFixes.length && raw) { try { localStorage.setItem(KEY + '-bak', raw); } catch (e) { /* нет места — не страшно */ } }
 
   if (interrupted) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* не страшно */ } }   // 1.6.6: штраф за закрытую вкладку записывается сразу, чтобы второй перезапуск не списал его повторно
@@ -232,17 +239,19 @@ const Profile = (() => {
   }
   const save = () => {
     syncTitles();
-    if (sandboxed || stale) return;
+    if (sandboxed || stale) return false;
     try { if (typeof Net !== 'undefined') { if (!Net.validPid(data.pid)) data.pid = Net.newPid(); } } catch (e) { /* 1.9.0: внутренний номер игрока — не критично */ }
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(KEY, json);
       try { if (typeof Funnel !== 'undefined' && typeof Net !== 'undefined' && Net.current) Funnel.sync(data, Net.current.remote); } catch (e4) { /* статистика игре не мешает */ }
       try { if (typeof Net !== 'undefined' && Net.current) Net.current.mirror(json); } catch (e3) { /* 1.9.0: копия на площадку (если адаптер умеет) игре не мешает */ }
+      return true;
     }
     catch (e) {
       // 1.6.5 (A2-09): запись перестала получаться посреди игры (нет места, запрет сайта) — раньше это молчало; теперь один раз сообщаем игре
       if (storageOk) { storageOk = false; try { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new Event('profile-save-failed')); } catch (e2) { /* не страшно */ } }
+      return false;
     }
   };
   const findItem = (uid) => data.items.find((i) => i.uid === uid) || null;
@@ -364,7 +373,7 @@ const Profile = (() => {
     spellPool() { const L = Hero.levelOf(data.xp).level; return ['lightning'].concat(Object.keys(Balance.spellUnlock)).filter((k) => Hero.isSpellUnlocked(k, L)); },
     spellLoadout() {
       const L = Hero.levelOf(data.xp).level, slots = Hero.spellSlots(L), pool = this.spellPool();
-      const chosen = Array.isArray(data.spells) ? data.spells.filter((k) => pool.includes(k)) : pool;
+      const chosen = Array.isArray(data.spells) ? [...new Set(data.spells.filter((k) => pool.includes(k)))] : pool;
       return chosen.slice(0, slots);
     },
     toggleSpell(k) {
@@ -382,7 +391,8 @@ const Profile = (() => {
     resetTalents() { const L = Hero.levelOf(data.xp).level, c = Talents.respecCost(L); if (!Talents.spent(data.talents)) return 'none'; if (data.coins < c) return 'coins'; data.coins -= c; data.talents = {}; save(); return 'ok'; },
     xpTip(lv) {
       if (lv.need === Infinity) return '';
-      const per = Math.max(1, Hero.xpReward('rat', Hero.tierFor(lv.level), lv.level));
+      // Оценка по обычному противнику именно текущего уровня, а не первого уровня цвета.
+      const per = Math.max(1, Hero.xpReward({ xp: 1 }, Hero.tierFor(lv.level), lv.level, lv.level));
       return _t("Опыт: {0} / {1} · ещё ≈{2 бой|боя|боёв}", [lv.into, lv.need, Math.ceil((lv.need - lv.into) / per)]);
     },
     // Добавляет опыт. Возвращает { from, to } — уровень до и после.
@@ -860,18 +870,38 @@ const Profile = (() => {
 
     // Перенос сохранения: выгрузка в файл и загрузка обратно (например, на другом устройстве или в другом браузере).
     exportSave() { return JSON.stringify(data, null, 2); },
+    backupSave(kind) {
+      const suffix = kind === 'previous' ? '-before-import' : kind === 'original' ? '-bak' : null;
+      if (!suffix || sandboxed || stale) return null;
+      try { return localStorage.getItem(KEY + suffix); } catch (e) { return null; }
+    },
+    restorePreviousSave() {
+      if (!storageOk || sandboxed || stale) return false;
+      const json = api.backupSave('previous');
+      return !!json && api.importSave(json, true);
+    },
     // json — текст файла сохранения. Возвращает true при успехе, false — если файл не похож на сохранение
     // «Хрупкого мира» (сохранение не трогается). Недостающие поля достраиваются значениями нового профиля.
-    importSave(json) {
+    importSave(json, requireBackup = false) {
       let parsed;
       try { parsed = JSON.parse(json); } catch (e) { return false; }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
       if (typeof parsed.coins !== 'number' || !Array.isArray(parsed.items) || typeof parsed.loadout !== 'object') return false;
       parsed = sanitize(parsed);
-      const prev = data;
+      const prev = data, prevFixes = lastFixes, prevInterrupted = interrupted;
+      const rollback = () => { data = prev; lastFixes = prevFixes; interrupted = prevInterrupted; };
       try { data = migrate(parsed); settle(); }
-      catch (e) { data = prev; return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
-      save();
+      catch (e) { rollback(); return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
+      // Отдельный снимок предыдущего героя перед успешным импортом; не заменяет копию повреждённого файла.
+      if (!sandboxed && !stale) {
+        try { localStorage.setItem(KEY + '-before-import', JSON.stringify(prev)); }
+        catch (e) { if (requireBackup) { rollback(); return false; } }
+      }
+      if (!save() && requireBackup) {
+        rollback();
+        try { localStorage.setItem(KEY + '-before-import', json); } catch (e) { /* исходная копия остаётся в памяти до выхода */ }
+        return false;
+      }
       return true;
     },
   };
