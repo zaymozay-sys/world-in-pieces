@@ -8,7 +8,7 @@ const Unlocks = (() => {
   const NEED = { lighthouse: 5, junker: 3, alchemist: 5, kennel: 8, artistWorkshop: 10, jeweler: 10, arena: 6 };
   const NAMES = { arena: _t("Арена"), lighthouse: _t("Маяк"), junker: _t("Хижина старьёвщика"), alchemist: _t("Алхимик"), kennel: _t("Питомник"), artistWorkshop: _t("Мастерская художника"), jeweler: _t("Ювелирная лавка") };
   const HINTS = { jeweler: _t("огранка самоцветов, печати стражей, скупка камней"), arena: _t("Арена теней и Испытание дня"), lighthouse: _t("тюлень даёт поручения и ключ к сундуку"), junker: _t("скупает ненужные вещи и даёт поручения"), alchemist: _t("варит зелья и эликсиры из добычи"), kennel: _t("выбор спутника, уход и яйца питомцев"), artistWorkshop: _t("руны для вещей") };
-  const GIVERS = { tavern: ['tavern', _t("Трактирщик в таверне")], mill: ['mill', _t("Мельник на мельнице")], lighthouse: ['lighthouse', _t("Тюлень на маяке")], junker: ['junker', _t("Старьёвщик")], library: ['library', _t("Бобёр в Библиотеке")] };
+  const GIVERS = { tavern: ['tavern', _t("Трактирщик в таверне")], mill: ['mill', _t("Мельник на мельнице")], lighthouse: ['lighthouse', _t("Тюлень на маяке")], junker: ['junker', _t("Старьёвщик")], library: ['library', _t("Бобёр в Библиотеке")], hunter: ['hunter', _t("Охотничий дом")] };
 
   // 2.1.7: питомцы открываются на 5-м уровне. Прежние сохранения, где питомец уже есть и растёт, не теряют его.
   const LEVEL_NEED = { kennel: 5 };
@@ -21,19 +21,20 @@ const Unlocks = (() => {
   const reason = (d, id) => (wins(d) >= need(id) && !levelOk(d, id)) ? _t("{0} откроется на уровне {1} (сейчас {2})", [NAMES[id] || id, LEVEL_NEED[id], level(d)]) : _t("{0} откроется после {1} (сейчас {2})", [NAMES[id] || id, _nn(need(id), 'победы', 'побед', 'побед'), wins(d)]);
   const hint = (id) => (NAMES[id] || id) + (HINTS[id] ? ' — ' + HINTS[id] : '');
   const openIds = (d) => Object.keys(NEED).filter((id) => isOpen(d, id));
+  // Закрытые главы цепочки не являются доступными заданиями, даже если их NPC уже открыт.
+  const freshQuest = (d, q) => !q.accepted && !q.claimed && q.ready !== false && isOpen(d, GIVERS[q.giver]?.[0] || q.giver);
 
   // Одна строка-подсказка: что делать прямо сейчас. quests — Quests.list(data).
   function goal(d, quests) {
     if (wins(d) < 1) return _t("Первая цель: победите ближайшее слабое существо. Нажмите на эту строку, чтобы найти его на карте.");
     const list = quests || [];
-    const giverOk = (q) => !GIVERS[q.giver] || isOpen(d, GIVERS[q.giver][0]);
     const ready = list.find((q) => q.accepted && q.done && !q.claimed);
     if (ready) return _t("Заберите награду за «{0}»: {1}.", [ready.title, GIVERS[ready.giver] ? GIVERS[ready.giver][1] : _t("у выдавшего")]);
     const active = list.find((q) => q.accepted && !q.done && !q.claimed);
     const wh = active && active.where ? (typeof active.where === 'function' ? active.where(d) : active.where) : null;
     if (wh) return _t("Задание «{0}»: {1} из {2}. Загляните: {3}.", [active.title, active.value, active.goal, NAMES[wh] || (typeof HexMap !== 'undefined' && HexMap.BUILDINGS[wh] ? HexMap.BUILDINGS[wh].name : wh)]);
     if (active) return _t("Задание «{0}»: {1} из {2}.", [active.title, active.value, active.goal]);
-    const fresh = list.find((q) => !q.accepted && !q.claimed && giverOk(q));
+    const fresh = list.find((q) => freshQuest(d, q));
     if (fresh) return _t("Возьмите задание «{0}»: {1}.", [fresh.title, GIVERS[fresh.giver] ? GIVERS[fresh.giver][1] : _t("в посёлке")]);
     const next = Object.keys(NEED).filter((id) => !isOpen(d, id)).sort((a, b) => NEED[a] - NEED[b])[0];
     if (next && wins(d) >= need(next)) return _t("Скоро откроется: {0} — достигните уровня {1}.", [NAMES[next], LEVEL_NEED[next]]);
@@ -64,12 +65,11 @@ const Unlocks = (() => {
   function target(d, quests) {
     if (wins(d) < 1) return { kind: 'monster' };
     const list = quests || [];
-    const giverOk = (q) => !GIVERS[q.giver] || isOpen(d, GIVERS[q.giver][0]);
     const ready = list.find((q) => q.accepted && q.done && !q.claimed);
     if (ready && GIVERS[ready.giver]) return { kind: 'building', id: GIVERS[ready.giver][0] };
     const act = list.find((q) => q.accepted && !q.done && !q.claimed);
     if (act) { const wh = act.where ? (typeof act.where === 'function' ? act.where(d) : act.where) : null; return wh ? { kind: 'building', id: wh } : { kind: 'monster' }; }
-    const fresh = list.find((q) => !q.accepted && !q.claimed && giverOk(q));
+    const fresh = list.find((q) => freshQuest(d, q));
     if (fresh && GIVERS[fresh.giver]) return { kind: 'building', id: GIVERS[fresh.giver][0] };
     return { kind: 'monster' };
   }

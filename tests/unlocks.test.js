@@ -24,6 +24,17 @@ console.log('unlocks: подсказки ок');
 assert.deepStrictEqual(Unlocks.target({ wins: 0 }, []), { kind: 'monster' });
 assert.deepStrictEqual(Unlocks.target({ wins: 1 }, [{ accepted: true, done: true, claimed: false, giver: 'tavern' }]), { kind: 'building', id: 'tavern' });
 assert.deepStrictEqual(Unlocks.target({ wins: 1 }, [{ accepted: true, done: false, claimed: false, giver: 'tavern' }]), { kind: 'monster' });
+// Приглашение к закрытому этапу цепочки не перекрывает доступное поручение охотников.
+{
+  const data = { wins: 12 };
+  const quests = [
+    { id: 'fest-2', title: 'Закрытая глава', giver: 'tavern', ready: false },
+    { id: 'hn-belt', title: 'Первая добыча', giver: 'hunter', ready: true },
+  ];
+  assert.ok(Unlocks.goal(data, quests).includes('Первая добыча'));
+  assert.deepStrictEqual(Unlocks.target(data, quests), { kind: 'building', id: 'hunter' });
+  assert.deepStrictEqual(Unlocks.target(data, [{ ...quests[1], accepted: true, done: true }]), { kind: 'building', id: 'hunter' });
+}
 console.log('unlocks: «Что дальше?» ок');
 
 // 2.1.7: питомцы открываются на 5-м уровне; питомец из прежнего сохранения остаётся
