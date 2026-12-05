@@ -4228,7 +4228,7 @@ body.phone.mode-battle .bagbar button.bagitem::after { content: ''; position: ab
 /* зеркала */
 .lh-board.mr { grid-template-columns: repeat(6, 1fr); }
 .lh-stage.mr .lh-lamp { position: absolute; left: 6px; top: calc(10px + (100% - 20px) * var(--lr)); transform: translateY(-50%); font-size: 24px; color: #ffe27a; text-shadow: 0 0 10px #ffd34a, 0 0 22px #ffb300; animation: lh-lamp 1.1s ease-in-out infinite alternate; visibility: visible; }
-@keyframes lh-lamp { from { text-shadow: 0 0 6px #ffd34a; } to { text-shadow: 0 0 14px #ffd34a, 0 0 30px #ffb300; } }
+@keyframes lh-lamp { from { opacity: .72; } to { opacity: 1; } }
 .lh-beam { position: absolute; left: 36px; top: 10px; width: calc(100% - 46px); height: calc(100% - 20px); overflow: visible; pointer-events: none; z-index: 2; }
 .lh-beam polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .lh-beam .b1 { stroke: rgba(255, 214, 90, .38); stroke-width: .3; filter: blur(2.5px); }
@@ -4240,10 +4240,10 @@ body.phone.mode-battle .bagbar button.bagitem::after { content: ''; position: ab
 .lh-cell.mr:not(:disabled):hover .lh-mir { box-shadow: 0 0 12px #fff, 0 0 0 1px #fff; }
 /* прилив */
 .lh-cell.wet { background: transparent !important; box-shadow: none !important; }
-.lh-water { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc((100% - 20px) * var(--lvl)); background: linear-gradient(rgba(80, 180, 240, .78), rgba(18, 66, 138, .93)); border-radius: 0 0 8px 8px; transition: height 1s cubic-bezier(.3, .8, .3, 1); z-index: 2; pointer-events: none; box-shadow: inset 0 0 20px rgba(150, 220, 255, .35); }
-.lh-water i { position: absolute; left: 0; right: 0; top: -9px; height: 18px; background: radial-gradient(circle at 10px 12px, rgba(130, 210, 255, .95) 9px, transparent 10px) 0 0 / 20px 18px repeat-x; animation: lh-wave 2.6s linear infinite; }
+.lh-water { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc((100% - 20px) * var(--lvl)); background: linear-gradient(rgba(80, 180, 240, .78), rgba(18, 66, 138, .93)); border-radius: 0 0 8px 8px; transition: height 1s cubic-bezier(.3, .8, .3, 1); z-index: 2; pointer-events: none; box-shadow: inset 0 0 20px rgba(150, 220, 255, .35); clip-path: inset(-10px 0 0); }
+.lh-water i { position: absolute; left: -20px; right: 0; top: -9px; height: 18px; background: radial-gradient(circle at 10px 12px, rgba(130, 210, 255, .95) 9px, transparent 10px) 0 0 / 20px 18px repeat-x; animation: lh-wave 2.6s linear infinite; }
 .lh-water i + i { top: -5px; opacity: .55; animation-duration: 4s; animation-direction: reverse; background-position: 10px 0; }
-@keyframes lh-wave { to { background-position-x: 20px; } }
+@keyframes lh-wave { from { transform: translateX(0); } to { transform: translateX(20px); } }
 .lh-water[style*="--lvl:0"] { opacity: 0; }
 .lh-pip { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #3b3220; margin: 0 2px; }
 .lh-pip.on { background: #ffd86b; box-shadow: 0 0 6px #ffd86b; }
@@ -4259,8 +4259,11 @@ body.phone.mode-battle .bagbar button.bagitem::after { content: ''; position: ab
 @keyframes lh-rope { from { opacity: .75; } to { opacity: 1; } }
 .lh-ropes .rope.ok .r1 { filter: brightness(1.3); }
 .lh-stage.rp .lh-knot { position: relative; z-index: 2; width: 80%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .85), var(--c) 42%, rgba(0, 0, 0, .55) 130%); box-shadow: 0 0 0 3px #1a1209, 0 0 0 5px var(--c), 0 3px 6px rgba(0, 0, 0, .6); }
-.lh-knot.ok { animation: lh-pulse 1.1s ease-in-out infinite alternate; }
-@keyframes lh-pulse { from { box-shadow: 0 0 0 3px #1a1209, 0 0 0 5px var(--c), 0 0 4px var(--c); } to { box-shadow: 0 0 0 3px #1a1209, 0 0 0 5px var(--c), 0 0 16px 4px var(--c); } }
+.lh-knot.ok::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 16px 4px var(--c); pointer-events: none; animation: lh-pulse 1.1s ease-in-out infinite alternate; }
+@keyframes lh-pulse { from { opacity: .18; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lh-stone svg, .lh-stage .lh-cell.sel .lh-stone, .lh-stage.mr .lh-lamp, .lh-beam .b2, .lh-water i, .lh-ropes .rope.act .r1, .lh-knot.ok::after { animation: none; }
+}
 .lh-peg { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: #2a2012; border: 2px solid var(--c); margin: 0 2px; }
 .lh-peg.on { background: var(--c); box-shadow: 0 0 8px var(--c); }
 /* кладоискатель */
