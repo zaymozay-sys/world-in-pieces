@@ -101,9 +101,27 @@ const Forge = (() => {
     return null;
   };
   const hasPlan = (ref) => !!entryOf(ref);
-  // Значение по умолчанию для экрана (в правила не входит): первый вариант позиции, который игрок может оплатить; иначе первый
-  function autopick(ref, have) {
+  // Подбираем целиком доступный рецепт, учитывая материалы и монеты (включая скидку на экране).
+  // Если полного варианта нет, оставляем прежний частичный выбор, чтобы показать недостающее.
+  function autopick(ref, have, canPayCoins) {
     const e = entryOf(ref); if (!e) return null;
+    if (typeof have === 'function') {
+      const slots = e.rec.slots;
+      const search = (choice) => {
+        if (choice.length === slots.length) {
+          const p = plan(ref, choice);
+          return p.ok && p.res.every(r => have(r.kind, r.tier) >= r.n) &&
+            (typeof canPayCoins !== 'function' || canPayCoins(p.coins)) ? choice : null;
+        }
+        for (let k = 0; k < slots[choice.length][2].length; k++) {
+          const result = search([...choice, k]);
+          if (result) return result;
+        }
+        return null;
+      };
+      const available = search([]);
+      if (available) return available;
+    }
     return e.rec.slots.map((s) => {
       const opts = s[2]; if (typeof have !== 'function') return s[1] < opts.length ? s[1] : 0;
       const k = opts.findIndex((o) => have(o[0], e.tier) >= o[1]);

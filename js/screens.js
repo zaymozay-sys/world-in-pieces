@@ -88,7 +88,7 @@ const Screens = (() => {
   function planOfRef(ref) {
     const key = planKey(ref), saved = (st.forge.choice || {})[key];
     let p = saved ? Forge.plan(ref, saved) : null;
-    if (!p || p.err === 'bad-choice') p = Forge.plan(ref, Forge.autopick(ref, (k, t) => Profile.res(k, t)));
+    if (!p || p.err === 'bad-choice') p = Forge.plan(ref, Forge.autopick(ref, (k, t) => Profile.res(k, t), coins => Math.round(coins * Factions.perk(Profile.data.faction, 'forge')) <= Profile.data.coins));
     return p;
   }
   const craftPlan = (id, tier) => forgeCost(planOfRef({ mode: 'craft', itemId: id, tier }));
