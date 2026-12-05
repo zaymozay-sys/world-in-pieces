@@ -19,6 +19,7 @@
   "tests/map-coverage.test.js",
   "tests/factions.test.js",
   "tests/hero.test.js",
+  "tests/profile-transfer.test.js",
   "tests/combat.test.js",
   "tests/balance.test.js",
   "tests/art.test.js",

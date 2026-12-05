@@ -175,11 +175,11 @@ const Profile = (() => {
     }
   }
 
-  let data = fresh(), raw = null, gearUndo = null;
+  let data = fresh(), raw = null, gearUndo = null, loadFailed = false;
   try {
     raw = localStorage.getItem(KEY);
     let saved = JSON.parse(raw || 'null');
-    if (saved && (typeof saved !== 'object' || Array.isArray(saved))) saved = null;
+    if (raw !== null && (!saved || typeof saved !== 'object' || Array.isArray(saved))) { loadFailed = true; saved = null; }
     if (saved) saved = sanitize(saved);
     if (saved) data = migrate(saved);
     else {
@@ -191,10 +191,11 @@ const Profile = (() => {
         data.coins = 500 + data.wins * 100;
       }
     }
-  } catch (e) { /* без хранилища */ }
+  } catch (e) { loadFailed = raw !== null; }
   try { settle(); }
   catch (e) { data = fresh(); settle(); lastFixes = ['загрузка: сохранение не удалось привести в порядок']; }   // крайний случай: игра запускается, а не зависает
   // Если что-то пришлось чинить, исходный текст сохранения кладётся рядом (на случай, если починка убрала что-то нужное): ключ …-v2-bak
+  if (loadFailed) lastFixes.unshift('загрузка: исходное сохранение не удалось прочитать');
   if (lastFixes.length && raw) { try { localStorage.setItem(KEY + '-bak', raw); } catch (e) { /* нет места — не страшно */ } }
 
   if (interrupted) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* не страшно */ } }   // 1.6.6: штраф за закрытую вкладку записывается сразу, чтобы второй перезапуск не списал его повторно
@@ -871,6 +872,8 @@ const Profile = (() => {
       const prev = data;
       try { data = migrate(parsed); settle(); }
       catch (e) { data = prev; return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
+      // Отдельный снимок предыдущего героя перед успешным импортом; не заменяет копию повреждённого файла.
+      if (!sandboxed && !stale) { try { localStorage.setItem(KEY + '-before-import', JSON.stringify(prev)); } catch (e) { /* нет места — не страшно */ } }
       save();
       return true;
     },

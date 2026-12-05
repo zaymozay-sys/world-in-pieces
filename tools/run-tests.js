@@ -8,7 +8,14 @@ const failed = [], t0 = Date.now();
 const run = (f) => new Promise((res) => {
   let out = ''; const c = spawn(process.execPath, [f], { cwd: root });
   c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
-  c.on('close', (code) => { if (code) { failed.push(f); console.log('\n=== ПРОВАЛ: ' + f + '\n' + out.slice(-3000)); } res(); });
+  c.on('error', (err) => { out += '\nОшибка запуска: ' + err.message; });
+  c.on('close', (code, signal) => {
+    if (code !== 0 || signal) {
+      failed.push(f);
+      console.log('\n=== ПРОВАЛ: ' + f + (signal ? ' (сигнал ' + signal + ')' : ' (код ' + code + ')') + '\n' + out.slice(-3000));
+    }
+    res();
+  });
 });
 const pool = async (files, n) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < files.length) await run(files[i++]); })); };
 (async () => {
