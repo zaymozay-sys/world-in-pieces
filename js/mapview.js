@@ -1218,6 +1218,11 @@ const MapView = (() => {
     el['map-card'].innerHTML = _t("<div class=\"map-card\"><div class=\"mc-body\">\n      <b class=\"mc-title\">Ратуша</b><p class=\"hint\">{0} На площади у Ратуши — Торговые ряды: здесь выставляют объявления о продаже.</p>\n      <div class=\"stat-list\"><div><span>Уровень</span><b>{1}</b><small>опыт {2} / {3}</small></div>\n      <div><span>Побед</span><b>{4}</b><small>всего</small></div>\n      <div><span>Исследовано</span><b>{5}%</b><small>карты</small></div>\n      <div><span>Существ</span><b>{6}</b><small>сейчас на карте</small></div></div>\n      <p class=\"hint\">Чем дальше от деревни, тем выше цвет существ и богаче добыча.</p>\n      <div class=\"fac-row\">{7}<span>Ваша фракция: <b>{8}</b> ({9})</span></div>\n      <p class=\"hint\">Сохранение хранится в этом браузере. Чтобы перенести персонажа на другое устройство или в другой браузер — скачайте файл сохранения, а там загрузите его обратно.</p>\n      <div class=\"mc-act\">\n        <button type=\"button\" class=\"primary\" data-act=\"market\">Торговые ряды</button>\n        <button type=\"button\" data-act=\"faction\">Сменить фракцию</button>\n        <button type=\"button\" data-act=\"export-save\">Скачать сохранение</button>\n        <button type=\"button\" data-act=\"import-save\">Загрузить сохранение</button>\n        <button type=\"button\" data-act=\"close\">Закрыть</button>\n      </div>\n      <input type=\"file\" id=\"hall-import-input\" accept=\".json,application/json\" hidden></div></div>", [HexMap.BUILDINGS.hall.desc, Profile.level(), Profile.levelInfo().into, Profile.levelInfo().need === Infinity ? '—' : Profile.levelInfo().need, Profile.data.wins, explored, aliveCount, factionIcon(Profile.data.faction || 'dwarf', 'mini-emblem'), fac().name, fac().people]);
     const hallAct = el['map-card'].querySelector('.mc-act');
     if (hallAct) hallAct.insertAdjacentHTML('afterbegin', `<button type="button" class="primary" data-act="village">${_t("Улучшения деревни")}</button>`);   // 1.5.1: куда тратить золото
+    if (hallAct && (Profile.backupSave('previous') || Profile.backupSave('original'))) {
+      hallAct.insertAdjacentHTML('afterend', `<div class="mc-act hall-backup" id="hall-backup"><b>${_t("Резервные сохранения")}</b>
+        ${Profile.backupSave('previous') ? `<button type="button" data-act="backup-previous">${_t("Скачать предыдущего героя")}</button><button type="button" data-act="backup-restore">${_t("Восстановить предыдущего героя")}</button>` : ''}
+        ${Profile.backupSave('original') ? `<button type="button" data-act="backup-original">${_t("Скачать исходное сохранение")}</button>` : ''}</div>`);
+    }
     // 1.9.0: если игра подключена к серверу — можно удалить свои данные на нём (152-ФЗ)
     try {
       const rem = typeof Net !== 'undefined' && Net.current && Net.current.remote;
@@ -1251,11 +1256,12 @@ const MapView = (() => {
 
   // Скачивание сохранения. На обычном сайте (GitHub Pages и т.п.) — обычная ссылка-скачивание через blob.
   // Внутри предпросмотра на claude.ai обычная ссылка не срабатывает — там используется capability «downloads».
-  async function exportSave() {
-    const json = Profile.exportSave();
+  async function exportSave(kind) {
+    const json = kind ? Profile.backupSave(kind) : Profile.exportSave();
+    if (!json) return;
     const stamp = new Date().toISOString().slice(0, 10);
     const nick = (Profile.data.name || 'save').trim().replace(/[^\p{L}\p{N}_-]+/gu, '_') || 'save';
-    const filename = `hrupkiy-mir-${nick}-${stamp}.json`;
+    const filename = `hrupkiy-mir-${kind || nick}-${stamp}.json`;
     if (typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function') {
       let downloads = null;
       try { downloads = await window.claude.use('downloads'); } catch (e) { downloads = null; }
@@ -2548,6 +2554,17 @@ const MapView = (() => {
         Promise.resolve(Net.current && Net.current.remote ? Net.current.remote.deleteMe() : false).then((ok) => { if (bx) bx.innerHTML = `<span class="hint">${ok ? _t("Данные на сервере удалены. Копирование на сервер выключено.") : _t("Не получилось удалить: нет связи с сервером. Попробуйте позже.")}</span>`; }).catch(() => { if (bx) bx.innerHTML = `<span class="hint">${_t("Не получилось удалить: нет связи с сервером. Попробуйте позже.")}</span>`; });
       }
       if (b.dataset.act === 'export-save') exportSave();
+      if (b.dataset.act === 'backup-previous') exportSave('previous');
+      if (b.dataset.act === 'backup-original') exportSave('original');
+      if (b.dataset.act === 'backup-restore') {
+        const box = document.getElementById('hall-backup');
+        if (box) box.innerHTML = `<span class="hint">${_t("Заменить текущего героя предыдущим сохранением? Сначала скачайте текущую копию.")}</span><button type="button" data-act="export-save">${_t("Скачать сохранение")}</button><button type="button" data-act="backup-restore-yes">${_t("Восстановить")}</button><button type="button" data-act="backup-restore-no">${_t("Отмена")}</button>`;
+      }
+      if (b.dataset.act === 'backup-restore-no') showHall();
+      if (b.dataset.act === 'backup-restore-yes') {
+        if (Profile.restorePreviousSave()) { closeCard(); toast(_t("Сохранение загружено")); reset(); }
+        else { toast(_t("Не удалось восстановить сохранение")); showHall(); }
+      }
       if (b.dataset.act === 'import-save') { const inp = document.getElementById('hall-import-input'); if (inp) inp.click(); }
     });
     el['map-card'].addEventListener('change', (e) => {

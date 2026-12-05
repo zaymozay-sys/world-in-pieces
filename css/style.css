@@ -1344,6 +1344,9 @@ body.mode-battle .map-view { display: none; }
 .mc-drops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
 .mc-drops .res-icon { width: 26px; height: 26px; }
 .mc-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mc-act.hall-backup { flex-wrap: wrap; border-top: 1px solid #a98b5355; padding-top: 10px; }
+.hall-backup > b, .hall-backup > .hint { flex: 1 0 100%; color: #e7c68b; }
+.hall-backup > button { flex: 1 1 135px; white-space: normal; }
 .danger { display: inline-block; padding: 0 7px; font-size: 11px; font-weight: 700; line-height: 17px; color: #101114; background: var(--d); border-radius: 8px; }
 .dragon-art.sm { width: 104px; height: 104px; }
 .overlay .to-map { display: block; margin: 16px auto 0; }

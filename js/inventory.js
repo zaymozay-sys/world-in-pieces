@@ -233,17 +233,19 @@ const Profile = (() => {
   }
   const save = () => {
     syncTitles();
-    if (sandboxed || stale) return;
+    if (sandboxed || stale) return false;
     try { if (typeof Net !== 'undefined') { if (!Net.validPid(data.pid)) data.pid = Net.newPid(); } } catch (e) { /* 1.9.0: внутренний номер игрока — не критично */ }
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(KEY, json);
       try { if (typeof Funnel !== 'undefined' && typeof Net !== 'undefined' && Net.current) Funnel.sync(data, Net.current.remote); } catch (e4) { /* статистика игре не мешает */ }
       try { if (typeof Net !== 'undefined' && Net.current) Net.current.mirror(json); } catch (e3) { /* 1.9.0: копия на площадку (если адаптер умеет) игре не мешает */ }
+      return true;
     }
     catch (e) {
       // 1.6.5 (A2-09): запись перестала получаться посреди игры (нет места, запрет сайта) — раньше это молчало; теперь один раз сообщаем игре
       if (storageOk) { storageOk = false; try { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new Event('profile-save-failed')); } catch (e2) { /* не страшно */ } }
+      return false;
     }
   };
   const findItem = (uid) => data.items.find((i) => i.uid === uid) || null;
@@ -861,20 +863,38 @@ const Profile = (() => {
 
     // Перенос сохранения: выгрузка в файл и загрузка обратно (например, на другом устройстве или в другом браузере).
     exportSave() { return JSON.stringify(data, null, 2); },
+    backupSave(kind) {
+      const suffix = kind === 'previous' ? '-before-import' : kind === 'original' ? '-bak' : null;
+      if (!suffix || sandboxed || stale) return null;
+      try { return localStorage.getItem(KEY + suffix); } catch (e) { return null; }
+    },
+    restorePreviousSave() {
+      if (!storageOk || sandboxed || stale) return false;
+      const json = api.backupSave('previous');
+      return !!json && api.importSave(json, true);
+    },
     // json — текст файла сохранения. Возвращает true при успехе, false — если файл не похож на сохранение
     // «Хрупкого мира» (сохранение не трогается). Недостающие поля достраиваются значениями нового профиля.
-    importSave(json) {
+    importSave(json, requireBackup = false) {
       let parsed;
       try { parsed = JSON.parse(json); } catch (e) { return false; }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
       if (typeof parsed.coins !== 'number' || !Array.isArray(parsed.items) || typeof parsed.loadout !== 'object') return false;
       parsed = sanitize(parsed);
-      const prev = data;
+      const prev = data, prevFixes = lastFixes, prevInterrupted = interrupted;
+      const rollback = () => { data = prev; lastFixes = prevFixes; interrupted = prevInterrupted; };
       try { data = migrate(parsed); settle(); }
-      catch (e) { data = prev; return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
+      catch (e) { rollback(); return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
       // Отдельный снимок предыдущего героя перед успешным импортом; не заменяет копию повреждённого файла.
-      if (!sandboxed && !stale) { try { localStorage.setItem(KEY + '-before-import', JSON.stringify(prev)); } catch (e) { /* нет места — не страшно */ } }
-      save();
+      if (!sandboxed && !stale) {
+        try { localStorage.setItem(KEY + '-before-import', JSON.stringify(prev)); }
+        catch (e) { if (requireBackup) { rollback(); return false; } }
+      }
+      if (!save() && requireBackup) {
+        rollback();
+        try { localStorage.setItem(KEY + '-before-import', json); } catch (e) { /* исходная копия остаётся в памяти до выхода */ }
+        return false;
+      }
       return true;
     },
   };
