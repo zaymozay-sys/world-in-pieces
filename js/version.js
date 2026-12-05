@@ -1,5 +1,5 @@
 /* Версия игры и дата обновления — показываются мелкой надписью в меню карты (☰). При каждом релизе менять обе строки
    вместе с "version" в package.json (tests/version.test.js следит, чтобы номера совпадали). */
-const GAME_VERSION = '2.9.0';
-const GAME_UPDATED = '04.12.2026';
+const GAME_VERSION = '2.9.1';
+const GAME_UPDATED = '05.12.2026';
 if (typeof module !== 'undefined' && module.exports) module.exports = { GAME_VERSION, GAME_UPDATED };
