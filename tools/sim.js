@@ -198,7 +198,7 @@ function Battle(hero, mon, player) {
     const f = S.f[side], tgt = S.f[other(side)];
     const home = side === 'left' ? TYPES.indexOf(hero.fac.gem) : -1;
     // как в игре: собранный обсидиан x5 убирает соседей в радиусе 1 (Engine.obsidianBurst)
-    const burst = () => Engine.obsidianBurst(S.typ, Engine.bonusMap(S.typ), ONYX, S.val);
+    const burst = () => Engine.matchWave(S.typ, S.val, ONYX);
     let extra = false, bon = burst();
     const gained = {};                              // магические камни за проход — для Хитрости противника
     let pass = 0;
@@ -887,7 +887,7 @@ function previewResolve(typ,val,h,foe,mult=1,all=false,firstMult=1) {
   const t=typ.slice(),v=val.slice(),g=[0,0,0,0];
   let damage=0,firstDamage=0,extra=false,used=false;
   for (;;) {
-    const bon=Engine.obsidianBurst(t,Engine.bonusMap(t),ONYX,v);
+    const bon=Engine.matchWave(t,v,ONYX);
     if(!bon) break;
     let raw=0;
     for(let i=0;i<36;i++) if(bon[i]) {

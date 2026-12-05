@@ -71,7 +71,7 @@ function fixture() {
     let first=true;
     const ctx={N:6,ONYX:3,MAGIC_TYPES:['sapphire','ruby','emerald'],fighters:{left:f,right:{}},grid,
       other:()=> 'right',typOf:()=>[],valOf:()=>[],
-      Engine:{bonusMap:()=>{if(first){first=false;return bon;}return null;},obsidianBurst:(_t,b)=>b},
+      Engine:{matchWave:()=>{if(first){first=false;return bon;}return null;}},
       facOn:()=>false,wispBlocks:()=>false,turnStats:{stones:0,dmg:0,bonus:1},SND:{match:noop},
       renderCounters:noop,addCharge:noop,showFloat:noop,boardFeedback:noop,flushTurnDamage:()=>false,sleep:async()=>{},
       RULES:{timing:{clear:0,fall:0,shift:0}},dealDamage:(_t,d,_r,_c,m)=>{damage.push([d,m]);return d*m;},

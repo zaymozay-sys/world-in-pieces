@@ -4305,7 +4305,7 @@ async function resolveBoard(side, cascadeMult = 1) {
   const gained = {};                                // магические камни, собранные за весь проход (для Хитрости)
   // Обсидиан x5 (камень номиналом x5): собранный в линию, убирает с поля все камни вокруг себя на расстоянии 1
   // (см. Engine.obsidianBurst) — в этом же проходе, до падения камней; урон даёт только сосед-обсидиан.
-  let bon = Engine.obsidianBurst(typOf(), Engine.bonusMap(typOf()), ONYX, valOf());
+  let bon = Engine.matchWave(typOf(), valOf(), ONYX);
   let step = 0;                                      // 1.8.9: номер шага каскада за ход (со 2-го — надпись и всё более высокий звук)
   while (bon) {
     step++;
@@ -4375,7 +4375,7 @@ async function resolveBoard(side, cascadeMult = 1) {
     shiftRight();                                   // 2. вправо на свободные места
     await sleep(RULES.timing.shift);
 
-    bon = Engine.obsidianBurst(typOf(), Engine.bonusMap(typOf()), ONYX, valOf());   // 3. возможный каскад (+обсидиан x5)
+    bon = Engine.matchWave(typOf(), valOf(), ONYX);   // 3. возможный каскад (+обсидиан x5)
   }
   applyCunning(target, side, gained);
   return extra;

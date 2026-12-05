@@ -13,6 +13,21 @@ assert.strictEqual(Engine.bonusFor(4), 2);
 assert.strictEqual(Engine.bonusFor(5), 3);
 assert.strictEqual(Engine.bonusFor(6), 10);
 
+// Общий проход для контроллера боя и симулятора: правила режима явны, снимок поля неизменен.
+{
+  const b = empty(), ONYX = 3;
+  for (let c = 0; c < 4; c++) put(b, 5, c, ONYX, c === 1 ? 5 : 1);
+  put(b, 4, 1, 0);
+  const typ = b.typ.slice(), val = b.val.slice();
+  assert.deepStrictEqual(Engine.matchWave(b.typ, b.val), Engine.bonusMap(b.typ));
+  const wave = Engine.matchWave(b.typ, b.val, ONYX);
+  assert.deepStrictEqual(wave, Engine.obsidianBurst(b.typ, Engine.bonusMap(b.typ), ONYX, b.val));
+  assert.strictEqual(wave[4*N+1], 1);
+  assert.deepStrictEqual(b.typ, typ);
+  assert.deepStrictEqual(b.val, val);
+  assert.strictEqual(Engine.matchWave(empty().typ, empty().val, ONYX), null);
+}
+
 // линия из 3 — без бонуса, из 4 — x2, из 6 — x10
 for (const [len, expected] of [[3, 3], [4, 8], [5, 15], [6, 60]]) {
   const b = empty();

@@ -95,8 +95,7 @@ const Engine = (() => {
   // чтобы ИИ видел этот эффект при оценке ходов.
   function resolve(typ, val, gains, onyxTi) {
     for (;;) {
-      let bon = bonusMap(typ);
-      if (bon && onyxTi !== undefined) bon = obsidianBurst(typ, bon, onyxTi, val);
+      const bon = matchWave(typ, val, onyxTi);
       if (!bon) return gains;
       for (let i = 0; i < N * N; i++) {
         if (bon[i]) {
@@ -247,6 +246,13 @@ const Engine = (() => {
     return out || bon;
   }
 
+  // Один общий проход совпадений; поле не меняется, вызывающий слой решает, как анимировать и начислять эффект.
+  // Без onyxTi получаем обычные линии (режимы, где взрыв обсидиана не задан).
+  function matchWave(typ, val, onyxTi) {
+    const bon = bonusMap(typ);
+    return onyxTi === undefined ? bon : obsidianBurst(typ, bon, onyxTi, val);
+  }
+
   /* Клетки Огненного креста: строка и столбец клетки (r0, c0), но только внутри области (2·radius+1)²
      с центром в (r0, c0) — у края поля область меньше (естественно обрезается границей поля).
      radius=2 → область 5x5 (максимум 9 клеток: 5 по строке + 5 по столбцу − 1 общий центр).
@@ -286,7 +292,7 @@ const Engine = (() => {
     return tie ? -1 : best;
   }
 
-  return { N, bonusFor, bonusMap, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
+  return { N, bonusFor, bonusMap, matchWave, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
 })();
 
 // Для тестов в Node.js (в браузере не используется).
