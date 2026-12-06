@@ -81,7 +81,7 @@ function makeHero(o) {
   const bless = World.BLESSINGS[o.bless] ? o.bless : null;
   const max = bless === 'stone' ? Math.round((base + stats.health) * (1 + World.BLESSINGS.stone.amount / 100)) : base + stats.health;
   const dmg = (o.dmg != null ? o.dmg : (Hero ? Hero.dmgMult(o.level || 1) : 1)) * (bless === 'might' ? 1 + World.BLESSINGS.might.amount / 100 : 1);
-  return { side: 'left', soloPreparation:soloPrep(), heroLevel: o.level || 1, level: o.level || 1, name: fac.hero, faction: o.faction, fac, gear, stats, weaponPerk: Gear.weaponPerk(gear), base, max, hp: max, dmg, buffs: [], haste: false, magic: false,
+  return { side: 'left', soloPreparation:soloPrep(), soloSupportCosts:!TUNE||TUNE.soloSupportCosts===true, heroLevel: o.level || 1, level: o.level || 1, name: fac.hero, faction: o.faction, fac, gear, stats, weaponPerk: Gear.weaponPerk(gear), base, max, hp: max, dmg, buffs: [], haste: false, magic: false,
     counts: { sapphire: 0, ruby: 0, emerald: 0, onyx: 0 }, charge: 0, ability: null, bag: o.bag ? { ...o.bag } : {},
     stats0: stats, elx: {}, elxUsed: {}, elxPlan: { ...elx }, elxCds: {}, elxExtra: Math.max(0, o.elxExtra || 0), bless, ammo: { ...o.ammo }, turnNo: 0, noFx: o.elxFx === false, critExtra: 0 };
 }
@@ -1171,7 +1171,7 @@ const PLAYERS = {
 };
 
 /* ---------- серия боёв ---------- */
-function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo } = {}) {
+function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic } = {}) {
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
   const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
@@ -1186,6 +1186,8 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
     seed((h ^ Math.imul(k + 1, 2654435761)) >>> 0);
     const g = typeof gear === 'function' ? gear() : gear;
     const hero = makeHero({ faction, level, gear: g, baseHp, extra, bag, ammo, bless, elixirs, elxExtra, elxFx });
+    if(Number.isFinite(startHpFraction))hero.hp=Math.max(1,Math.min(hero.max,Math.round(hero.max*startHpFraction)));
+    if(Number.isInteger(startMagic)&&startMagic>=0)for(const k of MAGIC_NAMES)hero.counts[k]=startMagic;
     if (pet) { hero.petF = Pets.petFighter(Pets.makePet(pet.species, pet.tier)); hero.petF.fedBonus = (pet.fed ? (Pets.FEED_BONUS || 1.25) : 1) * (pet.scale || 1); }
     if (BOOST) { if (BOOST.style) hero.shield = 1; if (BOOST.daily) hero.secondWind = true; if (BOOST.streak) hero.charge = Math.floor(B.faction.charge / 2); }
     const mon = shadow ? makeShadow(shadow) : makeMonster(monster, tier, { aiLevel, swarm, elite, zone, depth, trait, boss, cycle, affixes, level, mlvl });

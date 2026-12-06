@@ -290,7 +290,8 @@ const Combat = (() => {
   const petSpellCost = (kind) => C_B.petMagic.costs[kind] ?? Infinity;
   const spellCost = (f, kind = 'lightning') => {
     if (f.isPet) return petSpellCost(kind);
-    const base = Math.max(C_B.magic.minCost, C_B.magic.costs[kind]);
+    const soloCost = f.soloSupportCosts && (kind === 'heal' || kind === 'temper') ? 3 : C_B.magic.costs[kind];
+    const base = Math.max(C_B.magic.minCost, soloCost);
     const sap = f.buffs.filter((b) => b.kind === 'sap').reduce((s, b) => s + (b.extra || 0), 0);
     return base + sap;
   };

@@ -2674,6 +2674,8 @@ function startGame() {
   fighters.left.styleDamageTaken = 0; fighters.left.styleLethal = false;
   fighters.left.soloPreparation = !LIVE;
   fighters.right.soloPreparation = !LIVE;
+  fighters.left.soloSupportCosts = !LIVE;
+  fighters.right.soloSupportCosts = false;
   elxArm();                                          // 1.5.1: эффекты эликсиров на новый бой
   for (const s of ['left', 'right']) {
     fighters[s].buffs = [];

@@ -12,6 +12,16 @@ const fighter = (o = {}) => ({ hp: 100, max: 100, dmg: 1, stats: stats(o.stats),
   counts: { sapphire: 0, ruby: 0, emerald: 0, onyx: 0 }, ability: null, charged: false, revived: false, turnNo: 0, ...o, stats: stats(o.stats) });
 const never = () => 0.999;           // шансы не срабатывают
 const always = () => 0;              // шансы срабатывают
+{
+  const solo=fighter({soloSupportCosts:true});
+  assert.strictEqual(Combat.spellCost(solo,'heal'),3);
+  assert.strictEqual(Combat.spellCost(solo,'temper'),3);
+  assert.strictEqual(Combat.spellCost(solo,'tide'),4);
+  assert.strictEqual(Combat.spellCost(fighter(),'heal'),4);
+  assert.strictEqual(Combat.spellCost(fighter(),'temper'),4);
+  solo.buffs.push({kind:'sap',extra:1});
+  assert.strictEqual(Combat.spellCost(solo,'heal'),4);
+}
 
 // Experimental preparation ceiling: only restrict the bonus, not an already
 // stronger normal attack. Raw damage and existing unconfigured rules remain unchanged.

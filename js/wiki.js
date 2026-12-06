@@ -100,10 +100,10 @@ const Wiki = (() => {
     ),_t("Блок и Рикошет проверяются независимо. Броня сама по себе не может полностью погасить ненулевой удар."));
   };
   const magicDiagrams = () => {
-    const cost = Combat.spellCost({buffs:[]},'heal');
+    const cost = Combat.spellCost({buffs:[],soloSupportCosts:true},'heal');
     return diagram(_t("Как оплачивается заклинание"), '<div class="wk-diagram-equation">' +
       ['sapphire','ruby','emerald'].map(key => '<span class="wk-diagram-value-gem">' + GEM_SVG[key] + '<b>' + cost + '</b></span>').join('<i>+</i>') +
-      '<i>→</i>' + tile(spellArt('heal'),MAGICS.heal.name,_t("Пример без изменения цены")) + '</div>',
+      '<i>→</i>' + tile(spellArt('heal'),MAGICS.heal.name,_t("Пример одиночного боя без изменения цены")) + '</div>',
       _t("Нужно не меньше {0} камней каждого из трёх цветов. При применении из каждого запаса вычитается {0}.",[cost]))
     + diagram(_t("Каскады обсидиана после заклинания"),tiles(...[3,4,5,6].map(n=>tile('',String(n),`${MAGICS.fire.name} ×${Balance.magic.cross.cascadeByLine[n-3]}`,`${MAGICS.square.name} ×${Balance.magic.square.cascadeByLine[n-3]}`))),_t("Дополнительный множитель действует только на волны этого заклинания. Тройка не получает усиления; обычный бонус длины линии сохраняется."))
     + diagram(_t("Открытие слотов заклинаний"),tiles(...Array.from({length:10},(_,i)=>{
