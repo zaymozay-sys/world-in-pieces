@@ -867,6 +867,14 @@ const Profile = (() => {
       const lv = api.level(), mult = data.testX10 ? 10 : 1;
       return Combat.heroPreview(Hero.baseHp(lv), Hero.dmgMult(lv), api.totalStats(api.gear()), mult);
     },
+    // Калибровка только прогноза для обычных встреч на карте. Не влияет на бой.
+    // Независимые выборки: docs/solo-audit-292.md. Особые встречи сохраняют прежнюю оценку.
+    dangerPreview(mon, species, ordinary = false) {
+      const p = Combat.winChance(api.battlePreview(), mon, species);
+      if (!ordinary || data.testX10) return p;
+      const z = Math.log(Math.max(0.0001, p) / Math.max(0.0001, 1 - p));
+      return 1 / (1 + Math.exp(-(-0.12994 + 0.84962 * z)));
+    },
 
     // Перенос сохранения: выгрузка в файл и загрузка обратно (например, на другом устройстве или в другом браузере).
     exportSave() { return JSON.stringify(data, null, 2); },

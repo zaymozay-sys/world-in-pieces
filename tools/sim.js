@@ -58,7 +58,8 @@ const MAGIC_T = [0, 1, 2];
 const MAGIC_NAMES = ['sapphire', 'ruby', 'emerald'];
 const B = Balance;
 const stormMultiplier = f => f.stormMult || B.magic.lightning.mult;
-const simFree = kind => (TUNE?.freeSpells ?? B.magic.freePrep ?? []).includes(kind);
+const soloPrep = () => !TUNE || TUNE.soloPreparation===true;
+const simFree = kind => (TUNE?.freeSpells ?? Combat.preparationRules({soloPreparation:soloPrep()}).freePrep ?? []).includes(kind);
 const other = (s) => (s === 'left' ? 'right' : 'left');
 const areaDirect = (kind, fallback, free = false) => !free && TUNE?.areaCascade?.[kind] ? TUNE.areaCascade[kind].direct : fallback;
 const areaCascade = (kind, fallback, free = false) => !free && TUNE?.areaCascade?.[kind] ? typ => AreaExperiment.multiplier(TUNE.areaCascade[kind], typ) : fallback;
@@ -80,7 +81,7 @@ function makeHero(o) {
   const bless = World.BLESSINGS[o.bless] ? o.bless : null;
   const max = bless === 'stone' ? Math.round((base + stats.health) * (1 + World.BLESSINGS.stone.amount / 100)) : base + stats.health;
   const dmg = (o.dmg != null ? o.dmg : (Hero ? Hero.dmgMult(o.level || 1) : 1)) * (bless === 'might' ? 1 + World.BLESSINGS.might.amount / 100 : 1);
-  return { side: 'left', heroLevel: o.level || 1, level: o.level || 1, name: fac.hero, faction: o.faction, fac, gear, stats, weaponPerk: Gear.weaponPerk(gear), base, max, hp: max, dmg, buffs: [], haste: false, magic: false,
+  return { side: 'left', soloPreparation:soloPrep(), soloSupportCosts:!TUNE||TUNE.soloSupportCosts===true, heroLevel: o.level || 1, level: o.level || 1, name: fac.hero, faction: o.faction, fac, gear, stats, weaponPerk: Gear.weaponPerk(gear), base, max, hp: max, dmg, buffs: [], haste: false, magic: false,
     counts: { sapphire: 0, ruby: 0, emerald: 0, onyx: 0 }, charge: 0, ability: null, bag: o.bag ? { ...o.bag } : {},
     stats0: stats, elx: {}, elxUsed: {}, elxPlan: { ...elx }, elxCds: {}, elxExtra: Math.max(0, o.elxExtra || 0), bless, ammo: { ...o.ammo }, turnNo: 0, noFx: o.elxFx === false, critExtra: 0 };
 }
@@ -134,7 +135,7 @@ function Battle(hero, mon, player) {
     typ: new Array(36).fill(-1), val: new Array(36).fill(0),
     f: { left: hero, right: mon }, over: false, winner: null,
     locks: { cols: new Set(), forSide: null }, veiled: new Set(),
-    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
+    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
   };
   const fill = () => Engine.fillEmpty(S.typ, S.val, rand, B.board.multiplierChance);
   fill();
@@ -159,7 +160,7 @@ function Battle(hero, mon, player) {
     if (side === 'left') {
       for (const kind of kinds) if (simFree(kind) && f.prepUsed?.[kind]) A[kind] = false;
       if (f.prepUsed?.chaosFailed) A.chaos = false;
-      if ((TUNE?.exclusiveBuffs ?? B.magic.exclusiveBuffs) && (f.tripleNext || f.doubleNext)) A.fury = A.sacrifice = false;
+      if ((TUNE?.exclusiveBuffs ?? Combat.preparationRules(f).exclusiveBuffs) && (f.tripleNext || f.doubleNext)) A.fury = A.sacrifice = false;
     }
     if (A.fury) A.fury = Engine.dominantType(S.typ, S.val) === TYPES.indexOf(hero.fac.gem) && !f.doubleNext;
     if (A.mirror) A.mirror = !f.mirrorReady;
@@ -177,7 +178,7 @@ function Battle(hero, mon, player) {
       if (BOOST.familyPct) mult *= 1 + BOOST.familyPct / 100;
       if (BOOST.strike && tgt.hp < tgt.max * 0.3) mult *= 1.25;
     }
-    const r = Combat.hit(att, tgt, amount, raw, rand, mult);
+    const r = Combat.hit(att, tgt, amount, raw, rand, mult, TUNE?.prepCeiling);
     if (TUNE && TUNE.delay && r.kind === 'hit' && tgt.max) {      // удар сверх порога достаётся цели не сразу, а долями в её ходы
       const ex = r.amount - Math.round(TUNE.delay.thr * tgt.max);
       if (ex > 0) { tgt.hp = Math.min(tgt.max, tgt.hp + ex); tgt.pend = (tgt.pend || 0) + ex; tgt.pendN = TUNE.delay.ticks; r.amount -= ex; }
@@ -189,7 +190,7 @@ function Battle(hero, mon, player) {
     if (r.critExtra) H.elxUsed.fury = true;
     if (r.kind === 'hit') {
       S.stats[side === 'left' ? 'heroDmg' : 'monDmg'] += r.amount;
-      if(side==='left'&&r.amount>0&&tgt.max>0){const share=r.amount/tgt.max,b=S.stats.burst;b.totalHits++;b.maxShare=Math.max(b.maxShare,share);if(share>=.5)b.halfHits++;if(share>=1)b.fullHits++;}
+      if(side==='left'&&r.amount>0&&tgt.max>0){const share=r.amount/tgt.max,b=S.stats.burst;b.totalHits++;b.maxShare=Math.max(b.maxShare,share);if(share>=.5)b.halfHits++;if(share>=1)b.fullHits++;if(r.sacrificed||r.fury){b.prepHits++;b.prepMax=Math.max(b.prepMax,share);if(share>=.5)b.prepHalf++;if(share>=1)b.prepFull++;}}
     }
     return r;
   };
@@ -407,7 +408,10 @@ function Battle(hero, mon, player) {
     else if (kind === 'tide') {
       const present = MAGIC_T.filter(t => S.typ.includes(t));
       if (present.length) {
-        const from = present[ri(present.length)], rest = MAGIC_T.filter(t => t !== from), to = rest[ri(rest.length)];
+        const mode=side==='left'?TUNE?.tideChoice:null;
+        const chosenTo=(mode==='target'||mode==='both')&&MAGIC_T.includes(act.to)?act.to:null;
+        const availableFrom=chosenTo===null?present:present.filter(t=>t!==chosenTo);
+        const from=(mode==='source'||mode==='both')&&availableFrom.includes(act.from)?act.from:availableFrom[ri(availableFrom.length)], rest = MAGIC_T.filter(t => t !== from), to = chosenTo!==null&&rest.includes(chosenTo)?chosenTo:rest[ri(rest.length)];
         for (let i = 0; i < 36; i++) if (S.typ[i] === from) S.typ[i] = to;
       }
     }
@@ -981,12 +985,14 @@ function tacticalUtility(S,h,A,locked) {
   }
   if(A.strike)add('strike',Combat.strikeDamage(h)/scale-cost('strike'),Combat.strikeDamage(h));
   if(A.tide){
-    let value=0,damage=0,n=0;
-    for(const from of MAGIC_T.filter(t=>S.typ.includes(t)))for(const to of MAGIC_T.filter(t=>t!==from)){
+    const groups=new Map(),mode=TUNE?.tideChoice;
+    for(const {from,to} of Combat.tidePairs(S.typ)){
       const r=previewResolve(S.typ.map(t=>t===from?to:t),S.val,h,foe,1,false,active);
-      value+=score(r);damage+=r.damage;n++;
+      const key=mode==='both'?`${from}:${to}`:mode==='source'?`f${from}`:mode==='target'?`t${to}`:'random';
+      const g=groups.get(key)||{value:0,damage:0,n:0,params:mode==='both'?{from,to}:mode==='source'?{from}:mode==='target'?{to}:{}};
+      g.value+=score(r);g.damage+=r.damage;g.n++;groups.set(key,g);
     }
-    if(n)add('tide',value/n-cost('tide'),damage/n);
+    for(const g of groups.values())add('tide',g.value/g.n-cost('tide'),g.damage/g.n,g.params);
   }
   for(const kind of ['transmute','pierce']) if(A[kind]){
     let cand=[];
@@ -1032,6 +1038,7 @@ function tacticalUtility(S,h,A,locked) {
     if(best)add('chaos',best.value,0,{idx:best.idx});
   }
   options.sort((a,b)=>b.value-a.value);
+  if(TUNE.forceTide){const tide=options.find(a=>a.kind==='tide');if(tide)return tide;}
   const best=options[0];
   if(!best)return null;
   if(best.damage>=foe.hp*1.05)return best;
@@ -1040,9 +1047,9 @@ function tacticalUtility(S,h,A,locked) {
   if(!h.tripleNext&&!h.doubleNext&&best.damage>0&&best.kind!=='strike'&&best.kind!=='heal'){
     let prep=null;
     for(const kind of ['sacrifice','fury'])if(A[kind]){
-      const rule=B.magic[kind],loss=kind==='sacrifice'?Math.max(1,Math.round(h.hp*rule.hpPct/100)):0;
+      const rule=Combat.preparationRules(h)[kind],loss=kind==='sacrifice'?Math.max(1,Math.round(h.hp*rule.hpPct/100)):0;
       if(loss>=h.hp||kind==='sacrifice'&&h.hp<h.max*.35)continue;
-      const value=((best.firstDamage??best.damage)*(rule.mult-1)/scale)*(free(kind)?1:.45)-cost(kind)-loss/scale*(h.hp<h.max*.6?2.0:1.4);
+      const value=((best.firstDamage??best.damage)*(rule.mult-1)/scale)*(free(kind)?1:(TUNE.prepRetention??.45))-cost(kind)-loss/scale*(h.hp<h.max*.6?2.0:1.4);
       if(value>(free(kind)?2:best.value+2)&&(!prep||value>prep.value))prep={kind,value};
     }
     if(prep)return prep;
@@ -1170,10 +1177,10 @@ const PLAYERS = {
 };
 
 /* ---------- серия боёв ---------- */
-function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo } = {}) {
+function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic } = {}) {
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
-  const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0};
+  const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
   let petBoardWins=0;
   let duoKills = 0, strictWins = 0, wins = 0, draws = 0, actions = 0, rounds = 0, hpLeft = 0, spells = 0, heroDmg = 0, monDmg = 0, monActs = 0, abil = 0;
   const actWin = [];
@@ -1185,6 +1192,8 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
     seed((h ^ Math.imul(k + 1, 2654435761)) >>> 0);
     const g = typeof gear === 'function' ? gear() : gear;
     const hero = makeHero({ faction, level, gear: g, baseHp, extra, bag, ammo, bless, elixirs, elxExtra, elxFx });
+    if(Number.isFinite(startHpFraction))hero.hp=Math.max(1,Math.min(hero.max,Math.round(hero.max*startHpFraction)));
+    if(Number.isInteger(startMagic)&&startMagic>=0)for(const k of MAGIC_NAMES)hero.counts[k]=startMagic;
     if (pet) { hero.petF = Pets.petFighter(Pets.makePet(pet.species, pet.tier)); hero.petF.fedBonus = (pet.fed ? (Pets.FEED_BONUS || 1.25) : 1) * (pet.scale || 1); }
     if (BOOST) { if (BOOST.style) hero.shield = 1; if (BOOST.daily) hero.secondWind = true; if (BOOST.streak) hero.charge = Math.floor(B.faction.charge / 2); }
     const mon = shadow ? makeShadow(shadow) : makeMonster(monster, tier, { aiLevel, swarm, elite, zone, depth, trait, boss, cycle, affixes, level, mlvl });
@@ -1207,7 +1216,8 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
       for (const [key, value] of Object.entries(values)) total[key] = (total[key] || 0) + value;
     }
     burst.maxShare=Math.max(burst.maxShare,S.stats.burst.maxShare);
-    for(const k of ['halfHits','fullHits','totalHits'])burst[k]+=S.stats.burst[k];
+    burst.prepMax=Math.max(burst.prepMax,S.stats.burst.prepMax);
+    for(const k of ['halfHits','fullHits','totalHits','prepHits','prepHalf','prepFull'])burst[k]+=S.stats.burst[k];
     actions += S.stats.heroActions; rounds += S.stats.rounds; spells += S.stats.spells; abil += S.stats.abilities;
     heroDmg += S.stats.heroDmg; monDmg += S.stats.monDmg; monActs += S.stats.monActions;
   }

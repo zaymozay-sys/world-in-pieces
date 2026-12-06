@@ -133,11 +133,18 @@ const Combat = (() => {
      как обычно на уже удвоенный урон).
      raw = true — урон без модификаторов (штраф за неверный ход, яд).
      Возвращает { kind: 'hit' | 'block' | 'reflect', amount, charged, crit, pierce, heal, revived, attackerRevived }. */
+  // The solo profile is explicit on the fighter; live peer battles retain the
+  // existing shared rules and wire protocol.
+  const soloPreparation = Object.freeze({freePrep:Object.freeze(['chaos','temper','mirror','sacrifice','fury']),exclusiveBuffs:true,comboCap:2,prepHitCeiling:.9,sacrifice:Object.freeze({hpPct:15,mult:2}),fury:Object.freeze({mult:1.5})});
+  const preparationRules = f => f?.soloPreparation ? soloPreparation : C_B.magic;
+  // All legal Tide transformations; obsidian cannot be the source or result.
+  const tidePairs = typ => [0,1,2].filter(t=>typ.includes(t)).flatMap(from=>[0,1,2].filter(to=>to!==from).map(to=>({from,to})));
   function preparationDamageMult(f) {
-    const m=(f.tripleNext?C_B.magic.sacrifice.mult:1)*(f.doubleNext?C_B.magic.fury.mult:1);
-    return f.tripleNext&&f.doubleNext?Math.min(m,C_B.magic.comboCap??Infinity):m;
+    const rule=preparationRules(f);
+    const m=(f.tripleNext?rule.sacrifice.mult:1)*(f.doubleNext?rule.fury.mult:1);
+    return f.tripleNext&&f.doubleNext?Math.min(m,rule.comboCap??Infinity):m;
   }
-  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1) {
+  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1, prepCeiling = preparationRules(attacker).prepHitCeiling) {
     const out = { kind: 'hit', amount: 0, charged: false, crit: false, pierce: false, pierceBlock: false, shred: 0, heal: 0, revived: false, attackerRevived: false };
     if (amount <= 0) return out;
     if (raw) {
@@ -147,7 +154,12 @@ const Combat = (() => {
     }
     amount = Math.ceil((amount + power(attacker)) * mult * (1 + buffPct(attacker) / 100));   // 2.4.8: Боевой настой — % ко всему удару (камни + Сила)   // (камни + Сила) × магия; рост урона — внутри Силы
     // Подготовительные усиления расходуются на первый обычный удар.
-    amount *= preparationDamageMult(attacker);
+    const prepMult = preparationDamageMult(attacker);
+    amount *= prepMult;
+    // Optional preparation-only ceiling: preserve the damage of an otherwise
+    // identical unprepared strike, even when it already exceeds the ceiling.
+    const limitPrep = (prepared, base) => prepMult > 1 && prepCeiling > 0 && Number.isFinite(target.max)
+      ? Math.max(base, Math.min(prepared, Math.floor(target.max * prepCeiling))) : prepared;
     if (attacker.tripleNext) { attacker.tripleNext=false; out.sacrificed=true; }
     if (attacker.doubleNext) { attacker.doubleNext=false; out.fury=true; }
     // Зеркало: цель заранее прикрылась Зеркалом (Combat.applyMirror) — следующий удар, который она получает,
@@ -156,8 +168,8 @@ const Combat = (() => {
     if (target.mirrorReady) {
       target.mirrorReady = false;
       out.kind = 'mirror';
-      out.amount = amount;
-      out.attackerRevived = loseHp(attacker, amount);
+      out.amount = limitPrep(amount, amount / prepMult);
+      out.attackerRevived = loseHp(attacker, out.amount);
       return out;
     }
     if (attacker.ability === 'charge' && !attacker.charged && (!paidMode(attacker) || canPay(attacker))) {
@@ -182,19 +194,20 @@ const Combat = (() => {
     if (!blocked && target.shield > 0) { blocked = true; target.shield--; out.shieldUsed = true; }
     if (blocked) {
       out.kind = 'block';
-      out.blockedDamage = mitigate(amount, armorOf(target));
+      out.blockedDamage = limitPrep(mitigate(amount, armorOf(target)), mitigate(amount / prepMult, armorOf(target)));
       // 1.3.8: заблокированный удар может ещё и отразиться — Рикошет проверяется независимо от Блока
       // (кубик Рикошета; урон отражается за вычетом Брони цели). Тогда kind = 'blockreflect'.
       if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {
         out.kind = 'blockreflect';
-        out.amount = mitigate(amount, armorOf(target));
+        out.amount = out.blockedDamage;
         out.attackerRevived = loseHp(attacker, out.amount);
       }
       return out;
     }
     out.pierce = attacker.ability === 'backstab' && (chance(A.backstab.chance, rand) && (!paidMode(attacker) || canPay(attacker)));
     if (out.pierce && paidMode(attacker)) payStones(attacker);
-    amount = mitigate(amount, out.pierce ? 0 : armorOf(target));
+    const armor = out.pierce ? 0 : armorOf(target);
+    amount = limitPrep(mitigate(amount, armor), mitigate(amount / prepMult, armor));
     out.amount = amount;
     // Возмездие добавляет временный Рикошет сверх базового (см. buffStat/monsterTurnStart 'retribution').
     if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {
@@ -243,12 +256,13 @@ const Combat = (() => {
   function applyMirror(f) { f.mirrorReady = true; }
 
   // Не списывать повторно камни за уже действующий одноразовый эффект; Жертва не должна убивать героя при касте.
-  const freePreparation = kind => (C_B.magic.freePrep || []).includes(kind);
+  const freePreparation = (kind, f) => (preparationRules(f).freePrep || []).includes(kind);
   function preparedSpellAvailable(f, kind) {
-    if (freePreparation(kind) && (f.magic || (f.prepUsed && f.prepUsed[kind]))) return false;
-    if (C_B.magic.exclusiveBuffs && (kind === 'sacrifice' || kind === 'fury') && (f.tripleNext || f.doubleNext)) return false;
+    const rule=preparationRules(f);
+    if (freePreparation(kind, f) && (f.magic || (f.prepUsed && f.prepUsed[kind]))) return false;
+    if (rule.exclusiveBuffs && (kind === 'sacrifice' || kind === 'fury') && (f.tripleNext || f.doubleNext)) return false;
     if (kind === 'mirror') return !f.mirrorReady;
-    if (kind === 'sacrifice') return !f.tripleNext && f.hp > Math.max(1, Math.round(f.hp * C_B.magic.sacrifice.hpPct / 100));
+    if (kind === 'sacrifice') return !f.tripleNext && f.hp > Math.max(1, Math.round(f.hp * rule.sacrifice.hpPct / 100));
     if (kind === 'fury') return !f.doubleNext;
     return true;
   }
@@ -257,7 +271,7 @@ const Combat = (() => {
   // урон его следующего удара (см. tripleNext в hit()). Возвращает { loss, revived } — сколько ХП потеряно
   // и не поднял ли это «Неупокоенного» (крайний случай, если Жертва добивает саму себя).
   function applySacrifice(f) {
-    const loss = Math.max(1, Math.round(f.hp * C_B.magic.sacrifice.hpPct / 100));
+    const loss = Math.max(1, Math.round(f.hp * preparationRules(f).sacrifice.hpPct / 100));
     const revived = loseHp(f, loss);
     f.tripleNext = true;
     return { loss, revived };
@@ -278,7 +292,8 @@ const Combat = (() => {
   const petSpellCost = (kind) => C_B.petMagic.costs[kind] ?? Infinity;
   const spellCost = (f, kind = 'lightning') => {
     if (f.isPet) return petSpellCost(kind);
-    const base = Math.max(C_B.magic.minCost, C_B.magic.costs[kind]);
+    const soloCost = f.soloSupportCosts && (kind === 'heal' || kind === 'temper') ? 3 : C_B.magic.costs[kind];
+    const base = Math.max(C_B.magic.minCost, soloCost);
     const sap = f.buffs.filter((b) => b.kind === 'sap').reduce((s, b) => s + (b.extra || 0), 0);
     return base + sap;
   };
@@ -743,7 +758,7 @@ const Combat = (() => {
     return { skips: n, defeated: n >= TURN_TIMER.skipLimit };
   }
 
-  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationDamageMult, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
+  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationRules, preparationDamageMult, tidePairs, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
 })();
 
 // Для тестов и симулятора в Node.js (в браузере не используется).

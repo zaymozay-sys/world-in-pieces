@@ -1332,7 +1332,12 @@ const MapView = (() => {
   };
   function danger(sp) {
     const sc = spawnScaled(sp);
-    const p = Combat.winChance(myView(), { max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, sp.species);
+    const habitat = HexMap.SPAWN[sp.species], m = Bestiary.MONSTERS[sp.species];
+    const ordinary = !!habitat && !habitat.rare && !m.boss && !m.swarm && !sc.gearBudget &&
+      !sp.boss && !sp.zone && !sp.guard && !sp.leader && !sp.rare && !sp.guest && !sp.castle && !sp.scorp && !sp.trait &&
+      !(sp.depth > 1) && !(sp.siegeV > 0) && !eliteOf(sp) && !Growth.steps(st, sp) &&
+      !(st.loot && st.loot[sp.id] && Trophy.eligible(sp));
+    const p = Profile.dangerPreview({ max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, sp.species, ordinary);
     return [...DANGER[Combat.dangerBand(p)], p];
   }
 

@@ -12,6 +12,40 @@ const fighter = (o = {}) => ({ hp: 100, max: 100, dmg: 1, stats: stats(o.stats),
   counts: { sapphire: 0, ruby: 0, emerald: 0, onyx: 0 }, ability: null, charged: false, revived: false, turnNo: 0, ...o, stats: stats(o.stats) });
 const never = () => 0.999;           // шансы не срабатывают
 const always = () => 0;              // шансы срабатывают
+assert.deepStrictEqual(Combat.tidePairs([0,0,3,-1]),[{from:0,to:1},{from:0,to:2}]);
+assert.deepStrictEqual(Combat.tidePairs([3,-1]),[]);
+assert.strictEqual(Combat.tidePairs([0,1,2,3]).length,6);
+{
+  const solo=fighter({soloSupportCosts:true});
+  assert.strictEqual(Combat.spellCost(solo,'heal'),3);
+  assert.strictEqual(Combat.spellCost(solo,'temper'),3);
+  assert.strictEqual(Combat.spellCost(solo,'tide'),4);
+  assert.strictEqual(Combat.spellCost(fighter(),'heal'),4);
+  assert.strictEqual(Combat.spellCost(fighter(),'temper'),4);
+  solo.buffs.push({kind:'sap',extra:1});
+  assert.strictEqual(Combat.spellCost(solo,'heal'),4);
+}
+
+// Experimental preparation ceiling: only restrict the bonus, not an already
+// stronger normal attack. Raw damage and existing unconfigured rules remain unchanged.
+{
+  const capped=(raw,source={},target={})=>Combat.hit(fighter({tripleNext:true,...source}),fighter(target),raw,false,never,1,.9);
+  assert.strictEqual(capped(40).amount,90);
+  assert.strictEqual(capped(95).amount,95);
+  assert.strictEqual(capped(120).amount,120);
+  assert.strictEqual(capped(10).amount,30);
+  assert.strictEqual(capped(40,{}, {mirrorReady:true}).amount,90);
+  assert.strictEqual(capped(40,{}, {stats:{block:100}}).blockedDamage,90);
+  assert.strictEqual(Combat.hit(fighter({tripleNext:true}),fighter(),40,false,never).amount,120);
+  assert.strictEqual(Combat.hit(fighter({tripleNext:true}),fighter(),40,true,never,1,.9).amount,40);
+  const a=fighter({tripleNext:true,stats:{fury:100}}),t=fighter();
+  assert.strictEqual(Combat.hit(a,t,40,false,always,1,.9).amount,90);
+  assert.strictEqual(a.tripleNext,false);
+  const solo=fighter({soloPreparation:true,tripleNext:true});
+  assert.strictEqual(Combat.hit(solo,fighter(),50,false,never).amount,90);
+  assert.strictEqual(Combat.hit(solo,fighter(),50,false,never).amount,50);
+  assert.strictEqual(Combat.preparedSpellAvailable(fighter({soloPreparation:true,doubleNext:true}),'sacrifice'),false);
+}
 
 // урон: (номинал + Сила, где Сила = вещи + Сила уровня 3·(dmg − 1)) × магия, затем Броня
 let a = fighter({ dmg: 2, stats: { power: 50 } }), t = fighter({ stats: { defense: 20 } });

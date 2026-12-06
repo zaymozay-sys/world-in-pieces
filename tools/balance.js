@@ -29,7 +29,11 @@ if (process.argv[2] === '--worker') {
     if (job === 'exit') process.exit(0);
     const H = global.Hero;
     const level = job.level || H.itemLevel(job.tier);
-    const gear = job.gear === 'starter' ? () => sim.STARTER : () => sim.typicalGear(level, job.power === 'strong' || job.power === 'full' || job.power === 'medals' ? 1 : (job.share || 0.8));
+    // Preserve the historical constrained sample, but allow a separate control
+    // using ordinary equipment without the retired gear-point limit.
+    const gear = job.gear === 'starter' ? () => sim.STARTER : job.gear === 'unrestricted'
+      ? () => global.Gear.randomLoadout(Infinity, sim.rand, H.tierFor(level))
+      : () => sim.typicalGear(level, job.power === 'strong' || job.power === 'full' || job.power === 'medals' ? 1 : (job.share || 0.8));
     const full = job.power === 'full', med = job.power === 'medals';
     const xt = full || med ? global.Gear.combine(global.Gear.combine(strongExtra(job.tier), {}), medalExtra(full)) : (job.power === 'strong' ? strongExtra(job.tier) : undefined);
     const elixirs = full ? Object.fromEntries(['power', 'defense', 'block', 'ricochet', 'fury', 'health', 'cunning', 'stones', 'swap'].map((k) => [k, job.tier])) : undefined;

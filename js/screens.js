@@ -1626,7 +1626,9 @@ const Screens = (() => {
       const statTile=(key,label,value,note='')=>`<article class="beast-stat-tile">${statArt(key)}<span>${label}</span><b>${value}</b>${note?`<small>${note}</small>`:''}</article>`;
       const innate = Object.entries(sc.stats).filter(([,v])=>v>0).map(([k,v])=>statTile('ui/stat-'+k,Gear.STAT_NAMES[k]||k,('+'+Math.round(v*100)/100+(['power','health','defense'].includes(k)?'':'%')))).join('') || `<p class="hint">${_t("нет")}</p>`;
       const onMap = !inBattle;
-      const pWin = Combat.winChance(Profile.battlePreview(), { max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, s.sel);
+      const habitat = HexMap.SPAWN[s.sel];
+      const ordinary = !!habitat && !habitat.rare && !m.boss && !m.swarm && !sc.gearBudget && s.tier >= habitat.tiers[0] && s.tier <= habitat.tiers[1];
+      const pWin = Profile.dangerPreview({ max: sc.hp, dmg: sc.dmg, stats: sc.stats, ai: sc.ai }, s.sel, ordinary);
       const band=Combat.dangerBand(pWin),danger = { label: { easy: _t("Лёгкий"), even: _t("Равный"), hard: _t("Опасный"), deadly: _t("Смертельный") }[band], pct: Math.round(pWin * 100) };
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
       const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins) ].join('');
