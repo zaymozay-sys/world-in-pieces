@@ -286,7 +286,7 @@ const Combat = (() => {
   // Правила платных заклинаний области. Бесплатная шашка/приём/удар питомца сохраняют прежнюю механику.
   const areaSpellRules = (shape, free = false) => ({
     collect: shape !== 'cross' || free || C_B.magic.cross.collect !== false,
-    cascadeMult: shape === 'square' && !free ? (C_B.magic.square.cascadeMult ?? 1) : 1,
+    cascadeMult: !free && (shape === 'cross' || shape === 'square') ? (C_B.magic[shape].cascadeByLine ?? 1) : 1,
   });
 
   /* Расходник. Возвращает описание эффекта или null, если использовать нельзя.

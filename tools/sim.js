@@ -62,7 +62,7 @@ const simFree = kind => (TUNE?.freeSpells ?? B.magic.freePrep ?? []).includes(ki
 const other = (s) => (s === 'left' ? 'right' : 'left');
 const areaDirect = (kind, fallback, free = false) => !free && TUNE?.areaCascade?.[kind] ? TUNE.areaCascade[kind].direct : fallback;
 const areaCascade = (kind, fallback, free = false) => !free && TUNE?.areaCascade?.[kind] ? typ => AreaExperiment.multiplier(TUNE.areaCascade[kind], typ) : fallback;
-const waveMultiplier = (value, typ) => typeof value === 'function' ? value(typ) : value;
+const waveMultiplier = (value, typ) => typeof value === 'function' ? value(typ) : Engine.cascadeMultiplier(typ, ONYX, value);
 const ri = (n) => Math.floor(rand() * n);
 
 /* ---------- бойцы ---------- */
@@ -289,7 +289,8 @@ function Battle(hero, mon, player) {
         if (side === 'left' && TYPES[i] === hero.fac.gem) addCharge(n);
       }
       dmg = (shape === 'square' ? B.magic.square : B.magic.cross).fixed + obs;
-      spellMul = areaDirect(shape === 'square' ? 'square' : 'fire', (shape === 'square' ? B.magic.square : B.magic.cross).mult, free) * mult;
+      const rule = shape === 'square' ? B.magic.square : B.magic.cross;
+      spellMul = areaDirect(shape === 'square' ? 'square' : 'fire', free ? (rule.freeMult ?? rule.mult) : rule.mult, free) * mult;
     }
     const kind = shape === 'square' ? 'square' : 'fire';
     const direct = hit(side, dmg, false, spellMul);
@@ -308,7 +309,7 @@ function Battle(hero, mon, player) {
     Engine.gravity(S.typ, S.val);
     Engine.shiftRight(S.typ, S.val);
     // Бонус только в каскадах этого Захвата, никогда не переносится на следующий ход.
-    const cascadeMult = areaCascade(kind, shape === 'square' && !free ? (TUNE?.squareCascade ?? Combat.areaSpellRules('square').cascadeMult) : 1, free || shape === 'row');
+    const cascadeMult = areaCascade(kind, shape === 'square' && !free && TUNE?.squareCascade != null ? TUNE.squareCascade : Combat.areaSpellRules(shape, free).cascadeMult, free || shape === 'row');
     const result = after(side, !free, false, cascadeMult, impact);
     recordImpact();
     return result;
@@ -846,9 +847,11 @@ function economicArea(S, h, kind) {
       if (!(S.f.right.ability === 'wisp' && v[i] < 3)) direct[t[i]] += v[i];
       t[i] = -1; v[i] = 0;
     }
-    Engine.gravity(t,v); Engine.shiftRight(t,v); Engine.resolve(t,v,g,ONYX);
-    const cascadeMult = kind === 'square' ? (TUNE?.squareCascade ?? 1) : 1;
-    const d = (rule.fixed + direct[3]) * rule.mult + g[3] * cascadeMult;
+    Engine.gravity(t,v); Engine.shiftRight(t,v);
+    const cascadeMult = areaCascade(kind, kind === 'square' && TUNE?.squareCascade != null ? TUNE.squareCascade : Combat.areaSpellRules(kind==='fire'?'cross':'square').cascadeMult);
+    let weighted=0;
+    Engine.resolve(t,v,g,ONYX,(tt,vv,bon)=>{const m=waveMultiplier(cascadeMult,tt); for(let i=0;i<tt.length;i++)if(tt[i]===ONYX&&bon[i])weighted+=vv[i]*bon[i]*m;});
+    const d = (rule.fixed + direct[3]) * areaDirect(kind,rule.mult) + weighted;
     const value = d + (g.extra ? 4 : 0) + weight.reduce((sum,w,i)=>sum+w*(Math.floor(direct[i]*share)+g[i]-cost),0);
     if (!best || value > best.value) best = {idx,dmg:d,value};
   }
@@ -954,7 +957,7 @@ function tacticalUtility(S,h,A,locked) {
         t[i]=-1;v[i]=0;
       }
       Engine.gravity(t,v);Engine.shiftRight(t,v);
-      const r=TUNE.areaDirectOnly?{g:[0,0,0,0],damage:0,firstDamage:0,extra:false}:previewResolve(t,v,h,foe,areaCascade(kind,kind==='square'?Combat.areaSpellRules(shape).cascadeMult:1));
+      const r=TUNE.areaDirectOnly?{g:[0,0,0,0],damage:0,firstDamage:0,extra:false}:previewResolve(t,v,h,foe,areaCascade(kind,Combat.areaSpellRules(shape).cascadeMult));
       const d=previewHit(h,foe,rule.fixed+g[ONYX],areaDirect(kind,rule.mult)*active);
       const share=(TUNE.burnLoot?.[kind]??(Combat.areaSpellRules(shape).collect?1:0));
       for(let i=0;i<3;i++)r.g[i]+=Math.floor(g[i]*share);
@@ -1092,11 +1095,11 @@ function humanPlayer({ skill = 0.55, top = 4, useMagic = true, items = false, on
           if (options.length && options[0].value > (normal[0]?.s || 0)/3 + 2) return options[0];
         } else {
           const mg = A.lightning ? heroMoves(S, locked, true, homeT) : [];
-          const fire = A.fire ? bestFire(S) : null;
+          const fire = A.fire ? economicArea(S,h,'fire') : null;
           const lightDmg = mg.length ? mg[0].dmg * B.magic.lightning.mult : 0;
           const normDmg = normal.length ? normal[0].dmg : 0;
-          const sq = A.square ? bestSquare(S) : null;
-          const fireV = fire ? (fire.dmg+B.magic.cross.fixed) * B.magic.cross.mult : -1, sqV = sq ? (sq.dmg+B.magic.square.fixed) * B.magic.square.mult : -1;
+          const sq = A.square ? economicArea(S,h,'square') : null;
+          const fireV = fire ? fire.dmg : -1, sqV = sq ? sq.dmg : -1;
           if (sq && sqV > fireV && sqV >= lightDmg && sqV > normDmg + 3) return { kind: 'square', idx: sq.idx };
           if (fire && fireV >= lightDmg && fireV > normDmg + 3) return { kind: 'fire', idx: fire.idx };
           if (A.lightning && lightDmg > normDmg + 3) { const m = pick(mg); return { kind: 'lightning', a: m.a, b: m.b }; }

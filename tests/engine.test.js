@@ -12,6 +12,11 @@ assert.strictEqual(Engine.bonusFor(3), 1);
 assert.strictEqual(Engine.bonusFor(4), 2);
 assert.strictEqual(Engine.bonusFor(5), 3);
 assert.strictEqual(Engine.bonusFor(6), 10);
+for (const n of [3,4,5,6]) {
+  const b=empty(); for(let c=0;c<n;c++)put(b,5,c,3);
+  assert.strictEqual(Engine.longestLine(b.typ,3),n);
+  assert.strictEqual(Engine.cascadeMultiplier(b.typ,3,[1,1.5,1.75,2]),[1,1.5,1.75,2][n-3]);
+}
 
 // Общий проход для контроллера боя и симулятора: правила режима явны, снимок поля неизменен.
 {

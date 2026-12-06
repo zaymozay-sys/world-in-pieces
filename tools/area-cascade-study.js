@@ -31,7 +31,7 @@ function player() {
 const scenarios = high ? [['troll',81,9],['dragon',91,10]] : [['wolf',1,1],['bandit',21,3],['troll',61,7]];
 for (const faction of ['human','dwarf','elf','lizard']) for (const [monster,level,tier] of scenarios) {
   const r = sim.simulate({faction,monster,level,tier,n,seedBase,aiLevel:high?undefined:35,gear:level===1?sim.STARTER:()=>sim.typicalGear(level),
-    player, tune:{fullSpells:true,economic:true,utility:true,areaDirectOnly:strategy==='direct-only',...(name==='baseline'?{}:{areaCascade:VARIANTS[name]})}});
+    player, tune:{fullSpells:true,economic:true,utility:true,areaDirectOnly:strategy==='direct-only',areaCascade:VARIANTS[name]}});
   rows.push({faction,level,win:r.win,draw:r.draws,actions:r.actions,damage:r.heroDmgPerAct});
   for(const [kind,stats] of Object.entries(r.areaImpact))for(const [k,v] of Object.entries(stats)) {
     const a=area[kind]||(area[kind]={});a[k]=(a[k]||0)+v;

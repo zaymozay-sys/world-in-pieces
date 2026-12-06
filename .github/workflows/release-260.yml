@@ -1,4 +1,4 @@
-name: Выпуск 2.9.1
+name: Выпуск 2.9.2
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-291-${{ github.ref }}
+  group: release-292-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -83,21 +83,21 @@ jobs:
           if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.9.1"
+          test "$(node -p "require('./package.json').version")" = "2.9.2"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.9.1') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.9.2') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.9.1.zip
-          unzip -tq world-in-pieces-2.9.1.zip
-          sha256sum world-in-pieces-2.9.1.zip > world-in-pieces-2.9.1.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.9.2.zip
+          unzip -tq world-in-pieces-2.9.2.zip
+          sha256sum world-in-pieces-2.9.2.zip > world-in-pieces-2.9.2.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.9.1-candidate
+          name: world-in-pieces-2.9.2-candidate
           path: |
-            world-in-pieces-2.9.1.zip
-            world-in-pieces-2.9.1.zip.sha256
+            world-in-pieces-2.9.2.zip
+            world-in-pieces-2.9.2.zip.sha256
           if-no-files-found: error
 
 
@@ -111,20 +111,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.9.1-candidate
+          name: world-in-pieces-2.9.2-candidate
       - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.9.1.zip
-          sha256sum -c world-in-pieces-2.9.1.zip.sha256
-          if gh release view v2.9.1 >/dev/null 2>&1; then
-            echo 'Релиз v2.9.1 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.9.2.zip
+          sha256sum -c world-in-pieces-2.9.2.zip.sha256
+          if gh release view v2.9.2 >/dev/null 2>&1; then
+            echo 'Релиз v2.9.2 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.1" >/dev/null 2>&1; then
-            echo 'Тег v2.9.1 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.2" >/dev/null 2>&1; then
+            echo 'Тег v2.9.2 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.1 world-in-pieces-2.9.1.zip world-in-pieces-2.9.1.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.1" --notes "Обновление надёжности: резервные сохранения в Ратуше, исправления боя, Кузницы, экипировки, заданий, головоломок и наград Маяка; оптимизация анимаций. RU/EN, телефон и ПК. Мультиплеер пока не включён."
+          gh release create v2.9.2 world-in-pieces-2.9.2.zip world-in-pieces-2.9.2.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.2" --notes "Тактический баланс Креста и Захвата: усиление длинных каскадов обсидиана. Общие правила поля, падения и сдвигов для игры и симулятора. RU/EN, телефон и ПК. Мультиплеер пока не включён."

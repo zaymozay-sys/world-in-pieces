@@ -85,10 +85,11 @@ const Engine = (() => {
   // сдвиг вправо, каскады. gains[вид] += номинал * бонус линии.
   // onyxTi (необязательно) — индекс обсидиана: тогда учитывается и взрыв обсидиана x5 (см. obsidianBurst),
   // чтобы ИИ видел этот эффект при оценке ходов.
-  function resolve(typ, val, gains, onyxTi) {
+  function resolve(typ, val, gains, onyxTi, onWave) {
     for (;;) {
       const bon = matchWave(typ, val, onyxTi);
       if (!bon) return gains;
+      if (onWave) onWave(typ, val, bon);
       for (let i = 0; i < N * N; i++) {
         if (bon[i]) {
           gains[typ[i]] += val[i] * bon[i];
@@ -244,6 +245,24 @@ const Engine = (() => {
     const bon = bonusMap(typ);
     return onyxTi === undefined ? bon : obsidianBurst(typ, bon, onyxTi, val);
   }
+  // Длина настоящей линии заданного цвета, до взрыва соседей.
+  function longestLine(typ, color) {
+    let best = 0;
+    for (let line = 0; line < N; line++) {
+      let row = 0, col = 0;
+      for (let i = 0; i < N; i++) {
+        row = typ[line*N+i] === color ? row+1 : 0;
+        col = typ[i*N+line] === color ? col+1 : 0;
+        best = Math.max(best,row,col);
+      }
+    }
+    return best >= 3 ? best : 0;
+  }
+  function cascadeMultiplier(typ, color, rule = 1) {
+    if (!Array.isArray(rule)) return rule;
+    const n = longestLine(typ,color);
+    return n ? (rule[n-3] ?? 1) : 1;
+  }
 
   /* Клетки Огненного креста: строка и столбец клетки (r0, c0), но только внутри области (2·radius+1)²
      с центром в (r0, c0) — у края поля область меньше (естественно обрезается границей поля).
@@ -284,7 +303,7 @@ const Engine = (() => {
     return tie ? -1 : best;
   }
 
-  return { N, bonusFor, bonusMap, matchWave, compactMoves, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
+  return { N, bonusFor, bonusMap, matchWave, longestLine, cascadeMultiplier, compactMoves, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
 })();
 
 // Для тестов в Node.js (в браузере не используется).

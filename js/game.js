@@ -555,9 +555,9 @@ const MAGICS = {
   lightning: { name: _t("Шаровая молния"), icon: magicIcon,
     tip: _t("Сильнейшая магия: на один ход каждый собранный камень любого цвета бьёт с множителем x1,5") },
   fire: { name: _t("Огненный крест"), icon: fireIcon,
-    tip: _t("Сжигает камни креста (область 5x5) без пополнения копилки. Прямой урон ×2; обычные каскады начисляют камни") },
+    tip: _t("Сжигает камни креста (область 5x5) без пополнения копилки. Прямой урон ×1,35; каскады обсидиана из 4/5/6 камней ×1,5/1,75/2") },
   square: { name: _t("Захват"), icon: squareIcon,
-    tip: _t("Собирает квадрат камней 3x3 в копилку. Прямой урон ×1,5; урон вызванных Захватом каскадов ×1,25") },
+    tip: _t("Собирает квадрат камней 3x3 в копилку. Прямой урон ×1; каскады обсидиана из 4/5/6 камней ×1,4/1,6/1,8") },
   transmute: { name: _t("Превращение"), icon: transmuteIcon,
     tip: _t("Выбранный камень и все камни его цвета вокруг (область 3x3) становятся обсидианом") },
   heal: { name: _t("Целебный дождь"), icon: healIcon,
@@ -3508,7 +3508,7 @@ async function castFire(side, cell, opts = {}) {
     const stones = obs;
     dmg = shape === 'point' ? 0 : fx + stones;   // Выпад: урона нет, ценна позиция
     // (камни + Сила) × множитель заклинания × слабость семейства (1.5.1, шашка) × ливень гасит огонь (1.7.1)
-    spellMul = damageRule.mult * mult * Sky.spellMul(selNow(), 'fire');
+    spellMul = (opts.free && !opts.damageRule ? (damageRule.freeMult ?? damageRule.mult) : damageRule.mult) * mult * Sky.spellMul(selNow(), 'fire');
     renderCounters(side, [...gotTypes]);
     if (charge) addCharge(charge, side);
     turnStats.stones += burning.length;
@@ -4358,7 +4358,7 @@ async function resolveBoard(side, cascadeMult = 1) {
     // реакция существа) → камни дочищаются. Раньше всё это совпадало в один кадр, и звуки линии и удара сливались.
     const hitAt = dmg > 0 ? Math.round(RULES.timing.clear * 0.5) : 0;
     if (hitAt) await sleep(hitAt);
-    turnStats.dmg += dealDamage(target, dmg, false, true, cascadeMult * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
+    turnStats.dmg += dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
     flushTurnDamage();                               // 2.4.5: крупная цифра — в момент удара, а не после всего хода
     await sleep(RULES.timing.clear - hitAt);
 

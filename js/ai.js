@@ -129,10 +129,11 @@ const AI = (() => {
     Engine.gravity(t, v);
     Engine.shiftRight(t, v);
     const g = [0, 0, 0, 0];
-    Engine.resolve(t, v, g, ONYX);
+    let weighted = 0;
+    Engine.resolve(t, v, g, ONYX, (tt,vv,bon) => { const m=Engine.cascadeMultiplier(tt,ONYX,o.cascadeByLine??o.cascadeMult??1); for(let i=0;i<tt.length;i++)if(bon[i]&&(o.lightning||tt[i]===ONYX))weighted+=vv[i]*bon[i]*m; });
     const cas = o.lightning ? g[0] + g[1] + g[2] + g[3] : g[3];
-    const cascadeMult = o.cascadeMult ?? 1, directDamage = burn * (o.mult || 1);
-    return { t, v, dmg: directDamage + cas * cascadeMult, s: directDamage * NORMAL.w[3] + score(g, NORMAL) + (cascadeMult - 1) * cas * NORMAL.w[3] + loot * NORMAL.w[0] + (g.extra ? EXTRA_VALUE : 0), extra: !!g.extra };
+    const directDamage = burn * (o.mult || 1);
+    return { t, v, dmg: directDamage + weighted, s: directDamage * NORMAL.w[3] + score(g, NORMAL) + (weighted-cas) * NORMAL.w[3] + loot * NORMAL.w[0] + (g.extra ? EXTRA_VALUE : 0), extra: !!g.extra };
   }
 
   // Превращение: выбранный камень и все камни его цвета в области 3x3 становятся обсидианом.
@@ -150,10 +151,11 @@ const AI = (() => {
     Engine.gravity(t, v);
     Engine.shiftRight(t, v);
     const g = [0, 0, 0, 0];
-    Engine.resolve(t, v, g, ONYX);
+    let weighted = 0;
+    Engine.resolve(t, v, g, ONYX, (tt,vv,bon) => { const m=Engine.cascadeMultiplier(tt,ONYX,o.cascadeByLine??o.cascadeMult??1); for(let i=0;i<tt.length;i++)if(bon[i]&&(o.lightning||tt[i]===ONYX))weighted+=vv[i]*bon[i]*m; });
     const cas = o.lightning ? g[0] + g[1] + g[2] + g[3] : g[3];
-    const cascadeMult = o.cascadeMult ?? 1, directDamage = burn * (o.mult || 1);
-    return { t, v, dmg: directDamage + cas * cascadeMult, s: directDamage * NORMAL.w[3] + score(g, NORMAL) + (cascadeMult - 1) * cas * NORMAL.w[3] + loot * NORMAL.w[0] + (g.extra ? EXTRA_VALUE : 0), extra: !!g.extra };
+    const directDamage = burn * (o.mult || 1);
+    return { t, v, dmg: directDamage + weighted, s: directDamage * NORMAL.w[3] + score(g, NORMAL) + (weighted-cas) * NORMAL.w[3] + loot * NORMAL.w[0] + (g.extra ? EXTRA_VALUE : 0), extra: !!g.extra };
   }
   function transmuteSim(typ, val, idx) {
     const ct = typ[idx];
