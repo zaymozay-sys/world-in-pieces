@@ -408,7 +408,10 @@ function Battle(hero, mon, player) {
     else if (kind === 'tide') {
       const present = MAGIC_T.filter(t => S.typ.includes(t));
       if (present.length) {
-        const from = present[ri(present.length)], rest = MAGIC_T.filter(t => t !== from), to = rest[ri(rest.length)];
+        const mode=side==='left'?TUNE?.tideChoice:null;
+        const chosenTo=(mode==='target'||mode==='both')&&MAGIC_T.includes(act.to)?act.to:null;
+        const availableFrom=chosenTo===null?present:present.filter(t=>t!==chosenTo);
+        const from=(mode==='source'||mode==='both')&&availableFrom.includes(act.from)?act.from:availableFrom[ri(availableFrom.length)], rest = MAGIC_T.filter(t => t !== from), to = chosenTo!==null&&rest.includes(chosenTo)?chosenTo:rest[ri(rest.length)];
         for (let i = 0; i < 36; i++) if (S.typ[i] === from) S.typ[i] = to;
       }
     }
@@ -982,12 +985,14 @@ function tacticalUtility(S,h,A,locked) {
   }
   if(A.strike)add('strike',Combat.strikeDamage(h)/scale-cost('strike'),Combat.strikeDamage(h));
   if(A.tide){
-    let value=0,damage=0,n=0;
-    for(const from of MAGIC_T.filter(t=>S.typ.includes(t)))for(const to of MAGIC_T.filter(t=>t!==from)){
+    const groups=new Map(),mode=TUNE?.tideChoice;
+    for(const {from,to} of Combat.tidePairs(S.typ)){
       const r=previewResolve(S.typ.map(t=>t===from?to:t),S.val,h,foe,1,false,active);
-      value+=score(r);damage+=r.damage;n++;
+      const key=mode==='both'?`${from}:${to}`:mode==='source'?`f${from}`:mode==='target'?`t${to}`:'random';
+      const g=groups.get(key)||{value:0,damage:0,n:0,params:mode==='both'?{from,to}:mode==='source'?{from}:mode==='target'?{to}:{}};
+      g.value+=score(r);g.damage+=r.damage;g.n++;groups.set(key,g);
     }
-    if(n)add('tide',value/n-cost('tide'),damage/n);
+    for(const g of groups.values())add('tide',g.value/g.n-cost('tide'),g.damage/g.n,g.params);
   }
   for(const kind of ['transmute','pierce']) if(A[kind]){
     let cand=[];
@@ -1033,6 +1038,7 @@ function tacticalUtility(S,h,A,locked) {
     if(best)add('chaos',best.value,0,{idx:best.idx});
   }
   options.sort((a,b)=>b.value-a.value);
+  if(TUNE.forceTide){const tide=options.find(a=>a.kind==='tide');if(tide)return tide;}
   const best=options[0];
   if(!best)return null;
   if(best.damage>=foe.hp*1.05)return best;

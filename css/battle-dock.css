@@ -680,3 +680,12 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name 
 /* 2.4.6: у левой панели значок «i» — в левом верхнем углу (справа от портрета там счётчики камней, значок налезал на первый из них) */
 body.bt-gold.ui-columns:not(.phone) .fighter.left .fi-btn { right: auto; left: 12px; }
 
+/* Tide palette: compact overlay near the field, without altering dock layout. */
+.tide-picker { position: fixed; z-index: 90; box-sizing: border-box; width: min(300px,calc(100vw - 16px)); padding: 9px; border: 1px solid #a98147; border-radius: 9px; background: linear-gradient(150deg,#30271e,#181716); color: #f4e5c5; box-shadow: 0 4px 18px #000a; text-align: center; }
+.tide-picker-heading { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.tide-picker-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.tide-picker-choices button { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 38px; padding: 3px; }
+.tide-picker-choices svg, .tide-picker-choices img { width: 24px; height: 24px; flex: none; object-fit: contain; }
+.tide-picker-choices span { color: #e3c58f; font-size: 15px; }
+.tide-picker-cancel { margin-top: 6px; min-height: 30px; padding: 3px 15px; }
+

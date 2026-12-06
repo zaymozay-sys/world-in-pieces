@@ -47,6 +47,7 @@ jobs:
           node tests/save.e2e.js
           node tests/wiki-sync.e2e.js
           node tests/wiki-diagrams.e2e.js
+          node tests/tide-picker.e2e.js
           # Check persistence on the actual deployment protocol; file:// storage is implementation-defined.
           python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/wip-whatsnew-server.log 2>&1 &
           WIP_HTTP_PID=$!

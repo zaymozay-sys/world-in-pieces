@@ -137,6 +137,8 @@ const Combat = (() => {
   // existing shared rules and wire protocol.
   const soloPreparation = Object.freeze({freePrep:Object.freeze(['chaos','temper','mirror','sacrifice','fury']),exclusiveBuffs:true,comboCap:2,prepHitCeiling:.9,sacrifice:Object.freeze({hpPct:15,mult:2}),fury:Object.freeze({mult:1.5})});
   const preparationRules = f => f?.soloPreparation ? soloPreparation : C_B.magic;
+  // All legal Tide transformations; obsidian cannot be the source or result.
+  const tidePairs = typ => [0,1,2].filter(t=>typ.includes(t)).flatMap(from=>[0,1,2].filter(to=>to!==from).map(to=>({from,to})));
   function preparationDamageMult(f) {
     const rule=preparationRules(f);
     const m=(f.tripleNext?rule.sacrifice.mult:1)*(f.doubleNext?rule.fury.mult:1);
@@ -756,7 +758,7 @@ const Combat = (() => {
     return { skips: n, defeated: n >= TURN_TIMER.skipLimit };
   }
 
-  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationRules, preparationDamageMult, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
+  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationRules, preparationDamageMult, tidePairs, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
 })();
 
 // Для тестов и симулятора в Node.js (в браузере не используется).

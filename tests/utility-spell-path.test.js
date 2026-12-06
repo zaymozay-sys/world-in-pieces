@@ -27,11 +27,12 @@ assert.strictEqual(B.magic.costs.pierce,4);
 assert.strictEqual(B.magic.costs.mirror,6);
 function fixture(){
   const data={spent:[],finished:[],turns:0,clear:0};
-  const tile=(ti,value=1)=>({ti,value,type:['sapphire','ruby','emerald','onyx'][ti],el:{classList:{add:noop,remove:noop}}});
+  const tile=(ti,value=1)=>({ti,value,type:['sapphire','ruby','emerald','onyx'][ti],el:{remove:noop,classList:{add:noop,remove:noop}}});
   const grid=Array.from({length:6},()=>Array(6).fill(null));
   const fighter={name:'Hero',hp:50,max:100,prepUsed:{},mirrorReady:false,tripleNext:false,doubleNext:false};
   const ctx={Combat,fighters:{left:fighter},N:6,ONYX:3,GEM_TYPES:['sapphire','ruby','emerald','onyx'],grid,
     typOf:()=>grid.flat().map(t=>t?t.ti:-1),valOf:()=>grid.flat().map(t=>t?t.value:0),
+    GEM_NAMES:{sapphire:'sapphire',ruby:'ruby',emerald:'emerald',onyx:'onyx'},createTile:d=>tile(d.ti,d.value),
     clearSelection:noop,stopAim:noop,spendMagic:(_s,_n,k)=>data.spent.push(k),note:noop,_t:s=>s,_nn:n=>n,
     SND:{heal:noop,transmute:noop,chaos:noop},logEvent:noop,sleep:async()=>{},renderFighters:noop,showDamage:noop,checkEnd:()=>false,onRevived:noop,
     afterSpell:async(_s,finish=true)=>{data.finished.push(finish);return 1;},
@@ -81,6 +82,18 @@ function fixture(){
   z=fixture();z.grid[1][1]=z.tile(1,5);
   assert.strictEqual(await bind('castTemper',z.ctx)('left',{r:1,c:1}),0);
   assert.deepStrictEqual(z.data.spent,[]);
+
+  // Directed Tide validates before payment, preserves face values and never
+  // changes obsidian; the old random path remains available to peer battles.
+  z=fixture();z.fighter.soloPreparation=true;
+  z.grid[0][0]=z.tile(0,3);z.grid[0][1]=z.tile(0,5);z.grid[0][2]=z.tile(1);z.grid[0][3]=z.tile(3,5);
+  z.ctx.rnd=()=>{throw Error('directed tide used randomness');};
+  const tide=bind('castTide',z.ctx);
+  for(const invalid of [undefined,{from:0,to:3},{from:3,to:1},{from:2,to:1},{from:0,to:0}])assert.strictEqual(await tide('left',invalid),0);
+  assert.deepStrictEqual(z.data.spent,[]);
+  await tide('left',{from:0,to:2});
+  assert.deepStrictEqual(z.grid[0].slice(0,4).map(t=>[t.ti,t.value]),[[2,3],[2,5],[1,1],[3,5]]);
+  assert.deepStrictEqual(z.data.spent,['tide']);assert.deepStrictEqual(z.data.finished,[true]);
 
   z=fixture();z.grid[1][1]=z.tile(3);
   assert.strictEqual(await bind('castTide',z.ctx)('left'),0);

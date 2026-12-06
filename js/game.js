@@ -46,6 +46,7 @@ let over = false;
 let selected = null;
 let aiming = false;      // игрок выбирает центр Огненного креста
 let aimKind = null;      // какое заклинание наводится: 'fire' | 'transmute'
+let tidePicker = null;
 // 1.7.3: «Анализ боя» — счётчики за бой (кнопка в окне итога). dmgTag помечает источник урона по герою (штраф, яд, стая).
 let rec = null, dmgTag = '', battleStartXp = null;
 function newRec() { return { turns: 0, maxHit: 0, personalRecorded: false, dealt: 0, taken: 0, pen: 0, poison: 0, pack: 0, blocks: 0, blockedDamage: 0, critHits: 0, critDamage: 0, ricochets: 0, ricochetDamage: 0, absorbed: 0, stuns: 0, stunResist: 0 }; }
@@ -573,7 +574,7 @@ const MAGICS = {
   mirror: { name: _t("Зеркало"), icon: mirrorIcon,
     tip: _t("Следующий полученный обычный удар целиком отражается атакующему. Ход не тратится; повторное применение до отражения недоступно.") },
   tide: { name: _t("Прилив"), icon: tideIcon,
-    tip: _t("Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.") },
+    tip: _t("Выберите, какой цвет перекрасить и в какой. Все его камни меняют цвет; обсидиан не участвует. Ход тратится, каскады действуют как обычно.") },
   sacrifice: { name: _t("Жертва"), icon: sacrificeIcon,
     tip: _t("Ход не тратится. Теряет 15% текущего здоровья; следующий обычный удар ×2. Не складывается с Кулаком ярости. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.") },
   temper: { name: _t("Закалка"), icon: (typeof furyIcon === 'function' ? furyIcon : strikeIcon),
@@ -1044,6 +1045,7 @@ function spellDisabled(kind, on, ready) {
   if (!spellOpen(kind)) return true;   // не открыто по уровню героя
   if (!Combat.preparedSpellAvailable(f, kind)) return true;
   if (kind === 'lightning') return aiming || (!on && !ready);
+  if (kind === 'tide' && f.soloPreparation) return f.magic || (aiming && !on) || (!on && !ready);
   if ((kind === 'fire' || kind === 'square') && f.magic) return true;   // 2.0.5: после Молнии Крест/Захват в этом ходу недоступны
   if (kind === 'fire' || kind === 'transmute' || kind === 'square' || kind === 'pierce' || kind === 'temper' || kind === 'chaos') return (aiming && !on) || (!on && !ready);
   if (aiming || f.magic || !ready) return true;            // heal, chaos, strike, mirror, tide, sacrifice
@@ -1079,7 +1081,8 @@ function renderMagic() {
     const unlocked = Hero.isSpellUnlocked(kind, liveLevel()) || (typeof TUT === 'function' && TUT());
     btn.hidden = !!(unlocked && !spellOpen(kind));
     const locked = needLvl && !unlocked;
-    const tip = LIVE && kind === 'sacrifice' ? _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.")
+    const tip = LIVE && kind === 'tide' ? _t("Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.")
+      : LIVE && kind === 'sacrifice' ? _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.")
       : LIVE && kind === 'fury' ? _t("Тратит ход. Следующий обычный удар наносит двойной урон; вместе с Жертвой — ×4. Требует господства цвета фракции по номиналам.") : MAGICS[kind].tip;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
       : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, tip, _nn(cost, 'камень', 'камня', 'камней')]);
@@ -2278,6 +2281,7 @@ function countUpMoney(box) {
 }
 function showOverlay(text, sub = '') {
   stopTurnTimer();
+  closeTidePicker();
   if (LIVE && !LIVE.reported) { LIVE.reported = true; LIVE.net.result(text === _t("Победа!") ? LIVE.role : (LIVE.role === 'A' ? 'B' : 'A')); }
   hideOverlay();
   const o = document.createElement('div');
@@ -2635,6 +2639,7 @@ function announceNewSpells() {
 }
 function startGame() {
   battleStartXp = host.main ? Number(Profile.data.xp || 0) : null;
+  closeTidePicker();
   aiming = false;
   battleNo = host.main && !TUT() ? BattleLog.next() : 0;     // 2.0.7: порядковый номер боя (журнал хранится, см. battlelog.js)
   aimCell = null;
@@ -3402,6 +3407,39 @@ async function takeTurn(side, a, b) {
 // наносится урон, равный его номиналу. FIRE_RADIUS — половина стороны области без центра (2 → 5x5).
 const FIRE_RADIUS = 2;
 
+function closeTidePicker() {
+  if (tidePicker) { tidePicker.remove(); tidePicker = null; }
+}
+
+// Six compact, explicit transformations; keep the board visible and the turn
+// timer running. Choosing or cancelling does not spend resources until cast.
+function showTidePicker() {
+  if (aimKind === 'tide' && aiming) { stopAim(); note(_t("Ваш ход")); return; }
+  if (busy || over || aiming || turnSide !== 'left' || fighters.left.magic || !spellOpen('tide') || !canAffordMagic('left','tide')) return;
+  const pairs=Combat.tidePairs(typOf());
+  if (!pairs.length) { note(_t("Прилив: на поле нет камней, которые можно перекрасить")); return; }
+  clearSelection(); aiming=true; aimKind='tide';
+  const panel = document.createElement('div');
+  panel.className='tide-picker'; panel.setAttribute('role','group'); panel.setAttribute('aria-label',_t("Прилив: выберите два цвета"));
+  const heading=document.createElement('div'); heading.className='tide-picker-heading'; heading.textContent=_t("Прилив: выберите два цвета"); panel.appendChild(heading);
+  const choices=document.createElement('div'); choices.className='tide-picker-choices'; panel.appendChild(choices);
+  for (const pair of pairs) {
+    const button=document.createElement('button'),from=GEM_TYPES[pair.from],to=GEM_TYPES[pair.to];
+    button.type='button'; button.dataset.tideFrom=String(pair.from); button.dataset.tideTo=String(pair.to);
+    button.title=GEM_NAMES[from]+' → '+GEM_NAMES[to]; button.setAttribute('aria-label',button.title);
+    button.innerHTML=GEM_SVG[from]+'<span>→</span>'+GEM_SVG[to];
+    button.addEventListener('click',()=>{if(tidePicker!==panel)return;stopAim();playerInstant('tide',pair);}); choices.appendChild(button);
+  }
+  const cancel=document.createElement('button'); cancel.type='button'; cancel.className='tide-picker-cancel'; cancel.textContent=_t("Отмена");
+  cancel.addEventListener('click',()=>{stopAim();note(_t("Ваш ход"));}); panel.appendChild(cancel);
+  root.appendChild(panel); tidePicker=panel;
+  const r=boardEl.getBoundingClientRect(),p=panel.getBoundingClientRect();
+  const left=Math.max(8,Math.min(window.innerWidth-p.width-8,r.left+(r.width-p.width)/2));
+  const top=r.bottom+p.height+8<=window.innerHeight ? r.bottom+4 : r.top>=p.height+8 ? r.top-p.height-4 : Math.max(8,window.innerHeight-p.height-8);
+  panel.style.left=left+'px'; panel.style.top=top+'px';
+  renderMagic();
+}
+
 function toggleAim(kind) {
   if (busy || over) return;
   if (aiming) { stopAim(); note(_t("Ваш ход")); return; }
@@ -3416,6 +3454,7 @@ function toggleAim(kind) {
 }
 
 function stopAim() {
+  closeTidePicker();
   aiming = false;
   aimKind = null;
   aimCell = null;
@@ -3427,6 +3466,7 @@ function stopAim() {
 
 // Подсветка области под курсором: крест (Огненный крест) или квадрат 3x3 (Превращение).
 function showCross(cell) {
+  if (aimKind === 'tide') return hideCross();
   const cross = boardEl.querySelector('.cross');
   if (!cross || !cell) return hideCross();
   const u = 100 / N;
@@ -3778,15 +3818,17 @@ async function castFury(side) {
 
 // Прилив: один случайный присутствующий на поле цвет (кроме обсидиана) целиком превращается в другой
 // случайный цвет — управляемый родственник Хаоса (тот перемешивает поле целиком и непредсказуемо).
-async function castTide(side) {
+async function castTide(side, choice) {
   clearSelection();
   const typ = typOf();
   const present = GEM_TYPES.map((_, i) => i).filter((ti) => ti !== ONYX && typ.includes(ti));
   if (!present.length) { note(_t("Прилив: на поле нет камней, которые можно перекрасить")); return 0; }
+  const directed = side==='left' && fighters[side].soloPreparation;
+  if(directed && !Combat.tidePairs(typ).some(p=>p.from===choice?.from&&p.to===choice?.to))return 0;
   spendMagic(side, -1, 'tide');
-  const from = present[rnd(present.length)];
+  const from = directed ? choice.from : present[rnd(present.length)];
   const rest = GEM_TYPES.map((_, i) => i).filter((ti) => ti !== ONYX && ti !== from);
-  const to = rest[rnd(rest.length)];
+  const to = directed ? choice.to : rest[rnd(rest.length)];
   note(_t("Прилив: {0} → {1}!", [GEM_NAMES[GEM_TYPES[from]], GEM_NAMES[GEM_TYPES[to]]]));
   SND.transmute();
   const changed = [];
@@ -3979,8 +4021,10 @@ const INSTANT_CASTERS = {
   heal: castHeal, chaos: castChaos, strike: castStrike,
   mirror: castMirror, tide: castTide, sacrifice: castSacrifice, fury: castFury,
 };
-async function playerInstant(kind) {
+async function playerInstant(kind, choice) {
   if (kind === 'chaos') { toggleAim(kind); return; } // локальный Хаос требует выбора области
+  if (kind === 'tide' && fighters.left.soloPreparation && !choice) { showTidePicker(); return; }
+  if (kind === 'tide' && fighters.left.soloPreparation && turnSide !== 'left') return;
   if (busy || over || aiming || fighters.left.magic || !canAffordMagic('left', kind)) return;
   if (!spellOpen(kind)) return;
   if (kind === 'heal' && fighters.left.hp >= fighters.left.max) return;
@@ -3992,7 +4036,7 @@ async function playerInstant(kind) {
   renderMagic();
   invalidStreak = 0;
   if (LIVE) LIVE.net.act({ k: 'inst', kind });
-  const res = await INSTANT_CASTERS[kind]('left');
+  const res = await INSTANT_CASTERS[kind]('left',choice);
   if (res === 0) { busy = false; renderMagic(); renderCounters('left'); startTurnTimer(); return; }
   if (!Combat.freePreparation(kind, fighters.left)) endPlayerAction();
   if (TUT()) Tutorial.event('cast', kind);
@@ -4429,6 +4473,7 @@ let drag = null;
 
 boardEl.addEventListener('pointerdown', (e) => {
   if (aiming) {                                   // клик выбирает центр Огненного креста
+    if (aimKind === 'tide') return;
     const cell = cellFromEvent(e);
     if (!cell || busy || over) return;
     if (aimKind === 'transmute') {

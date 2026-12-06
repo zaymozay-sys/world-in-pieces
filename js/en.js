@@ -5000,5 +5000,7 @@
   "<b>Кулак ярости</b>: следующий обычный удар ×1,5, если родной цвет господствует на поле. Ход не тратится.": "<b>Fist of Fury</b>: next normal hit ×1.5 if your home colour dominates. Retains your turn.",
   "Жертва и Кулак ярости не складываются. Бонус не поднимает удар выше 90% максимального ХП цели; обычный урон не снижается.": "Sacrifice and Fist of Fury cannot stack. Their bonus cannot raise a hit above 90% of the target's maximum HP; normal damage is not reduced.",
   "Пример одиночного боя без изменения цены": "Solo battle example without cost modifiers",
+  "Выберите, какой цвет перекрасить и в какой. Все его камни меняют цвет; обсидиан не участвует. Ход тратится, каскады действуют как обычно.": "Choose the source and destination colours. All stones of the source colour change; obsidian is excluded. Uses your turn; cascades work as usual.",
+  "Прилив: выберите два цвета": "Tide: choose two colours",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
