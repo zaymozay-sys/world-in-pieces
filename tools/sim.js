@@ -1042,7 +1042,7 @@ function tacticalUtility(S,h,A,locked) {
     for(const kind of ['sacrifice','fury'])if(A[kind]){
       const rule=B.magic[kind],loss=kind==='sacrifice'?Math.max(1,Math.round(h.hp*rule.hpPct/100)):0;
       if(loss>=h.hp||kind==='sacrifice'&&h.hp<h.max*.35)continue;
-      const value=((best.firstDamage??best.damage)*(rule.mult-1)/scale)*(free(kind)?1:.45)-cost(kind)-loss/scale*(h.hp<h.max*.6?2.0:1.4);
+      const value=((best.firstDamage??best.damage)*(rule.mult-1)/scale)*(free(kind)?1:(TUNE.prepRetention??.45))-cost(kind)-loss/scale*(h.hp<h.max*.6?2.0:1.4);
       if(value>(free(kind)?2:best.value+2)&&(!prep||value>prep.value))prep={kind,value};
     }
     if(prep)return prep;
