@@ -33,21 +33,22 @@ function fixture() {
   const cross = fixture(); await cross.castFire('left',{r:2,c:2});
   assert.deepStrictEqual(cross.count,{sapphire:16,ruby:16,emerald:16,onyx:0});
   assert.strictEqual(cross.data.charge,0);
-  assert.strictEqual(cross.data.mult,2);
-  assert.strictEqual(cross.data.cascade,1);
+  assert.strictEqual(cross.data.mult,1.35);
+  assert.deepStrictEqual(cross.data.cascade,[1,1.5,1.75,2]);
   assert.strictEqual(cross.data.finish,true);
 
   const square = fixture(); await square.castFire('left',{r:2,c:2},{shape:'square'});
   assert.deepStrictEqual(square.count,{sapphire:17,ruby:25,emerald:17,onyx:1});
   assert.strictEqual(square.data.charge,8);
-  assert.strictEqual(square.data.mult,1.5);
-  assert.strictEqual(square.data.cascade,1.25);
+  assert.strictEqual(square.data.mult,1);
+  assert.deepStrictEqual(square.data.cascade,[1,1.4,1.6,1.8]);
   assert.strictEqual(square.data.finish,true);
   assert.strictEqual(cross.data.damage,square.data.damage,'same obsidian sum and fixed damage');
 
   const bomb = fixture(); await bomb.castFire('left',{r:2,c:2},{shape:'square',free:true});
   assert.deepStrictEqual(bomb.count,{sapphire:20,ruby:28,emerald:20,onyx:1});
   assert.strictEqual(bomb.data.cascade,1,'free bomb is not Grasp');
+  assert.strictEqual(bomb.data.mult,1.5,'free bomb retains existing damage');
 
   const claw = fixture(); await claw.castFire('left',{r:2,c:2},{shape:'row',free:true,forceFinish:true,collect:true});
   assert.strictEqual(claw.count.ruby,25);
@@ -63,17 +64,17 @@ function fixture() {
   await afterSpell('left',true,1.25); await afterSpell('left');
   assert.deepStrictEqual(multipliers,[1.25,1]);
   // Actual resolveBoard damage uses the scoped multiplier; resource gain stays unchanged.
-  async function cascadeFixture(mult) {
+  async function cascadeFixture(mult, length = 3) {
     const noop=()=>{}, counts={onyx:0}, damage=[];
     const f={counts,magic:false}, grid=Array.from({length:6},()=>Array(6).fill(null));
-    for(let i=0;i<3;i++) grid[0][i]={type:'onyx',ti:3,value:1,el:{classList:{add:noop},remove:noop}};
-    const bon=Array(36).fill(0); bon[0]=bon[1]=bon[2]=1;
+    for(let i=0;i<length;i++) grid[0][i]={type:'onyx',ti:3,value:1,el:{classList:{add:noop},remove:noop}};
+    const E=require('../js/engine.js'), bon=Array(36).fill(0);for(let i=0;i<length;i++)bon[i]=E.bonusFor(length);
     let first=true;
     const ctx={N:6,ONYX:3,MAGIC_TYPES:['sapphire','ruby','emerald'],fighters:{left:f,right:{}},grid,
-      other:()=> 'right',typOf:()=>[],valOf:()=>[],
-      Engine:{bonusMap:()=>{if(first){first=false;return bon;}return null;},obsidianBurst:(_t,b)=>b},
+      other:()=> 'right',typOf:()=>grid.flat().map(t=>t?t.ti:-1),valOf:()=>[],
+      Engine:{matchWave:()=>{if(first){first=false;return bon;}return null;},cascadeMultiplier:E.cascadeMultiplier},
       facOn:()=>false,wispBlocks:()=>false,turnStats:{stones:0,dmg:0,bonus:1},SND:{match:noop},
-      renderCounters:noop,addCharge:noop,showFloat:noop,boardFeedback:noop,flushTurnDamage:()=>false,sleep:async()=>{},
+      renderCounters:noop,addCharge:noop,showFloat:noop,boardFeedback:noop,note:noop,_t:s=>s,isTraining:()=>true,flushTurnDamage:()=>false,sleep:async()=>{},
       RULES:{timing:{clear:0,fall:0,shift:0}},dealDamage:(_t,d,_r,_c,m)=>{damage.push([d,m]);return d*m;},
       sideDown:()=>false,gravityDown:noop,shiftRight:noop,applyCunning:noop
     };
@@ -83,5 +84,7 @@ function fixture() {
   }
   assert.deepStrictEqual(await cascadeFixture(1.25),{counts:{onyx:3},damage:[[3,1.25]],extra:false});
   assert.deepStrictEqual(await cascadeFixture(),{counts:{onyx:3},damage:[[3,1]],extra:false});
+  assert.deepStrictEqual(await cascadeFixture(Balance.magic.cross.cascadeByLine,4),{counts:{onyx:8},damage:[[8,1.5]],extra:true});
+  assert.deepStrictEqual(await cascadeFixture(Balance.magic.square.cascadeByLine,6),{counts:{onyx:60},damage:[[60,1.8]],extra:true});
   console.log('area spell paths: cross, grasp, bomb, claw and scoped cascade OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

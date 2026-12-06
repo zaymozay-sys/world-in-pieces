@@ -57,47 +57,39 @@ const Engine = (() => {
     return bon;
   }
 
-  function gravity(typ, val) {
-    for (let c = 0; c < N; c++) {
+  // План перемещений без изменения снимка. Порядок важен: сначала ближайшие к краю камни.
+  function compactMoves(typ, axis) {
+    const moves = [], index = axis === 'down' ? (line, pos) => pos * N + line : (line, pos) => line * N + pos;
+    for (let line = 0; line < N; line++) {
       let w = N - 1;
-      for (let r = N - 1; r >= 0; r--) {
-        const i = r * N + c;
+      for (let pos = N - 1; pos >= 0; pos--) {
+        const i = index(line, pos);
         if (typ[i] >= 0) {
-          if (r !== w) {
-            typ[w * N + c] = typ[i]; val[w * N + c] = val[i];
-            typ[i] = -1; val[i] = 0;
-          }
+          if (pos !== w) moves.push([i, index(line, w)]);
           w--;
         }
       }
     }
+    return moves;
   }
-
-  function shiftRight(typ, val) {
-    for (let r = 0; r < N; r++) {
-      let w = N - 1;
-      for (let c = N - 1; c >= 0; c--) {
-        const i = r * N + c;
-        if (typ[i] >= 0) {
-          if (c !== w) {
-            typ[r * N + w] = typ[i]; val[r * N + w] = val[i];
-            typ[i] = -1; val[i] = 0;
-          }
-          w--;
-        }
-      }
+  function compact(typ, val, axis) {
+    for (const [from, to] of compactMoves(typ, axis)) {
+      typ[to] = typ[from]; val[to] = val[from];
+      typ[from] = -1; val[from] = 0;
     }
   }
+  const gravity = (typ, val) => compact(typ, val, 'down');
+  const shiftRight = (typ, val) => compact(typ, val, 'right');
 
   // Полный разбор хода на копии поля: собирает совпадения, падение вниз,
   // сдвиг вправо, каскады. gains[вид] += номинал * бонус линии.
   // onyxTi (необязательно) — индекс обсидиана: тогда учитывается и взрыв обсидиана x5 (см. obsidianBurst),
   // чтобы ИИ видел этот эффект при оценке ходов.
-  function resolve(typ, val, gains, onyxTi) {
+  function resolve(typ, val, gains, onyxTi, onWave) {
     for (;;) {
-      let bon = bonusMap(typ);
-      if (bon && onyxTi !== undefined) bon = obsidianBurst(typ, bon, onyxTi, val);
+      const bon = matchWave(typ, val, onyxTi);
       if (!bon) return gains;
+      if (onWave) onWave(typ, val, bon);
       for (let i = 0; i < N * N; i++) {
         if (bon[i]) {
           gains[typ[i]] += val[i] * bon[i];
@@ -247,6 +239,31 @@ const Engine = (() => {
     return out || bon;
   }
 
+  // Один общий проход совпадений; поле не меняется, вызывающий слой решает, как анимировать и начислять эффект.
+  // Без onyxTi получаем обычные линии (режимы, где взрыв обсидиана не задан).
+  function matchWave(typ, val, onyxTi) {
+    const bon = bonusMap(typ);
+    return onyxTi === undefined ? bon : obsidianBurst(typ, bon, onyxTi, val);
+  }
+  // Длина настоящей линии заданного цвета, до взрыва соседей.
+  function longestLine(typ, color) {
+    let best = 0;
+    for (let line = 0; line < N; line++) {
+      let row = 0, col = 0;
+      for (let i = 0; i < N; i++) {
+        row = typ[line*N+i] === color ? row+1 : 0;
+        col = typ[i*N+line] === color ? col+1 : 0;
+        best = Math.max(best,row,col);
+      }
+    }
+    return best >= 3 ? best : 0;
+  }
+  function cascadeMultiplier(typ, color, rule = 1) {
+    if (!Array.isArray(rule)) return rule;
+    const n = longestLine(typ,color);
+    return n ? (rule[n-3] ?? 1) : 1;
+  }
+
   /* Клетки Огненного креста: строка и столбец клетки (r0, c0), но только внутри области (2·radius+1)²
      с центром в (r0, c0) — у края поля область меньше (естественно обрезается границей поля).
      radius=2 → область 5x5 (максимум 9 клеток: 5 по строке + 5 по столбцу − 1 общий центр).
@@ -286,7 +303,7 @@ const Engine = (() => {
     return tie ? -1 : best;
   }
 
-  return { N, bonusFor, bonusMap, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
+  return { N, bonusFor, bonusMap, matchWave, longestLine, cascadeMultiplier, compactMoves, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
 })();
 
 // Для тестов в Node.js (в браузере не используется).

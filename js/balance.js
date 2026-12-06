@@ -70,8 +70,8 @@ const Balance = {
        и в обычном сборе, и в камнях, собранных Крестом/Квадратом, если молния включена ДО них (комбо). */
     // Крест сжигает камни без прямого сбора; Захват собирает и усиливает только вызванные им каскады.
     // (обсидианы в зоне + Сила) × mult; fixed — добавка, чтобы удар был и без обсидианов.
-    cross: { fixed: 1, mult: 2, collect: false },
-    square: { fixed: 1, mult: 1.5, cascadeMult: 1.25 },
+    cross: { fixed: 1, mult: 1.35, freeMult: 2, collect: false, cascadeByLine: [1, 1.5, 1.75, 2] },
+    square: { fixed: 1, mult: 1, freeMult: 1.5, cascadeByLine: [1, 1.4, 1.6, 1.8] },
     lightning: { mult: 1.5 },
     chaos: { perEmpty: 0.5 },      // Хаос перемешивает всё поле и бьёт на perEmpty камня за каждую пустую клетку
     minCost: 2,

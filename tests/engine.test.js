@@ -12,6 +12,26 @@ assert.strictEqual(Engine.bonusFor(3), 1);
 assert.strictEqual(Engine.bonusFor(4), 2);
 assert.strictEqual(Engine.bonusFor(5), 3);
 assert.strictEqual(Engine.bonusFor(6), 10);
+for (const n of [3,4,5,6]) {
+  const b=empty(); for(let c=0;c<n;c++)put(b,5,c,3);
+  assert.strictEqual(Engine.longestLine(b.typ,3),n);
+  assert.strictEqual(Engine.cascadeMultiplier(b.typ,3,[1,1.5,1.75,2]),[1,1.5,1.75,2][n-3]);
+}
+
+// Общий проход для контроллера боя и симулятора: правила режима явны, снимок поля неизменен.
+{
+  const b = empty(), ONYX = 3;
+  for (let c = 0; c < 4; c++) put(b, 5, c, ONYX, c === 1 ? 5 : 1);
+  put(b, 4, 1, 0);
+  const typ = b.typ.slice(), val = b.val.slice();
+  assert.deepStrictEqual(Engine.matchWave(b.typ, b.val), Engine.bonusMap(b.typ));
+  const wave = Engine.matchWave(b.typ, b.val, ONYX);
+  assert.deepStrictEqual(wave, Engine.obsidianBurst(b.typ, Engine.bonusMap(b.typ), ONYX, b.val));
+  assert.strictEqual(wave[4*N+1], 1);
+  assert.deepStrictEqual(b.typ, typ);
+  assert.deepStrictEqual(b.val, val);
+  assert.strictEqual(Engine.matchWave(empty().typ, empty().val, ONYX), null);
+}
 
 // линия из 3 — без бонуса, из 4 — x2, из 6 — x10
 for (const [len, expected] of [[3, 3], [4, 8], [5, 15], [6, 60]]) {
@@ -40,9 +60,13 @@ for (const [len, expected] of [[3, 3], [4, 8], [5, 15], [6, 60]]) {
 {
   const b = empty();
   put(b, 0, 0, 1); put(b, 3, 0, 2);          // два камня в столбце 0 с зазором
+  const original = b.typ.slice();
+  assert.deepStrictEqual(Engine.compactMoves(b.typ, 'down'), [[18,30],[0,24]]);
+  assert.deepStrictEqual(b.typ, original);
   Engine.gravity(b.typ, b.val);
   assert.strictEqual(b.typ[(N - 1) * N], 2);
   assert.strictEqual(b.typ[(N - 2) * N], 1);
+  assert.deepStrictEqual(Engine.compactMoves(b.typ, 'right'), [[24,29],[30,35]]);
   Engine.shiftRight(b.typ, b.val);           // ряды уезжают к правому краю
   assert.strictEqual(b.typ[(N - 1) * N + N - 1], 2);
   assert.strictEqual(b.typ[(N - 2) * N + N - 1], 1);

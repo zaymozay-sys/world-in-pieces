@@ -555,9 +555,9 @@ const MAGICS = {
   lightning: { name: _t("Шаровая молния"), icon: magicIcon,
     tip: _t("Сильнейшая магия: на один ход каждый собранный камень любого цвета бьёт с множителем x1,5") },
   fire: { name: _t("Огненный крест"), icon: fireIcon,
-    tip: _t("Сжигает камни креста (область 5x5) без пополнения копилки. Прямой урон ×2; обычные каскады начисляют камни") },
+    tip: _t("Сжигает камни креста (область 5x5) без пополнения копилки. Прямой урон ×1,35; каскады обсидиана из 4/5/6 камней ×1,5/1,75/2") },
   square: { name: _t("Захват"), icon: squareIcon,
-    tip: _t("Собирает квадрат камней 3x3 в копилку. Прямой урон ×1,5; урон вызванных Захватом каскадов ×1,25") },
+    tip: _t("Собирает квадрат камней 3x3 в копилку. Прямой урон ×1; каскады обсидиана из 4/5/6 камней ×1,4/1,6/1,8") },
   transmute: { name: _t("Превращение"), icon: transmuteIcon,
     tip: _t("Выбранный камень и все камни его цвета вокруг (область 3x3) становятся обсидианом") },
   heal: { name: _t("Целебный дождь"), icon: healIcon,
@@ -3508,7 +3508,7 @@ async function castFire(side, cell, opts = {}) {
     const stones = obs;
     dmg = shape === 'point' ? 0 : fx + stones;   // Выпад: урона нет, ценна позиция
     // (камни + Сила) × множитель заклинания × слабость семейства (1.5.1, шашка) × ливень гасит огонь (1.7.1)
-    spellMul = damageRule.mult * mult * Sky.spellMul(selNow(), 'fire');
+    spellMul = (opts.free && !opts.damageRule ? (damageRule.freeMult ?? damageRule.mult) : damageRule.mult) * mult * Sky.spellMul(selNow(), 'fire');
     renderCounters(side, [...gotTypes]);
     if (charge) addCharge(charge, side);
     turnStats.stones += burning.length;
@@ -4305,7 +4305,7 @@ async function resolveBoard(side, cascadeMult = 1) {
   const gained = {};                                // магические камни, собранные за весь проход (для Хитрости)
   // Обсидиан x5 (камень номиналом x5): собранный в линию, убирает с поля все камни вокруг себя на расстоянии 1
   // (см. Engine.obsidianBurst) — в этом же проходе, до падения камней; урон даёт только сосед-обсидиан.
-  let bon = Engine.obsidianBurst(typOf(), Engine.bonusMap(typOf()), ONYX, valOf());
+  let bon = Engine.matchWave(typOf(), valOf(), ONYX);
   let step = 0;                                      // 1.8.9: номер шага каскада за ход (со 2-го — надпись и всё более высокий звук)
   while (bon) {
     step++;
@@ -4358,7 +4358,7 @@ async function resolveBoard(side, cascadeMult = 1) {
     // реакция существа) → камни дочищаются. Раньше всё это совпадало в один кадр, и звуки линии и удара сливались.
     const hitAt = dmg > 0 ? Math.round(RULES.timing.clear * 0.5) : 0;
     if (hitAt) await sleep(hitAt);
-    turnStats.dmg += dealDamage(target, dmg, false, true, cascadeMult * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
+    turnStats.dmg += dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
     flushTurnDamage();                               // 2.4.5: крупная цифра — в момент удара, а не после всего хода
     await sleep(RULES.timing.clear - hitAt);
 
@@ -4375,7 +4375,7 @@ async function resolveBoard(side, cascadeMult = 1) {
     shiftRight();                                   // 2. вправо на свободные места
     await sleep(RULES.timing.shift);
 
-    bon = Engine.obsidianBurst(typOf(), Engine.bonusMap(typOf()), ONYX, valOf());   // 3. возможный каскад (+обсидиан x5)
+    bon = Engine.matchWave(typOf(), valOf(), ONYX);   // 3. возможный каскад (+обсидиан x5)
   }
   applyCunning(target, side, gained);
   return extra;
@@ -4390,37 +4390,17 @@ function applyCunning(thiefSide, victimSide, gained) {
   logEvent(thiefSide, _t("{0}: Хитрость — украдено {1 камень|камня|камней}", [fighters[thiefSide].name, res.total]));
 }
 
-function gravityDown() {
-  for (let c = 0; c < N; c++) {
-    let write = N - 1;
-    for (let r = N - 1; r >= 0; r--) {
-      if (grid[r][c]) {
-        if (r !== write) {
-          grid[write][c] = grid[r][c];
-          grid[r][c] = null;
-          setPos(grid[write][c], write, c);
-        }
-        write--;
-      }
-    }
+function compactBoard(axis) {
+  for (const [from, to] of Engine.compactMoves(typOf(), axis)) {
+    const r = Math.floor(from / N), c = from % N;
+    const rr = Math.floor(to / N), cc = to % N;
+    grid[rr][cc] = grid[r][c];
+    grid[r][c] = null;
+    setPos(grid[rr][cc], rr, cc);
   }
 }
-
-function shiftRight() {
-  for (let r = 0; r < N; r++) {
-    let write = N - 1;
-    for (let c = N - 1; c >= 0; c--) {
-      if (grid[r][c]) {
-        if (c !== write) {
-          grid[r][write] = grid[r][c];
-          grid[r][c] = null;
-          setPos(grid[r][write], r, write);
-        }
-        write--;
-      }
-    }
-  }
-}
+function gravityDown() { compactBoard('down'); }
+function shiftRight() { compactBoard('right'); }
 
 /* ---------- ввод игрока (клик и свайп) ---------- */
 
