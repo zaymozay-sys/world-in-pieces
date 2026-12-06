@@ -55,9 +55,13 @@ for (const [len, expected] of [[3, 3], [4, 8], [5, 15], [6, 60]]) {
 {
   const b = empty();
   put(b, 0, 0, 1); put(b, 3, 0, 2);          // два камня в столбце 0 с зазором
+  const original = b.typ.slice();
+  assert.deepStrictEqual(Engine.compactMoves(b.typ, 'down'), [[18,30],[0,24]]);
+  assert.deepStrictEqual(b.typ, original);
   Engine.gravity(b.typ, b.val);
   assert.strictEqual(b.typ[(N - 1) * N], 2);
   assert.strictEqual(b.typ[(N - 2) * N], 1);
+  assert.deepStrictEqual(Engine.compactMoves(b.typ, 'right'), [[24,29],[30,35]]);
   Engine.shiftRight(b.typ, b.val);           // ряды уезжают к правому краю
   assert.strictEqual(b.typ[(N - 1) * N + N - 1], 2);
   assert.strictEqual(b.typ[(N - 2) * N + N - 1], 1);

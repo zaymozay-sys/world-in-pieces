@@ -57,37 +57,29 @@ const Engine = (() => {
     return bon;
   }
 
-  function gravity(typ, val) {
-    for (let c = 0; c < N; c++) {
+  // План перемещений без изменения снимка. Порядок важен: сначала ближайшие к краю камни.
+  function compactMoves(typ, axis) {
+    const moves = [], index = axis === 'down' ? (line, pos) => pos * N + line : (line, pos) => line * N + pos;
+    for (let line = 0; line < N; line++) {
       let w = N - 1;
-      for (let r = N - 1; r >= 0; r--) {
-        const i = r * N + c;
+      for (let pos = N - 1; pos >= 0; pos--) {
+        const i = index(line, pos);
         if (typ[i] >= 0) {
-          if (r !== w) {
-            typ[w * N + c] = typ[i]; val[w * N + c] = val[i];
-            typ[i] = -1; val[i] = 0;
-          }
+          if (pos !== w) moves.push([i, index(line, w)]);
           w--;
         }
       }
     }
+    return moves;
   }
-
-  function shiftRight(typ, val) {
-    for (let r = 0; r < N; r++) {
-      let w = N - 1;
-      for (let c = N - 1; c >= 0; c--) {
-        const i = r * N + c;
-        if (typ[i] >= 0) {
-          if (c !== w) {
-            typ[r * N + w] = typ[i]; val[r * N + w] = val[i];
-            typ[i] = -1; val[i] = 0;
-          }
-          w--;
-        }
-      }
+  function compact(typ, val, axis) {
+    for (const [from, to] of compactMoves(typ, axis)) {
+      typ[to] = typ[from]; val[to] = val[from];
+      typ[from] = -1; val[from] = 0;
     }
   }
+  const gravity = (typ, val) => compact(typ, val, 'down');
+  const shiftRight = (typ, val) => compact(typ, val, 'right');
 
   // Полный разбор хода на копии поля: собирает совпадения, падение вниз,
   // сдвиг вправо, каскады. gains[вид] += номинал * бонус линии.
@@ -292,7 +284,7 @@ const Engine = (() => {
     return tie ? -1 : best;
   }
 
-  return { N, bonusFor, bonusMap, matchWave, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
+  return { N, bonusFor, bonusMap, matchWave, compactMoves, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
 })();
 
 // Для тестов в Node.js (в браузере не используется).

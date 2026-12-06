@@ -4390,37 +4390,17 @@ function applyCunning(thiefSide, victimSide, gained) {
   logEvent(thiefSide, _t("{0}: Хитрость — украдено {1 камень|камня|камней}", [fighters[thiefSide].name, res.total]));
 }
 
-function gravityDown() {
-  for (let c = 0; c < N; c++) {
-    let write = N - 1;
-    for (let r = N - 1; r >= 0; r--) {
-      if (grid[r][c]) {
-        if (r !== write) {
-          grid[write][c] = grid[r][c];
-          grid[r][c] = null;
-          setPos(grid[write][c], write, c);
-        }
-        write--;
-      }
-    }
+function compactBoard(axis) {
+  for (const [from, to] of Engine.compactMoves(typOf(), axis)) {
+    const r = Math.floor(from / N), c = from % N;
+    const rr = Math.floor(to / N), cc = to % N;
+    grid[rr][cc] = grid[r][c];
+    grid[r][c] = null;
+    setPos(grid[rr][cc], rr, cc);
   }
 }
-
-function shiftRight() {
-  for (let r = 0; r < N; r++) {
-    let write = N - 1;
-    for (let c = N - 1; c >= 0; c--) {
-      if (grid[r][c]) {
-        if (c !== write) {
-          grid[r][write] = grid[r][c];
-          grid[r][c] = null;
-          setPos(grid[r][write], r, write);
-        }
-        write--;
-      }
-    }
-  }
-}
+function gravityDown() { compactBoard('down'); }
+function shiftRight() { compactBoard('right'); }
 
 /* ---------- ввод игрока (клик и свайп) ---------- */
 
