@@ -954,7 +954,7 @@ function tacticalUtility(S,h,A,locked) {
         t[i]=-1;v[i]=0;
       }
       Engine.gravity(t,v);Engine.shiftRight(t,v);
-      const r=previewResolve(t,v,h,foe,areaCascade(kind,kind==='square'?Combat.areaSpellRules(shape).cascadeMult:1));
+      const r=TUNE.areaDirectOnly?{g:[0,0,0,0],damage:0,firstDamage:0,extra:false}:previewResolve(t,v,h,foe,areaCascade(kind,kind==='square'?Combat.areaSpellRules(shape).cascadeMult:1));
       const d=previewHit(h,foe,rule.fixed+g[ONYX],areaDirect(kind,rule.mult)*active);
       const share=(TUNE.burnLoot?.[kind]??(Combat.areaSpellRules(shape).collect?1:0));
       for(let i=0;i<3;i++)r.g[i]+=Math.floor(g[i]*share);

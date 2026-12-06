@@ -5,6 +5,8 @@ const VARIANTS = {
   moderate: { fire: { direct: 1.5, cascade: [1.25,1.5,1.75,2] }, square: { direct: 1.1, cascade: [1.25,1.4,1.6,1.8] } },
   strong: { fire: { direct: 1.5, cascade: [1.25,1.75,2.5,3] }, square: { direct: 1.1, cascade: [1.25,1.5,2,2.5] } },
   tactical: { fire: { direct: 1.5, cascade: [1.4,1.8,2.2,2.5] }, square: { direct: 1.2, cascade: [1.4,1.65,2,2.2] } },
+  conservative: { fire: { direct: 1.5, cascade: [1.1,1.5,1.75,2] }, square: { direct: 1.1, cascade: [1.1,1.4,1.6,1.8] } },
+  strict: { fire: { direct: 1.35, cascade: [1,1.5,1.75,2] }, square: { direct: 1, cascade: [1,1.4,1.6,1.8] } },
 };
 function longestObsidian(typ, onyx = 3, size = 6) {
   let best = 0;
