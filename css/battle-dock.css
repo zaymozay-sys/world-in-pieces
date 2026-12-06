@@ -688,4 +688,5 @@ body.bt-gold.ui-columns:not(.phone) .fighter.left .fi-btn { right: auto; left: 1
 .tide-picker-choices svg, .tide-picker-choices img { width: 24px; height: 24px; flex: none; object-fit: contain; }
 .tide-picker-choices span { color: #e3c58f; font-size: 15px; }
 .tide-picker-cancel { margin-top: 6px; min-height: 30px; padding: 3px 15px; }
+body:not(.mode-battle) .tide-picker { display: none; }
 

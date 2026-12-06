@@ -13,7 +13,7 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
     const button=p.locator('#spellbar button.tide'),picker=p.locator('.tide-picker');
     await button.click();await picker.waitFor({state:'visible'});
     assert.equal(await picker.locator('[data-tide-from]').count(),initial.options);
-    const rect=await picker.boundingBox();assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=viewport.width+1&&rect.y+rect.height<=viewport.height+1);
+    const rect=await picker.boundingBox();assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=viewport.width+1&&rect.y+rect.height<=viewport.height+1,JSON.stringify({rect,viewport}));
     await picker.locator('.tide-picker-cancel').click();await picker.waitFor({state:'detached'});
     assert.deepEqual(await p.evaluate(()=>({counts:{...fighters.left.counts},board:typOf()})),{counts:initial.counts,board:initial.board});
     await button.click();await picker.waitFor({state:'visible'});

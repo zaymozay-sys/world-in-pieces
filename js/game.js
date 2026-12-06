@@ -3432,7 +3432,9 @@ function showTidePicker() {
   }
   const cancel=document.createElement('button'); cancel.type='button'; cancel.className='tide-picker-cancel'; cancel.textContent=_t("Отмена");
   cancel.addEventListener('click',()=>{stopAim();note(_t("Ваш ход"));}); panel.appendChild(cancel);
-  root.appendChild(panel); tidePicker=panel;
+  // The battle root may be transformed on mobile; mount in the viewport's
+  // fixed-position containing block, not inside the scaled battle layout.
+  document.body.appendChild(panel); tidePicker=panel;
   const r=boardEl.getBoundingClientRect(),p=panel.getBoundingClientRect();
   const left=Math.max(8,Math.min(window.innerWidth-p.width-8,r.left+(r.width-p.width)/2));
   const top=r.bottom+p.height+8<=window.innerHeight ? r.bottom+4 : r.top>=p.height+8 ? r.top-p.height-4 : Math.max(8,window.innerHeight-p.height-8);
@@ -4790,6 +4792,7 @@ restartBtn.addEventListener('click', () => {
   // 2.2.8: подтверждение, нажатое посреди анимации хода, раньше молча терялось — теперь отступление выполняется, как только ход доигран
   const go = () => {
     stopTurnTimer();
+    closeTidePicker();
     if (LIVE && !LIVE.reported) { LIVE.reported = true; LIVE.net.forfeit(); }    // сдаться живому сопернику — поражение
     if (duoOn) host.coord.flee();                    // награда за уже убитых противников — и при отступлении
     const fled = host.main ? Profile.battleEnd('flee', { noWear: tourneyFight() }) : null;      // 1.6.6: сдача после первого хода — поражение (−1 прочность); 

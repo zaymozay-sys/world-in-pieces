@@ -5002,5 +5002,9 @@
   "Пример одиночного боя без изменения цены": "Solo battle example without cost modifiers",
   "Выберите, какой цвет перекрасить и в какой. Все его камни меняют цвет; обсидиан не участвует. Ход тратится, каскады действуют как обычно.": "Choose the source and destination colours. All stones of the source colour change; obsidian is excluded. Uses your turn; cascades work as usual.",
   "Прилив: выберите два цвета": "Tide: choose two colours",
+  "Уточнена оценка опасности обычных противников на карте и в Бестиарии.": "Improved danger estimates for ordinary opponents on the map and in the Bestiary.",
+  "Жертва и Кулак ярости сохраняют ход, не складываются и ограничивают добавочный урон.": "Sacrifice and Fist of Fury retain the turn, cannot stack and limit bonus damage.",
+  "Целебный дождь и Закалка стоят по три камня, а Прилив позволяет выбирать оба цвета.": "Healing Rain and Temper cost three stones of each colour; Tide lets you choose both colours.",
+  "Изменения магии относятся к одиночным боям; сетевые правила сохранены.": "Magic changes apply to solo battles; network rules are unchanged.",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;
