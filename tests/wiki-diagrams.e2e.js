@@ -60,7 +60,7 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
       assert.strictEqual(await page.locator('[data-wq]').inputValue(),'');
       assert(await page.locator('.wiki-res [data-wart="battle"]').count());
 
-      for (const [id,count] of [['field',3],['magic',2],['stats',1],['effects',2],['xp',1],['talents',1],['medals',3],['peoples',1],['gear',1],['sets',1],['forge',2],['runes',2],['gems',2],['craft',1],['zones',3],['dungeon',4],['compass',1],['story',1],['hunt',3],['buildings',2],['village',2],['economy',1],['market',2],['bank',1],['crafts',1],['house',1],['residents',1],['daily',1],['pets',2],['petcare',3],['pettraits',6],['pair',1],['elixirs',6],['supplylist',2],['trophyelix',1],['lighthouse',6],['arena',4],['ranks',1],['chess',1]]) {
+      for (const [id,count] of [['field',3],['magic',3],['stats',1],['effects',2],['xp',1],['talents',1],['medals',3],['peoples',1],['gear',1],['sets',1],['forge',2],['runes',2],['gems',2],['craft',1],['zones',3],['dungeon',4],['compass',1],['story',1],['hunt',3],['buildings',2],['village',2],['economy',1],['market',2],['bank',1],['crafts',1],['house',1],['residents',1],['daily',1],['pets',2],['petcare',3],['pettraits',6],['pair',1],['elixirs',6],['supplylist',2],['trophyelix',1],['lighthouse',6],['arena',4],['ranks',1],['chess',1]]) {
         // The list can re-render between Playwright's actionability check and click.
         // These checks verify article contents; activate the current DOM button atomically.
         await page.locator('.wiki-res [data-wart="'+id+'"]').evaluate(el=>el.click());
@@ -78,6 +78,7 @@ const url = process.env.WIP_URL || pathToFileURL(path.join(__dirname,'..','index
           });
         }),id+' overflows the article');
         const visibleText=await page.locator('.wk-diagram').allTextContents();
+        if(id==='magic') for(const mult of ['×1.5','×1.75','×2','×1.4','×1.6','×1.8']) assert(visibleText[1].includes(mult),'Missing cascade multiplier: '+mult);
         assert(!visibleText.some(s=>/undefined|NaN/.test(s)));
         if(lang==='en') assert(!visibleText.some(s=>/[А-Яа-яЁё]/.test(s)),id+' untranslated');
         if(lang==='ru' && [390,1280].includes(width) && ['xp','talents','medals','peoples','gear','gems','craft','zones','dungeon','hunt','buildings','village','market','house','pets','petcare','pettraits','pair','elixirs','supplylist','trophyelix','lighthouse','arena','ranks','chess'].includes(id)) {
