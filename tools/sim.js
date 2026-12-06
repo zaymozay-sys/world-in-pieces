@@ -134,7 +134,7 @@ function Battle(hero, mon, player) {
     typ: new Array(36).fill(-1), val: new Array(36).fill(0),
     f: { left: hero, right: mon }, over: false, winner: null,
     locks: { cols: new Set(), forSide: null }, veiled: new Set(),
-    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
+    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
   };
   const fill = () => Engine.fillEmpty(S.typ, S.val, rand, B.board.multiplierChance);
   fill();
@@ -177,7 +177,7 @@ function Battle(hero, mon, player) {
       if (BOOST.familyPct) mult *= 1 + BOOST.familyPct / 100;
       if (BOOST.strike && tgt.hp < tgt.max * 0.3) mult *= 1.25;
     }
-    const r = Combat.hit(att, tgt, amount, raw, rand, mult);
+    const r = Combat.hit(att, tgt, amount, raw, rand, mult, TUNE?.prepCeiling);
     if (TUNE && TUNE.delay && r.kind === 'hit' && tgt.max) {      // удар сверх порога достаётся цели не сразу, а долями в её ходы
       const ex = r.amount - Math.round(TUNE.delay.thr * tgt.max);
       if (ex > 0) { tgt.hp = Math.min(tgt.max, tgt.hp + ex); tgt.pend = (tgt.pend || 0) + ex; tgt.pendN = TUNE.delay.ticks; r.amount -= ex; }
@@ -189,7 +189,7 @@ function Battle(hero, mon, player) {
     if (r.critExtra) H.elxUsed.fury = true;
     if (r.kind === 'hit') {
       S.stats[side === 'left' ? 'heroDmg' : 'monDmg'] += r.amount;
-      if(side==='left'&&r.amount>0&&tgt.max>0){const share=r.amount/tgt.max,b=S.stats.burst;b.totalHits++;b.maxShare=Math.max(b.maxShare,share);if(share>=.5)b.halfHits++;if(share>=1)b.fullHits++;}
+      if(side==='left'&&r.amount>0&&tgt.max>0){const share=r.amount/tgt.max,b=S.stats.burst;b.totalHits++;b.maxShare=Math.max(b.maxShare,share);if(share>=.5)b.halfHits++;if(share>=1)b.fullHits++;if(r.sacrificed||r.fury){b.prepHits++;b.prepMax=Math.max(b.prepMax,share);if(share>=.5)b.prepHalf++;if(share>=1)b.prepFull++;}}
     }
     return r;
   };
@@ -1173,7 +1173,7 @@ const PLAYERS = {
 function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo } = {}) {
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
-  const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0};
+  const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
   let petBoardWins=0;
   let duoKills = 0, strictWins = 0, wins = 0, draws = 0, actions = 0, rounds = 0, hpLeft = 0, spells = 0, heroDmg = 0, monDmg = 0, monActs = 0, abil = 0;
   const actWin = [];
@@ -1207,7 +1207,8 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
       for (const [key, value] of Object.entries(values)) total[key] = (total[key] || 0) + value;
     }
     burst.maxShare=Math.max(burst.maxShare,S.stats.burst.maxShare);
-    for(const k of ['halfHits','fullHits','totalHits'])burst[k]+=S.stats.burst[k];
+    burst.prepMax=Math.max(burst.prepMax,S.stats.burst.prepMax);
+    for(const k of ['halfHits','fullHits','totalHits','prepHits','prepHalf','prepFull'])burst[k]+=S.stats.burst[k];
     actions += S.stats.heroActions; rounds += S.stats.rounds; spells += S.stats.spells; abil += S.stats.abilities;
     heroDmg += S.stats.heroDmg; monDmg += S.stats.monDmg; monActs += S.stats.monActions;
   }

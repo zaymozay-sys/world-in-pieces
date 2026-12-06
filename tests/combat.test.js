@@ -13,6 +13,23 @@ const fighter = (o = {}) => ({ hp: 100, max: 100, dmg: 1, stats: stats(o.stats),
 const never = () => 0.999;           // шансы не срабатывают
 const always = () => 0;              // шансы срабатывают
 
+// Experimental preparation ceiling: only restrict the bonus, not an already
+// stronger normal attack. Raw damage and existing unconfigured rules remain unchanged.
+{
+  const capped=(raw,source={},target={})=>Combat.hit(fighter({tripleNext:true,...source}),fighter(target),raw,false,never,1,.9);
+  assert.strictEqual(capped(40).amount,90);
+  assert.strictEqual(capped(95).amount,95);
+  assert.strictEqual(capped(120).amount,120);
+  assert.strictEqual(capped(10).amount,30);
+  assert.strictEqual(capped(40,{}, {mirrorReady:true}).amount,90);
+  assert.strictEqual(capped(40,{}, {stats:{block:100}}).blockedDamage,90);
+  assert.strictEqual(Combat.hit(fighter({tripleNext:true}),fighter(),40,false,never).amount,120);
+  assert.strictEqual(Combat.hit(fighter({tripleNext:true}),fighter(),40,true,never,1,.9).amount,40);
+  const a=fighter({tripleNext:true,stats:{fury:100}}),t=fighter();
+  assert.strictEqual(Combat.hit(a,t,40,false,always,1,.9).amount,90);
+  assert.strictEqual(a.tripleNext,false);
+}
+
 // урон: (номинал + Сила, где Сила = вещи + Сила уровня 3·(dmg − 1)) × магия, затем Броня
 let a = fighter({ dmg: 2, stats: { power: 50 } }), t = fighter({ stats: { defense: 20 } });
 let r = Combat.hit(a, t, 10, false, never);

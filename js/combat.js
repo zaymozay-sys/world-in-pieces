@@ -137,7 +137,7 @@ const Combat = (() => {
     const m=(f.tripleNext?C_B.magic.sacrifice.mult:1)*(f.doubleNext?C_B.magic.fury.mult:1);
     return f.tripleNext&&f.doubleNext?Math.min(m,C_B.magic.comboCap??Infinity):m;
   }
-  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1) {
+  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1, prepCeiling = C_B.magic.prepHitCeiling) {
     const out = { kind: 'hit', amount: 0, charged: false, crit: false, pierce: false, pierceBlock: false, shred: 0, heal: 0, revived: false, attackerRevived: false };
     if (amount <= 0) return out;
     if (raw) {
@@ -147,7 +147,12 @@ const Combat = (() => {
     }
     amount = Math.ceil((amount + power(attacker)) * mult * (1 + buffPct(attacker) / 100));   // 2.4.8: Боевой настой — % ко всему удару (камни + Сила)   // (камни + Сила) × магия; рост урона — внутри Силы
     // Подготовительные усиления расходуются на первый обычный удар.
-    amount *= preparationDamageMult(attacker);
+    const prepMult = preparationDamageMult(attacker);
+    amount *= prepMult;
+    // Optional preparation-only ceiling: preserve the damage of an otherwise
+    // identical unprepared strike, even when it already exceeds the ceiling.
+    const limitPrep = (prepared, base) => prepMult > 1 && prepCeiling > 0 && Number.isFinite(target.max)
+      ? Math.max(base, Math.min(prepared, Math.floor(target.max * prepCeiling))) : prepared;
     if (attacker.tripleNext) { attacker.tripleNext=false; out.sacrificed=true; }
     if (attacker.doubleNext) { attacker.doubleNext=false; out.fury=true; }
     // Зеркало: цель заранее прикрылась Зеркалом (Combat.applyMirror) — следующий удар, который она получает,
@@ -156,8 +161,8 @@ const Combat = (() => {
     if (target.mirrorReady) {
       target.mirrorReady = false;
       out.kind = 'mirror';
-      out.amount = amount;
-      out.attackerRevived = loseHp(attacker, amount);
+      out.amount = limitPrep(amount, amount / prepMult);
+      out.attackerRevived = loseHp(attacker, out.amount);
       return out;
     }
     if (attacker.ability === 'charge' && !attacker.charged && (!paidMode(attacker) || canPay(attacker))) {
@@ -182,19 +187,20 @@ const Combat = (() => {
     if (!blocked && target.shield > 0) { blocked = true; target.shield--; out.shieldUsed = true; }
     if (blocked) {
       out.kind = 'block';
-      out.blockedDamage = mitigate(amount, armorOf(target));
+      out.blockedDamage = limitPrep(mitigate(amount, armorOf(target)), mitigate(amount / prepMult, armorOf(target)));
       // 1.3.8: заблокированный удар может ещё и отразиться — Рикошет проверяется независимо от Блока
       // (кубик Рикошета; урон отражается за вычетом Брони цели). Тогда kind = 'blockreflect'.
       if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {
         out.kind = 'blockreflect';
-        out.amount = mitigate(amount, armorOf(target));
+        out.amount = out.blockedDamage;
         out.attackerRevived = loseHp(attacker, out.amount);
       }
       return out;
     }
     out.pierce = attacker.ability === 'backstab' && (chance(A.backstab.chance, rand) && (!paidMode(attacker) || canPay(attacker)));
     if (out.pierce && paidMode(attacker)) payStones(attacker);
-    amount = mitigate(amount, out.pierce ? 0 : armorOf(target));
+    const armor = out.pierce ? 0 : armorOf(target);
+    amount = limitPrep(mitigate(amount, armor), mitigate(amount / prepMult, armor));
     out.amount = amount;
     // Возмездие добавляет временный Рикошет сверх базового (см. buffStat/monsterTurnStart 'retribution').
     if (chance(target.stats.ricochet + buffStat(target, 'retribution'), rand)) {
