@@ -3435,6 +3435,12 @@ function showTidePicker() {
   // The battle root may be transformed on mobile; mount in the viewport's
   // fixed-position containing block, not inside the scaled battle layout.
   document.body.appendChild(panel); tidePicker=panel;
+  // Native top layer avoids interception by the board or its animated gems.
+  // Manual popover is non-modal: the board stays visible and the timer runs.
+  if (typeof panel.showPopover === 'function') {
+    panel.setAttribute('popover','manual');
+    try { panel.showPopover(); } catch (e) { panel.removeAttribute('popover'); }
+  }
   const r=boardEl.getBoundingClientRect(),p=panel.getBoundingClientRect();
   const left=Math.max(8,Math.min(window.innerWidth-p.width-8,r.left+(r.width-p.width)/2));
   const top=r.bottom+p.height+8<=window.innerHeight ? r.bottom+4 : r.top>=p.height+8 ? r.top-p.height-4 : Math.max(8,window.innerHeight-p.height-8);
