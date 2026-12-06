@@ -15,6 +15,20 @@ function device(entries = [], fail = () => false) {
   return { store, run: code => vm.runInContext(code, ctx) };
 }
 const first = device();
+// Обычный противник получает проверенную поправку прогноза; особые бои и тестовый режим — нет.
+assert.equal(first.run(`{
+  const sc = Bestiary.scaled('rat', 1), m = {max:sc.hp,dmg:sc.dmg,stats:sc.stats,ai:sc.ai};
+  const raw = Combat.winChance(Profile.battlePreview(), m, 'rat');
+  const z = Math.log(Math.max(.0001,raw)/Math.max(.0001,1-raw));
+  const calibrated = 1/(1+Math.exp(-(-.12994+.84962*z)));
+  Profile.dangerPreview(m,'rat')===raw && Math.abs(Profile.dangerPreview(m,'rat',true)-calibrated)<1e-12 && calibrated>0 && calibrated<1;
+}`), true);
+assert.equal(first.run(`{
+  const sc = Bestiary.scaled('rat', 1), m = {max:sc.hp,dmg:sc.dmg,stats:sc.stats,ai:sc.ai};
+  Profile.data.testX10=true;
+  const same=Profile.dangerPreview(m,'rat',true)===Combat.winChance(Profile.battlePreview(),m,'rat');
+  delete Profile.data.testX10; same;
+}`), true);
 const hero = first.run(`Profile.data.name = 'Герой'; Profile.exportSave()`);
 const second = device();
 const previous = second.run('Profile.exportSave()');

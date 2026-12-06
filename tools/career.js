@@ -83,8 +83,8 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
     // выбор противника
     const cand = [];
     for (let t = Math.max(1, tf - 1); t <= Math.min(10, tf + 1); t++) for (const { id, mlvl } of SPECIES_AT[t]) {
-      const raw = Combat.winChance(hv, monView(id, t, L, mlvl), id), p = dangerPredict(raw, L), xp = Hero.xpReward(Bestiary.MONSTERS[id], t, L, mlvl);
-      cand.push({ id, t, mlvl, raw, p, xp, v: p * xp });
+      const view = monView(id, t, L, mlvl), raw = Combat.winChance(hv, view, id), p = dangerPredict(raw, L, view.ai), xp = Hero.xpReward(Bestiary.MONSTERS[id], t, L, mlvl);
+      cand.push({ id, t, mlvl, raw, p, xp, ai:view.ai, v: p * xp });
     }
     let pool = cand.filter((c) => c.p >= Balance.danger.bands.even).sort((a, c) => c.v - a.v);
     if (!pool.length) pool = cand.sort((a, c) => c.p - a.p);
@@ -100,7 +100,7 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
     const hero = sim.makeHero({ faction, level: L, gear: P.loadout, bag: P.bag, elixirs: plan });
     const mon = sim.makeMonster(pick.id, pick.t, { level: L, mlvl: pick.mlvl });
     const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62 })).run();
-    if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl});
+    if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl,ai:pick.ai});
     P.bag = hero.bag;
     lv.battles++; lv.chance += pick.p; lv.budgetUse += Gear.totalCost(P.loadout) / Hero.budget(L);
     lv.gearTier += Gear.SLOTS.map((s) => Gear.item(P.loadout[s])).filter(Boolean).reduce((s, it, _, a) => s + it.tier / a.length, 0);
