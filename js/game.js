@@ -575,11 +575,11 @@ const MAGICS = {
   tide: { name: _t("Прилив"), icon: tideIcon,
     tip: _t("Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.") },
   sacrifice: { name: _t("Жертва"), icon: sacrificeIcon,
-    tip: _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.") },
+    tip: _t("Ход не тратится. Теряет 15% текущего здоровья; следующий обычный удар ×2. Не складывается с Кулаком ярости. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.") },
   temper: { name: _t("Закалка"), icon: (typeof furyIcon === 'function' ? furyIcon : strikeIcon),
     tip: _t("Выбранный камень и четыре соседних поднимаются на ступень номинала (×1 → ×3 → ×5). Ход не тратится; один раз за собственный ход.") },
   fury: { name: _t("Кулак ярости"), icon: (typeof furyIcon === 'function' ? furyIcon : strikeIcon),
-    tip: _t("Тратит ход. Следующий обычный удар наносит двойной урон; вместе с Жертвой — ×4. Требует господства цвета фракции по номиналам.") },
+    tip: _t("Ход не тратится. Следующий обычный удар ×1,5; требует господства цвета фракции. Не складывается с Жертвой. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.") },
 };
 
 /* ---------- Магия питомца (2.3.5) ----------
@@ -1079,8 +1079,10 @@ function renderMagic() {
     const unlocked = Hero.isSpellUnlocked(kind, liveLevel()) || (typeof TUT === 'function' && TUT());
     btn.hidden = !!(unlocked && !spellOpen(kind));
     const locked = needLvl && !unlocked;
+    const tip = LIVE && kind === 'sacrifice' ? _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.")
+      : LIVE && kind === 'fury' ? _t("Тратит ход. Следующий обычный удар наносит двойной урон; вместе с Жертвой — ×4. Требует господства цвета фракции по номиналам.") : MAGICS[kind].tip;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
-      : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, MAGICS[kind].tip, _nn(cost, 'камень', 'камня', 'камней')]);
+      : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, tip, _nn(cost, 'камень', 'камня', 'камней')]);
     if (kind==='strike' && !locked) btn.title += '\n' + _t("Урон сейчас: {0}",[Combat.strikeDamage(fighters.left)]);
     if (kind === 'fury' && !locked && grid && grid[0]) {
       const fs = furyState();
@@ -2670,6 +2672,8 @@ function startGame() {
   Object.assign(fighters.right, { stoneMode: true, mobTypes: MAGIC_TYPES, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, turnNo: 0, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, spores: 0, clonesMade: 0, clone: null, luck: 0, mirrorReady: false, tripleNext: false, doubleNext: false, magicPaid: 0, prepUsed: {} });
   Object.assign(fighters.left, { revived2: false, secondWind: false, elx: {}, elxCds: {}, elxUsed: {}, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, doubleNext: false, luck: 0, mirrorReady: false, tripleNext: false, magicPaid: 0, prepUsed: {} });
   fighters.left.styleDamageTaken = 0; fighters.left.styleLethal = false;
+  fighters.left.soloPreparation = !LIVE;
+  fighters.right.soloPreparation = !LIVE;
   elxArm();                                          // 1.5.1: эффекты эликсиров на новый бой
   for (const s of ['left', 'right']) {
     fighters[s].buffs = [];
@@ -3739,13 +3743,13 @@ async function castSacrifice(side) {
   if (!Combat.preparedSpellAvailable(fighters[side], 'sacrifice')) return 0;
   clearSelection();
   spendMagic(side, -1, 'sacrifice');
-  const free = Combat.freePreparation('sacrifice');
+  const free = Combat.freePreparation('sacrifice', fighters[side]);
   if (free) (fighters[side].prepUsed || (fighters[side].prepUsed = {}))['sacrifice'] = true;
   const f = fighters[side];
   const r = Combat.applySacrifice(f);
   note(_t("Жертва!"));
   SND.heal();
-  logEvent(side, _t("{0}: Жертва — {1} ХП, следующий собранный камень нанесёт тройной урон", [f.name, r.loss]));
+  logEvent(side, f.soloPreparation ? _t("{0}: Жертва — {1} ХП, следующий обычный удар ×2", [f.name, r.loss]) : _t("{0}: Жертва — {1} ХП, следующий собранный камень нанесёт тройной урон", [f.name, r.loss]));
   showDamage(side, r.loss);
   if (r.revived) onRevived(side);
   renderFighters();
@@ -3759,13 +3763,13 @@ async function castFury(side) {
   if (!Combat.preparedSpellAvailable(fighters[side], 'fury')) return 0;
   clearSelection();
   spendMagic(side, -1, 'fury');
-  const free = Combat.freePreparation('fury');
+  const free = Combat.freePreparation('fury', fighters[side]);
   if (free) (fighters[side].prepUsed || (fighters[side].prepUsed = {}))['fury'] = true;
   const f = fighters[side];
   Combat.applyFury(f);
   note(_t("Кулак ярости!"));
   SND.transmute();
-  logEvent(side, _t("Кулак ярости: следующий удар — двойной"));
+  logEvent(side, f.soloPreparation ? _t("Кулак ярости: следующий обычный удар ×1,5") : _t("Кулак ярости: следующий удар — двойной"));
   renderFighters();
   return afterSpell(side, !free);
 }
@@ -3878,9 +3882,9 @@ async function playerCast(cell) {
   const res = kind === 'chaos' ? await castChaosArea('left', cell) : kind === 'transmute' ? await castTransmute('left', cell) : kind === 'temper' ? await castTemper('left', cell)
     : kind === 'square' ? await castFire('left', cell, { shape: 'square' }) : kind === 'pierce' ? await castFire('left', cell, { shape: 'point' }) : await castFire('left', cell);
   if (res === 0) { busy = false; renderMagic(); renderCounters('left'); startTurnTimer(); return; }
-  if (!Combat.freePreparation(kind)) endPlayerAction();
+  if (!Combat.freePreparation(kind, fighters.left)) endPlayerAction();
   if (TUT()) Tutorial.event('cast', kind);
-  if (kind === 'pierce' || Combat.freePreparation(kind)) {                          // Выпад: ход не тратится — ходим дальше
+  if (kind === 'pierce' || Combat.freePreparation(kind, fighters.left)) {                          // Выпад: ход не тратится — ходим дальше
     if (over) return;
     busy = false; renderMagic(); renderCounters('left'); note(_t("Ваш ход")); startTurnTimer();
     return;
@@ -3988,9 +3992,9 @@ async function playerInstant(kind) {
   if (LIVE) LIVE.net.act({ k: 'inst', kind });
   const res = await INSTANT_CASTERS[kind]('left');
   if (res === 0) { busy = false; renderMagic(); renderCounters('left'); startTurnTimer(); return; }
-  if (!Combat.freePreparation(kind)) endPlayerAction();
+  if (!Combat.freePreparation(kind, fighters.left)) endPlayerAction();
   if (TUT()) Tutorial.event('cast', kind);
-  if (Combat.freePreparation(kind)) { if (!over) { busy = false; renderMagic(); renderCounters('left'); note(_t("Ваш ход")); startTurnTimer(); } return; }
+  if (Combat.freePreparation(kind, fighters.left)) { if (!over) { busy = false; renderMagic(); renderCounters('left'); note(_t("Ваш ход")); startTurnTimer(); } return; }
   await afterPlayerSpell(res);
 }
 

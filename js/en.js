@@ -4992,5 +4992,12 @@
   "Завершён этап развития одиночной игры: Библиотека, летопись и сюжетные цепочки.": "The single-player development stage is complete: Library, chronicle and quest chains.",
   "Уточнена проверка начисления наград за каждого противника в совместных боях.": "Reward verification now accounts for each defeated opponent in companion battles.",
   "Предыдущий прогон: 100 боёв, 89 побед, 11 поражений, без ошибок.": "Previous run: 100 battles, 89 victories, 11 defeats, no errors.",
+  "Ход не тратится. Теряет 15% текущего здоровья; следующий обычный удар ×2. Не складывается с Кулаком ярости. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.": "Retain your turn. Lose 15% of current health; the next normal hit ×2. Cannot stack with Fist of Fury. The bonus is limited to 90% of target maximum HP without reducing normal damage.",
+  "Ход не тратится. Следующий обычный удар ×1,5; требует господства цвета фракции. Не складывается с Жертвой. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.": "Retain your turn. The next normal hit ×1.5; requires your faction colour to dominate. Cannot stack with Sacrifice. The bonus is limited to 90% of target maximum HP without reducing normal damage.",
+  "{0}: Жертва — {1} ХП, следующий обычный удар ×2": "{0}: Sacrifice — {1} HP, next normal hit ×2",
+  "Кулак ярости: следующий обычный удар ×1,5": "Fist of Fury: next normal hit ×1.5",
+  "<b>Жертва</b>: сжигает 15% текущего здоровья, следующий обычный удар ×2. Ход не тратится.": "<b>Sacrifice</b>: burns 15% of current health, next normal hit ×2. Retains your turn.",
+  "<b>Кулак ярости</b>: следующий обычный удар ×1,5, если родной цвет господствует на поле. Ход не тратится.": "<b>Fist of Fury</b>: next normal hit ×1.5 if your home colour dominates. Retains your turn.",
+  "Жертва и Кулак ярости не складываются. Бонус не поднимает удар выше 90% максимального ХП цели; обычный урон не снижается.": "Sacrifice and Fist of Fury cannot stack. Their bonus cannot raise a hit above 90% of the target's maximum HP; normal damage is not reduced.",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;

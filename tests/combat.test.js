@@ -28,6 +28,10 @@ const always = () => 0;              // шансы срабатывают
   const a=fighter({tripleNext:true,stats:{fury:100}}),t=fighter();
   assert.strictEqual(Combat.hit(a,t,40,false,always,1,.9).amount,90);
   assert.strictEqual(a.tripleNext,false);
+  const solo=fighter({soloPreparation:true,tripleNext:true});
+  assert.strictEqual(Combat.hit(solo,fighter(),50,false,never).amount,90);
+  assert.strictEqual(Combat.hit(solo,fighter(),50,false,never).amount,50);
+  assert.strictEqual(Combat.preparedSpellAvailable(fighter({soloPreparation:true,doubleNext:true}),'sacrifice'),false);
 }
 
 // урон: (номинал + Сила, где Сила = вещи + Сила уровня 3·(dmg − 1)) × магия, затем Броня

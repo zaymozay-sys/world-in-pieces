@@ -33,7 +33,7 @@ function fixture(){
   const ctx={Combat,fighters:{left:fighter},N:6,ONYX:3,GEM_TYPES:['sapphire','ruby','emerald','onyx'],grid,
     typOf:()=>grid.flat().map(t=>t?t.ti:-1),valOf:()=>grid.flat().map(t=>t?t.value:0),
     clearSelection:noop,stopAim:noop,spendMagic:(_s,_n,k)=>data.spent.push(k),note:noop,_t:s=>s,_nn:n=>n,
-    SND:{heal:noop,transmute:noop,chaos:noop},logEvent:noop,sleep:async()=>{},renderFighters:noop,
+    SND:{heal:noop,transmute:noop,chaos:noop},logEvent:noop,sleep:async()=>{},renderFighters:noop,showDamage:noop,checkEnd:()=>false,onRevived:noop,
     afterSpell:async(_s,finish=true)=>{data.finished.push(finish);return 1;},
     setTileValue:(t,v)=>{t.value=v;},setPos:noop,setTimeout:noop,
     temperCells:()=>[{r:1,c:1}].filter(p=>grid[p.r][p.c]&&grid[p.r][p.c].value<5)
@@ -49,6 +49,25 @@ function fixture(){
   assert.deepStrictEqual(z.data.finished,[false]);
   assert.strictEqual(await mirror('left'),0);
   assert.deepStrictEqual(z.data.spent,['mirror']);
+
+  // Actual solo controller retains the turn and refuses a second preparation.
+  z=fixture();z.fighter.soloPreparation=true;
+  await bind('castSacrifice',z.ctx)('left');
+  assert.strictEqual(z.fighter.hp,42);
+  assert.strictEqual(Combat.preparationDamageMult(z.fighter),2);
+  assert.deepStrictEqual(z.data.finished,[false]);
+  assert.strictEqual(await bind('castFury',z.ctx)('left'),0);
+  assert.deepStrictEqual(z.data.spent,['sacrifice']);
+  z.fighter.tripleNext=false;
+  assert.strictEqual(await bind('castSacrifice',z.ctx)('left'),0);
+  z=fixture();z.fighter.soloPreparation=true;
+  await bind('castFury',z.ctx)('left');
+  assert.strictEqual(Combat.preparationDamageMult(z.fighter),1.5);
+  assert.deepStrictEqual(z.data.finished,[false]);
+  assert.strictEqual(await bind('castSacrifice',z.ctx)('left'),0);
+  z=fixture();await bind('castFury',z.ctx)('left');
+  assert.strictEqual(Combat.preparationDamageMult(z.fighter),2);
+  assert.deepStrictEqual(z.data.finished,[true]);
 
   z=fixture();z.grid[1][1]=z.tile(1,1);
   const temper=bind('castTemper',z.ctx);
@@ -95,6 +114,16 @@ function fixture(){
     await bind('playerCast',ctx)({r:0,c:0});
     assert.strictEqual(ctx.busy,false);
     assert.deepStrictEqual(calls,{pass:0,clear:0});
+  }
+  for(const solo of [true,false]){
+    const calls={pass:0,clear:0};
+    const ctx={busy:false,over:false,aiming:false,fighters:{left:{hp:50,soloPreparation:solo}},Combat,
+      canAffordMagic:()=>true,spellOpen:()=>true,furyState:()=>({ok:true}),stopTurnTimer:noop,
+      skipStreak:0,invalidStreak:0,renderMagic:noop,LIVE:null,INSTANT_CASTERS:{fury:async()=>1},
+      endPlayerAction:()=>calls.clear++,TUT:()=>false,renderCounters:noop,note:noop,_t:s=>s,startTurnTimer:noop,
+      afterPlayerSpell:async()=>calls.pass++};
+    await bind('playerInstant',ctx)('fury');
+    assert.deepStrictEqual(calls,solo?{pass:0,clear:0}:{pass:1,clear:1});
   }
   assert.ok(source.includes("k === 'temper' || k === 'chaos') toggleAim(k)"),'Chaos button uses target selection');
   const typ=Array(36).fill(-1), val=Array(36).fill(0); let seed=12345;

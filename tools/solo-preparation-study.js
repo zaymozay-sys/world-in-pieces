@@ -15,6 +15,7 @@ variants.lowSpam={...variants.low,spam:true};
 variants.capped={...variants.bothExclusive,ceiling:.9};
 variants.cappedSpam={...variants.capped,spam:true};
 variants.cappedOnly={...variants.capped,spam:true,only:true};
+variants.implemented={solo:true};
 if(process.argv[2]==='--worker'){
   const sim=require('./sim'),B=global.Balance;
   process.on('message',job=>{
@@ -24,7 +25,7 @@ if(process.argv[2]==='--worker'){
     if(v.sac!=null)B.magic.sacrifice.mult=v.sac;
     if(v.fury!=null)B.magic.fury.mult=v.fury;
     if(v.exclusive)B.magic.exclusiveBuffs=true;
-    const tune={fullSpells:true,economic:true,utility:true,prepRetention:v.retention,prepCeiling:v.ceiling,freeSpells:[...B.magic.freePrep,...(v.free||[])],exclusiveBuffs:!!v.exclusive};
+    const tune={fullSpells:true,economic:true,utility:true,soloPreparation:!!v.solo,prepRetention:v.retention,prepCeiling:v.ceiling,freeSpells:v.solo?undefined:[...B.magic.freePrep,...(v.free||[])],exclusiveBuffs:v.solo?undefined:!!v.exclusive};
     const player=()=>{const p=sim.humanPlayer({onlySpells:v.only?['sacrifice','fury']:null}),choose=p.choose;if(v.spam)p.choose=(S,h,A,locked)=>{if(!h.magic&&!h.tripleNext&&!h.doubleNext){if(A.fury)return{kind:'fury'};if(A.sacrifice&&h.hp>h.max*.35)return{kind:'sacrifice'};}return choose(S,h,A,locked);};return p;};
     let extra,elixirs,boost;
     if(job.equipment!=='normal'){
