@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/solo-prank-steal.js'
+      - 'tools/solo-opponent-interval.js'
       - '.github/workflows/solo-prank-steal.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +28,22 @@ jobs:
         with:
           name: solo-prank-steal-results
           path: solo-prank-steal.jsonl
+  interval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check tools/solo-opponent-interval.js
+      - name: Paired 1920-battle interval simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-opponent-interval.js 80 | tee solo-opponent-interval.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-opponent-interval-results
+          path: solo-opponent-interval.jsonl
