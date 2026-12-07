@@ -1535,11 +1535,11 @@ const Screens = (() => {
 
   /* =============== БЕСТИАРИЙ =============== */
   /* 1.6.0: список бестиария — сетка портретов с поиском и фильтрами; на узком экране карточка существа открывается отдельным экраном */
-  const bestOrdered = (known) => [...Bestiary.ORDER.filter((x) => known.includes(x)), ...Bestiary.ORDER.filter((x) => !known.includes(x) && HexMap.SPAWN[x])];   // неизвестные — в конец (скрытых вроде щуки в списке нет)
+  const bestOrdered = (known) => { const open = new Set(known); return [...Bestiary.ORDER.filter(x => open.has(x)), ...Bestiary.ORDER.filter(x => !open.has(x) && HexMap.SPAWN[x])]; };   // неизвестные — в конец (скрытых вроде щуки в списке нет)
   function bestVisible(s, known) {
-    const q = (s.q || '').trim().toLowerCase();
+    const q = (s.q || '').trim().toLowerCase(), opened = new Set(known);
     return bestOrdered(known).filter((id) => {
-      const open = known.includes(id), m = Bestiary.MONSTERS[id];
+      const open = opened.has(id), m = Bestiary.MONSTERS[id];
       if (s.findTier && (!HexMap.SPAWN[id] || Number(s.findTier) < HexMap.SPAWN[id].tiers[0] || Number(s.findTier) > HexMap.SPAWN[id].tiers[1])) return false;
       if (s.findRes && !m.drops.some(d => d[0] === s.findRes && d[1] > 0 && d[2] > 0)) return false;
       if (s.f === 'open' && !open) return false;
@@ -1565,13 +1565,13 @@ const Screens = (() => {
     if (s.sort === 'tier') return [...ids].sort((a, b) => Profile.maxTier(b) - Profile.maxTier(a));
     return ids;
   }
-  function bestTiles(s, known) {
-    const ids = bestSorted(bestVisible(s, known), s, known);
+  function bestTiles(s, known, ids = bestSorted(bestVisible(s, known), s, known)) {
+    const opened = new Set(known);
     if (!ids.length) return EmptyArt.html('paw', _t("Никого не нашлось"), _t("Измените поиск или фильтр."));
     return ids.map((id) => {
-      const m = Bestiary.MONSTERS[id], open = known.includes(id);
-      const tier=Math.max(1,Profile.maxTier(id)||1),wins=Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0), key='map/mob-'+id;
-      const picture=typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
+      const m = Bestiary.MONSTERS[id], open = opened.has(id);
+      const tier=open?Math.max(1,Profile.maxTier(id)||1):1,wins=open?Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0):0, key='map/mob-'+id;
+      const picture=!open?'':typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
       return open
         ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><span class="beast-entry-state ${wins?'defeated':'encountered'}">${wins?_t("Побеждено"):_t("Встречено")}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
         : _t("<div class=\"beast locked\" title=\"{2}\"><span class=\"beast-art sil\">{0}</span><b>???</b><small>{1}</small></div>", [MonsterArt.has(id) ? MonsterArt.bust(id, 1) : Figures.avatar('dragon', null), (() => { const z = HexMap.SPAWN[id].tiers, lo = z[0], hi = z[z.length - 1]; const zone = lo === hi ? _t("зона {0}", [lo]) : _t("зоны {0}–{1}", [lo, hi]); return zone + '<br>' + whereHint(id); })(), _t("Ещё не встречен")]);
@@ -1592,8 +1592,8 @@ const Screens = (() => {
       ${s.findRes && !inBattle ? `<button type="button" class="primary" data-bfindres="1">${_t("Найти источник на карте")}</button>` : ''}
       <label class="beast-sort">${_t("Сортировка")} <select data-bsort="1">${BEST_SORTS().map(([k, l]) => `<option value="${k}"${(s.sort || 'order') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
   }
-  const bestNav = (s, known) => {
-    const ids=bestSorted(bestVisible(s,known),s,known).filter(id=>known.includes(id)), pos=ids.indexOf(s.sel);
+  const bestNav = (s, known, visible = bestSorted(bestVisible(s,known),s,known)) => {
+    const opened=new Set(known), ids=visible.filter(id=>opened.has(id)), pos=ids.indexOf(s.sel);
     return `<div class="beast-nav"><button type="button" data-bback="1">‹ ${_t("К списку")}</button><span class="beast-page-index">${pos>=0?`${pos+1} / ${ids.length}`:'—'}</span><button type="button" data-bstep="-1" aria-label="${_t("Предыдущий")}" ${ids.length<2?'disabled':''}>‹</button><button type="button" data-bstep="1" aria-label="${_t("Следующий")}" ${ids.length<2?'disabled':''}>›</button></div>`;
   };
 
@@ -1612,7 +1612,8 @@ const Screens = (() => {
       if (!s.sel || !known.includes(s.sel)) s.sel = Profile.data.monster.id in Bestiary.MONSTERS && known.includes(Profile.data.monster.id) ? Profile.data.monster.id : known[0];
       const maxT = Profile.maxTier(s.sel);
       s.tier = Math.max(1, Math.min(s.tier, maxT));
-      const list = bestTiles(s, known);
+      const visible = bestSorted(bestVisible(s, known), s, known);
+      const list = bestTiles(s, known, visible);
       const m = Bestiary.MONSTERS[s.sel], sc = Bestiary.scaled(s.sel, s.tier);
       const portraitKey='monsters/'+s.sel,figureKey='map/mob-'+s.sel;
       const art = typeof Art!=='undefined' && Art.has(portraitKey) ? `<img class="beast-portrait-art" src="${Art.url(portraitKey)}" alt="${escText(m.name)}" draggable="false">` : MonsterArt.has(s.sel) ? MonsterArt.bust(s.sel, s.tier) : `<div class="dragon-art" style="--t:${tierColor(s.tier)}">${Figures.avatar('dragon', null)}</div>`;
@@ -1633,9 +1634,9 @@ const Screens = (() => {
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
       const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins) ].join('');
       return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
-        <div class="screen-body two-col beast-layout beast-legend beast-field-journal" data-view="${s.view}"><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
+        <div class="screen-body two-col beast-layout beast-legend beast-field-journal" data-view="${s.view}"><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[visible.length])}</small><div class="beast-list">${list}</div></div>
         <div class="beast-detail" style="--t:${tierColor(s.tier)}">
-          ${bestNav(s,known)}<div class="beast-legend-head"><div class="beast-illustration"><div class="beast-hero">${art}</div>${figure}</div><div class="beast-identity"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}<span>${escText(m.family)}</span></div><small class="beast-habitat">⌖ ${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><div><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span></div><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div>${onMap?`<button type="button" class="primary beast-map-button" data-show="1">${_t("Показать на карте")}</button>`:''}</div></div>
+          ${bestNav(s,known,visible)}<div class="beast-legend-head"><div class="beast-illustration"><div class="beast-hero">${art}</div>${figure}</div><div class="beast-identity"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}<span>${escText(m.family)}</span></div><small class="beast-habitat">⌖ ${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><div><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span></div><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div>${onMap?`<button type="button" class="primary beast-map-button" data-show="1">${_t("Показать на карте")}</button>`:''}</div></div>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Цвет существа")}</h3><div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div></section>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Характеристики")}</h3><div class="beast-stat-grid">${stats}</div><div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div></section>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Врождённые свойства")}</h3><div class="beast-innate-grid">${innate}</div></section>
