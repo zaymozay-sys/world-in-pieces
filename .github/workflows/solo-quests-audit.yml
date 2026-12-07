@@ -6,6 +6,9 @@ on:
       - 'js/story.js'
       - 'js/game.js'
       - 'tools/solo-medal-audit.js'
+      - 'tools/solo-medal-bonus-audit.js'
+      - 'tests/elixirmedals175.test.js'
+      - 'tests/spellmedals204.test.js'
       - 'tools/sim.js'
       - 'tools/career.js'
       - 'tests/solo-story-claims.test.js'
@@ -48,3 +51,12 @@ jobs:
         with:
           node-version: '22'
       - run: node tools/solo-medal-audit.js ${{ matrix.faction }}
+  medal-bonuses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/solo-medal-bonus-audit.js 48
