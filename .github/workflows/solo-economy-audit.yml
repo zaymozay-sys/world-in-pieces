@@ -1,0 +1,28 @@
+name: Solo economy audit
+on:
+  pull_request:
+    paths:
+      - 'tools/solo-economy-audit.js'
+      - '.github/workflows/solo-economy-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Purchased and gathered resource economic screen
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-economy-audit.js | tee solo-economy-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-economy-audit
+          path: solo-economy-audit.jsonl
