@@ -1,0 +1,26 @@
+name: Solo quest reward audit
+on:
+  pull_request:
+    paths:
+      - 'js/quests.js'
+      - 'js/story.js'
+      - 'js/medals.js'
+      - 'js/inventory.js'
+      - 'tests/solo-quests-reward.e2e.js'
+      - '.github/workflows/solo-quests-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node tests/quests.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-quests-reward.e2e.js
