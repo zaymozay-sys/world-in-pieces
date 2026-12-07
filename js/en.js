@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Изготовление эликсира Силы теперь даёт два эликсира за прежнюю стоимость варки.": "Brewing a Power Elixir now yields two elixirs for the previous brewing cost.",
+  "Продажа расходников учитывает стоимость их приобретения: рост уровня героя больше не завышает цену старых запасов.": "Consumable resale accounts for acquisition cost: leveling up no longer inflates the price of old stock.",
+  "Исправлены начисление наград заданий, повторная выдача сюжетных наград и пороги ряда медалей.": "Fixed quest reward accounting, duplicate story rewards and several medal thresholds.",
+  "Лавка, Бестиарий, Стена доблести и карта получили внутренние оптимизации; исправлено отображение портретов Арены.": "The shop, Bestiary, Wall of Valor and map received internal optimizations; Arena portrait rendering was fixed.",
+  "Оригинальная графика сохранена. Расширены автоматические проверки одиночной игры.": "Original artwork is preserved. Automated single-player checks have been expanded.",
   "Обновлено художественное оформление города, дома героя и сумки.": "The town, the hero's home and travel bag have received updated artistic designs.",
   "Карта, случайные события и подземелье получили обновлённые панели.": "The map, random encounters and dungeon have received refreshed panels.",
   "Новые геральдические знаки итогов боя и иллюстрированная сюжетная летопись.": "New heraldic seals for battle results and an illustrated story chronicle.",
