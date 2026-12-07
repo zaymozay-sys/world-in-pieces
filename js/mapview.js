@@ -807,13 +807,15 @@ const MapView = (() => {
       changed = true;
       if (fogEls.size) lift(n, i);
     }
-    // встреченные существа попадают в бестиарий
-    for (const n of revealed) {
+    // Встреченные существа попадают в бестиарий. Проверяем все открытые
+    // точки появления (включая возрождённых и ночных гостей), но обходим
+    // меньшую из двух коллекций — не всю исследованную карту на каждом шаге.
+    const seen = Profile.data.seen;
+    const candidates = revealed.size <= spawnAt.size ? revealed : spawnAt.keys();
+    for (const n of candidates) {
+      if (!revealed.has(n)) continue;
       const sp = spawnAt.get(n);
-      if (sp && alive(sp)) {
-        const seen = Profile.data.seen;
-        if (!(seen[sp.species] >= sp.tier)) seen[sp.species] = sp.tier;
-      }
+      if (sp && alive(sp) && !(seen[sp.species] >= sp.tier)) seen[sp.species] = sp.tier;
     }
     return changed;
   }
