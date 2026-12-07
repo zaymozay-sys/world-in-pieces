@@ -3224,12 +3224,12 @@ const credits = {
       const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
       const status = state === 'locked' ? _t("Не варится") : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
       const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
-      return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
+      return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name + (Elixirs.brewOutput(k)>1 ? ' × '+Elixirs.brewOutput(k) : ''), color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
+        price: money(fee) + (Elixirs.brewOutput(k)>1 ? ' · '+_t("за варку") : ''), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
-      return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
+      return { key, qty: q * Elixirs.brewOutput(kind), label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
     const units = elixUnits(b), plan = planOrder(units);
     const fullPrice = units.reduce((sum,u) => sum + u.fee, 0);
     return `<div class="sh-grid alch-shelf">${cards}</div>${basketPanel('alchemist', lines, money(fullPrice), plan.problem)}`;
@@ -3299,7 +3299,7 @@ const credits = {
       if (d.sh === 'pay' && d.shId === 'alchemist') {
         const bk = basketOf('alchemist'), plan = planOrder(elixUnits(bk));
         if (!basketCount('alchemist') || plan.problem || !takeOrder(plan)) return;
-        let n = 0; for (const [key, q] of Object.entries(bk)) { const [kind, tr] = key.split(':'); Profile.addElixir(kind, Number(tr), q); n += q; }
+        let n = 0; for (const [key, q] of Object.entries(bk)) { const [kind, tr] = key.split(':'); const out=q*Elixirs.brewOutput(kind); Profile.addElixir(kind, Number(tr), out); n += out; }
         st.alchemist.basket = {};
         s.msg = _t("Готово: {0}. Ква!", [_nn(n, 'эликсир', 'эликсира', 'эликсиров')]);
         const entries = Object.entries(bk);
@@ -3324,11 +3324,12 @@ const credits = {
         return brewComplete(s, _t("Зелье подводного дыхания") + ' × 1', 400);
       }
       if (d.elixBrew !== undefined) {
-        const et = s.etier || 1, res = elixStack(et, d.elixBrew), fee = Elixirs.price(et, d.elixBrew);
+        if(!Elixirs.KINDS[d.elixBrew]||Elixirs.KINDS[d.elixBrew].noBrew)return;
+        const et = s.etier || 1, res = elixStack(et, d.elixBrew), fee = Elixirs.price(et, d.elixBrew), out=Elixirs.brewOutput(d.elixBrew);
         if (!res || Profile.data.coins < fee || !Profile.takeRes(res.kind, res.tier, Elixirs.need(et))) return;
-        Profile.spend(fee); Profile.addElixir(d.elixBrew, et, 1);
+        Profile.spend(fee); Profile.addElixir(d.elixBrew, et, out);
         s.msg = _t("Готово: {0}, цвет «{1}». Ква!", [Elixirs.KINDS[d.elixBrew].name, Tiers.get(et).name]);
-        return brewComplete(s, Elixirs.KINDS[d.elixBrew].name + ' × 1 · ' + Tiers.get(et).name + ' — ' + _t("в сумке"), fee, Elixirs.icon(d.elixBrew, et));
+        return brewComplete(s, Elixirs.KINDS[d.elixBrew].name + ' × '+out+' · ' + Tiers.get(et).name + ' — ' + _t("в сумке"), fee, Elixirs.icon(d.elixBrew, et));
       }
       if (d.brew === undefined) return;
       const rc = RECIPES[Number(d.brew)], stack = alchStack(rc.res, rc.out), fee = alchFee(rc);
