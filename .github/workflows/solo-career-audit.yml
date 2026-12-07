@@ -1,0 +1,39 @@
+name: Solo career progression audit
+on:
+  pull_request:
+    paths:
+      - 'tools/career.js'
+      - 'tools/solo-career-audit.js'
+      - '.github/workflows/solo-career-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  career:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        faction: [human, dwarf, elf, lizard]
+        repair: [immediate, reserve]
+        include:
+          - faction: dwarf
+            repair: recover
+          - faction: dwarf
+            repair: live-default
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Two independent career trajectories
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-career-audit.js ${{ matrix.faction }} 2 12000 ${{ matrix.repair }} | tee career-${{ matrix.faction }}-${{ matrix.repair }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-${{ matrix.faction }}-${{ matrix.repair }}
+          path: career-${{ matrix.faction }}-${{ matrix.repair }}.jsonl
