@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/solo-loot-audit.js'
+      - 'tools/solo-special-loot-audit.js'
       - 'tests/solo-special-loot.e2e.js'
       - 'js/inventory.js'
       - '.github/workflows/solo-loot-audit.yml'
@@ -39,3 +40,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/solo-special-loot.e2e.js
+      - run: node tools/solo-special-loot-audit.js
