@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/solo-economy-audit.js'
       - 'tests/solo-stock-basis.test.js'
+      - 'tests/solo-alchemy-batch.e2e.js'
+      - 'js/elixirs.js'
       - 'js/market.js'
       - 'js/inventory.js'
       - 'js/screens.js'
@@ -50,3 +52,15 @@ jobs:
         with:
           name: solo-consumables-audit
           path: solo-consumables-audit.jsonl
+  alchemy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/elixirs.test.js
+      - run: node tests/solo-alchemy-batch.e2e.js
