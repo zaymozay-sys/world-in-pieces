@@ -12,6 +12,8 @@ const BATTLES = Number(arg('battles', 200)), SEED = Number(arg('seed', 1)), VP =
 const viewport = VP === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const rng = (s) => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const R = rng(SEED * 2654435761);
+const PROFILE_TIMING = arg('profile-timing', '0') === '1';
+const timingStart = performance.now();
 let printedErrs = 0;
 const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, leftBattles: 0, wins: 0, losses: 0, stuck: [], invBattle: [], invProfile: [], errs: [], chores: {}, series: [], reloads: 0, timeouts: 0, dbl: { tried: 0, doubled: 0 } };
 
@@ -43,6 +45,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     await p.evaluate(() => { window.__A.attackNearest; });
   };
   await start();
+  const battleTiming = { beginMs: 0, evaluateMs: 0, inputMs: 0, inputWaitMs: 0, paceMs: 0, ticks: 0, clicks: 0, elapsedMs: 0 };
   out.series.push({ at: 0, ...(await metrics()) });
   const snap = async (label) => out.series.push({ at: out.battles, label, ...(await metrics()) });
 
@@ -151,7 +154,8 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     if (!started) { out.skippedStarts++; await p.evaluate(() => { const st = MapView.state; for (const k in st.defeated) delete st.defeated[k]; MapView.map.spawns.forEach(() => {}); }); continue; }
     await p.waitForFunction(() => document.body.classList.contains('mode-battle'), null, { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(500);
-    const r = await runBattle(p, { ai: 40 + Math.floor(R() * 50), fuzz: FUZZ, pace: 25, stuckMs: 25000, maxMs: 150000, mouse: MOUSE, spam: SPAM });
+    const r = await runBattle(p, { ai: 40 + Math.floor(R() * 50), fuzz: FUZZ, pace: 25, stuckMs: 25000, maxMs: 150000, mouse: MOUSE, spam: SPAM, profileTiming: PROFILE_TIMING });
+    if (r.timing) for (const key of Object.keys(battleTiming)) battleTiming[key] += r.timing[key];
     out.battles++;
     if (r.stuck) { out.stuck.push({ battle: n, seed: SEED, why: r.stuck }); }
     else if (r.timeout) out.timeouts++;
@@ -174,6 +178,10 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   out.growth = { heapMB: +(last.heapMB - first.heapMB).toFixed(2), nodes: last.nodes - first.nodes, listeners: last.listeners - first.listeners, intervals: (last.intervals || 0) - (first.intervals || 0), timeouts: (last.timeouts || 0) - (first.timeouts || 0) };
   const hp = await p.evaluate(() => ({ lvl: Profile.level(), wins: Profile.data.wins, coins: Profile.data.coins, items: Profile.data.items.length, store: (localStorage.getItem('gem-match-profile-v2') || '').length }));
   out.finalProfile = hp;
+  if (PROFILE_TIMING) {
+    const totalMs = performance.now() - timingStart;
+    out.timing = { ...battleTiming, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
+  }
   console.log(JSON.stringify({ ...out, series: out.series }, null, 1));
   const jf = arg('json', ''); if (jf) fs.writeFileSync(jf, JSON.stringify(out, null, 1));
   await b.close();
