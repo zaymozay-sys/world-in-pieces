@@ -39,9 +39,35 @@ const URL=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
     assert.equal(r.after,0);assert.equal(r.blocked,null);
     assert.deepEqual(r.guaranteed.slice(0,3),[null,null,null]);
     assert(r.guaranteed[3]?.startsWith('bastion-'));
+    const hammer=await p.evaluate(()=>{
+      const ids=Gear.ITEMS.filter(i=>i.set==='hammer').map(i=>i.id);
+      Profile.data.hammerSeen=[];
+      Profile.data.lockedPity={};
+      Profile.addItem(Gear.makeEntry(ids[0],8));
+      const prev=Math.random;
+      try{
+        Math.random=()=>0;
+        const low=Profile.lockedDrop('hammer',7,1,1);
+        const drops=Array.from({length:6},()=>Profile.lockedDrop('hammer',8,1,1).id);
+        const seen=[...Profile.data.hammerSeen];
+        const repeat=Profile.lockedDrop('hammer',8,1,1).id;
+        Math.random=()=>0.99;
+        const pity=Array.from({length:25},()=>Profile.lockedDrop('hammer',8,.05,25)?.id||null);
+        return {ids,low,drops,seen,repeat,pity};
+      }finally{Math.random=prev;}
+    });
+    assert.equal(hammer.low,null);
+    assert.equal(new Set(hammer.drops).size,6);
+    assert(!hammer.drops.includes(hammer.ids[0]));
+    assert.deepEqual([...hammer.seen].sort(),[...hammer.ids].sort());
+    assert.equal(hammer.repeat,hammer.ids[0]);
+    assert(hammer.pity.slice(0,24).every(x=>x===null));
+    assert(hammer.pity[24]?.startsWith('hammer-'));
     await p.reload();
     await p.waitForFunction(()=>typeof Profile!=='undefined'&&!!Profile.data);
     assert.equal(await p.evaluate(()=>Profile.legendAward(100,10).length),0,'award persists after reload');
+    assert.deepEqual(await p.evaluate(()=>[...Profile.data.hammerSeen].sort()),[...hammer.ids].sort(),'Hammer history persists');
+    console.log('Hammer: old item counted, six unique rewards, repeats after first collection, 25-win pity, persistence OK');
     console.log('Special loot: complete Legend set, no duplicates, tier gate, Bastion pity and persistence OK');
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
