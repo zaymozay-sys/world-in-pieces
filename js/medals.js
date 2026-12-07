@@ -61,7 +61,8 @@ const Medals = (() => {
   // им добит монстр, засчитывается в эту отдельную серию, не смешиваясь с медалями «первая победа над
   // видом»). Те же по духу вехи, что у похожих «числовых» серий (see STREAK_MILESTONES) — не слишком
   // часто в начале, но и не годами ждать сотую.
-  const STRIKE_MILESTONES = [5, 15, 40, 100, 220, 450, 850, 1500, 2500, 4000];
+  const STRIKE_LEGACY = [5, 15, 40, 100, 220, 450, 850, 1500, 2500, 4000];
+  const STRIKE_MILESTONES = [5, 15, 30, 50, 75, 100, 150, 200, 300, 500];
   const strikeMedalId = (n) => 'strike:' + n;
 
   // Заслужена ли следующая веха убийств Ударом. total — счётчик добиваний Ударом за все бои
@@ -103,7 +104,8 @@ const Medals = (() => {
 
   // 2.0.4 «Чародей»: заклинания, применённые в ПОБЕДНЫХ боях (все виды вместе: Крест, Квадрат, Молния, Хаос, Удар, выстрелы). Числа большие —
   // по 10–20 заклинаний за бой, до последней вехи — годы игры. Счётчик — Profile.data.medals.spellWins.
-  const SPELL_MILESTONES = [100, 300, 750, 1500, 3000, 6000, 12000, 25000, 50000, 100000];
+  const SPELL_LEGACY = [100, 300, 750, 1500, 3000, 6000, 12000, 25000, 50000, 100000];
+  const SPELL_MILESTONES = [100, 300, 750, 1500, 3000, 6000, 10000, 15000, 22000, 30000];
   const spellMedalId = (n) => 'spell:' + n;
   function checkSpellMedal(total, earned = []) {
     for (const n of SPELL_MILESTONES) { const id = spellMedalId(n); if (total >= n && !earned.some((m) => m.id === id)) return id; }
@@ -122,9 +124,48 @@ const Medals = (() => {
   }
 
   // 1.7.5: «Выпито эликсиров» — вехи по числу выпитых в боях эликсиров любого вида (счётчик Profile.data.medals.drunk).
-  const ENDURE_AT = [400, 3000, 9000];   // 2.0.7: на этих вехах «Выпито эликсиров» выдаётся эликсир «Стойкость»
-  const DRUNK_MILESTONES = [50, 150, 400, 900, 1800, 3000, 4500, 6500, 9000, 12000];   // 2.0.7: 10 уровней, «выпито должно быть много»; первая веха — 50
+  const ENDURE_AT = [200, 750, 2000];   // 2.0.7: на этих вехах «Выпито эликсиров» выдаётся эликсир «Стойкость»
+  const DRUNK_LEGACY = [50, 150, 400, 900, 1800, 3000, 4500, 6500, 9000, 12000];
+  const DRUNK_MILESTONES = [50, 100, 200, 350, 500, 750, 1000, 1500, 2000, 2500];   // 2.0.7: 10 уровней, «выпито должно быть много»; первая веха — 50
   const drunkMedalId = (n) => 'drunk:' + n;
+  // Preserve old ranks and favourites, then credit already completed new
+  // milestones. Called once on load/import; the counter is never changed.
+  function migrateCareerMedals(m,tier) {
+    if(m.careerV2)return {endure:0};
+    const series=[
+      ['strike',STRIKE_LEGACY,STRIKE_MILESTONES,'strikeKills'],
+      ['spell',SPELL_LEGACY,SPELL_MILESTONES,'spellWins'],
+      ['drunk',DRUNK_LEGACY,DRUNK_MILESTONES,'drunk']
+    ];
+    const mapId=id=>{
+      if(typeof id!=='string')return id;
+      for(const [prefix,old,now] of series){
+        const i=old.findIndex(n=>id===prefix+':'+n);
+        if(i>=0)return prefix+':'+now[i];
+      }
+      return id;
+    };
+    const byId=new Map();
+    for(const e of Array.isArray(m.earned)?m.earned:[]){
+      if(!e||typeof e.id!=='string')continue;
+      const id=mapId(e.id),prev=byId.get(id);
+      if(!prev||(e.tier||0)>(prev.tier||0))byId.set(id,{...e,id});
+    }
+    let endure=0;
+    for(const [prefix,old,now,field] of series){
+      const count=Math.max(0,Number(m[field])||0);
+      for(const n of now){
+        const id=prefix+':'+n;
+        if(count<n||byId.has(id))continue;
+        byId.set(id,{id,tier});
+        if(prefix==='drunk'&&ENDURE_AT.includes(n))endure++;
+      }
+    }
+    m.earned=[...byId.values()];
+    if(Array.isArray(m.fav))m.fav=[...new Set(m.fav.map(mapId))];
+    m.careerV2=true;
+    return {endure};
+  }
   function checkDrunkMedal(total, earned = []) {
     for (const n of DRUNK_MILESTONES) { const id = drunkMedalId(n); if (total >= n && !earned.some((m) => m.id === id)) return id; }
     return null;
@@ -434,7 +475,7 @@ const Medals = (() => {
     return id;
   }
 
-  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, checkStyleMedals, cleanStyleProgress, tacticianCount, tacticianStep, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, migrateShotMedals, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
+  return { MASTER, MASTER_ORDER, masterMedalId, masterOf, checkMaster, masterDone, SPELL_MILESTONES, spellMedalId, checkSpellMedal, DRUNK_MILESTONES, ENDURE_AT, drunkMedalId, checkDrunkMedal, ELIXIR_ORDER, ELIXIR_BONUS, elixirMedalId, elixirKey, checkElixirMedal, PERKS, perksOf, hasPerk, relicId, DAILY_MILESTONES, dailyMedalId, dailyStep, checkDailyMedal, SECRET, SECRET_ORDER, secretMedalId, secretKey, checkSecretMedals, collections, collectionProgress, familyBonus, WORLD, WORLD_ORDER, worldMedalId, worldKey, checkWorldMedals, STYLE, STYLE_ORDER, styleMedalId, styleKey, checkStyleMedals, cleanStyleProgress, tacticianCount, tacticianStep, RANK_WINS, RANK_WINS_COMMON, RANK_WINS_BOSS, winsLadder, rankNames, rankFor, nextRankWins, rankOf, GROUPS, GROUP_ORDER, groupProgress, groupDone, SHOT_MILESTONES, shotMedalId, checkShotMedal, migrateShotMedals, migrateCareerMedals, KILL_STAT, KILL_AMOUNT, STREAK_MILESTONES, STRIKE_MILESTONES, killMedalId, killSpecies, streakMedalId,
     strikeMedalId, checkKillMedal, checkFiveStreakMedal, checkStrikeMedal, bonusFor, bonusStats, nameFor, nearest, tierUnlockLevel };
 })();
 
