@@ -63,7 +63,7 @@ function bestPlacement(P, entry) {
   return best;
 }
 
-function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false, repairMode = 'immediate', recoverBroken = false } = {}) {
+function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false, repairMode = 'immediate', recoverBroken = false, spellPolicy = 'nominal' } = {}) {
   const opts = { guards }, guard = {}; const Forge = require('../js/forge');
   sim.seed(seed * 7777 + 1);
   const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: modern ? { dust: 1, scroll: 1 } : { potion: 2, elixir: 1, dust: 1, scroll: 1 }, elixirs: modern ? { 'health:1':2, 'power:1':1 } : {}, repairs:0, repairSpent:0, lostGear:0, brokenBag:[], recoveredGear:0 };
@@ -105,7 +105,10 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
     }
     const hero = sim.makeHero({ faction, level: L, gear: P.loadout, bag: P.bag, elixirs: plan });
     const mon = sim.makeMonster(pick.id, pick.t, { level: L, mlvl: pick.mlvl });
-    const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62, ...(modern?{onlySpells:Object.keys(Balance.magic.costs).filter(k=>L>=(Balance.spellUnlock[k]||1))}:{}) })).run();
+    const onlySpells=spellPolicy==='live-default'
+      ? ['strike',...['lightning',...Object.keys(Balance.spellUnlock)].filter(k=>Hero.isSpellUnlocked(k,L)).slice(0,Hero.spellSlots(L))]
+      : Object.keys(Balance.magic.costs).filter(k=>L>=(Balance.spellUnlock[k]||1));
+    const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62, ...(modern?{onlySpells}:{}) })).run();
     if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl,ai:pick.ai});
     P.bag = hero.bag;
     if(modern)for(const [kind,t] of Object.entries(plan))if(!Object.hasOwn(hero.elxPlan,kind))P.elixirs[kind+':'+t]=Math.max(0,(P.elixirs[kind+':'+t]||0)-1);
