@@ -36,6 +36,7 @@ const Profile = (() => {
       xp: 0,                                       // опыт героя; уровень считается из него (hero.js)
       coins: 500,                                  // в медных монетах
       equipmentPresets: [],
+      hammerSeen: [],
       favoriteItems: [],                           // uid вещей, защищённых от продажи
       items,                                       // все вещи игрока: { uid, id, tier }
       loadout,                                     // ячейка → uid надетой вещи
@@ -72,6 +73,15 @@ const Profile = (() => {
       battle: null,                                 // 1.6.6: бой идёт — { moved }: закрытие вкладки после первого хода считается поражением
     };
   };
+
+  // История первого сбора Молота: учитываем старые вещи и выставленные лоты.
+  function hammerHistory(d) {
+    const allowed = new Set(Gear.ITEMS.filter(i => i.set === 'hammer').map(i => i.id));
+    const ids = Array.isArray(d.hammerSeen) ? d.hammerSeen : [];
+    const items = Array.isArray(d.items) ? d.items : [];
+    const lots = Array.isArray(d.market?.lots) ? d.market.lots : [];
+    return [...new Set([...ids, ...items.map(e => e?.id), ...lots.map(l => l?.entry?.id)].filter(id => allowed.has(id)))];
+  }
 
   // 1.5.4: поле неверного типа (правленный руками файл, битое сохранение) берётся из нового профиля, а не роняет игру.
   // Поля, которые в новом профиле null (карта, питомец, народ…), бывают разных видов — их не проверяем.
@@ -130,6 +140,7 @@ const Profile = (() => {
         d.medals.relics.shot = true;
       }
     }
+    d.hammerSeen = hammerHistory(d);
     return d;
   }
 
@@ -628,9 +639,15 @@ const Profile = (() => {
       pc[setId] = (pc[setId] || 0) + 1;
       if (pc[setId] < pity && Math.random() >= chance) { save(); return null; }
       pc[setId] = 0;
-      const pieces = Gear.ITEMS.filter((i) => i.set === setId);
+      let pieces = Gear.ITEMS.filter((i) => i.set === setId);
       if (!pieces.length) return null;
+      if (setId === 'hammer') {
+        data.hammerSeen = hammerHistory(data);
+        const missing = pieces.filter(i => !data.hammerSeen.includes(i.id));
+        if (missing.length) pieces = missing;
+      }
       const e = Gear.makeEntry(pieces[Math.floor(Math.random() * pieces.length)].id, Math.max(1, tier));
+      if (setId === 'hammer' && !data.hammerSeen.includes(e.id)) data.hammerSeen.push(e.id);
       data.items.push(e); save(); return e;
     },
     // 2.0.7: «Легенда Подземелий» — по вещи за рекордные этажи 10, 15, 20, 25, 30, 35, 40; возвращает список новых вещей
