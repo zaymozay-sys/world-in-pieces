@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'tools/solo-economy-audit.js'
+      - 'tests/solo-stock-basis.test.js'
+      - 'js/market.js'
+      - 'js/inventory.js'
+      - 'js/screens.js'
       - 'tools/solo-consumables-audit.js'
       - '.github/workflows/solo-economy-audit.yml'
   workflow_dispatch:
@@ -18,6 +22,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - run: node tests/solo-stock-basis.test.js
       - name: Purchased and gathered resource economic screen
         shell: bash
         run: |
