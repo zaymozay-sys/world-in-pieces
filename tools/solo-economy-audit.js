@@ -100,3 +100,49 @@ for(let tier=1;tier<=10;tier++)for(const kind of E.ORDER.filter(k=>!E.KINDS[k].n
   const options=available.map(k=>({resource:k,cost:E.price(tier,kind)+E.need(tier)*B.resSellPrice(k,tier)})).sort((a,b)=>a.cost-b.cost);
   console.log(JSON.stringify({kind:'gathered-elixir',tier,elixir:kind,min:options[0],max:options.at(-1),referenceLoot:Balance.economy.battleLoot[tier-1]}));
 }
+
+/* Current-level trade and lifetime repricing of uncoloured stocks.
+   Repricing is a separate scenario: requires level progression, not a
+   repeatable same-level cycle. */
+const Ammo=require('../js/ammo');
+const trade={};
+function stockCheck(kind,input,out,meta){
+  const a=trade[kind]??={n:0,positive:0,maxRatio:0,worst:null};
+  assert(Number.isFinite(input)&&input>0&&Number.isFinite(out)&&out>=0);
+  a.n++;if(out>input)a.positive++;
+  if(out/input>a.maxRatio){a.maxRatio=out/input;a.worst={input,out,...meta};}
+}
+function stockMarket(kind,key,unit,n){
+  const p=Math.max(1,Math.round(Market.fairUnit(kind,key,null,unit)*n*top));
+  return p-Market.fee(p,rate);
+}
+for(const faction of F.ORDER)for(let L=1;L<=100;L++){
+  const shop=p=>Math.round(p*F.perk(faction,'shop'));
+  const ak=Ammo.forFaction(faction),unit=H.battleConsumablePrice(Ammo.CATALOG[ak].price,L);
+  for(const n of [1,5,10,25]){
+    const cost=shop(G.bulkPrice(unit,n));
+    stockCheck('buyAmmoMarket',cost,stockMarket('ammo',ak,unit,n),{faction,L,n});
+    for(const [k,c] of Object.entries(G.CONSUMABLES).filter(([k,c])=>!c.alchemy&&k!=='potion'&&k!=='elixir')){
+      const u=H.battleConsumablePrice(c.price,L),inV=shop(G.bulkPrice(u,n));
+      stockCheck('buyConsSell',inV,G.sellValue(u)*n,{faction,L,k,n});
+      stockCheck('buyConsMarket',inV,stockMarket('cons',k,u,n),{faction,L,k,n});
+    }
+  }
+  for(let t=Math.max(1,H.tierFor(L)-1);t<=10;t++)for(const k of Object.keys(B.RESOURCES)){
+    const rp=B.resPrice(k,t),group=Ammo.groupOf(k);
+    for(const g of [null,...(group?[group]:[])]){
+      const mastery=5,qty=Ammo.brewNeed(g,unit,rp,mastery),n=Ammo.brewOut(g,mastery),fee=Ammo.brewFee(unit),out=stockMarket('ammo',ak,unit,n);
+      stockCheck('craftAmmoPurchasedMarket',qty*shop(3*rp)+fee,out,{faction,L,t,k,g,qty,n});
+      stockCheck('craftAmmoOwnedMarket',qty*B.resSellPrice(k,t)+fee,out,{faction,L,t,k,g,qty,n});
+    }
+  }
+  if(L<100){
+    const u2=H.battleConsumablePrice(Ammo.CATALOG[ak].price,100);
+    stockCheck('ammoLevelRepricing',shop(G.bulkPrice(unit,25)),stockMarket('ammo',ak,u2,25),{faction,L,sellLevel:100});
+    for(const [k,c] of Object.entries(G.CONSUMABLES).filter(([k,c])=>!c.alchemy&&k!=='potion'&&k!=='elixir')){
+      const u=H.battleConsumablePrice(c.price,L),v=H.battleConsumablePrice(c.price,100);
+      stockCheck('consLevelRepricing',shop(G.bulkPrice(u,25)),Math.max(G.sellValue(v)*25,stockMarket('cons',k,v,25)),{faction,L,sellLevel:100,k,colored:G.COLORED.includes(k)});
+    }
+  }
+}
+for(const [scenario,v] of Object.entries(trade))console.log(JSON.stringify({kind:'stock-screen',scenario,...v}));
