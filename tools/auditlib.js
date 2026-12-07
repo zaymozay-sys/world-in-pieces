@@ -174,13 +174,28 @@ const timerInit = () => {
 
 // Доиграть бой: такты в странице + клики мышью из Node. Возвращает итог.
 async function runBattle(p, opts = {}) {
-  await p.evaluate((o) => window.__A.begin(o), opts);
+  const timing = opts.profileTiming ? { beginMs: 0, evaluateMs: 0, inputMs: 0, inputWaitMs: 0, paceMs: 0, ticks: 0, clicks: 0, elapsedMs: 0 } : null;
+  const start = timing ? performance.now() : 0;
+  async function measured(key, fn) {
+    if (!timing) return fn();
+    const t = performance.now();
+    try { return await fn(); } finally { timing[key] += performance.now() - t; }
+  }
+  await measured('beginMs', () => p.evaluate((o) => window.__A.begin(o), opts));
   const pace = opts.pace || 25;
   for (;;) {
-    const s = await p.evaluate(() => window.__A.tick());
-    if (s.done) return s;
-    if (s.mouse) for (const q of s.mouse) { await p.mouse.click(q.x, q.y).catch(() => {}); if (q.wait) await p.waitForTimeout(q.wait); }
-    await p.waitForTimeout(pace);
+    const s = await measured('evaluateMs', () => p.evaluate(() => window.__A.tick()));
+    if (timing) timing.ticks++;
+    if (s.done) {
+      if (timing) { timing.elapsedMs = performance.now() - start; return { ...s, timing }; }
+      return s;
+    }
+    if (s.mouse) for (const q of s.mouse) {
+      if (timing) timing.clicks++;
+      await measured('inputMs', () => p.mouse.click(q.x, q.y).catch(() => {}));
+      if (q.wait) await measured('inputWaitMs', () => p.waitForTimeout(q.wait));
+    }
+    await measured('paceMs', () => p.waitForTimeout(pace));
   }
 }
 
