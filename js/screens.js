@@ -3695,7 +3695,8 @@ const credits = {
     const d = Profile.data, a = d.arena = Object.assign(World.freshArena(), d.arena || {});
     World.arenaSync(a, Daily.today(), Hero.tierFor(Profile.level()));
     payPending(a);
-    if (!a.next) { a.next = World.shadow(a.rank, Profile.level()); a.next.nick = Names.randomStarName(); }
+    // An old or incomplete opponent must not be passed to the portrait renderer.
+    if (!a.next || !Factions.ORDER.includes(a.next.faction)) { a.next = World.shadow(a.rank, Profile.level()); a.next.nick = Names.randomStarName(); }
     return a;
   }
   function challengeState() {
@@ -3719,6 +3720,7 @@ const credits = {
   };
   const arena = {
     html() {
+      if (!Factions.ORDER.includes(Profile.data.faction)) return lockedModal(_t("Арена"), _t("Сначала выберите народ героя."));
       const s = st.arena;
       let body;
       if (s.tab === 'shadows') {
