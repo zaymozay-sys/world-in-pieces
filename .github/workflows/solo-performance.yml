@@ -1,0 +1,28 @@
+name: Solo performance baseline
+on:
+  pull_request:
+    paths:
+      - 'tests/solo-performance.e2e.js'
+      - '.github/workflows/solo-performance.yml'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-performance.e2e.js ${{ matrix.mode }}
