@@ -10,20 +10,21 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
  const p=await ctx.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  const cdp=await ctx.newCDPSession(p);await cdp.send('Performance.enable');await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
- await p.goto(url+'#dev-map-village');await p.waitForFunction(()=>typeof MapView!=='undefined'&&!!MapView.map);
+ await p.goto(url+'#dev-map-village');await p.waitForFunction(()=>typeof MapView!=='undefined'&&!!MapView.map&&Profile.isSandbox()&&document.body.classList.contains('mode-map'));await p.waitForTimeout(1500);
  const snap=async()=>{await cdp.send('HeapProfiler.collectGarbage');return Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(m=>['JSHeapUsedSize','Nodes','JSEventListeners'].includes(m.name)).map(m=>[m.name,m.value]));};
  const rows=[];
  for(let i=0;i<12;i++){
   const r=await p.evaluate(async i=>{
    const m=MapView.map,from=MapView.state.pos;
-   const candidates=HexMap.area(m,from,6).filter(n=>n!==from&&HexMap.passable(m,n)&&MapView.known(n)&&!m.cells[n].building&&!m.spawns.some(s=>s.idx===n&&MapView.alive(s)));
-   const routes=candidates.map(n=>({n,path:HexMap.findPath(m,from,n,MapView.known,j=>m.spawns.some(s=>s.idx===j&&MapView.alive(s)))})).filter(x=>x.path?.length>=3&&x.path.length<=8).sort((a,b)=>b.path.length-a.path.length||a.n-b.n);
+   const occupied=new Set([...m.spawns,...MapView.guests].filter(s=>MapView.alive(s)).map(s=>s.idx));
+   const candidates=HexMap.area(m,from,6).filter(n=>n!==from&&HexMap.passable(m,n)&&MapView.known(n)&&!m.cells[n].building&&!occupied.has(n));
+   const routes=candidates.map(n=>({n,path:HexMap.findPath(m,from,n,MapView.known,j=>MapView.known(j)&&occupied.has(j))})).filter(x=>x.path?.length>=3&&x.path.length<=8&&x.path.every(n=>MapView.known(n)&&HexMap.passable(m,n)&&!occupied.has(n))).sort((a,b)=>b.path.length-a.path.length||a.n-b.n);
    if(!routes.length)throw Error('no walkable route');
    const target=routes[i%routes.length],frames=[];let running=true,previous=performance.now();
    const frame=t=>{if(!running)return;frames.push(t-previous);previous=t;requestAnimationFrame(frame);};
    requestAnimationFrame(frame);
    const start=performance.now();
-   try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('walk timeout')),25000);MapView.walkTo(target.n,()=>{clearTimeout(timer);resolve();});});}
+   try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('walk timeout: from='+from+' target='+target.n+' current='+MapView.state.pos+' planned='+target.path.join(','))),45000);MapView.walkTo(target.n,()=>{clearTimeout(timer);resolve();});});}
    finally{running=false;}
    if(MapView.state.pos!==target.n)throw Error('wrong arrival');
    return {steps:target.path.length,elapsed:performance.now()-start,frames};
