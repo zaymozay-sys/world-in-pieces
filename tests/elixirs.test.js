@@ -69,3 +69,15 @@ console.log('elixirs: все тесты пройдены');
   assert.ok(active.road && active.road.left > 0);
   assert.strictEqual(E.ROAD_FIGHTS, 3);
 }
+
+// Contract: power stays a one-turn tactical consumable at every colour,
+// including every upgrade level of the Alchemist.
+for(let tier=1;tier<=10;tier++)for(let extra=0;extra<=5;extra++){
+  const active={};
+  assert.ok(E.drink(active,'power',tier,extra));
+  assert.strictEqual(active.power.left,1);
+  assert.ok(E.activePct(active)>0);
+  E.tick(active);
+  assert.strictEqual(E.activePct(active),0);
+  assert.ok(!active.power);
+}
