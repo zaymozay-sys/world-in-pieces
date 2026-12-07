@@ -1073,6 +1073,7 @@
  "Сапфиры": "Sapphires",
  "Алхимик": "Alchemist",
  "Арена": "Arena",
+  "Сначала выберите народ героя.": "Choose your hero’s faction first.",
  "Берег": "Shore",
  "Бестиарий: всё о встреченных существах.": "Bestiary: everything about the creatures you've met.",
  "Библиотека": "Library",
