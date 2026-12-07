@@ -950,7 +950,7 @@ const Screens = (() => {
           + shopSection(s, 'resources', tierPicker(top, rt, 'restier') + '<div class="card-list">' + res + '</div>');
       } else {
         const items = salePanel(s);
-        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(consPrice(Gear.parseCons(k).base))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
+        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
         const res = Profile.resList().map((r) => {
           const p = Bestiary.resSellPrice(r.kind, r.tier);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2} × {3}</span><span class=\"item-foot\">За штуку: {4}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-sell-res=\"{5}:{6}\" data-n=\"1\">×1</button><button type=\"button\" data-sell-res=\"{7}:{8}\" data-n=\"all\">Все</button></div></div>", [tierColor(r.tier), MonsterArt.resIcon(r.kind, r.tier), resLabel(r.kind, r.tier), r.n, money(p), r.kind, r.tier, r.kind, r.tier]);
@@ -1077,8 +1077,8 @@ const Screens = (() => {
       if (d.sellCons) {
         const c = Gear.consOf(d.sellCons);
         if (!c || !(Profile.data.backpack[d.sellCons] > 0)) return;
-        Profile.data.backpack[d.sellCons]--;
-        Profile.addCoins(Gear.sellValue(consPrice(Gear.parseCons(d.sellCons).base)));
+        const q = Profile.takeTradeStock('cons',d.sellCons,1); if (!q) return;
+        Profile.addCoins(Gear.sellValue(q.unit));
         s.msg = _t("Продано: {0}", [c.name]);
         return changed();
       }
@@ -3357,14 +3357,12 @@ const credits = {
   function mkTake(kind, a, n) {
     if (kind === 'item') return Profile.takeSaleItem(a.key);
     if (kind === 'res') { const [k, t] = a.key.split(':'); return Profile.takeRes(k, Number(t), n); }
-    if (kind === 'cons') { if ((Profile.data.backpack[a.key] || 0) < n) return false; Profile.data.backpack[a.key] -= n; Profile.save(); return true; }
-    if (Profile.ammo(a.key) < n) return false; Profile.data.ammo[a.key] -= n; Profile.save(); return true;
+    return Profile.takeTradeStock(kind,a.key,n);
   }
   function mkReturn(lot) {
     if (lot.kind === 'item') return Profile.addItem(lot.entry);
     if (lot.kind === 'res') { const [k, t] = lot.key.split(':'); return Profile.addRes(k, Number(t), lot.n); }
-    if (lot.kind === 'cons') return Profile.addConsumable(lot.key, lot.n);
-    return Profile.addAmmo(lot.key, lot.n);
+    return Profile.returnTradeStock(lot.kind,lot.key,lot.n,lot.basis);
   }
   const market = {
     html() {
@@ -3386,7 +3384,7 @@ const credits = {
         let panel = _t("<p class=\"hint\">Выберите, что продать.</p>");
         if (a) {
           const n = s.kind === 'item' ? 1 : Math.min(a.have, s.qty === 'all' ? a.have : s.qty);
-          const fair = Market.fairUnit(s.kind, a.key, a.entry, a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
+          const fair = Market.fairUnit(s.kind, a.key, a.entry, ['cons','ammo'].includes(s.kind) ? Profile.stockUnit(s.kind,a.key,n) : a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
           const qty = s.kind === 'item' ? '' : `<div class="qty-picker">${[1, 5, 10, 'all'].map((q) => `<button type="button" class="qs ${s.qty === q ? 'on' : ''}" data-mk-qty="${q}">${q === 'all' ? _t("все") : '×' + q}</button>`).join('')}</div>`;
           const prices = `<div class="qty-picker">${Market.PRICE_STEPS.map((m) => `<button type="button" class="qs ${s.mult === m ? 'on' : ''}" data-mk-mult="${m}">${money(Math.max(1, Math.round(fair * m)))}</button>`).join('')}</div>`;
           const full = (M.lots || []).length >= Village.maxLots(Profile.data.village);
@@ -3409,11 +3407,13 @@ const credits = {
         const M = Profile.data.market;
         if (!a || M.lots.length >= Village.maxLots(Profile.data.village)) return;
         const n = s.kind === 'item' ? 1 : Math.min(a.have, s.qty === 'all' ? a.have : s.qty);
-        const fair = Market.fairUnit(s.kind, a.key, a.entry, a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
-        if (Profile.data.coins < fee || !mkTake(s.kind, a, n)) return;
+        const fair = Market.fairUnit(s.kind, a.key, a.entry, ['cons','ammo'].includes(s.kind) ? Profile.stockUnit(s.kind,a.key,n) : a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
+        if (Profile.data.coins < fee) return;
+        const taken=mkTake(s.kind,a,n); if(!taken)return;
         Profile.spend(fee);
         const lot = Market.makeLot(s.kind, s.kind === 'item' ? a.entry.uid : a.key, n, price, fair, a.entry);
         lot.name = a.name;
+        if (taken.basis) lot.basis=taken.basis;
         M.lots.push(lot);
         Profile.save();
         s.sel = null; s.msg = _t("Выставлено: {0}{1} за {2}", [a.name, n > 1 ? ' × ' + n : '', money(price)]);
