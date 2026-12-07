@@ -243,6 +243,7 @@ const Screens = (() => {
   }
   function close() {
     rememberPosition();
+    if (fabIO) { fabIO.disconnect(); fabIO = null; }
     if (cur === 'lighthouse') lhLeave(st.lighthouse);
     st.alchemist.receipt = null;
     st.alchemist.msg = '';
