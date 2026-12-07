@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/solo-economy-audit.js'
+      - 'tools/solo-consumables-audit.js'
       - '.github/workflows/solo-economy-audit.yml'
   workflow_dispatch:
 permissions:
@@ -26,3 +27,21 @@ jobs:
         with:
           name: solo-economy-audit
           path: solo-economy-audit.jsonl
+  consumables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Matched combat economy screen (9600 fights)
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-consumables-audit.js 24 | tee solo-consumables-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-consumables-audit
+          path: solo-consumables-audit.jsonl
