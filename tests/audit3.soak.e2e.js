@@ -14,6 +14,7 @@ const rng = (s) => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0;
 const R = rng(SEED * 2654435761);
 const PROFILE_TIMING = arg('profile-timing', '0') === '1';
 const PACE = Number(arg('pace', 25));
+const FAST_SLEEP = arg('fast-sleep', '0') === '1';
 if (!Number.isInteger(PACE) || PACE < 5 || PACE > 100) throw new Error('--pace must be an integer from 5 to 100 ms');
 const timingStart = performance.now();
 let printedErrs = 0;
@@ -24,6 +25,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   const ctx = await b.newContext({ viewport, isMobile: VP === 'phone', hasTouch: VP === 'phone' });
   await ctx.addInitScript(() => { try { localStorage.setItem('wip-lang', 'ru'); } catch (e) {} });
   await ctx.addInitScript(timerInit);
+  if (FAST_SLEEP) await ctx.addInitScript(() => { window.GEM_FAST = true; });
   await ctx.addInitScript(seedScript(SEED));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => out.errs.push('pageerror: ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 4).map((x) => x.trim().replace(/file:\/\/\/.*\//, '')).join(' | ')));
@@ -182,7 +184,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   out.finalProfile = hp;
   if (PROFILE_TIMING) {
     const totalMs = performance.now() - timingStart;
-    out.timing = { ...battleTiming, paceSettingMs: PACE, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
+    out.timing = { ...battleTiming, paceSettingMs: PACE, fastSleep: FAST_SLEEP, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
   }
   console.log(JSON.stringify({ ...out, series: out.series }, null, 1));
   const jf = arg('json', ''); if (jf) fs.writeFileSync(jf, JSON.stringify(out, null, 1));
