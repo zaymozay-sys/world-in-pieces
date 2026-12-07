@@ -156,7 +156,7 @@ function Battle(hero, mon, player) {
   const baseSpells = ['lightning', 'fire', 'square', 'transmute', 'heal', 'chaos'];
   const extraSpells = ['strike', 'mirror', 'sacrifice', 'fury', 'tide', 'temper', 'pierce'];
   const afford = (side) => {
-    const f = S.f[side], kinds = f.isPet ? Object.keys(B.petMagic.costs) : side === 'left' && TUNE && TUNE.fullSpells ? baseSpells.concat(extraSpells) : baseSpells;
+    const f = S.f[side], kinds = f.isPet ? Object.keys(B.petMagic.costs) : side === 'left' && (TUNE?.fullSpells || player.fullSpells) ? baseSpells.concat(extraSpells) : baseSpells;
     const A = Object.fromEntries(kinds.map(kind => [kind, (f.isPet || side !== 'left' || !Hero || Hero.isSpellUnlocked(kind, hero.heroLevel)) && canAfford(side, kind)]));
     if (side === 'left') {
       for (const kind of kinds) if (simFree(kind) && f.prepUsed?.[kind]) A[kind] = false;
@@ -1064,8 +1064,9 @@ function tacticalUtility(S,h,A,locked) {
   return best;
 }
 
-function humanPlayer({ skill = 0.55, top = 4, useMagic = true, items = false, onlySpells = null } = {}) {
+function humanPlayer({ skill = 0.55, top = 4, useMagic = true, items = false, onlySpells = null, fullSpells = false } = {}) {
   return {
+    fullSpells,
     choose(S, h, afford, locked) {
       // afford: { lightning, fire, transmute, heal, chaos } — хватает ли камней на каждое заклинание отдельно
       // (true/false тоже допустимо — «хватает на всё»/«ни на что»).
