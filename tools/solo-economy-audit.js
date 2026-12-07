@@ -1,0 +1,67 @@
+/* Exhaustive economic screen: distinguish purchased-input loops from
+   value added by crafting already-owned materials. No game changes. */
+const assert=require('node:assert/strict');
+require('./sim');
+const G=global.Gear,B=global.Bestiary,F=global.Factions,E=global.Elixirs,H=global.Hero;
+const Forge=require('../js/forge'),D=require('../js/forge-data'),Market=require('../js/market'),Village=require('../js/village');
+const stats={};
+function record(kind,tier,faction,id,input,output,extra={}){
+  assert(Number.isFinite(input)&&input>0&&Number.isFinite(output)&&output>=0,JSON.stringify({kind,tier,faction,id,input,output}));
+  const s=stats[kind]??={n:0,positive:0,maxRatio:0,worst:null,byTier:{}};
+  const t=s.byTier[tier]??={n:0,positive:0,maxRatio:0};
+  const ratio=output/input;
+  s.n++;t.n++;if(output>input){s.positive++;t.positive++;}
+  t.maxRatio=Math.max(t.maxRatio,ratio);
+  if(ratio>s.maxRatio){s.maxRatio=ratio;s.worst={tier,faction,id,input,output,...extra};}
+}
+function each(slots,fn,i=0,ch=[]){
+  if(i===slots.length)return fn(ch.slice());
+  for(let j=0;j<slots[i][2].length;j++){ch.push(j);each(slots,fn,i+1,ch);ch.pop();}
+}
+const top=Math.max(...Market.PRICE_STEPS),rate=Village.feeRate({hall:5});
+const sale=(e)=>{const it=G.item(e);return G.sellValue(Math.round(it.price*G.wearFactor(e)),it.tier);};
+const market=(kind,key,e)=>{const p=Math.max(1,Math.round(Market.fairUnit(kind,key,e)*top));return Math.max(0,p-Market.fee(p,rate));};
+for(const faction of F.ORDER){
+  const shop=p=>Math.round(p*F.perk(faction,'shop')), forge=p=>Math.round(p*F.perk(faction,'forge'));
+  for(let t=1;t<=10;t++){
+    for(const k of Object.keys(B.RESOURCES)){
+      const cost=shop(3*B.resPrice(k,t));
+      record('buyResourceSell',t,faction,k,cost,B.resSellPrice(k,t));
+      record('buyResourceMarket',t,faction,k,cost,market('res',k+':'+t,null));
+    }
+    for(const b of G.itemsFor(faction).filter(i=>i.rarity!=='epic')){
+      const e=G.makeEntry(b.id,t),cost=shop(G.item(e).price);
+      record('buyGearSell',t,faction,b.id,cost,sale(e));
+      record('buyGearMarket',t,faction,b.id,cost,market('item',e.uid,e));
+    }
+    for(const b of G.craftFor(faction,t)){
+      const rec=D.craft[b.id]?.[t];if(!rec)continue;
+      const e=G.makeEntry(b.id,t);
+      each(rec.slots,ch=>{
+        const p=Forge.plan({mode:'craft',itemId:b.id,tier:t},ch);assert(p.ok);
+        const cost=forge(p.coins)+p.res.reduce((v,r)=>v+r.n*shop(3*B.resPrice(r.kind,r.tier)),0);
+        const own=forge(p.coins)+p.res.reduce((v,r)=>v+r.n*B.resSellPrice(r.kind,r.tier),0);
+        record('craftPurchasedSell',t,faction,b.id,cost,sale(e),{ch});
+        record('craftPurchasedMarket',t,faction,b.id,cost,market('item',e.uid,e),{ch});
+        record('craftOwnedSell',t,faction,b.id,own,sale(e),{ch});
+        record('craftOwnedMarket',t,faction,b.id,own,market('item',e.uid,e),{ch});
+      });
+    }
+    if(t<10)for(const b of G.ITEMS.filter(i=>!i.faction||i.faction===faction)){
+      const rec=D.upgrade[b.id]?.[t];if(!rec)continue;
+      const e=G.makeEntry(b.id,t),next={...e,tier:t+1};
+      each(rec.slots,ch=>{
+        const p=Forge.plan({mode:'upgrade',entry:e},ch);assert(p.ok);
+        const cost=forge(p.coins)+p.res.reduce((v,r)=>v+r.n*shop(3*B.resPrice(r.kind,r.tier)),0);
+        record('upgradePurchasedSell',t,faction,b.id,cost+sale(e),sale(next),{ch});
+        record('upgradePurchasedMarket',t,faction,b.id,cost+market('item',e.uid,e),market('item',e.uid,next),{ch});
+      });
+    }
+    for(const kind of E.ORDER.filter(k=>!E.KINDS[k].noBrew)){
+      const pool=Forge.ownList(kind,t);if(!pool.length)continue;
+      const costs=pool.map(k=>E.price(t,kind)+E.need(t)*shop(3*B.resPrice(k,t)));
+      console.log(JSON.stringify({kind:'elixir',faction,tier:t,elixir:kind,fee:E.price(t,kind),minPurchasedCost:Math.min(...costs),maxPurchasedCost:Math.max(...costs),referenceLoot:Balance.economy.battleLoot[t-1]}));
+    }
+  }
+}
+for(const [kind,result] of Object.entries(stats))console.log(JSON.stringify({kind:'economic-screen',scenario:kind,...result}));
