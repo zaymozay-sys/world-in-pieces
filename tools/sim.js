@@ -83,7 +83,7 @@ function makeHero(o) {
   const dmg = (o.dmg != null ? o.dmg : (Hero ? Hero.dmgMult(o.level || 1) : 1)) * (bless === 'might' ? 1 + World.BLESSINGS.might.amount / 100 : 1);
   return { side: 'left', soloPreparation:soloPrep(), soloSupportCosts:!TUNE||TUNE.soloSupportCosts===true, heroLevel: o.level || 1, level: o.level || 1, name: fac.hero, faction: o.faction, fac, gear, stats, weaponPerk: Gear.weaponPerk(gear), base, max, hp: max, dmg, buffs: [], haste: false, magic: false,
     counts: { sapphire: 0, ruby: 0, emerald: 0, onyx: 0 }, charge: 0, ability: null, bag: o.bag ? { ...o.bag } : {},
-    stats0: stats, elx: {}, elxUsed: {}, elxPlan: { ...elx }, elxCds: {}, elxExtra: Math.max(0, o.elxExtra || 0), bless, ammo: { ...o.ammo }, turnNo: 0, noFx: o.elxFx === false, critExtra: 0 };
+    stats0: stats, elx: {}, elxUsed: {}, elxPlan: { ...elx }, powerAudit: o.powerAudit || null, elxCds: {}, elxExtra: Math.max(0, o.elxExtra || 0), bless, ammo: { ...o.ammo }, turnNo: 0, noFx: o.elxFx === false, critExtra: 0 };
 }
 function makeMonster(id, tier, o = {}) {
   const m = Bestiary.MONSTERS[id];
@@ -580,6 +580,7 @@ function Battle(hero, mon, player) {
     if (kind === 'endure') { h.endure = true; return; }              // 2.0.7: «Стойкость»; «Вкусный корм» в симуляторе без питомца не действует
     if (kind === 'food') return;
     Elixirs.drink(h.elx, kind, t, h.elxExtra); h.elxUsed[kind] = false;
+    if (kind === 'power' && h.powerAudit?.turns && h.elx.power) h.elx.power.left = h.powerAudit.turns;
     if (K.haste) h.haste = true;                                       // 2.0.7: «Тоник скорости» — дополнительный ход
     // Тоник дороги повышает предел ХП, но не лечит (game.js: elxRecalc).
     recalcElixir(h);
@@ -590,8 +591,8 @@ function Battle(hero, mon, player) {
       const K = Elixirs.KINDS[kind];
       if (K.mode === 'long' || kind === 'endure') drinkElixir(kind);
       else if (kind === 'power') {
-        const mv = heroMoves(S, null, false, -1);
-        if ((mv.length && mv[0].dmg >= (S.bigHit || 6)) || h.turnNo >= 6) drinkElixir(kind);
+        const mv = heroMoves(S, h.powerAudit?.selective ? lockedCells('left') : null, false, -1);
+        if ((mv.length && mv[0].dmg >= (S.bigHit || 6)) || (!h.powerAudit?.selective && h.turnNo >= 6)) drinkElixir(kind);
       } else if (!(h.elxCds[kind] > 0)) {
         if (kind === 'health' && h.hp < h.max * 0.5) drinkElixir(kind);
         else if (kind === 'stones' && h.turnNo >= 2) drinkElixir(kind);
@@ -1179,7 +1180,7 @@ const PLAYERS = {
 };
 
 /* ---------- серия боёв ---------- */
-function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic } = {}) {
+function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit } = {}) {
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
   const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
@@ -1193,7 +1194,7 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
   for (let k = 0; k < n; k++) {
     seed((h ^ Math.imul(k + 1, 2654435761)) >>> 0);
     const g = typeof gear === 'function' ? gear() : gear;
-    const hero = makeHero({ faction, level, gear: g, baseHp, extra, bag, ammo, bless, elixirs, elxExtra, elxFx });
+    const hero = makeHero({ faction, level, gear: g, baseHp, extra, bag, ammo, bless, elixirs, elxExtra, elxFx, powerAudit });
     if(Number.isFinite(startHpFraction))hero.hp=Math.max(1,Math.min(hero.max,Math.round(hero.max*startHpFraction)));
     if(Number.isInteger(startMagic)&&startMagic>=0)for(const k of MAGIC_NAMES)hero.counts[k]=startMagic;
     if (pet) { hero.petF = Pets.petFighter(Pets.makePet(pet.species, pet.tier)); hero.petF.fedBonus = (pet.fed ? (Pets.FEED_BONUS || 1.25) : 1) * (pet.scale || 1); }

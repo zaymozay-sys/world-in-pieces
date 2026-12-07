@@ -1,0 +1,66 @@
+name: Solo economy audit
+on:
+  pull_request:
+    paths:
+      - 'tools/solo-economy-audit.js'
+      - 'tests/solo-stock-basis.test.js'
+      - 'tests/solo-alchemy-batch.e2e.js'
+      - 'js/elixirs.js'
+      - 'js/market.js'
+      - 'js/inventory.js'
+      - 'js/screens.js'
+      - 'tools/solo-consumables-audit.js'
+      - '.github/workflows/solo-economy-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node tests/solo-stock-basis.test.js
+      - name: Purchased and gathered resource economic screen
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-economy-audit.js | tee solo-economy-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-economy-audit
+          path: solo-economy-audit.jsonl
+  consumables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Matched combat economy screen (17280 fights)
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-consumables-audit.js 24 | tee solo-consumables-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-consumables-audit
+          path: solo-consumables-audit.jsonl
+  alchemy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/elixirs.test.js
+      - run: node tests/solo-alchemy-batch.e2e.js

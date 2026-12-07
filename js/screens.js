@@ -950,7 +950,7 @@ const Screens = (() => {
           + shopSection(s, 'resources', tierPicker(top, rt, 'restier') + '<div class="card-list">' + res + '</div>');
       } else {
         const items = salePanel(s);
-        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(consPrice(Gear.parseCons(k).base))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
+        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
         const res = Profile.resList().map((r) => {
           const p = Bestiary.resSellPrice(r.kind, r.tier);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2} × {3}</span><span class=\"item-foot\">За штуку: {4}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-sell-res=\"{5}:{6}\" data-n=\"1\">×1</button><button type=\"button\" data-sell-res=\"{7}:{8}\" data-n=\"all\">Все</button></div></div>", [tierColor(r.tier), MonsterArt.resIcon(r.kind, r.tier), resLabel(r.kind, r.tier), r.n, money(p), r.kind, r.tier, r.kind, r.tier]);
@@ -1077,8 +1077,8 @@ const Screens = (() => {
       if (d.sellCons) {
         const c = Gear.consOf(d.sellCons);
         if (!c || !(Profile.data.backpack[d.sellCons] > 0)) return;
-        Profile.data.backpack[d.sellCons]--;
-        Profile.addCoins(Gear.sellValue(consPrice(Gear.parseCons(d.sellCons).base)));
+        const q = Profile.takeTradeStock('cons',d.sellCons,1); if (!q) return;
+        Profile.addCoins(Gear.sellValue(q.unit));
         s.msg = _t("Продано: {0}", [c.name]);
         return changed();
       }
@@ -3224,12 +3224,12 @@ const credits = {
       const state = lock ? 'locked' : !res ? 'res' : Profile.data.coins < fee ? 'coin' : 'ready';
       const status = state === 'locked' ? _t("Не варится") : state === 'res' ? _t("Не хватает ресурсов") : state === 'coin' ? _t("Не хватает монет") : _t("Доступно");
       const ingredient = res && !lock ? `<span class="alch-ingredient">${MonsterArt.resIcon(res.kind,res.tier)}<span>${resLabel(res.kind,res.tier)} · ${Elixirs.need(et)} / ${res.n}</span></span>` : '';
-      return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name, color: tierColor(et), have,
+      return shelfCard('alchemist', { key, icon: Elixirs.icon(k, et), title: K.name + (Elixirs.brewOutput(k)>1 ? ' × '+Elixirs.brewOutput(k) : ''), color: tierColor(et), have,
         sub: `${Elixirs.describe(k, et).replace(/[.]$/, '')}. ${_t("Нужно: {0 ресурс|ресурса|ресурсов} (цвет «{1}»)", [Elixirs.need(et), Tiers.get(et).name])}${res ? '' : ` — ${ownNames(k, et)}`}`,
-        price: money(fee), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
+        price: money(fee) + (Elixirs.brewOutput(k)>1 ? ' · '+_t("за варку") : ''), lock, disabled: false }).replace('class="sh-card', `data-alch-state="${state}" class="sh-card`).replace('<div class="sh-foot">', `${status ? `<small class="alch-status">${villageStateIcon(state)}<span>${status}</span></small>` : ''}${ingredient}<div class="sh-foot">`);
     }).join('');
     const lines = Object.entries(b).map(([key, q]) => { const [kind, tr] = key.split(':'); const fee = Elixirs.price(Number(tr), kind);
-      return { key, qty: q, label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
+      return { key, qty: q * Elixirs.brewOutput(kind), label: `${Elixirs.KINDS[kind].name} <small>${Tiers.get(Number(tr)).name}</small>`, cost: money(fee * q) }; });
     const units = elixUnits(b), plan = planOrder(units);
     const fullPrice = units.reduce((sum,u) => sum + u.fee, 0);
     return `<div class="sh-grid alch-shelf">${cards}</div>${basketPanel('alchemist', lines, money(fullPrice), plan.problem)}`;
@@ -3290,7 +3290,7 @@ const credits = {
       extra = extra.replace('style="--t:#37c46a"><div class="card-body">', 'style="--t:#37c46a">' + specialArt('items/key-emerald') + '<div class="card-body">')
         .replace('style="--t:#4fa3d8"><div class="card-body">', 'style="--t:#4fa3d8">' + specialArt('items/potion-breath') + '<div class="card-body">');
       if (dd.breath) extra += _t("<p class=\"hint\">Зелье подводного дыхания готово — ныряйте у серебряного сундука.</p>");
-      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Алхимик\">{0}\n        <div class=\"screen-body tavern-body\"{1}><div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n          <div class=\"npc-say\"><b>Тётушка Жабка, алхимик</b><p class=\"hint\">{3}</p></div></div>\n          {4}\n          <div class=\"card-list\">{5}{6}</div>\n          <h3>Эликсиры</h3><p class=\"hint\">Эликсиры пьются в бою, в любой свой ход, бесплатно (ход не тратится): Сила — на один ход, перед ударом; Броня, Блок, Рикошет, Ярость и Хитрость — на 10 ходов; Жизнь — сразу, раз в ход; Камни и Превращение — сразу, раз в 3 хода. Нужно {7 одинаковый ресурс|одинаковых ресурса|одинаковых ресурсов} цвета эликсира и монеты за работу.</p>\n          {8}\n          <div class=\"card-list\">{9}</div></div></div>", [head(_t("Алхимик")), sceneStyle('alchemist'), npcPortrait('alchemist', '#6f8a4a', '#f2d24a'), s.msg || _t("Ква! Неси добычу — сварю такое, чего в Лавке не купишь."), tipBox('alchemist', _t("Здесь же варятся «Живой ключ» и зелье подводного дыхания — карточки появляются, когда они нужны по поручениям.")), extra, cards, Elixirs.need(1), tierPicker(Math.max(1, Hero.tierFor(Profile.level())), s.etier || 1, 'elix-tier'), elixShelf(s)]);
+      return _t("<div class=\"modal\" role=\"dialog\" aria-label=\"Алхимик\">{0}\n        <div class=\"screen-body tavern-body\"{1}><div class=\"npc-row\"><span class=\"npc-portrait\">{2}</span>\n          <div class=\"npc-say\"><b>Тётушка Жабка, алхимик</b><p class=\"hint\">{3}</p></div></div>\n          {4}\n          <div class=\"card-list\">{5}{6}</div>\n          <h3>Эликсиры</h3><p class=\"hint\">Эликсиры пьются в бою, в любой свой ход, бесплатно (ход не тратится): Сила — на один ход, перед ударом; Броня, Блок, Рикошет, Ярость и Хитрость — на 10 ходов; Жизнь — сразу, раз в ход; Камни и Превращение — сразу, раз в 3 хода. Нужно {7 одинаковый ресурс|одинаковых ресурса|одинаковых ресурсов} цвета эликсира и монеты за работу. Одна варка Силы даёт два эликсира; остальные — по одному.</p>\n          {8}\n          <div class=\"card-list\">{9}</div></div></div>", [head(_t("Алхимик")), sceneStyle('alchemist'), npcPortrait('alchemist', '#6f8a4a', '#f2d24a'), s.msg || _t("Ква! Неси добычу — сварю такое, чего в Лавке не купишь."), tipBox('alchemist', _t("Здесь же варятся «Живой ключ» и зелье подводного дыхания — карточки появляются, когда они нужны по поручениям.")), extra, cards, Elixirs.need(1), tierPicker(Math.max(1, Hero.tierFor(Profile.level())), s.etier || 1, 'elix-tier'), elixShelf(s)]);
     },
     click(b) {
       const s = st.alchemist, d = b.dataset;
@@ -3299,7 +3299,7 @@ const credits = {
       if (d.sh === 'pay' && d.shId === 'alchemist') {
         const bk = basketOf('alchemist'), plan = planOrder(elixUnits(bk));
         if (!basketCount('alchemist') || plan.problem || !takeOrder(plan)) return;
-        let n = 0; for (const [key, q] of Object.entries(bk)) { const [kind, tr] = key.split(':'); Profile.addElixir(kind, Number(tr), q); n += q; }
+        let n = 0; for (const [key, q] of Object.entries(bk)) { const [kind, tr] = key.split(':'); const out=q*Elixirs.brewOutput(kind); Profile.addElixir(kind, Number(tr), out); n += out; }
         st.alchemist.basket = {};
         s.msg = _t("Готово: {0}. Ква!", [_nn(n, 'эликсир', 'эликсира', 'эликсиров')]);
         const entries = Object.entries(bk);
@@ -3324,11 +3324,12 @@ const credits = {
         return brewComplete(s, _t("Зелье подводного дыхания") + ' × 1', 400);
       }
       if (d.elixBrew !== undefined) {
-        const et = s.etier || 1, res = elixStack(et, d.elixBrew), fee = Elixirs.price(et, d.elixBrew);
+        if(!Elixirs.KINDS[d.elixBrew]||Elixirs.KINDS[d.elixBrew].noBrew)return;
+        const et = s.etier || 1, res = elixStack(et, d.elixBrew), fee = Elixirs.price(et, d.elixBrew), out=Elixirs.brewOutput(d.elixBrew);
         if (!res || Profile.data.coins < fee || !Profile.takeRes(res.kind, res.tier, Elixirs.need(et))) return;
-        Profile.spend(fee); Profile.addElixir(d.elixBrew, et, 1);
+        Profile.spend(fee); Profile.addElixir(d.elixBrew, et, out);
         s.msg = _t("Готово: {0}, цвет «{1}». Ква!", [Elixirs.KINDS[d.elixBrew].name, Tiers.get(et).name]);
-        return brewComplete(s, Elixirs.KINDS[d.elixBrew].name + ' × 1 · ' + Tiers.get(et).name + ' — ' + _t("в сумке"), fee, Elixirs.icon(d.elixBrew, et));
+        return brewComplete(s, Elixirs.KINDS[d.elixBrew].name + ' × '+out+' · ' + Tiers.get(et).name + ' — ' + _t("в сумке"), fee, Elixirs.icon(d.elixBrew, et));
       }
       if (d.brew === undefined) return;
       const rc = RECIPES[Number(d.brew)], stack = alchStack(rc.res, rc.out), fee = alchFee(rc);
@@ -3357,14 +3358,12 @@ const credits = {
   function mkTake(kind, a, n) {
     if (kind === 'item') return Profile.takeSaleItem(a.key);
     if (kind === 'res') { const [k, t] = a.key.split(':'); return Profile.takeRes(k, Number(t), n); }
-    if (kind === 'cons') { if ((Profile.data.backpack[a.key] || 0) < n) return false; Profile.data.backpack[a.key] -= n; Profile.save(); return true; }
-    if (Profile.ammo(a.key) < n) return false; Profile.data.ammo[a.key] -= n; Profile.save(); return true;
+    return Profile.takeTradeStock(kind,a.key,n);
   }
   function mkReturn(lot) {
     if (lot.kind === 'item') return Profile.addItem(lot.entry);
     if (lot.kind === 'res') { const [k, t] = lot.key.split(':'); return Profile.addRes(k, Number(t), lot.n); }
-    if (lot.kind === 'cons') return Profile.addConsumable(lot.key, lot.n);
-    return Profile.addAmmo(lot.key, lot.n);
+    return Profile.returnTradeStock(lot.kind,lot.key,lot.n,lot.basis);
   }
   const market = {
     html() {
@@ -3386,7 +3385,7 @@ const credits = {
         let panel = _t("<p class=\"hint\">Выберите, что продать.</p>");
         if (a) {
           const n = s.kind === 'item' ? 1 : Math.min(a.have, s.qty === 'all' ? a.have : s.qty);
-          const fair = Market.fairUnit(s.kind, a.key, a.entry, a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
+          const fair = Market.fairUnit(s.kind, a.key, a.entry, ['cons','ammo'].includes(s.kind) ? Profile.stockUnit(s.kind,a.key,n) : a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
           const qty = s.kind === 'item' ? '' : `<div class="qty-picker">${[1, 5, 10, 'all'].map((q) => `<button type="button" class="qs ${s.qty === q ? 'on' : ''}" data-mk-qty="${q}">${q === 'all' ? _t("все") : '×' + q}</button>`).join('')}</div>`;
           const prices = `<div class="qty-picker">${Market.PRICE_STEPS.map((m) => `<button type="button" class="qs ${s.mult === m ? 'on' : ''}" data-mk-mult="${m}">${money(Math.max(1, Math.round(fair * m)))}</button>`).join('')}</div>`;
           const full = (M.lots || []).length >= Village.maxLots(Profile.data.village);
@@ -3409,11 +3408,13 @@ const credits = {
         const M = Profile.data.market;
         if (!a || M.lots.length >= Village.maxLots(Profile.data.village)) return;
         const n = s.kind === 'item' ? 1 : Math.min(a.have, s.qty === 'all' ? a.have : s.qty);
-        const fair = Market.fairUnit(s.kind, a.key, a.entry, a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
-        if (Profile.data.coins < fee || !mkTake(s.kind, a, n)) return;
+        const fair = Market.fairUnit(s.kind, a.key, a.entry, ['cons','ammo'].includes(s.kind) ? Profile.stockUnit(s.kind,a.key,n) : a.unit) * n, price = Math.max(1, Math.round(fair * s.mult)), fee = Market.fee(price, Village.feeRate(Profile.data.village));
+        if (Profile.data.coins < fee) return;
+        const taken=mkTake(s.kind,a,n); if(!taken)return;
         Profile.spend(fee);
         const lot = Market.makeLot(s.kind, s.kind === 'item' ? a.entry.uid : a.key, n, price, fair, a.entry);
         lot.name = a.name;
+        if (taken.basis) lot.basis=taken.basis;
         M.lots.push(lot);
         Profile.save();
         s.sel = null; s.msg = _t("Выставлено: {0}{1} за {2}", [a.name, n > 1 ? ' × ' + n : '', money(price)]);
