@@ -374,7 +374,7 @@ const Medals = (() => {
   const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000);
   function dailyStep(state, day) {
     const s = state || { last: '', n: 0 };
-    if (s.last === day) return s;
+    if (s.last && day <= s.last) return s;
     if (s.last && prevDay(day) === s.last) return { last: day, n: s.n + 1, frz: s.frz };
     // 2.4.1: «день заморозки» — один пропущенный день серию не обнуляет (не чаще раза в 7 дней); серия не растёт за пропущенный день
     if (s.last && s.n > 0 && prevDay(prevDay(day)) === s.last && !(s.frz && daysBetween(s.frz, day) < 7)) return { last: day, n: s.n + 1, frz: day, froze: true };
