@@ -20,6 +20,8 @@ jobs:
         include:
           - faction: dwarf
             repair: recover
+          - faction: dwarf
+            repair: live-default
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
