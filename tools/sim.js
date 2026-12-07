@@ -210,6 +210,7 @@ function Battle(hero, mon, player) {
     let pass = 0;
     while (bon) {
       pass++;
+      if(side==='left'&&bon.some(n=>n>=3))S.stats.fiveWaves=(S.stats.fiveWaves||0)+1;
       let dmg = 0, charge = 0;
       for (let i = 0; i < 36; i++) {
         if (!bon[i]) continue;
@@ -402,7 +403,10 @@ function Battle(hero, mon, player) {
       return S.over ? 1 : 2;
     }
     spend(side, kind);
-    if (kind === 'strike') hit(side, Combat.strikeDamage(f), true);
+    if (kind === 'strike') {
+      hit(side, Combat.strikeDamage(f), true);
+      if(side==='left'&&Combat.enemyDefeated(S.f.right))S.stats.strikeFinish=true;
+    }
     else if (kind === 'mirror') Combat.applyMirror(f);
     else if (kind === 'sacrifice') Combat.applySacrifice(f);
     else if (kind === 'fury') Combat.applyFury(f);
