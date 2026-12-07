@@ -1,0 +1,81 @@
+// Actual browser Profile: exhaustive quest reward and persistence audit.
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {launch}=require('../tools/browser');
+const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
+(async()=>{
+ const b=await launch();
+ try{
+  const p=await b.newPage({locale:'ru-RU'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(url+'#dev-map-village');
+  await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Quests!=='undefined'&&!!Profile.data);
+  const result=await p.evaluate(()=>{
+   const check=(x,msg)=>{if(!x)throw Error(msg);};
+   const rows=[];
+   for(const level of [1,100]){
+    const d=Profile.data;
+    d.xp=Hero.totalFor(level);
+    d.wins=25;
+    d.coins=100000;
+    d.quests={};d.accepted={};
+    d.bestiary=Object.fromEntries(Bestiary.ORDER.slice(0,15).concat(['captain','glowmaw','coralhulk','stormray','tidecaller','thornback']).map(k=>[k,{wins:1,tier:1}]));
+    d.seen=Object.fromEntries(Object.keys(d.bestiary).map(k=>[k,1]));
+    d.resources=Object.fromEntries(Object.keys(Bestiary.RESOURCES).slice(0,6).map(k=>[k+':1',10]));
+    d.items=Array.from({length:10},()=>Gear.makeEntry('amulet-copper',1));
+    d.loadout=Gear.emptyLoadout();d.loadout.amulet=d.items[0].uid;
+    d.chestOpened=true;d.xchests={ruby:true,emerald:true};
+    d.ship={...(d.ship||{}),fixed:true};d.island={chestTaken:true};
+    d.junkSold=10;d.decor={...(d.decor||{}),own:{a:1,b:1,c:1}};
+    d.puzzle={...(d.puzzle||{}),total:1};d.run={...(d.run||{}),best:3};
+    d.trophies={example:1};d.elixirs={...(d.elixirs||{}),bag:{}};d.backpack={};
+    // Quest goals below are supplied by fixture rather than actual combat or navigation.
+    for(const q of Quests.LIST){
+     check(!Quests.canClaim(d,q.id),'claim before accept '+q.id);
+     check(Quests.accept(q.id),'accept '+q.id);
+     check(!Quests.accept(q.id),'duplicate accept '+q.id);
+     if(q.id==='isle-4')for(const id of ['islandCamp','islandLookout','islandWreckage']){
+      check(Quests.recordIslandClue(d,id),'clue '+id);check(!Quests.recordIslandClue(d,id),'duplicate clue '+id);
+     }
+     if(q.id==='isle-5'){check(!Quests.solveIslandSignal(d,'wrong'),'wrong signal');check(Quests.solveIslandSignal(d,'storm-light-depart'),'signal');}
+     if(q.id==='level-2'||q.id==='lh-level'||q.id==='bob-3'){
+      if(level===1){check(!Quests.canClaim(d,q.id),'premature level claim '+q.id);d.xp=Hero.totalFor(q.id==='level-2'?2:q.id==='lh-level'?8:5);}
+     }
+     const before={coins:d.coins,items:d.items.length,bag:{...d.backpack},elix:{...d.elixirs.bag}};
+     const tier=Hero.tierFor(Profile.level());
+     check(Quests.canClaim(d,q.id),'claimable '+q.id);
+     check(Quests.claim(q.id),'claim '+q.id);
+     check(d.coins-before.coins===(q.reward.coins||0),'coins '+q.id);
+     check(d.items.length-before.items===(q.reward.item?1:0),'item quantity '+q.id);
+     if(q.reward.item)check(d.items.at(-1).id===q.reward.item,'item identity '+q.id);
+     for(const [k,n] of Object.entries(q.reward.cons||{})){
+      if(k==='potion'||k==='elixir'){
+       const key=(k==='potion'?'health':'power')+':'+tier;
+       check((d.elixirs.bag[key]||0)-(before.elix[key]||0)===n,'elixir '+q.id);
+      }else{
+       const key=Gear.COLORED.includes(k)?Gear.tierKey(k,tier):k;
+       check((d.backpack[key]||0)-(before.bag[key]||0)===n,'cons '+q.id);
+      }
+     }
+     if(q.reward.key)check(d.chestKey,'sapphire key');
+     if(q.reward.keyRuby)check(d.xkeys.ruby,'ruby key');
+     if(q.reward.diary)check(d.diary,'diary');
+     const snapshot=JSON.stringify([d.coins,d.items,d.backpack,d.elixirs.bag]);
+     check(!Quests.claim(q.id),'duplicate reward '+q.id);
+     check(snapshot===JSON.stringify([d.coins,d.items,d.backpack,d.elixirs.bag]),'mutated on repeat '+q.id);
+     rows.push({level,id:q.id,coins:q.reward.coins||0,tier});
+    }
+    for(const c of Quests.CHAINS)check(Quests.chainProgress(d,c.id).complete,'chain incomplete '+c.id);
+   }
+   Profile.save();
+   return rows;
+  });
+  assert.equal(result.length,68);
+  await p.reload();
+  await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Quests!=='undefined');
+  assert.equal(await p.evaluate(()=>Quests.LIST.filter(q=>Profile.data.quests[q.id]&&!Quests.canClaim(Profile.data,q.id)).length),34);
+  assert.deepEqual(errors,[]);
+  console.log('Quest rewards: '+result.length+' actual Profile claims, 34 unique quests, 4 chains, reload and duplicate prevention OK');
+  for(const row of result)console.log(JSON.stringify(row));
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
