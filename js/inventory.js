@@ -633,12 +633,12 @@ const Profile = (() => {
       const e = Gear.makeEntry(pieces[Math.floor(Math.random() * pieces.length)].id, Math.max(1, tier));
       data.items.push(e); save(); return e;
     },
-    // 2.0.7: «Легенда Подземелий» — по вещи за рекордные этажи 10, 15, 20, 25, 30; возвращает список новых вещей
+    // 2.0.7: «Легенда Подземелий» — по вещи за рекордные этажи 10, 15, 20, 25, 30, 35, 40; возвращает список новых вещей
     legendAward(best, tier) {
       const got = data.legendGiven = data.legendGiven || {}, out = [];
       if (tier < Gear.LATE_MIN_TIER) return out;
-      const ids = ['legend-blade', 'legend-crown', 'legend-robe', 'legend-gloves', 'legend-amulet'];
-      [10, 15, 20, 25, 30].forEach((f, i) => {
+      const ids = ['legend-blade', 'legend-crown', 'legend-robe', 'legend-gloves', 'legend-amulet', 'legend-legs', 'legend-shoulders'];
+      [10, 15, 20, 25, 30, 35, 40].forEach((f, i) => {
         if (best >= f && !got[f]) { got[f] = true; const e = Gear.makeEntry(ids[i], Math.max(1, tier)); data.items.push(e); out.push(e); }
       });
       if (out.length) save();
