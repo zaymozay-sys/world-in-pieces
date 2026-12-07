@@ -20,6 +20,11 @@ jobs:
         mode: [desktop, phone]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original graphics are untouched
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code "${{ github.event.pull_request.base.sha }}" HEAD -- art/ js/art-files.js js/art.js
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
