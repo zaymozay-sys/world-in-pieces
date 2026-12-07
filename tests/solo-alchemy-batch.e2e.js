@@ -27,17 +27,23 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
   await pay.click();
   const state=()=>p.evaluate(()=>({coins:Profile.data.coins,power:Profile.data.elixirs.bag['power:1']||0,health:Profile.data.elixirs.bag['health:1']||0,fang:Profile.res('fang',1),hide:Profile.res('hide',1)}));
   assert.deepEqual(await state(),{coins:initial.coins-initial.fee,power:2,health:0,fang:2,hide:2});
-  await p.locator('[data-brew-dismiss]').evaluate(e=>e.click());
-  // Re-render replaces controls after each order; dispatch subsequent clicks on the current DOM.
-  const click=async loc=>loc.evaluate(e=>{if(e.disabled)throw Error('disabled control');e.click();});
-  await click(inc('power'));
-  await click(inc('power'));
-  assert(await pay.isDisabled(),'not enough for two brews');
-  await click(p.locator('[data-sh="dec"][data-sh-id="alchemist"][data-sh-key="power:1"]'));
-  await click(inc('health'));
-  await click(pay);
+  // Reopen the alchemist explicitly; the map may redraw after the receipt.
+  // Use one browser task for each independent transaction, with actual DOM handlers.
+  const second=await p.evaluate(()=>{
+    Screens.close();Screens.open('alchemist');
+    const click=(sel)=>{const e=document.querySelector(sel);if(!e||e.disabled)throw Error('Missing/disabled '+sel+' screen='+Screens.screen);e.click();};
+    const power='[data-sh="inc"][data-sh-id="alchemist"][data-sh-key="power:1"]';
+    const pay='[data-sh="pay"][data-sh-id="alchemist"]';
+    click(power);click(power);
+    const blocked=document.querySelector(pay)?.disabled;
+    click('[data-sh="dec"][data-sh-id="alchemist"][data-sh-key="power:1"]');
+    click('[data-sh="inc"][data-sh-id="alchemist"][data-sh-key="health:1"]');
+    click(pay);
+    return {blocked,receipt:document.querySelector('.brew-receipt')?.textContent};
+  });
+  assert.equal(second.blocked,true,'not enough for two brews');
+  assert.match(second.receipt||'',/3/);
   assert.deepEqual(await state(),{coins:initial.coins-2*initial.fee-initial.healthFee,power:4,health:1,fang:0,hide:0});
-  assert.match(await p.locator('.brew-receipt').innerText(),/3/);
   assert.deepEqual(errors,[]);
   console.log('Alchemist: power double output, exact debit, insufficient stock, mixed basket and receipt OK');
  }finally{await b.close();}
