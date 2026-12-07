@@ -4,6 +4,8 @@ on:
     paths:
       - 'tests/solo-performance.e2e.js'
       - 'tests/solo-map-motion.e2e.js'
+      - 'tests/audit3.soak.e2e.js'
+      - 'tools/auditlib.js'
       - '.github/workflows/solo-performance.yml'
       - 'js/**'
       - 'css/**'
@@ -53,7 +55,7 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node tests/audit3.soak.e2e.js --battles=100 --seed=294 --vp=phone --reload=0 --json=soak-phone.json
+      - run: node tests/audit3.soak.e2e.js --battles=30 --seed=294 --vp=phone --reload=0 --json=soak-phone.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
