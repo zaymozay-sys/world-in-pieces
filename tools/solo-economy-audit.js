@@ -65,3 +65,38 @@ for(const faction of F.ORDER){
   }
 }
 for(const [kind,result] of Object.entries(stats))console.log(JSON.stringify({kind:'economic-screen',scenario:kind,...result}));
+
+/* Resource exchange: exhaustive legal quantities, plus shop-to-exchange-to-sale
+   paths across adjacent colours. The 90% nominal rule is tested independently
+   of the changing sale multiplier. */
+const exchange={checks:0,valid:0,nominalViolations:0,sellValueGains:0,maxSellRatio:0,worst:null,purchasedGains:0,maxPurchasedRatio:0};
+for(const k of Object.keys(B.RESOURCES))for(let from=1;from<=10;from++)for(const to of [from-1,from+1]){
+  if(to<1||to>10)continue;
+  for(let n=1;n<=B.EXCHANGE.maxTake;n++){
+    const q=B.exchangeQuote(k,from,to,n);exchange.checks++;
+    assert(q);if(!q.ok)continue;exchange.valid++;
+    const nominalIn=n*B.resPrice(k,from),nominalOut=q.give*B.resPrice(k,to);
+    if(nominalOut*10>nominalIn*9)exchange.nominalViolations++;
+    const sellIn=n*B.resSellPrice(k,from),sellOut=q.give*B.resSellPrice(k,to);
+    const ratio=sellOut/sellIn;
+    if(ratio>1)exchange.sellValueGains++;
+    if(ratio>exchange.maxSellRatio){exchange.maxSellRatio=ratio;exchange.worst={k,from,to,n,give:q.give,sellIn,sellOut};}
+    for(const faction of F.ORDER){
+      const cost=n*Math.round(3*B.resPrice(k,from)*F.perk(faction,'shop'));
+      const fair=Market.fairUnit('res',k+':'+to,null)*q.give,price=Math.round(fair*top);
+      const out=Math.max(sellOut,price-Market.fee(price,rate));
+      if(out>cost)exchange.purchasedGains++;
+      exchange.maxPurchasedRatio=Math.max(exchange.maxPurchasedRatio,out/cost);
+    }
+  }
+}
+assert.equal(exchange.nominalViolations,0);
+console.log(JSON.stringify({kind:'exchange-screen',...exchange}));
+/* Brewing with loot from actual resource sources. Compute sale opportunity cost,
+   not nominal shop prices; report cost relative to reference victory loot. */
+for(let tier=1;tier<=10;tier++)for(const kind of E.ORDER.filter(k=>!E.KINDS[k].noBrew)){
+  const available=Forge.ownList(kind,tier).filter(k=>Forge.sourceOf(k,tier));
+  if(!available.length){console.log(JSON.stringify({kind:'elixir-source-gap',tier,elixir:kind}));continue;}
+  const options=available.map(k=>({resource:k,cost:E.price(tier,kind)+E.need(tier)*B.resSellPrice(k,tier)})).sort((a,b)=>a.cost-b.cost);
+  console.log(JSON.stringify({kind:'gathered-elixir',tier,elixir:kind,min:options[0],max:options.at(-1),referenceLoot:Balance.economy.battleLoot[tier-1]}));
+}
