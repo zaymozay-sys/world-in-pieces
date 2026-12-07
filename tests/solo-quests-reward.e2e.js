@@ -39,7 +39,7 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
      }
      if(q.id==='isle-5'){check(!Quests.solveIslandSignal(d,'wrong'),'wrong signal');check(Quests.solveIslandSignal(d,'storm-light-depart'),'signal');}
      if(q.id==='level-2'||q.id==='lh-level'||q.id==='bob-3'){
-      if(level===1){check(!Quests.canClaim(d,q.id),'premature level claim '+q.id);d.xp=Hero.totalFor(q.id==='level-2'?2:q.id==='lh-level'?8:5);}
+      if(level===1){const target=q.id==='level-2'?2:q.id==='lh-level'?8:5;d.xp=Hero.totalFor(target-1);check(!Quests.canClaim(d,q.id),'premature level claim '+q.id);d.xp=Hero.totalFor(target);}
      }
      const before={coins:d.coins,items:d.items.length,bag:{...d.backpack},elix:{...d.elixirs.bag}};
      const tier=Hero.tierFor(Profile.level());
