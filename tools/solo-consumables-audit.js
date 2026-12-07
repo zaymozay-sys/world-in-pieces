@@ -1,6 +1,6 @@
 /* Matched-seed consumable economics using actual ordinary map targets.
    All gear is fixed per matchup, no locked sets or paid perks.
-   10 colours x 4 factions x 2 targets x 5 strategies x N battles. */
+   10 colours x 4 factions x 2 targets x 9 strategies x N battles. */
 const assert=require('node:assert/strict');
 const sim=require('./sim'),{targetsAt}=require('./career');
 const {Hero:H,Gear:G,Bestiary:B,Factions:F,Elixirs:E,Balance}=global;
@@ -47,7 +47,7 @@ for(let tier=1;tier<=10;tier++){
       const coin=B.coinsAt(target.id,tier,target.mlvl)*F.perk(faction,'coins');
       const res=B.MONSTERS[target.id].drops.reduce((a,[k,p,lo,hi])=>a+Math.min(1,p/(Balance.gameLength||1))*(lo+hi)/2*B.resSellPrice(k,tier),0);
       const loot=coin+res;
-      const strategies={base:{},health:{elixirs:{health:tier}},power:{elixirs:{power:tier}},shot:{ammo:{[shot]:1}},combined:{elixirs:{health:tier,power:tier},ammo:{[shot]:2}}};
+      const strategies={base:{},health:{elixirs:{health:tier}},power:{elixirs:{power:tier}},powerSelective:{elixirs:{power:tier},powerAudit:{selective:true}},power2:{elixirs:{power:tier},powerAudit:{turns:2}},power3:{elixirs:{power:tier},powerAudit:{turns:3}},powerSelective2:{elixirs:{power:tier},powerAudit:{selective:true,turns:2}},shot:{ammo:{[shot]:1}},combined:{elixirs:{health:tier,power:tier},ammo:{[shot]:2}}};
       let base=null;
       for(const [strategy,opts] of Object.entries(strategies)){
         const r=sim.simulate({faction,level,monster:target.id,tier,mlvl:target.mlvl,gear,n,seedBase:293,player:()=>sim.humanPlayer({onlySpells:Object.keys(Balance.magic.costs).filter(k=>level>=(Balance.spellUnlock[k]||1))}),...opts});
