@@ -14,7 +14,7 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
     const check=(ok,msg)=>{if(!ok)throw Error(msg);};
     const d=Profile.data;
     d.xp=Hero.totalFor(100);
-    d.medals={earned:[],relics:{},shotV2:true,styleV3:true};
+    d.medals={earned:[],relics:{},shotV2:true,styleV3:true,careerV2:true};
     const rows=[];
     for(const group of Medals.GROUP_ORDER){
       const ids=Medals.GROUPS[group].ids(),rid=Medals.relicId(group);
