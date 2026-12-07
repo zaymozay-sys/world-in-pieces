@@ -109,7 +109,7 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
       ? ['strike',...['lightning',...Object.keys(Balance.spellUnlock)].filter(k=>Hero.isSpellUnlocked(k,L)).slice(0,Hero.spellSlots(L))]
       : Object.keys(Balance.magic.costs).filter(k=>L>=(Balance.spellUnlock[k]||1));
     const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62, ...(modern?{onlySpells}:{}) })).run();
-    if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl,ai:pick.ai});
+    if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl,ai:pick.ai,fiveWaves:S.stats.fiveWaves||0,strikeFinish:S.winner==='left'&&!!S.stats.strikeFinish,winningSpells:S.winner==='left'?S.stats.spells:0,drunk:Object.keys(plan).filter(k=>!Object.hasOwn(hero.elxPlan,k)).length});
     P.bag = hero.bag;
     if(modern)for(const [kind,t] of Object.entries(plan))if(!Object.hasOwn(hero.elxPlan,kind))P.elixirs[kind+':'+t]=Math.max(0,(P.elixirs[kind+':'+t]||0)-1);
     lv.battles++; lv.chance += pick.p; lv.budgetUse += Gear.totalCost(P.loadout) / Hero.budget(L);
