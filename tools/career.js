@@ -63,7 +63,7 @@ function bestPlacement(P, entry) {
   return best;
 }
 
-function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false } = {}) {
+function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false, repairMode = 'immediate' } = {}) {
   const opts = { guards }, guard = {}; const Forge = require('../js/forge');
   sim.seed(seed * 7777 + 1);
   const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: modern ? { dust: 1, scroll: 1 } : { potion: 2, elixir: 1, dust: 1, scroll: 1 }, elixirs: modern ? { 'health:1':2, 'power:1':1 } : {}, repairs:0, repairSpent:0, lostGear:0 };
@@ -130,8 +130,17 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
         const e=P.loadout[slot];if(!e||Gear.WEAR_SLOTS_SKIP.includes(slot))continue;
         e.dur=Math.max(0,Gear.durOf(e).cur-1);
         const cost=Math.round(Gear.repairCost(e,1)*forgePerk);
-        if(cost>0&&P.coins>=cost){P.coins-=cost;P.repairs++;P.repairSpent+=cost;e.dur++;}
+        if(repairMode==='immediate'&&cost>0&&P.coins>=cost){P.coins-=cost;P.repairs++;P.repairSpent+=cost;e.dur++;}
         if(e.dur===0){P.loadout[slot]=null;P.lostGear++;}
+      }
+    }
+    if(modern&&repairMode==='reserve'){
+      for(const slot of Gear.SLOTS){
+        const e=P.loadout[slot];if(!e||Gear.WEAR_SLOTS_SKIP.includes(slot))continue;
+        const d=Gear.durOf(e);
+        if(d.cur>d.max*.5)continue;
+        const cost=Math.max(1,Math.round(Gear.repairCost(e)*forgePerk));
+        if(P.coins-cost>=reserve){P.coins-=cost;P.repairs+=d.max-d.cur;P.repairSpent+=cost;e.dur=d.max;}
       }
     }
     // Permanent catalogue: current colour; lower colours can be bought when cash is scarce.
