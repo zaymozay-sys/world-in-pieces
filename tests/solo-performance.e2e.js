@@ -68,6 +68,25 @@ const phone=mode==='phone';
   return rows;
  });
  console.log(JSON.stringify({kind:'shop-sections',mode,rows:shopSections}));
+ const arenaCases=await p.evaluate(()=>{
+  const d=Profile.data, original={faction:d.faction,gender:d.gender,arena:JSON.parse(JSON.stringify(d.arena||{}))},rows=[];
+  try{
+   d.faction=null;Screens.open('arena');
+   if(document.querySelector('[data-arena="fight"]'))throw Error('unselected hero can start arena');
+   Screens.close();rows.push('unselected faction locked');
+   for(const faction of Factions.ORDER)for(const gender of ['m','f']){
+    d.faction=faction;d.gender=gender;d.arena=World.freshArena();
+    Screens.open('arena');Screens.close();
+    d.arena.next={faction:'invalid-old-faction',gender:'m',level:1,ai:30,nick:'Old'};
+    Screens.open('arena');
+    if(!Factions.ORDER.includes(d.arena.next.faction))throw Error('invalid opponent not repaired');
+    for(const side of ['hero','opponent'])if(!document.querySelector('.arena-fighter[data-side="'+side+'"] .arena-fig svg'))throw Error('missing portrait '+side);
+    Screens.close();rows.push(faction+'-'+gender);
+   }
+   return rows;
+  }finally{if(Screens.isOpen)Screens.close();Object.assign(d,original);}
+ });
+ console.log(JSON.stringify({kind:'arena-portrait-regression',mode,arenaCases}));
  const after=await snapshot();
  const longTasks=await p.evaluate(()=>window.__perfLong);
  const p95=a=>a.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(a.length*.95)-1)]||0;
