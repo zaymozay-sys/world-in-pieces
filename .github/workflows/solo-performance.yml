@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tests/solo-performance.e2e.js'
+      - 'tests/solo-map-motion.e2e.js'
       - '.github/workflows/solo-performance.yml'
       - 'js/**'
       - 'css/**'
@@ -31,3 +32,30 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/solo-performance.e2e.js ${{ matrix.mode }}
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-map-motion.e2e.js
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/audit3.soak.e2e.js --battles=100 --seed=294 --vp=phone --reload=0 --json=soak-phone.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-phone
+          path: soak-phone.json
