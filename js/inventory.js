@@ -51,7 +51,7 @@ const Profile = (() => {
       village: {},                                 // 1.5.1: уровни улучшений зданий (js/village.js)
       cosmetics: { titles: [], frames: [], title: null, frame: null },   // 1.5.1: титулы и рамки портрета
       talents: {},                                 // 2.0.9: таланты — id → ступени (js/talents.js)
-      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV3: true, shotV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
+      medals: { earned: [], fiveStreaks: 0, strikeKills: 0, styleV3: true, shotV2: true, careerV2: true, styleProgress: {} },   // медали: полученные { id, tier }, счётчик линий из 5
                                                      // камней и счётчик добиваний Ударом (js/medals.js)
       monster: { id: 'rat', tier: 1 },             // текущий (последний) противник
       name: '',                                    // ник игрока; выбирается при первом запуске
@@ -139,6 +139,21 @@ const Profile = (() => {
         d.medals.relics = d.medals.relics || {};
         if (!d.medals.relics.shot && Array.isArray(d.items) && !d.items.some(e => e.id === 'relic-shot')) d.items.push(Gear.makeEntry('relic-shot', tier));
         d.medals.relics.shot = true;
+      }
+    }
+    if (!d.medals.careerV2) {
+      const tier=Hero.tierFor(Hero.levelOf(d.xp || 0).level);
+      const reward=Medals.migrateCareerMedals(d.medals,tier);
+      if(reward.endure>0){
+        const key=Elixirs.key('endure',1);
+        d.elixirs.bag[key]=(Number(d.elixirs.bag[key])||0)+reward.endure;
+      }
+      d.medals.relics=d.medals.relics||{};
+      for(const group of ['strike','elixir']){
+        if(!Medals.groupDone(group,d.medals.earned)||d.medals.relics[group])continue;
+        d.medals.relics[group]=true;
+        const rid=Medals.relicId(group);
+        if(Array.isArray(d.items)&&!d.items.some(e=>e.id===rid))d.items.push(Gear.makeEntry(rid,tier));
       }
     }
     d.hammerSeen = hammerHistory(d);
