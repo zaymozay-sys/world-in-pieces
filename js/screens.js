@@ -131,9 +131,9 @@ const Screens = (() => {
       : _t("не открыта. Прогресс: {0} / {1}", [progress, need]));
     // значок внутри кружка: для медалей за виды — портрет существа, для остальных — число
     let glyph;
-    const species = Medals.killSpecies(id);
+    const species = Medals.killSpecies(id), sign = species ? '' : medalSign(id, got);
     if (species) glyph = (typeof MonsterArt !== 'undefined' && MonsterArt.bust(species, 1)) || `<span class="mg-num">${(Medals.nameFor(id).split(': ')[1] || '?').slice(0, 2)}</span>`;
-    else if (medalSign(id, got)) glyph = medalSign(id, got);
+    else if (sign) glyph = sign;
     else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '⚗', tactician: '♜', unbroken: '⛨' }[Medals.styleKey(id)] || '★'}</span>`;
     else if (id.startsWith('daily:')) glyph = _t("<span class=\"mg-num\">{0}<small>дней</small></span>", [id.slice(6)]);
     else if (id.startsWith('spell:')) glyph = _t("<span class=\"mg-num\">{0}<small>закл.</small></span>", [id.slice(6) >= 1000 ? (id.slice(6) / 1000) + 'k' : id.slice(6)]);
@@ -930,28 +930,28 @@ const Screens = (() => {
       let body = '';
       if (s.tab === 'buy') {
         // 2.3.6: надеваемые вещи покупаются по одной кнопкой «Купить» — корзина заказа (была нужна для счётчика ×N) здесь больше не нужна
-        const top = Profile.shopTop(), gearTop = Hero.shopGearTier(Profile.level()), cat = catalogView(s, gearTop);
+        const top = Profile.shopTop(), gearTop = Hero.shopGearTier(Profile.level()), cat = s.section === 'gear' ? catalogView(s, gearTop) : { head: '', list: '' };
         if (gearTop > top) cat.head = '<p class="hint">' + _t("Вещи следующего цвета уже доступны для подготовки. Надеть их можно с {0}-го уровня или после перековки в Кузнице.", [Hero.itemLevel(gearTop)]) + '</p>' + cat.head;
         const items = cat.list || _t("<p class=\"hint\">В этой вкладке нет вещей.</p>");
         const qtyPicker = (kind, key, active) => `<div class="qty-picker">${QTY_STEPS.map((n) => `<button type="button" class="qs ${n === active ? 'on' : ''}" data-qty="${kind}" data-qty-key="${key}" data-qty-n="${n}">×${n}</button>`).join('')}</div>`;
-        const cons = Object.entries(Gear.CONSUMABLES).filter(([, c]) => !c.alchemy).map(([k, c]) => {
+        const cons = s.section !== 'cons' ? '' : Object.entries(Gear.CONSUMABLES).filter(([, c]) => !c.alchemy).map(([k, c]) => {
           const qty = s.consQty[k] || 1, total = buyPrice(Gear.bulkPrice(consPrice(k), qty));
           return _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2}</span><span class=\"item-foot\">Цена: {3} за шт. · в ранце: {4}</span></div>\n          <div class=\"card-act\">{5}<button type=\"button\" data-buy-cons=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [itemIcon(k), c.name, c.desc, money(buyPrice(consPrice(k))), consHave(k), qtyPicker('cons', k, qty), k, qty, Profile.data.coins >= total ? '' : 'disabled', qty, money(total)]);
         }).join('');
         const ak = Profile.shotKind(), AM = Ammo.CATALOG[ak], aq = s.ammoQty || Ammo.PACK, atot = buyPrice(Gear.bulkPrice(ammoPrice(ak), aq));
-        const ammoCard = _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2} Выстрел хода не тратит, один за ход.</span><span class=\"item-foot\">Цена: {3} за шт. · в сумке: {4}</span></div>\n          <div class=\"card-act\"><div class=\"qty-picker\">{5}</div><button type=\"button\" data-buy-ammo=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [Ammo.icon(ak), AM.name, AM.desc, money(buyPrice(ammoPrice(ak))), Profile.ammo(ak), [5, 10, 25].map((n) => `<button type="button" class="qs ${n === aq ? 'on' : ''}" data-ammo-qty="${n}">×${n}</button>`).join(''), ak, aq, Profile.data.coins >= atot ? '' : 'disabled', aq, money(atot)]);
+        const ammoCard = s.section !== 'cons' ? '' : _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2} Выстрел хода не тратит, один за ход.</span><span class=\"item-foot\">Цена: {3} за шт. · в сумке: {4}</span></div>\n          <div class=\"card-act\"><div class=\"qty-picker\">{5}</div><button type=\"button\" data-buy-ammo=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [Ammo.icon(ak), AM.name, AM.desc, money(buyPrice(ammoPrice(ak))), Profile.ammo(ak), [5, 10, 25].map((n) => `<button type="button" class="qs ${n === aq ? 'on' : ''}" data-ammo-qty="${n}">×${n}</button>`).join(''), ak, aq, Profile.data.coins >= atot ? '' : 'disabled', aq, money(atot)]);
         const rt = Math.min(s.resTier, top);
-        const res = Object.entries(Bestiary.RESOURCES).map(([k]) => {
+        const res = s.section !== 'resources' ? '' : Object.entries(Bestiary.RESOURCES).map(([k]) => {
           const unit = buyPrice(Bestiary.resPrice(k, rt) * RES_BUY_MARKUP), qty = s.resQty[k] || 1, total = Gear.bulkPrice(unit, qty);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2}</span><span class=\"item-foot\">Цена: {3} за шт. · у вас: {4}</span></div>\n            <div class=\"card-act\">{5}<button type=\"button\" data-buy-res=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [tierColor(rt), MonsterArt.resIcon(k, rt), resLabel(k, rt), money(unit), Profile.res(k, rt), qtyPicker('res', k, qty), k, qty, Profile.data.coins >= total ? '' : 'disabled', qty, money(total)]);
         }).join('');
-        body = shopSectionTabs(s) + shopSection(s, 'gear', cat.head + '<div class="card-list">' + items + '</div>' + lockedShelf())
+        body = shopSectionTabs(s) + shopSection(s, 'gear', s.section === 'gear' ? cat.head + '<div class="card-list">' + items + '</div>' + lockedShelf() : '')
           + shopSection(s, 'cons', '<h3>' + _t("Боеприпасы вашего народа") + '</h3><div class="card-list">' + ammoCard + '</div><h3>' + _t("Расходники") + '</h3><div class="card-list">' + cons + '</div>')
           + shopSection(s, 'resources', tierPicker(top, rt, 'restier') + '<div class="card-list">' + res + '</div>');
       } else {
-        const items = salePanel(s);
-        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
-        const res = Profile.resList().map((r) => {
+        const items = s.section === 'gear' ? salePanel(s) : '';
+        const cons = s.section !== 'cons' ? '' : Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
+        const res = s.section !== 'resources' ? '' : Profile.resList().map((r) => {
           const p = Bestiary.resSellPrice(r.kind, r.tier);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2} × {3}</span><span class=\"item-foot\">За штуку: {4}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-sell-res=\"{5}:{6}\" data-n=\"1\">×1</button><button type=\"button\" data-sell-res=\"{7}:{8}\" data-n=\"all\">Все</button></div></div>", [tierColor(r.tier), MonsterArt.resIcon(r.kind, r.tier), resLabel(r.kind, r.tier), r.n, money(p), r.kind, r.tier, r.kind, r.tier]);
         }).join('') || _t("<p class=\"hint\">Ресурсов нет. Они выпадают из монстров.</p>");
@@ -2768,7 +2768,9 @@ const Screens = (() => {
     html() {
       if (earlyGame()) return lockedModal(_t("Стена доблести"), _t("Здесь будут медали и титулы. Первые медали придут сами — после боя вы увидите, за что. Сама стена откроется через {0 победу|победы|побед}.", [earlyLeft()]));
       const level = Profile.level(), earned = Profile.medals();
-      const earnedFor = (id) => earned.find((m) => m.id === id) || null;
+      const earnedById = new Map();
+      for (const m of earned) if (!earnedById.has(m.id)) earnedById.set(m.id, m);
+      const earnedFor = (id) => earnedById.get(id) || null;
       const killTiles = Bestiary.ORDER.map((id) => {
         const mid = Medals.killMedalId(id);
         const rec = Profile.data.bestiary[id];
