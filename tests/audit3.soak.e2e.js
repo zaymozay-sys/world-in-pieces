@@ -13,6 +13,8 @@ const viewport = VP === 'phone' ? { width: 390, height: 844 } : { width: 1280, h
 const rng = (s) => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const R = rng(SEED * 2654435761);
 const PROFILE_TIMING = arg('profile-timing', '0') === '1';
+const PACE = Number(arg('pace', 25));
+if (!Number.isInteger(PACE) || PACE < 5 || PACE > 100) throw new Error('--pace must be an integer from 5 to 100 ms');
 const timingStart = performance.now();
 let printedErrs = 0;
 const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, leftBattles: 0, wins: 0, losses: 0, stuck: [], invBattle: [], invProfile: [], errs: [], chores: {}, series: [], reloads: 0, timeouts: 0, dbl: { tried: 0, doubled: 0 } };
@@ -154,7 +156,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     if (!started) { out.skippedStarts++; await p.evaluate(() => { const st = MapView.state; for (const k in st.defeated) delete st.defeated[k]; MapView.map.spawns.forEach(() => {}); }); continue; }
     await p.waitForFunction(() => document.body.classList.contains('mode-battle'), null, { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(500);
-    const r = await runBattle(p, { ai: 40 + Math.floor(R() * 50), fuzz: FUZZ, pace: 25, stuckMs: 25000, maxMs: 150000, mouse: MOUSE, spam: SPAM, profileTiming: PROFILE_TIMING });
+    const r = await runBattle(p, { ai: 40 + Math.floor(R() * 50), fuzz: FUZZ, pace: PACE, stuckMs: 25000, maxMs: 150000, mouse: MOUSE, spam: SPAM, profileTiming: PROFILE_TIMING });
     if (r.timing) for (const key of Object.keys(battleTiming)) battleTiming[key] += r.timing[key];
     out.battles++;
     if (r.stuck) { out.stuck.push({ battle: n, seed: SEED, why: r.stuck }); }
@@ -180,7 +182,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   out.finalProfile = hp;
   if (PROFILE_TIMING) {
     const totalMs = performance.now() - timingStart;
-    out.timing = { ...battleTiming, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
+    out.timing = { ...battleTiming, paceSettingMs: PACE, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
   }
   console.log(JSON.stringify({ ...out, series: out.series }, null, 1));
   const jf = arg('json', ''); if (jf) fs.writeFileSync(jf, JSON.stringify(out, null, 1));
