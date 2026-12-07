@@ -1,4 +1,4 @@
-name: Выпуск 2.9.3
+name: Выпуск 2.9.4
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-293-${{ github.ref }}
+  group: release-294-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -84,21 +84,21 @@ jobs:
           if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.9.3"
+          test "$(node -p "require('./package.json').version")" = "2.9.4"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.9.3') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.9.4') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.9.3.zip
-          unzip -tq world-in-pieces-2.9.3.zip
-          sha256sum world-in-pieces-2.9.3.zip > world-in-pieces-2.9.3.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.9.4.zip
+          unzip -tq world-in-pieces-2.9.4.zip
+          sha256sum world-in-pieces-2.9.4.zip > world-in-pieces-2.9.4.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.9.3-candidate
+          name: world-in-pieces-2.9.4-candidate
           path: |
-            world-in-pieces-2.9.3.zip
-            world-in-pieces-2.9.3.zip.sha256
+            world-in-pieces-2.9.4.zip
+            world-in-pieces-2.9.4.zip.sha256
           if-no-files-found: error
 
 
@@ -112,20 +112,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.9.3-candidate
+          name: world-in-pieces-2.9.4-candidate
       - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.9.3.zip
-          sha256sum -c world-in-pieces-2.9.3.zip.sha256
-          if gh release view v2.9.3 >/dev/null 2>&1; then
-            echo 'Релиз v2.9.3 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.9.4.zip
+          sha256sum -c world-in-pieces-2.9.4.zip.sha256
+          if gh release view v2.9.4 >/dev/null 2>&1; then
+            echo 'Релиз v2.9.4 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.3" >/dev/null 2>&1; then
-            echo 'Тег v2.9.3 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.4" >/dev/null 2>&1; then
+            echo 'Тег v2.9.4 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.3 world-in-pieces-2.9.3.zip world-in-pieces-2.9.3.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.3" --notes "Уточнена оценка опасности обычных противников. Одиночная магия: Жертва и Кулак ярости сохраняют ход, не складываются; ограничен добавочный урон. Целебный дождь и Закалка стоят по 3 камня каждого цвета. Прилив позволяет выбирать оба цвета. RU/EN, телефон и ПК; сетевые правила сохранены."
+          gh release create v2.9.4 world-in-pieces-2.9.4.zip world-in-pieces-2.9.4.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.4" --notes "Комплексный аудит одиночной игры: экономика и алхимия, учёт партий расходников, задания и медали, оптимизация интерфейсов и карты, исправление портретов Арены. Оригинальная графика сохранена. Расширены автоматические проверки."
