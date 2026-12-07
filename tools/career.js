@@ -63,10 +63,10 @@ function bestPlacement(P, entry) {
   return best;
 }
 
-function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null } = {}) {
-  const opts = { guards }, guard = {};
+function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false } = {}) {
+  const opts = { guards }, guard = {}; const Forge = require('../js/forge');
   sim.seed(seed * 7777 + 1);
-  const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: { potion: 2, elixir: 1, dust: 1, scroll: 1 } };
+  const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: modern ? { dust: 1, scroll: 1 } : { potion: 2, elixir: 1, dust: 1, scroll: 1 }, elixirs: modern ? { 'health:1':2, 'power:1':1 } : {}, repairs:0, repairSpent:0, lostGear:0 };
   for (const [slot, id] of Object.entries(sim.STARTER)) if (id) P.loadout[slot] = Gear.makeEntry(id, 1);
   const perLevel = {};
   const coinPerk = Factions.perk(faction, 'coins'), shopPerk = Factions.perk(faction, 'shop'), forgePerk = Factions.perk(faction, 'forge');
@@ -97,11 +97,18 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
       if (P.coins - elxPrice < elxReserve) break;
       P.coins -= elxPrice; lv.spent += elxPrice; global.__elxCoins = (global.__elxCoins || 0) + elxPrice; plan[kind] = tf;
     }
+    if(modern){
+      for(const kind of ['health','power']){
+        const key=kind+':'+tf;
+        if((P.elixirs[key]||0)>0)plan[kind]=tf;
+      }
+    }
     const hero = sim.makeHero({ faction, level: L, gear: P.loadout, bag: P.bag, elixirs: plan });
     const mon = sim.makeMonster(pick.id, pick.t, { level: L, mlvl: pick.mlvl });
-    const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62 })).run();
+    const S = sim.Battle(hero, mon, sim.humanPlayer({ items: pick.p < 0.62, ...(modern?{onlySpells:Object.keys(Balance.magic.costs).filter(k=>L>=(Balance.spellUnlock[k]||1))}:{}) })).run();
     if (onBattle) onBattle({level:L,raw:pick.raw,p:pick.p,won:S.winner==='left',xp:pick.xp,monster:pick.id,mlvl:pick.mlvl,ai:pick.ai});
     P.bag = hero.bag;
+    if(modern)for(const [kind,t] of Object.entries(plan))if(!Object.hasOwn(hero.elxPlan,kind))P.elixirs[kind+':'+t]=Math.max(0,(P.elixirs[kind+':'+t]||0)-1);
     lv.battles++; lv.chance += pick.p; lv.budgetUse += Gear.totalCost(P.loadout) / Hero.budget(L);
     lv.gearTier += Gear.SLOTS.map((s) => Gear.item(P.loadout[s])).filter(Boolean).reduce((s, it, _, a) => s + it.tier / a.length, 0);
     if (S.winner === 'left') {
@@ -111,14 +118,25 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
       P.coins += Math.round(d.coins * coinPerk * Number((process.argv.find((x) => x.startsWith('--coinK=')) || '--coinK=1').split('=')[1]));
       for (const r of d.resources) P.res[r.kind + ':' + r.tier] = R(r.kind, r.tier) + r.n;
       if (d.item) { const pl = bestPlacement(P, d.item); if (pl) P.loadout = pl.gear; else { const item = Gear.item(d.item); P.coins += Gear.sellValue(item.price, item.tier); } }
-      if (rnd() < Balance.rewards.consumableChance) { const k = Object.keys(Gear.CONSUMABLES)[ri(4)]; P.bag[k] = (P.bag[k] || 0) + 1; }
+      if (rnd() < Balance.rewards.consumableChance) { const k = Object.keys(Gear.CONSUMABLES)[ri(4)]; if(modern&&(k==='potion'||k==='elixir')){const key=(k==='potion'?'health':'power')+':'+tf;P.elixirs[key]=(P.elixirs[key]||0)+1;}else P.bag[k] = (P.bag[k] || 0) + 1; }
       const lvl = Hero.levelOf(P.xp).level;
       if (lvl > P.level) P.level = lvl;
     }
     // лавка: одна лучшая покупка за визит, запас на зелья
     const potionPrice = Math.round(Hero.battleConsumablePrice(Gear.CONSUMABLES.potion.price, P.level) * shopPerk);
     const reserve = potionPrice * 2;
-    const stock = makeShop(P);
+    if(modern&&S.winner==='right'){
+      for(const slot of Gear.SLOTS){
+        const e=P.loadout[slot];if(!e||Gear.WEAR_SLOTS_SKIP.includes(slot))continue;
+        e.dur=Math.max(0,Gear.durOf(e).cur-1);
+        const cost=Math.round(Gear.repairCost(e,1)*forgePerk);
+        if(cost>0&&P.coins>=cost){P.coins-=cost;P.repairs++;P.repairSpent+=cost;e.dur++;}
+        if(e.dur===0){P.loadout[slot]=null;P.lostGear++;}
+      }
+    }
+    // Permanent catalogue: current colour; lower colours can be bought when cash is scarce.
+    // Search the full catalogue at each level and every tenth battle, not a random eight-item shop.
+    const stock = modern ? (b%10===0||P.level!==L?Gear.itemsFor(faction).filter(i=>i.rarity!=='epic').flatMap(i=>[...new Set([Hero.tierFor(P.level),Math.max(1,Hero.tierFor(P.level)-1)])].map(t=>Gear.makeEntry(i.id,t))):[]) : makeShop(P);
     for (let k = 0; k < 3; k++) {                   // до трёх покупок за визит
       let best = null;
       for (const e of stock) {
@@ -140,7 +158,9 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
       if (!e || typeof e === 'string') continue;
       const it = Gear.item(e);
       if (!Hero.canWear(it.tier + 1, P.level)) continue;
-      const c = Gear.upgradeCost(e);
+      const ref={mode:'upgrade',entry:e};
+      const choice=modern&&Forge.hasPlan(ref)?Forge.autopick(ref,R,coins=>Math.round(coins*forgePerk)<=P.coins-reserve):undefined;
+      const c = Gear.upgradeCost(e,choice);
       if (!c) continue;
       const coins = Math.round(c.coins * forgePerk);
       if (P.coins - coins < reserve || !c.res.every((r) => R(r.kind, r.tier) >= r.n)) continue;
@@ -176,7 +196,18 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
       }
     }
     // зелья: держим два
-    while ((P.bag.potion || 0) < 2 && P.coins >= potionPrice + reserve / 2) { P.coins -= potionPrice; P.bag.potion = (P.bag.potion || 0) + 1; }
+    if(!modern)while ((P.bag.potion || 0) < 2 && P.coins >= potionPrice + reserve / 2) { P.coins -= potionPrice; P.bag.potion = (P.bag.potion || 0) + 1; }
+    if(modern){
+      const tier=Hero.tierFor(P.level);
+      for(const kind of ['health','power']){
+        const key=kind+':'+tier,fee=Elixirs.price(tier,kind),need=Elixirs.need(tier);
+        const source=Forge.ownList(kind,tier).find(k=>R(k,tier)>=need);
+        if((P.elixirs[key]||0)<1&&source&&P.coins-fee>=reserve){
+          P.coins-=fee;lv.spent+=fee;P.res[source+':'+tier]-=need;
+          P.elixirs[key]=(P.elixirs[key]||0)+(kind==='power'?2:1);
+        }
+      }
+    }
     // старые ресурсы (цвет ниже на 2 и больше) продаём
     for (const k of Object.keys(P.res)) {
       const [kind, t] = k.split(':');
