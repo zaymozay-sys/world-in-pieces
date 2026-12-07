@@ -149,6 +149,7 @@ function Battle(hero, mon, player) {
   const canAfford = (side, kind = 'lightning') => { const f = S.f[side], c = Combat.spellCost(f, kind); return MAGIC_NAMES.every((t) => f.counts[t] >= c); };
   const spend = (side, kind = 'lightning') => {
     if (side === 'left') S.stats.bySpell[kind] = (S.stats.bySpell[kind] || 0) + 1;
+    else if (side === 'right') { const by = S.stats.enemyBySpell || (S.stats.enemyBySpell = {}); by[kind] = (by[kind] || 0) + 1; }
     const f = S.f[side], c = Combat.spellCost(f, kind);
     for (const t of MAGIC_NAMES) f.counts[t] -= c;
   };
