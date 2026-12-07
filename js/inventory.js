@@ -479,7 +479,18 @@ const Profile = (() => {
 
     stockUnit(kind,key,n=1) { return Market.stockQuote(data,kind,key,n)?.unit || 0; },
     takeTradeStock(kind,key,n) { const q=Market.takeStock(data,kind,key,n); if(q)save(); return q; },
-    returnTradeStock(kind,key,n,basis) { const ok=Market.returnStock(data,kind,key,n,basis); if(ok)save(); return ok; },
+    returnTradeStock(kind,key,n,basis) {
+      if(kind==='cons'){
+        const {base,tier}=Gear.parseCons(key);
+        // Старые лоты, созданные до переноса зелий в отдельную сумку.
+        if(base==='potion'||base==='elixir'){api.addConsumable(key,n);return true;}
+        if(Gear.COLORED.includes(base)&&!tier){
+          key=Gear.tierKey(base,Hero.tierFor(api.level()));
+          if(!basis)basis=[{n,unit:Hero.battleConsumablePrice(Gear.CONSUMABLES[base].price,1)}];
+        }
+      }
+      const ok=Market.returnStock(data,kind,key,n,basis); if(ok)save(); return ok;
+    },
 
     // Торговые ряды (см. market.js): проверка проданных лотов. Возвращает список проданных лотов.
     marketTick(now = Date.now()) {
