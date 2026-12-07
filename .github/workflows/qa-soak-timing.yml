@@ -1,0 +1,30 @@
+name: QA soak timing experiment
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/qa-soak-timing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Measure five sequential battles with unchanged bot options
+        run: node tests/audit3.soak.e2e.js --battles=5 --seed=294 --vp=phone --reload=0 --profile-timing=1 --json=soak-timing.json
+      - name: Validate timing report
+        run: |
+          node -e "const a=require('node:assert/strict'),r=require('./soak-timing.json'),t=r.timing; a.equal(r.battles,5); a.equal(r.wins+r.losses,5); for(const k of ['beginMs','evaluateMs','inputMs','inputWaitMs','paceMs','elapsedMs','totalMs','outsideBattleMs','ticks','clicks']) a(Number.isFinite(t[k])&&t[k]>=0,k); a(t.ticks>0); a(t.totalMs>=t.elapsedMs); const sum=t.beginMs+t.evaluateMs+t.inputMs+t.inputWaitMs+t.paceMs; a(sum<=t.elapsedMs+1); console.log(JSON.stringify({totalSeconds:t.totalMs/1000,battleSeconds:t.elapsedMs/1000,pacingSeconds:t.paceMs/1000,inputWaitSeconds:t.inputWaitMs/1000,browserRoundtripSeconds:t.evaluateMs/1000,otherSeconds:t.outsideBattleMs/1000,ticks:t.ticks,clicks:t.clicks},null,2))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-timing
+          path: soak-timing.json
+          if-no-files-found: warn
