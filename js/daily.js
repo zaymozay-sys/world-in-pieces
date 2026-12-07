@@ -38,7 +38,10 @@ const Daily = (() => {
 
   // Возвращает Profile.data.daily, сбрасывая счётчики, если на календаре уже другой день.
   function ensure(data) {
-    if (!data.daily || data.daily.date !== today()) data.daily = { date: today(), wins: 0, peaceful: false, questClaimed: false, lottery: false };
+    const day=today(), previous=data.daily?.date;
+    // Do not reset a claimed day when a device clock moves backwards.
+    // Local saves cannot verify an artificially advanced clock.
+    if (!data.daily || !/^\d{4}-\d{2}-\d{2}$/.test(previous||'') || previous<day) data.daily = { date: day, wins: 0, peaceful: false, questClaimed: false, lottery: false };
     return data.daily;
   }
 
