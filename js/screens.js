@@ -765,7 +765,8 @@ const Screens = (() => {
       const afford = Profile.data.coins >= price, have = owned.get(b.id + ':' + tier);
       const entry = {id:b.id, tier, uid:'tryon-probe'};
       const slot = tryOnSlot(gear, it), check = Gear.canEquip(gear, entry, slot, faction, level);
-      const after = Profile.totalStats(Gear.equip(gear, entry, slot));
+      // Unwearable items display only the reason, not a stat comparison.
+      const after = check.ok ? Profile.totalStats(Gear.equip(gear, entry, slot)) : before;
       const keys = [...new Set([...TRY_STATS.map(([k]) => k), ...Object.keys(before), ...Object.keys(after)])];
       const changes = keys.filter(k => Gear.STAT_NAMES[k] && (after[k] || 0) !== (before[k] || 0)).map(k => {
         const d = (after[k] || 0) - (before[k] || 0);
