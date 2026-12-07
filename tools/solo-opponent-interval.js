@@ -28,7 +28,8 @@ try {
     interval=gap;
     for (const [fi,faction] of Factions.ORDER.entries()) for (const [ti,target] of targets.entries()) {
       const {id,t:tier,mlvl:level}=target;
-      let wins=0,draws=0,actions=0,turns=0,abilities=0,skipped=0;
+      let wins=0,draws=0,actions=0,turns=0,abilities=0,skipped=0,enemyDamage=0,enemyActions=0;
+      const enemySpells={};
       for (let k=0;k<n;k++) {
         sim.seed((293 + Math.imul(1+k+n*(ti+targets.length*fi),2654435761))>>>0);
         const gear=Gear.randomLoadout(Infinity,sim.rand,tier);
@@ -40,9 +41,11 @@ try {
         assert.equal(activations,S.stats.enemyTurnAbilities[expected[id]]||0);
         wins+=Number(S.winner==='left'); draws+=Number(S.winner==='draw');
         actions+=S.stats.heroActions; turns+=foe.turnNo; abilities+=activations; skipped+=blocked;
+        enemyDamage+=S.stats.monDmg; enemyActions+=S.stats.monActions;
+        for(const [kind,count] of Object.entries(S.stats.enemyBySpell||{})) enemySpells[kind]=(enemySpells[kind]||0)+count;
         current=null;
       }
-      console.log(JSON.stringify({interval:gap,faction,id,ability:expected[id],tier,level,n,wins,draws,actions,turns,abilities,skipped,abilitiesPer100:turns?100*abilities/turns:null}));
+      console.log(JSON.stringify({interval:gap,faction,id,ability:expected[id],tier,level,n,wins,draws,actions,turns,abilities,skipped,enemyDamage,enemyActions,enemySpells,abilitiesPer100:turns?100*abilities/turns:null}));
     }
   }
 } finally { Combat.monsterTurnStart=original; }
