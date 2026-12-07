@@ -63,10 +63,10 @@ function bestPlacement(P, entry) {
   return best;
 }
 
-function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false, repairMode = 'immediate' } = {}) {
+function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, guards = false, dangerPredict = p => p, onBattle = null, modern = false, repairMode = 'immediate', recoverBroken = false } = {}) {
   const opts = { guards }, guard = {}; const Forge = require('../js/forge');
   sim.seed(seed * 7777 + 1);
-  const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: modern ? { dust: 1, scroll: 1 } : { potion: 2, elixir: 1, dust: 1, scroll: 1 }, elixirs: modern ? { 'health:1':2, 'power:1':1 } : {}, repairs:0, repairSpent:0, lostGear:0 };
+  const P = { faction, level: 1, xp: 0, coins: 500, loadout: Gear.emptyLoadout(), res: {}, bag: modern ? { dust: 1, scroll: 1 } : { potion: 2, elixir: 1, dust: 1, scroll: 1 }, elixirs: modern ? { 'health:1':2, 'power:1':1 } : {}, repairs:0, repairSpent:0, lostGear:0, brokenBag:[], recoveredGear:0 };
   for (const [slot, id] of Object.entries(sim.STARTER)) if (id) P.loadout[slot] = Gear.makeEntry(id, 1);
   const perLevel = {};
   const coinPerk = Factions.perk(faction, 'coins'), shopPerk = Factions.perk(faction, 'shop'), forgePerk = Factions.perk(faction, 'forge');
@@ -131,7 +131,7 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
         e.dur=Math.max(0,Gear.durOf(e).cur-1);
         const cost=Math.round(Gear.repairCost(e,1)*forgePerk);
         if(repairMode==='immediate'&&cost>0&&P.coins>=cost){P.coins-=cost;P.repairs++;P.repairSpent+=cost;e.dur++;}
-        if(e.dur===0){P.loadout[slot]=null;P.lostGear++;}
+        if(e.dur===0){P.loadout[slot]=null;P.lostGear++;if(recoverBroken)P.brokenBag.push({...e});}
       }
     }
     if(modern&&repairMode==='reserve'){
@@ -141,6 +141,19 @@ function career({ faction = 'dwarf', battles = 2500, seed = 1, verbose = false, 
         if(d.cur>d.max*.5)continue;
         const cost=Math.max(1,Math.round(Gear.repairCost(e)*forgePerk));
         if(P.coins-cost>=reserve){P.coins-=cost;P.repairs+=d.max-d.cur;P.repairSpent+=cost;e.dur=d.max;}
+      }
+    }
+    if(modern&&recoverBroken&&P.brokenBag.length){
+      // Real Profile keeps broken items in the bag. Recover a useful item
+      // when coins permit, or leave it untouched for later.
+      for(let i=P.brokenBag.length-1;i>=0;i--){
+        const e=P.brokenBag[i], repaired={...e};delete repaired.dur;
+        const cost=Math.max(1,Math.round(Gear.repairCost(e)*forgePerk));
+        if(P.coins-cost<reserve)continue;
+        const placement=bestPlacement(P,repaired);
+        if(!placement)continue;
+        P.coins-=cost;P.repairSpent+=cost;P.repairs+=Gear.durOf(e).max;
+        P.loadout=placement.gear;P.brokenBag.splice(i,1);P.recoveredGear++;
       }
     }
     // Permanent catalogue: current colour; lower colours can be bought when cash is scarce.
