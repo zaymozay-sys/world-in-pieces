@@ -21,7 +21,7 @@ for(const faction of Factions.ORDER){
     console.log(JSON.stringify({kind:'captain',faction,tier,n,sea,other,pieces:pieces.size}));
   }
 }
-for(const [set,chance,pity] of [['bastion',.3,4],['hammer',.15,8]]){
+for(const [set,chance,pity] of [['bastion',.3,4],['hammer-current',.05,25],['hammer-candidate',.15,8]]){
   const parts=Gear.ITEMS.filter(i=>i.set===set).length;
   assert.equal(parts,7);
   sim.seed(294);
