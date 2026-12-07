@@ -60,6 +60,8 @@ const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], inv
         Screens.openShop(); await w(120);
         for (let i = 0; i < 6; i++) {
           const sel = ['[data-buy-cat]:not([disabled])', '[data-buy-cons]:not([disabled])', '[data-buy-res]:not([disabled])', '[data-buy-ammo]:not([disabled])'][Math.floor(Math.random() * 4)];
+          const section = sel.includes('buy-cat') ? 'gear' : sel.includes('buy-res') ? 'resources' : 'cons';
+          const nav=document.querySelector('[data-shop-section="'+section+'"]'); if(nav)nav.click();
           const bt = document.querySelector(sel); if (bt) { bt.click(); await w(40); }
         }
         const tab = document.querySelector('[data-tab="sell"]'); if (tab) { tab.click(); await w(80); }
@@ -112,7 +114,7 @@ const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], inv
       await p.evaluate(async () => {
         const w = (ms) => new Promise((x) => setTimeout(x, ms));
         for (const f of [() => Screens.openBestiary(), () => Screens.openLibrary(), () => Screens.open('kennel'), () => Screens.open('village'), () => Screens.open('arena'), () => Screens.open('tavern'), () => Screens.open('alchemist'), () => Screens.open('junker')]) {
-          try { f(); } catch (e) { window.__A.errs.push('screen: ' + e.message); } await w(120);
+          try { f(); } catch (e) { window.__A.errs.push('screen: ' + (e.stack || e.message)); } await w(120);
           const bs = [...document.querySelectorAll('.modal button:not([disabled])')].filter((x) => !/сброс|удал|импорт|экспорт|язык|new game|reset/i.test(x.textContent + (x.dataset.act || '')));
           for (let i = 0; i < 3 && bs.length; i++) { try { bs[Math.floor(Math.random() * bs.length)].click(); } catch (e) { /* DOM сменился */ } await w(50); }
           try { Screens.close && Screens.close(); } catch (e) { /* закрыто */ } await w(40);
