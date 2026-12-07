@@ -1,0 +1,28 @@
+name: Solo loot rarity audit
+on:
+  pull_request:
+    paths:
+      - 'tools/solo-loot-audit.js'
+      - '.github/workflows/solo-loot-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Ordinary loot across ten tiers and four factions
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-loot-audit.js 2500 | tee solo-loot-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-loot-audit
+          path: solo-loot-audit.jsonl
