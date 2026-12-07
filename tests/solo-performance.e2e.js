@@ -47,6 +47,27 @@ const phone=mode==='phone';
   }
   console.log(JSON.stringify({kind:'perf-cycle',mode,cycle,...await snapshot()}));
  }
+ const shopSections=await p.evaluate(()=>{
+  const rows=[];
+  for(const tab of ['buy','sell']){
+   Screens.open('shop');
+   const t=document.querySelector('[data-tab="'+tab+'"]');
+   if(t&&!t.classList.contains('on'))t.click();
+   for(const id of ['gear','cons','resources']){
+    const btn=document.querySelector('[data-shop-section="'+id+'"]');
+    if(!btn)throw Error('missing shop section '+id);
+    btn.click();
+    const section=document.querySelector('.shop-'+id);
+    if(!section||section.hidden||!section.textContent.trim())throw Error('empty active shop section '+id);
+    const hidden=[...document.querySelectorAll('.shop-section[hidden]')];
+    if(hidden.some(e=>e.querySelector('[data-buy-cat],[data-buy-cons],[data-buy-res],[data-sell-item],[data-sell-cons],[data-sell-res]')))throw Error('inactive shop cards still built');
+    rows.push({tab,id,images:section.querySelectorAll('img,svg image').length,nodes:section.querySelectorAll('*').length});
+   }
+   Screens.close();
+  }
+  return rows;
+ });
+ console.log(JSON.stringify({kind:'shop-sections',mode,rows:shopSections}));
  const after=await snapshot();
  const longTasks=await p.evaluate(()=>window.__perfLong);
  const p95=a=>a.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(a.length*.95)-1)]||0;
