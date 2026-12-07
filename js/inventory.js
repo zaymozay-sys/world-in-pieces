@@ -37,6 +37,7 @@ const Profile = (() => {
       coins: 500,                                  // в медных монетах
       equipmentPresets: [],
       hammerSeen: [],
+      stockBasis: {cons:{},ammo:{}},  // стоимость партий расходников при получении
       favoriteItems: [],                           // uid вещей, защищённых от продажи
       items,                                       // все вещи игрока: { uid, id, tier }
       loadout,                                     // ячейка → uid надетой вещи
@@ -171,6 +172,7 @@ const Profile = (() => {
       const moved = data.battle.moved, recordEligible = data.battle.recordEligible; data.battle = null;
       if (moved) { if (recordEligible && typeof PersonalRecords !== 'undefined') PersonalRecords.breakStreak(data); interrupted = wearItems(2); }
     }
+    if (typeof Market !== 'undefined' && Market.syncStockBasis) Market.syncStockBasis(data,true);
     fitLoadout();
   }
 
@@ -249,6 +251,7 @@ const Profile = (() => {
     syncing = false;
   }
   const save = () => {
+    if (typeof Market !== 'undefined' && Market.syncStockBasis) Market.syncStockBasis(data);
     syncTitles();
     if (sandboxed || stale) return false;
     try { if (typeof Net !== 'undefined') { if (!Net.validPid(data.pid)) data.pid = Net.newPid(); } } catch (e) { /* 1.9.0: внутренний номер игрока — не критично */ }
@@ -473,6 +476,10 @@ const Profile = (() => {
       const key = (Gear.COLORED.includes(base) && !tier) ? Gear.tierKey(base, ht) : kind;
       data.backpack[key] = (data.backpack[key] || 0) + n; save();
     },
+
+    stockUnit(kind,key,n=1) { return Market.stockQuote(data,kind,key,n)?.unit || 0; },
+    takeTradeStock(kind,key,n) { const q=Market.takeStock(data,kind,key,n); if(q)save(); return q; },
+    returnTradeStock(kind,key,n,basis) { const ok=Market.returnStock(data,kind,key,n,basis); if(ok)save(); return ok; },
 
     // Торговые ряды (см. market.js): проверка проданных лотов. Возвращает список проданных лотов.
     marketTick(now = Date.now()) {
