@@ -16,6 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         faction: [human, dwarf, elf, lizard]
+        repair: [immediate, reserve]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,8 +27,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node tools/solo-career-audit.js ${{ matrix.faction }} 2 12000 | tee career-${{ matrix.faction }}.jsonl
+          node tools/solo-career-audit.js ${{ matrix.faction }} 2 12000 ${{ matrix.repair }} | tee career-${{ matrix.faction }}-${{ matrix.repair }}.jsonl
       - uses: actions/upload-artifact@v4
         with:
-          name: career-${{ matrix.faction }}
-          path: career-${{ matrix.faction }}.jsonl
+          name: career-${{ matrix.faction }}-${{ matrix.repair }}
+          path: career-${{ matrix.faction }}-${{ matrix.repair }}.jsonl
