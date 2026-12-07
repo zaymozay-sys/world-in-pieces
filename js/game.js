@@ -2949,10 +2949,10 @@ function rewardFor(f, first = true, opts = {}) {
     Profile.addCoins(drops.coins);
     lines.push(_t("Страж: монеты ×2 (+{0})", [MonsterArt.moneyHtml(drops.coins)]));
     lines.push(`<i class="boss-defeat">${Story.BY_ID[bossId].defeat}</i>`);
-    if (!story.shards[bossId]) {
-      story.shards[bossId] = true;
+    const rw = Story.claimShard(story,bossId);
+    if (rw) {
       Profile.chron('shard', Story.BY_ID[bossId].title);
-      const rw = Story.shardReward(bossId, Story.cycle(story)), ch = Story.BY_ID[bossId];
+      const ch = Story.BY_ID[bossId];
       Profile.addCoins(rw.coins);
       Profile.addXp(rw.xp);
       lines.unshift(ch.final
