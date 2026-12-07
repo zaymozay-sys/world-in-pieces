@@ -69,6 +69,7 @@ const Elixirs = (() => {
   // Монет (меди) за варку: ≈ четверть средней награды за победу на этом цвете (см. таблицу в HANDOFF), цена одна для всех видов.
   const PRICES = [6, 16, 43, 120, 300, 740, 1800, 6400, 14000, 36000];
   const price = (tier) => { const b=typeof Balance!=='undefined'?Balance:require('./balance.js'),i=Math.max(1,Math.min(10,tier))-1;return Math.max(1,Math.round(Math.min(PRICES[i]*b.rewards.coinK,b.economy.battleLoot[i]*b.economy.elixirFeeLootShare))); };
+  const brewOutput = (kind) => kind === 'power' ? 2 : 1;
   const need = (tier) => 2;                                        // ресурсов ровно этого цвета
   // 1.5.1: с 5-го цвета у эликсира один заметный эффект за бой (срабатывает сам, сила растёт с цветом).
   const FX_MIN = 5;
@@ -155,6 +156,6 @@ const Elixirs = (() => {
     const col = (typeof Tiers !== 'undefined' && Tiers.get(tier)) ? Tiers.get(tier).color : '#c33';
     return `<svg class="item-icon" viewBox="0 0 100 100" aria-hidden="true"><rect x="3" y="3" width="94" height="94" rx="15" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="5"/><path d="M42 12h16v6l-2 2v12c14 7 24 22 24 38 0 12-8 18-30 18S20 82 20 70c0-16 10-31 24-38V20l-2-2z" fill="#e8f1f4" fill-opacity=".35" stroke="#222" stroke-width="3"/><path d="M24 62c0 14 8 20 26 20s26-6 26-20c-8 4-18-4-26 0s-18 4-26 0z" fill="${col}" stroke="#222" stroke-width="2"/><rect x="40" y="8" width="20" height="9" rx="2" fill="#8a5a2c" stroke="#222" stroke-width="2"/></svg>`;
   };
-  return { ROAD_FIGHTS, ROAD_HP, FOOD_MULT, powerPct, activePct, LOW, GREAT, SWAP, STONES, HEAL, PER_TIER, FX_MIN, effect, sideText, icon, KINDS, ORDER, MAX_TIER, bonus, battles, key, split, price, need, describe, bonusStats, drink, tick, heal, stonesGain, swapAmount, swapMove, turns, LONG_TURNS, INSTANT_CDS, cdOf };
+  return { ROAD_FIGHTS, ROAD_HP, FOOD_MULT, powerPct, activePct, LOW, GREAT, SWAP, STONES, HEAL, PER_TIER, FX_MIN, effect, sideText, icon, KINDS, ORDER, MAX_TIER, bonus, battles, key, split, price, need, brewOutput, describe, bonusStats, drink, tick, heal, stonesGain, swapAmount, swapMove, turns, LONG_TURNS, INSTANT_CDS, cdOf };
 })();
 if (typeof module !== 'undefined') module.exports = Elixirs;
