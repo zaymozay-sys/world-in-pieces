@@ -13,7 +13,7 @@ const viewport = VP === 'phone' ? { width: 390, height: 844 } : { width: 1280, h
 const rng = (s) => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const R = rng(SEED * 2654435761);
 let printedErrs = 0;
-const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], invBattle: [], invProfile: [], errs: [], chores: {}, series: [], reloads: 0, timeouts: 0, dbl: { tried: 0, doubled: 0 } };
+const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, leftBattles: 0, wins: 0, losses: 0, stuck: [], invBattle: [], invProfile: [], errs: [], chores: {}, series: [], reloads: 0, timeouts: 0, dbl: { tried: 0, doubled: 0 } };
 
 (async () => {
   const b = await launch({ args: ['--js-flags=--expose-gc'] });
@@ -127,7 +127,9 @@ const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], inv
   };
   const choreNames = Object.keys(chores);
 
-  for (let n = 0; n < BATTLES; n++) {
+  // Bound retries but require the requested number of actual battle starts.
+  for (let n = 0; n < BATTLES * 2 && out.battles < BATTLES; n++) {
+    out.attempts++;
     // хозяйственный шаг
     if (R() < CHORES) {
       const name = choreNames[Math.floor(R() * choreNames.length)];
@@ -146,26 +148,26 @@ const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], inv
     const onMap = await p.evaluate(() => document.body.classList.contains('mode-map'));
     if (!onMap) { await p.evaluate(() => { try { Screens.close && Screens.close(); } catch (e) {} const b = document.querySelector('#overlay .to-map'); if (b) b.click(); }); await p.waitForTimeout(400); }
     const started = await p.evaluate(() => window.__A.attackNearest());
-    if (!started) { await p.evaluate(() => { const st = MapView.state; for (const k in st.defeated) delete st.defeated[k]; MapView.map.spawns.forEach(() => {}); }); continue; }
+    if (!started) { out.skippedStarts++; await p.evaluate(() => { const st = MapView.state; for (const k in st.defeated) delete st.defeated[k]; MapView.map.spawns.forEach(() => {}); }); continue; }
     await p.waitForFunction(() => document.body.classList.contains('mode-battle'), null, { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(500);
     const r = await runBattle(p, { ai: 40 + Math.floor(R() * 50), fuzz: FUZZ, pace: 25, stuckMs: 25000, maxMs: 150000, mouse: MOUSE, spam: SPAM });
     out.battles++;
     if (r.stuck) { out.stuck.push({ battle: n, seed: SEED, why: r.stuck }); }
     else if (r.timeout) out.timeouts++;
-    else if (r.ended === 'left-battle') { /* ушёл с экрана боя сам */ }
+    else if (r.ended === 'left-battle') { out.leftBattles++; }
     else { if (/Победа/.test(r.text)) out.wins++; else out.losses++; }
     for (const m of (r.inv || [])) if (!out.invBattle.some((x) => x.m === m)) out.invBattle.push({ m, battle: n });
     if ((r.inv || []).some((m) => /готовая линия/.test(m))) { const dmp = await p.evaluate(() => window.__lineDump || []).catch(() => []); out.lineDumps = (out.lineDumps || []).concat(dmp.map((x) => ({ battle: n, ...x }))); await p.evaluate(() => { window.__lineDump = []; }).catch(() => {}); }   // 1.6.5: снимки для разбора A2-21
     out.mouseMoves = (out.mouseMoves || 0) + (r.mouseMoves || 0); out.spamTaps = (out.spamTaps || 0) + (r.spamTaps || 0); out.humanMoves = (out.humanMoves || 0) + (r.human || 0);
     if (r.stuck) { await p.screenshot({ path: `/tmp/A2/stuck-s${SEED}-b${n}.png` }).catch(() => {}); await p.reload(); await p.waitForTimeout(2200); await p.evaluate(installBot); continue; }
-    await p.evaluate(() => window.__A.toMap());
+    if (!await p.evaluate(() => window.__A.toMap())) out.errs.push('failed to return to map after battle ' + (n + 1));
     await p.waitForTimeout(150);
     await checkProfile('after battle');
     const e = await p.evaluate(() => window.__A.errs.splice(0)); for (const x of e) out.errs.push(x);
     for (const x of out.errs.slice(printedErrs)) console.log(`  ! бой ${n + 1}: ${String(x).slice(0, 300)}`);
     printedErrs = out.errs.length;
-    if ((n + 1) % 25 === 0) { await snap('b' + (n + 1)); console.log(`... ${n + 1}/${BATTLES}: побед ${out.wins}, поражений ${out.losses}, завис ${out.stuck.length}, инв.боя ${out.invBattle.length}, инв.профиля ${out.invProfile.length}, ошибок ${out.errs.length}`); }
+    if (out.battles % 25 === 0) { await snap('b' + out.battles); console.log(`... ${out.battles}/${BATTLES}: побед ${out.wins}, поражений ${out.losses}, завис ${out.stuck.length}, инв.боя ${out.invBattle.length}, инв.профиля ${out.invProfile.length}, ошибок ${out.errs.length}`); }
   }
   await snap('end');
   const first = out.series[1] || out.series[0], last = out.series[out.series.length - 1];
@@ -175,5 +177,7 @@ const out = { seed: SEED, vp: VP, battles: 0, wins: 0, losses: 0, stuck: [], inv
   console.log(JSON.stringify({ ...out, series: out.series }, null, 1));
   const jf = arg('json', ''); if (jf) fs.writeFileSync(jf, JSON.stringify(out, null, 1));
   await b.close();
-  process.exit(out.stuck.length || out.invBattle.length || out.invProfile.length || out.errs.length ? 1 : 0);
+  // An incomplete run, timeout or unexpected battle exit is not a pass.
+  const complete = out.battles === BATTLES && out.wins + out.losses === BATTLES;
+  process.exit(!complete || out.timeouts || out.leftBattles || out.stuck.length || out.invBattle.length || out.invProfile.length || out.errs.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
