@@ -1,0 +1,29 @@
+name: Solo opponent cost audit
+on:
+  pull_request:
+    paths:
+      - 'tools/solo-prank-steal.js'
+      - '.github/workflows/solo-prank-steal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check tools/solo-prank-steal.js
+      - name: Paired 960-battle simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-prank-steal.js 40 | tee solo-prank-steal.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-prank-steal-results
+          path: solo-prank-steal.jsonl
