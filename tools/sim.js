@@ -156,7 +156,7 @@ function Battle(hero, mon, player) {
   const baseSpells = ['lightning', 'fire', 'square', 'transmute', 'heal', 'chaos'];
   const extraSpells = ['strike', 'mirror', 'sacrifice', 'fury', 'tide', 'temper', 'pierce'];
   const afford = (side) => {
-    const f = S.f[side], kinds = f.isPet ? Object.keys(B.petMagic.costs) : side === 'left' && TUNE && TUNE.fullSpells ? baseSpells.concat(extraSpells) : baseSpells;
+    const f = S.f[side], kinds = f.isPet ? Object.keys(B.petMagic.costs) : side === 'left' && (TUNE?.fullSpells || player.fullSpells) ? baseSpells.concat(extraSpells) : baseSpells;
     const A = Object.fromEntries(kinds.map(kind => [kind, (f.isPet || side !== 'left' || !Hero || Hero.isSpellUnlocked(kind, hero.heroLevel)) && canAfford(side, kind)]));
     if (side === 'left') {
       for (const kind of kinds) if (simFree(kind) && f.prepUsed?.[kind]) A[kind] = false;
@@ -210,6 +210,7 @@ function Battle(hero, mon, player) {
     let pass = 0;
     while (bon) {
       pass++;
+      if(side==='left'&&bon.some(n=>n>=3))S.stats.fiveWaves=(S.stats.fiveWaves||0)+1;
       let dmg = 0, charge = 0;
       for (let i = 0; i < 36; i++) {
         if (!bon[i]) continue;
@@ -402,7 +403,10 @@ function Battle(hero, mon, player) {
       return S.over ? 1 : 2;
     }
     spend(side, kind);
-    if (kind === 'strike') hit(side, Combat.strikeDamage(f), true);
+    if (kind === 'strike') {
+      hit(side, Combat.strikeDamage(f), true);
+      if(side==='left'&&Combat.enemyDefeated(S.f.right))S.stats.strikeFinish=true;
+    }
     else if (kind === 'mirror') Combat.applyMirror(f);
     else if (kind === 'sacrifice') Combat.applySacrifice(f);
     else if (kind === 'fury') Combat.applyFury(f);
@@ -1060,8 +1064,9 @@ function tacticalUtility(S,h,A,locked) {
   return best;
 }
 
-function humanPlayer({ skill = 0.55, top = 4, useMagic = true, items = false, onlySpells = null } = {}) {
+function humanPlayer({ skill = 0.55, top = 4, useMagic = true, items = false, onlySpells = null, fullSpells = false } = {}) {
   return {
+    fullSpells,
     choose(S, h, afford, locked) {
       // afford: { lightning, fire, transmute, heal, chaos } — хватает ли камней на каждое заклинание отдельно
       // (true/false тоже допустимо — «хватает на всё»/«ни на что»).

@@ -64,6 +64,16 @@ const Story = (() => {
   }
 
   // 1.5.1: вести из деревни после каждого осколка; концовка; новый поход (цикл) делает стражей крепче.
+  // Record each shard once per cycle. The final shard is unavailable until
+  // the four preceding shards have been recovered, even if called outside the map.
+  function claimShard(story,bossId) {
+    const ch=BY_ID[bossId];
+    if(!story||!ch||story.shards?.[bossId]||(ch.final&&!finalOpen(story)))return null;
+    const reward=shardReward(bossId,cycle(story));
+    story.shards=story.shards||{};
+    story.shards[bossId]=true;
+    return reward;
+  }
   const NEWS = [
     _t("В деревне говорят: по ночам стало тише — на юге больше не воет стая."),
     _t("Купцы пошли по северо-восточной дороге без охраны, а трактирщик угощает за счёт заведения."),
@@ -91,7 +101,7 @@ const Story = (() => {
     hurt: _t("Питомец пошатнулся, но не сдаётся. Ему нужен отдых в питомнике."),
   };
 
-  return { NEWS, news, newsAll, progress, EPILOGUE, cycle, newCycle, PET_LINES, CHAPTERS, BY_ID, HP_MULT, POWER, scaleBoss, bossName, shards, finalOpen, finished, shardReward };
+  return { NEWS, news, newsAll, progress, EPILOGUE, cycle, newCycle, PET_LINES, CHAPTERS, BY_ID, HP_MULT, POWER, scaleBoss, bossName, shards, finalOpen, finished, shardReward, claimShard };
 })();
 
 if (typeof module !== 'undefined') module.exports = Story;

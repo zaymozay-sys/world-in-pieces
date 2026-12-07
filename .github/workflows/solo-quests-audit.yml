@@ -1,0 +1,66 @@
+name: Solo quest reward audit
+on:
+  pull_request:
+    paths:
+      - 'js/quests.js'
+      - 'js/story.js'
+      - 'js/daily.js'
+      - 'tests/solo-daily-audit.test.js'
+      - 'js/game.js'
+      - 'tools/solo-medal-audit.js'
+      - 'tools/solo-medal-bonus-audit.js'
+      - 'tests/elixirmedals175.test.js'
+      - 'tests/spellmedals204.test.js'
+      - 'tools/sim.js'
+      - 'tools/career.js'
+      - 'tests/solo-story-claims.test.js'
+      - 'js/medals.js'
+      - 'js/inventory.js'
+      - 'tests/solo-quests-reward.e2e.js'
+      - 'tests/solo-medal-relics.e2e.js'
+      - 'tests/solo-medal-migration.test.js'
+      - '.github/workflows/solo-quests-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node tests/quests.test.js
+      - run: node tests/daily.test.js
+      - run: node tests/solo-daily-audit.test.js
+      - run: node tests/solo-story-claims.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-quests-reward.e2e.js
+      - run: node tests/medals.test.js
+      - run: node tests/solo-medal-migration.test.js
+      - run: node tests/solo-medal-relics.e2e.js
+  medals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        faction: [human, dwarf, elf, lizard]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/solo-medal-audit.js ${{ matrix.faction }}
+  medal-bonuses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/solo-medal-bonus-audit.js 48

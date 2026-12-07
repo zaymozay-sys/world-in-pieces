@@ -63,6 +63,7 @@ const URL=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
     assert.equal(hammer.repeat,hammer.ids[0]);
     assert(hammer.pity.slice(0,24).every(x=>x===null));
     assert(hammer.pity[24]?.startsWith('hammer-'));
+    await p.evaluate(()=>{Profile.sandbox(false);if(!Profile.save())throw Error('Profile did not persist');history.replaceState(null,'',location.pathname+location.search);});
     await p.reload();
     await p.waitForFunction(()=>typeof Profile!=='undefined'&&!!Profile.data);
     assert.equal(await p.evaluate(()=>Profile.legendAward(100,10).length),0,'award persists after reload');
