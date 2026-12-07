@@ -4,6 +4,8 @@ on:
     paths:
       - 'js/quests.js'
       - 'js/story.js'
+      - 'js/daily.js'
+      - 'tests/solo-daily-audit.test.js'
       - 'js/game.js'
       - 'tools/solo-medal-audit.js'
       - 'tools/solo-medal-bonus-audit.js'
@@ -32,6 +34,8 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: node tests/quests.test.js
+      - run: node tests/daily.test.js
+      - run: node tests/solo-daily-audit.test.js
       - run: node tests/solo-story-claims.test.js
       - run: npx playwright install --with-deps chromium
       - run: node tests/solo-quests-reward.e2e.js
