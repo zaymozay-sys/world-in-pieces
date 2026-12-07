@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - name: Matched combat economy screen (9600 fights)
+      - name: Matched combat economy screen (17280 fights)
         shell: bash
         run: |
           set -o pipefail
