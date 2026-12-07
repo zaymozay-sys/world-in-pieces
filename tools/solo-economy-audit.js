@@ -146,3 +146,19 @@ for(const faction of F.ORDER)for(let L=1;L<=100;L++){
   }
 }
 for(const [scenario,v] of Object.entries(trade))console.log(JSON.stringify({kind:'stock-screen',scenario,...v}));
+
+/* Compare proposed brewing recipes, without altering duration or production.
+   Frequency proxy: mean material yield over distinct ordinary map encounters. */
+const {targetsAt}=require('./career');
+for(let tier=1;tier<=10;tier++){
+  const targets=targetsAt(tier);
+  assert(targets.length>0);
+  const yieldOf=k=>targets.reduce((s,x)=>s+(B.MONSTERS[x.id].drops||[]).filter(d=>d[0]===k).reduce((a,[,p,lo,hi])=>a+Math.min(1,p/(Balance.gameLength||1))*(lo+hi)/2,0),0)/targets.length;
+  const own=Forge.ownList('power',tier).filter(k=>Forge.sourceOf(k,tier));
+  const common=Object.keys(B.RESOURCES).filter(k=>Forge.sourceOf(k,tier)&&yieldOf(k)>0).sort((a,b)=>yieldOf(b)-yieldOf(a)||B.resSellPrice(a,tier)-B.resSellPrice(b,tier));
+  assert(own.length&&common.length);
+  const cheap=own.slice().sort((a,b)=>B.resSellPrice(a,tier)-B.resSellPrice(b,tier))[0];
+  const frequent=own.slice().sort((a,b)=>yieldOf(b)-yieldOf(a))[0];
+  const fee=E.price(tier,'power'),unit=k=>B.resSellPrice(k,tier),current=fee+2*unit(cheap);
+  console.log(JSON.stringify({kind:'power-brew-options',tier,cheap,frequent,common:common[0],current,oneResource:fee+unit(cheap),twoOutput:current/2,twoOutputFrequent:(fee+2*unit(frequent))/2,twoOutputCommon:(fee+2*unit(common[0]))/2,ownYield:yieldOf(frequent),commonYield:yieldOf(common[0])}));
+}
