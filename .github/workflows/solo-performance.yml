@@ -1,0 +1,63 @@
+name: Solo performance baseline
+on:
+  pull_request:
+    paths:
+      - 'tests/solo-performance.e2e.js'
+      - 'tests/solo-map-motion.e2e.js'
+      - 'tests/audit3.soak.e2e.js'
+      - 'tools/auditlib.js'
+      - '.github/workflows/solo-performance.yml'
+      - 'js/**'
+      - 'css/**'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, phone]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original graphics are untouched
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code "${{ github.event.pull_request.base.sha }}" HEAD -- art/ js/art-files.js js/art.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-performance.e2e.js ${{ matrix.mode }}
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-map-motion.e2e.js
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/audit3.soak.e2e.js --battles=30 --seed=294 --vp=phone --reload=0 --json=soak-phone.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-phone
+          path: soak-phone.json

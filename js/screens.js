@@ -131,9 +131,9 @@ const Screens = (() => {
       : _t("не открыта. Прогресс: {0} / {1}", [progress, need]));
     // значок внутри кружка: для медалей за виды — портрет существа, для остальных — число
     let glyph;
-    const species = Medals.killSpecies(id);
+    const species = Medals.killSpecies(id), sign = species ? '' : medalSign(id, got);
     if (species) glyph = (typeof MonsterArt !== 'undefined' && MonsterArt.bust(species, 1)) || `<span class="mg-num">${(Medals.nameFor(id).split(': ')[1] || '?').slice(0, 2)}</span>`;
-    else if (medalSign(id, got)) glyph = medalSign(id, got);
+    else if (sign) glyph = sign;
     else if (Medals.styleKey(id)) glyph = `<span class="mg-num mg-style">${{ flawless: '✚', swift: '⚡', nomagic: '✋', onespell: '◎', alchemist: '⚗', tactician: '♜', unbroken: '⛨' }[Medals.styleKey(id)] || '★'}</span>`;
     else if (id.startsWith('daily:')) glyph = _t("<span class=\"mg-num\">{0}<small>дней</small></span>", [id.slice(6)]);
     else if (id.startsWith('spell:')) glyph = _t("<span class=\"mg-num\">{0}<small>закл.</small></span>", [id.slice(6) >= 1000 ? (id.slice(6) / 1000) + 'k' : id.slice(6)]);
@@ -243,6 +243,7 @@ const Screens = (() => {
   }
   function close() {
     rememberPosition();
+    if (fabIO) { fabIO.disconnect(); fabIO = null; }
     if (cur === 'lighthouse') lhLeave(st.lighthouse);
     st.alchemist.receipt = null;
     st.alchemist.msg = '';
@@ -765,7 +766,8 @@ const Screens = (() => {
       const afford = Profile.data.coins >= price, have = owned.get(b.id + ':' + tier);
       const entry = {id:b.id, tier, uid:'tryon-probe'};
       const slot = tryOnSlot(gear, it), check = Gear.canEquip(gear, entry, slot, faction, level);
-      const after = Profile.totalStats(Gear.equip(gear, entry, slot));
+      // Unwearable items display only the reason, not a stat comparison.
+      const after = check.ok ? Profile.totalStats(Gear.equip(gear, entry, slot)) : before;
       const keys = [...new Set([...TRY_STATS.map(([k]) => k), ...Object.keys(before), ...Object.keys(after)])];
       const changes = keys.filter(k => Gear.STAT_NAMES[k] && (after[k] || 0) !== (before[k] || 0)).map(k => {
         const d = (after[k] || 0) - (before[k] || 0);
@@ -930,28 +932,28 @@ const Screens = (() => {
       let body = '';
       if (s.tab === 'buy') {
         // 2.3.6: надеваемые вещи покупаются по одной кнопкой «Купить» — корзина заказа (была нужна для счётчика ×N) здесь больше не нужна
-        const top = Profile.shopTop(), gearTop = Hero.shopGearTier(Profile.level()), cat = catalogView(s, gearTop);
+        const top = Profile.shopTop(), gearTop = Hero.shopGearTier(Profile.level()), cat = s.section === 'gear' ? catalogView(s, gearTop) : { head: '', list: '' };
         if (gearTop > top) cat.head = '<p class="hint">' + _t("Вещи следующего цвета уже доступны для подготовки. Надеть их можно с {0}-го уровня или после перековки в Кузнице.", [Hero.itemLevel(gearTop)]) + '</p>' + cat.head;
         const items = cat.list || _t("<p class=\"hint\">В этой вкладке нет вещей.</p>");
         const qtyPicker = (kind, key, active) => `<div class="qty-picker">${QTY_STEPS.map((n) => `<button type="button" class="qs ${n === active ? 'on' : ''}" data-qty="${kind}" data-qty-key="${key}" data-qty-n="${n}">×${n}</button>`).join('')}</div>`;
-        const cons = Object.entries(Gear.CONSUMABLES).filter(([, c]) => !c.alchemy).map(([k, c]) => {
+        const cons = s.section !== 'cons' ? '' : Object.entries(Gear.CONSUMABLES).filter(([, c]) => !c.alchemy).map(([k, c]) => {
           const qty = s.consQty[k] || 1, total = buyPrice(Gear.bulkPrice(consPrice(k), qty));
           return _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2}</span><span class=\"item-foot\">Цена: {3} за шт. · в ранце: {4}</span></div>\n          <div class=\"card-act\">{5}<button type=\"button\" data-buy-cons=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [itemIcon(k), c.name, c.desc, money(buyPrice(consPrice(k))), consHave(k), qtyPicker('cons', k, qty), k, qty, Profile.data.coins >= total ? '' : 'disabled', qty, money(total)]);
         }).join('');
         const ak = Profile.shotKind(), AM = Ammo.CATALOG[ak], aq = s.ammoQty || Ammo.PACK, atot = buyPrice(Gear.bulkPrice(ammoPrice(ak), aq));
-        const ammoCard = _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2} Выстрел хода не тратит, один за ход.</span><span class=\"item-foot\">Цена: {3} за шт. · в сумке: {4}</span></div>\n          <div class=\"card-act\"><div class=\"qty-picker\">{5}</div><button type=\"button\" data-buy-ammo=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [Ammo.icon(ak), AM.name, AM.desc, money(buyPrice(ammoPrice(ak))), Profile.ammo(ak), [5, 10, 25].map((n) => `<button type="button" class="qs ${n === aq ? 'on' : ''}" data-ammo-qty="${n}">×${n}</button>`).join(''), ak, aq, Profile.data.coins >= atot ? '' : 'disabled', aq, money(atot)]);
+        const ammoCard = s.section !== 'cons' ? '' : _t("<div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1}</span><span class=\"item-foot\">{2} Выстрел хода не тратит, один за ход.</span><span class=\"item-foot\">Цена: {3} за шт. · в сумке: {4}</span></div>\n          <div class=\"card-act\"><div class=\"qty-picker\">{5}</div><button type=\"button\" data-buy-ammo=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [Ammo.icon(ak), AM.name, AM.desc, money(buyPrice(ammoPrice(ak))), Profile.ammo(ak), [5, 10, 25].map((n) => `<button type="button" class="qs ${n === aq ? 'on' : ''}" data-ammo-qty="${n}">×${n}</button>`).join(''), ak, aq, Profile.data.coins >= atot ? '' : 'disabled', aq, money(atot)]);
         const rt = Math.min(s.resTier, top);
-        const res = Object.entries(Bestiary.RESOURCES).map(([k]) => {
+        const res = s.section !== 'resources' ? '' : Object.entries(Bestiary.RESOURCES).map(([k]) => {
           const unit = buyPrice(Bestiary.resPrice(k, rt) * RES_BUY_MARKUP), qty = s.resQty[k] || 1, total = Gear.bulkPrice(unit, qty);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2}</span><span class=\"item-foot\">Цена: {3} за шт. · у вас: {4}</span></div>\n            <div class=\"card-act\">{5}<button type=\"button\" data-buy-res=\"{6}\" data-n=\"{7}\" {8}>Купить ×{9} за {10}</button></div></div>", [tierColor(rt), MonsterArt.resIcon(k, rt), resLabel(k, rt), money(unit), Profile.res(k, rt), qtyPicker('res', k, qty), k, qty, Profile.data.coins >= total ? '' : 'disabled', qty, money(total)]);
         }).join('');
-        body = shopSectionTabs(s) + shopSection(s, 'gear', cat.head + '<div class="card-list">' + items + '</div>' + lockedShelf())
+        body = shopSectionTabs(s) + shopSection(s, 'gear', s.section === 'gear' ? cat.head + '<div class="card-list">' + items + '</div>' + lockedShelf() : '')
           + shopSection(s, 'cons', '<h3>' + _t("Боеприпасы вашего народа") + '</h3><div class="card-list">' + ammoCard + '</div><h3>' + _t("Расходники") + '</h3><div class="card-list">' + cons + '</div>')
           + shopSection(s, 'resources', tierPicker(top, rt, 'restier') + '<div class="card-list">' + res + '</div>');
       } else {
-        const items = salePanel(s);
-        const cons = Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
-        const res = Profile.resList().map((r) => {
+        const items = s.section === 'gear' ? salePanel(s) : '';
+        const cons = s.section !== 'cons' ? '' : Gear.heldCons(Profile.data.backpack).map(([k, c]) => _t("\n          <div class=\"card\" style=\"--t:#c9b48a\">{0}<div class=\"card-body\"><span class=\"item-title\">{1} × {2}</span><span class=\"item-foot\">За штуку: {3}</span></div>\n          <div class=\"card-act\"><button type=\"button\" data-sell-cons=\"{4}\">Продать 1</button></div></div>", [itemIcon(k), c.name, Profile.data.backpack[k], money(Gear.sellValue(Profile.stockUnit('cons',k))), k])).join('') || EmptyArt.html('flask', _t("Расходников нет"));
+        const res = s.section !== 'resources' ? '' : Profile.resList().map((r) => {
           const p = Bestiary.resSellPrice(r.kind, r.tier);
           return _t("<div class=\"card\" style=\"--t:{0}\">{1}<div class=\"card-body\"><span class=\"item-title\">{2} × {3}</span><span class=\"item-foot\">За штуку: {4}</span></div>\n            <div class=\"card-act\"><button type=\"button\" data-sell-res=\"{5}:{6}\" data-n=\"1\">×1</button><button type=\"button\" data-sell-res=\"{7}:{8}\" data-n=\"all\">Все</button></div></div>", [tierColor(r.tier), MonsterArt.resIcon(r.kind, r.tier), resLabel(r.kind, r.tier), r.n, money(p), r.kind, r.tier, r.kind, r.tier]);
         }).join('') || _t("<p class=\"hint\">Ресурсов нет. Они выпадают из монстров.</p>");
@@ -1535,11 +1537,11 @@ const Screens = (() => {
 
   /* =============== БЕСТИАРИЙ =============== */
   /* 1.6.0: список бестиария — сетка портретов с поиском и фильтрами; на узком экране карточка существа открывается отдельным экраном */
-  const bestOrdered = (known) => [...Bestiary.ORDER.filter((x) => known.includes(x)), ...Bestiary.ORDER.filter((x) => !known.includes(x) && HexMap.SPAWN[x])];   // неизвестные — в конец (скрытых вроде щуки в списке нет)
+  const bestOrdered = (known) => { const open = new Set(known); return [...Bestiary.ORDER.filter(x => open.has(x)), ...Bestiary.ORDER.filter(x => !open.has(x) && HexMap.SPAWN[x])]; };   // неизвестные — в конец (скрытых вроде щуки в списке нет)
   function bestVisible(s, known) {
-    const q = (s.q || '').trim().toLowerCase();
+    const q = (s.q || '').trim().toLowerCase(), opened = new Set(known);
     return bestOrdered(known).filter((id) => {
-      const open = known.includes(id), m = Bestiary.MONSTERS[id];
+      const open = opened.has(id), m = Bestiary.MONSTERS[id];
       if (s.findTier && (!HexMap.SPAWN[id] || Number(s.findTier) < HexMap.SPAWN[id].tiers[0] || Number(s.findTier) > HexMap.SPAWN[id].tiers[1])) return false;
       if (s.findRes && !m.drops.some(d => d[0] === s.findRes && d[1] > 0 && d[2] > 0)) return false;
       if (s.f === 'open' && !open) return false;
@@ -1565,13 +1567,13 @@ const Screens = (() => {
     if (s.sort === 'tier') return [...ids].sort((a, b) => Profile.maxTier(b) - Profile.maxTier(a));
     return ids;
   }
-  function bestTiles(s, known) {
-    const ids = bestSorted(bestVisible(s, known), s, known);
+  function bestTiles(s, known, ids = bestSorted(bestVisible(s, known), s, known)) {
+    const opened = new Set(known);
     if (!ids.length) return EmptyArt.html('paw', _t("Никого не нашлось"), _t("Измените поиск или фильтр."));
     return ids.map((id) => {
-      const m = Bestiary.MONSTERS[id], open = known.includes(id);
-      const tier=Math.max(1,Profile.maxTier(id)||1),wins=Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0), key='map/mob-'+id;
-      const picture=typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
+      const m = Bestiary.MONSTERS[id], open = opened.has(id);
+      const tier=open?Math.max(1,Profile.maxTier(id)||1):1,wins=open?Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0):0, key='map/mob-'+id;
+      const picture=!open?'':typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
       return open
         ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><span class="beast-entry-state ${wins?'defeated':'encountered'}">${wins?_t("Побеждено"):_t("Встречено")}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
         : _t("<div class=\"beast locked\" title=\"{2}\"><span class=\"beast-art sil\">{0}</span><b>???</b><small>{1}</small></div>", [MonsterArt.has(id) ? MonsterArt.bust(id, 1) : Figures.avatar('dragon', null), (() => { const z = HexMap.SPAWN[id].tiers, lo = z[0], hi = z[z.length - 1]; const zone = lo === hi ? _t("зона {0}", [lo]) : _t("зоны {0}–{1}", [lo, hi]); return zone + '<br>' + whereHint(id); })(), _t("Ещё не встречен")]);
@@ -1592,8 +1594,8 @@ const Screens = (() => {
       ${s.findRes && !inBattle ? `<button type="button" class="primary" data-bfindres="1">${_t("Найти источник на карте")}</button>` : ''}
       <label class="beast-sort">${_t("Сортировка")} <select data-bsort="1">${BEST_SORTS().map(([k, l]) => `<option value="${k}"${(s.sort || 'order') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
   }
-  const bestNav = (s, known) => {
-    const ids=bestSorted(bestVisible(s,known),s,known).filter(id=>known.includes(id)), pos=ids.indexOf(s.sel);
+  const bestNav = (s, known, visible = bestSorted(bestVisible(s,known),s,known)) => {
+    const opened=new Set(known), ids=visible.filter(id=>opened.has(id)), pos=ids.indexOf(s.sel);
     return `<div class="beast-nav"><button type="button" data-bback="1">‹ ${_t("К списку")}</button><span class="beast-page-index">${pos>=0?`${pos+1} / ${ids.length}`:'—'}</span><button type="button" data-bstep="-1" aria-label="${_t("Предыдущий")}" ${ids.length<2?'disabled':''}>‹</button><button type="button" data-bstep="1" aria-label="${_t("Следующий")}" ${ids.length<2?'disabled':''}>›</button></div>`;
   };
 
@@ -1612,7 +1614,8 @@ const Screens = (() => {
       if (!s.sel || !known.includes(s.sel)) s.sel = Profile.data.monster.id in Bestiary.MONSTERS && known.includes(Profile.data.monster.id) ? Profile.data.monster.id : known[0];
       const maxT = Profile.maxTier(s.sel);
       s.tier = Math.max(1, Math.min(s.tier, maxT));
-      const list = bestTiles(s, known);
+      const visible = bestSorted(bestVisible(s, known), s, known);
+      const list = bestTiles(s, known, visible);
       const m = Bestiary.MONSTERS[s.sel], sc = Bestiary.scaled(s.sel, s.tier);
       const portraitKey='monsters/'+s.sel,figureKey='map/mob-'+s.sel;
       const art = typeof Art!=='undefined' && Art.has(portraitKey) ? `<img class="beast-portrait-art" src="${Art.url(portraitKey)}" alt="${escText(m.name)}" draggable="false">` : MonsterArt.has(s.sel) ? MonsterArt.bust(s.sel, s.tier) : `<div class="dragon-art" style="--t:${tierColor(s.tier)}">${Figures.avatar('dragon', null)}</div>`;
@@ -1633,9 +1636,9 @@ const Screens = (() => {
       const wins=Math.max(0,Number(((Profile.data.bestiary||{})[s.sel]||{}).wins)||0), ability=Bestiary.ability(s.sel)||{};
       const stats=[statTile('ui/stat-health',_t("ХП"),sc.hp,_t("здоровье существа")),statTile('ui/stat-cunning',_t("Уровень ИИ"),sc.ai,_t("глубина и точность ходов")),statTile('ui/medal-flawless',_t("Опыт"),'+'+Hero.xpReward(m,s.tier,Profile.level()),_t("за победу на вашем уровне")),statTile('ui/medal-strike',_t("Победы"),wins) ].join('');
       return `<div class="modal beast-modal" role="dialog" aria-label="${_t("Бестиарий")}">${head(_t("Бестиарий"))}
-        <div class="screen-body two-col beast-layout beast-legend beast-field-journal" data-view="${s.view}"><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[bestVisible(s,known).length])}</small><div class="beast-list">${list}</div></div>
+        <div class="screen-body two-col beast-layout beast-legend beast-field-journal" data-view="${s.view}"><div class="beast-side">${bestControls(s,known)}<small class="hint beast-result-count">${_t("Найдено: {0}",[visible.length])}</small><div class="beast-list">${list}</div></div>
         <div class="beast-detail" style="--t:${tierColor(s.tier)}">
-          ${bestNav(s,known)}<div class="beast-legend-head"><div class="beast-illustration"><div class="beast-hero">${art}</div>${figure}</div><div class="beast-identity"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}<span>${escText(m.family)}</span></div><small class="beast-habitat">⌖ ${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><div><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span></div><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div>${onMap?`<button type="button" class="primary beast-map-button" data-show="1">${_t("Показать на карте")}</button>`:''}</div></div>
+          ${bestNav(s,known,visible)}<div class="beast-legend-head"><div class="beast-illustration"><div class="beast-hero">${art}</div>${figure}</div><div class="beast-identity"><small class="beast-eyebrow">${_t("Полевой журнал")}</small><h3 class="beast-name">${escText(m.name)}</h3><div class="beast-tier">${tierChip(s.tier)} ${typeof Art!=='undefined'?Art.familyIcon(m.family):''}<span>${escText(m.family)}</span></div><small class="beast-habitat">⌖ ${escText(whereHint(s.sel))}</small><p>${escText(m.desc)}</p><div class="beast-danger ${band}"><div><b>${danger.label}</b><span>${_t("шанс победы")} ~${danger.pct}%</span></div><i><em style="width:${Math.max(0,Math.min(100,danger.pct))}%"></em></i></div>${onMap?`<button type="button" class="primary beast-map-button" data-show="1">${_t("Показать на карте")}</button>`:''}</div></div>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Цвет существа")}</h3><div class="beast-color-panel">${tierPicker(maxT,s.tier,'tier')}<small class="hint">${_t("Доступны цвета, которые вы встречали. Чем дальше от деревни, тем выше цвет.")}</small></div></section>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Характеристики")}</h3><div class="beast-stat-grid">${stats}</div><div class="ability-box beast-ability"><b>${_t("Приём")}: ${escText(ability.name||'—')}</b><span>${escText(ability.desc||'')}</span></div></section>
           <section class="beast-journal-section"><h3 class="beast-section-title">${_t("Врождённые свойства")}</h3><div class="beast-innate-grid">${innate}</div></section>
@@ -2768,7 +2771,9 @@ const Screens = (() => {
     html() {
       if (earlyGame()) return lockedModal(_t("Стена доблести"), _t("Здесь будут медали и титулы. Первые медали придут сами — после боя вы увидите, за что. Сама стена откроется через {0 победу|победы|побед}.", [earlyLeft()]));
       const level = Profile.level(), earned = Profile.medals();
-      const earnedFor = (id) => earned.find((m) => m.id === id) || null;
+      const earnedById = new Map();
+      for (const m of earned) if (!earnedById.has(m.id)) earnedById.set(m.id, m);
+      const earnedFor = (id) => earnedById.get(id) || null;
       const killTiles = Bestiary.ORDER.map((id) => {
         const mid = Medals.killMedalId(id);
         const rec = Profile.data.bestiary[id];
@@ -3690,7 +3695,8 @@ const credits = {
     const d = Profile.data, a = d.arena = Object.assign(World.freshArena(), d.arena || {});
     World.arenaSync(a, Daily.today(), Hero.tierFor(Profile.level()));
     payPending(a);
-    if (!a.next) { a.next = World.shadow(a.rank, Profile.level()); a.next.nick = Names.randomStarName(); }
+    // An old or incomplete opponent must not be passed to the portrait renderer.
+    if (!a.next || !Factions.ORDER.includes(a.next.faction)) { a.next = World.shadow(a.rank, Profile.level()); a.next.nick = Names.randomStarName(); }
     return a;
   }
   function challengeState() {
@@ -3714,6 +3720,7 @@ const credits = {
   };
   const arena = {
     html() {
+      if (!Factions.ORDER.includes(Profile.data.faction)) return lockedModal(_t("Арена"), _t("Сначала выберите народ героя."));
       const s = st.arena;
       let body;
       if (s.tab === 'shadows') {
