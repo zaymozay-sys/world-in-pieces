@@ -1,0 +1,62 @@
+name: Solo loot rarity audit
+on:
+  pull_request:
+    paths:
+      - 'tools/solo-loot-audit.js'
+      - 'tools/solo-special-loot-audit.js'
+      - 'tools/solo-arena-audit.js'
+      - 'tests/solo-special-loot.e2e.js'
+      - 'js/inventory.js'
+      - '.github/workflows/solo-loot-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Ordinary loot across ten tiers and four factions
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-loot-audit.js 2500 | tee solo-loot-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-loot-audit
+          path: solo-loot-audit.jsonl
+  special:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-special-loot.e2e.js
+      - run: node tools/solo-special-loot-audit.js
+  arena:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Arena difficulty screen (4608 fights)
+        shell: bash
+        run: |
+          set -o pipefail
+          node tools/solo-arena-audit.js 24 | tee solo-arena-audit.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-arena-audit
+          path: solo-arena-audit.jsonl
