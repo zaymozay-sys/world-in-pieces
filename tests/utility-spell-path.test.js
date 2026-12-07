@@ -143,7 +143,9 @@ function fixture(){
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   Engine.fillEmpty(typ,val,rng,B.board.multiplierChance);
   const before=AI.layoutValue(typ,val);
+  const adviceBefore=AI.advise(typ,val);
   AI.choose(typ.slice(),val.slice(),100,100,1,{}, {want:[30,0,0]});
   assert.strictEqual(AI.layoutValue(typ,val),before,'Chaos does not inherit AI colour preferences');
+  assert.deepStrictEqual(AI.advise(typ,val),adviceBefore,'Player advice does not inherit AI colour preferences');
   console.log('utility spells: rules, guards, local Chaos and retained turn OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

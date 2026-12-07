@@ -135,7 +135,7 @@ function Battle(hero, mon, player) {
     typ: new Array(36).fill(-1), val: new Array(36).fill(0),
     f: { left: hero, right: mon }, over: false, winner: null,
     locks: { cols: new Set(), forSide: null }, veiled: new Set(),
-    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
+    stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, enemyTurnAbilities: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
   };
   const fill = () => Engine.fillEmpty(S.typ, S.val, rand, B.board.multiplierChance);
   fill();
@@ -462,6 +462,7 @@ function Battle(hero, mon, player) {
     if (f.hp <= 0) { cloneTurn(); return; }           // оригинал гриба пал, но его двойник ещё стоит
     const applyAct = (act) => {
     if (act) {
+      S.stats.enemyTurnAbilities[act.kind] = (S.stats.enemyTurnAbilities[act.kind] || 0) + 1;
       if (act.kind === 'prank') prankSwap();
       else if (act.kind === 'petrify') {
         const cols = [...Array(N).keys()].filter((c) => [...Array(N).keys()].some((r) => S.typ[r * N + c] >= 0));

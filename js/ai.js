@@ -40,7 +40,7 @@ const AI = (() => {
 
   const score = (g, mode) => g[0] * mode.w[0] + g[1] * mode.w[1] + g[2] * mode.w[2] + g[3] * mode.w[3];
 
-  function expand(typ, val, moves, mode = NORMAL) {
+  function expand(typ, val, moves, mode = NORMAL, want = null) {
     return moves.map((m) => {
       const t = typ.slice(), v = val.slice();
       [t[m.a], t[m.b]] = [t[m.b], t[m.a]];
@@ -53,45 +53,44 @@ const AI = (() => {
 
   // Продолжение после хода c: при дополнительном ходе снова ходит тот же игрок (+),
   // иначе отвечает соперник (−).
-  function follow(c, depth, hpMe, hpOpp, ply, cfg, deadline) {
-    if (c.extra) return c.s + negamax(c.t, c.v, depth, hpMe, hpOpp - c.dmg, ply, cfg, deadline);
-    return c.s - negamax(c.t, c.v, depth, hpOpp - c.dmg, hpMe, ply, cfg, deadline);
+  function follow(c, depth, hpMe, hpOpp, ply, cfg, deadline, ownTurn) {
+    if (c.extra) return c.s + negamax(c.t, c.v, depth, hpMe, hpOpp - c.dmg, ply, cfg, deadline, ownTurn);
+    return c.s - negamax(c.t, c.v, depth, hpOpp - c.dmg, hpMe, ply, cfg, deadline, !ownTurn);
   }
 
   // Лучший результат для того, кто ходит: (его выигрыш) − (лучший ответ соперника).
-  function negamax(typ, val, depth, hpMe, hpOpp, ply, cfg, deadline) {
+  function negamax(typ, val, depth, hpMe, hpOpp, ply, cfg, deadline, ownTurn) {
     if (depth === 0) return 0;
     if (performance.now() > deadline) throw new Error('timeout');
     const moves = Engine.legalMoves(typ);
     if (!moves.length) return 0;
 
-    let cand = expand(typ, val, moves).sort((x, y) => y.s - x.s);
+    let cand = expand(typ, val, moves, NORMAL, ownTurn ? cfg.want : null).sort((x, y) => y.s - x.s);
     cand = cand.slice(0, cfg.beams[Math.min(ply, cfg.beams.length - 1)]);
 
     let best = -Infinity;
     for (const c of cand) {
       let v;
       if (c.dmg >= hpOpp) v = WIN + c.s;
-      else v = follow(c, depth - 1, hpMe, hpOpp, ply + 1, cfg, deadline);
+      else v = follow(c, depth - 1, hpMe, hpOpp, ply + 1, cfg, deadline, ownTurn);
       if (v > best) best = v;
     }
     return best;
   }
 
-  let want = null;                   // веса камней по цветам: противник копит камни под платный приём
   let rootFilter = null;             // скованные клетки: такие обмены противнику сейчас недоступны
 
   function rankRoot(typ, val, hpMe, hpOpp, depth, cfg, deadline, mode) {
     let moves = Engine.legalMoves(typ);
     if (rootFilter) moves = moves.filter((m) => !rootFilter.has(m.a) && !rootFilter.has(m.b));
-    let cand = expand(typ, val, moves, mode).sort((x, y) => y.s - x.s);
+    let cand = expand(typ, val, moves, mode, cfg.want).sort((x, y) => y.s - x.s);
     if (depth > 1) cand = cand.slice(0, cfg.rootBeam);
     return cand
       .map((c) => {
         let v;
         if (c.dmg >= hpOpp) v = WIN + c.s;
         else if (depth === 1) v = c.s;
-        else v = follow(c, depth - 1, hpMe, hpOpp, 1, cfg, deadline);
+        else v = follow(c, depth - 1, hpMe, hpOpp, 1, cfg, deadline, true);
         return { m: c.m, v };
       })
       .sort((x, y) => y.v - x.v);
@@ -190,7 +189,7 @@ const AI = (() => {
         let v;
         if (c.dmg >= hpOpp) v = WIN + c.s;
         else if (cfg.maxDepth === 1) v = c.s;
-        else v = follow(c, cfg.maxDepth - 1, hpMe, hpOpp, 1, cfg, deadline);
+        else v = follow(c, cfg.maxDepth - 1, hpMe, hpOpp, 1, cfg, deadline, true);
         if (!best || v > best.v) best = { idx: c.idx, v };
       }
     } catch (e) { /* не хватило времени */ }
@@ -208,7 +207,8 @@ const AI = (() => {
   function choose(typ, val, hpMe, hpOpp, level, afford = {}, ctx = {}) {
     const A = typeof afford === 'boolean' ? { lightning: afford, fire: afford, transmute: afford, heal: afford, chaos: afford } : afford;
     const cfg = settings(level);
-    want = ctx.want && ctx.want.some((x) => x > 0) ? ctx.want : null;
+    // Предпочтения принадлежат только текущему бойцу, включая его дополнительные ходы.
+    cfg.want = ctx.want && ctx.want.some((x) => x > 0) ? ctx.want : null;
     rootFilter = ctx.locked && ctx.locked.length ? new Set(ctx.locked) : null;
     const canMagic = A.lightning || A.fire || A.square || A.transmute || A.heal || A.chaos;
     const considerMagic = canMagic && Math.random() < 0.3 + 0.7 * cfg.level / 100;
@@ -254,7 +254,7 @@ const AI = (() => {
           let v = healed * 2;
           if (cfg.maxDepth > 1) {
             try {
-              v -= negamax(typ, val, cfg.maxDepth - 1, hpOpp, hpMe + healed, 1, cfg, performance.now() + budget);
+              v -= negamax(typ, val, cfg.maxDepth - 1, hpOpp, hpMe + healed, 1, cfg, performance.now() + budget, false);
             } catch (e) { /* не хватило времени */ }
           }
           offer({ kind: 'heal' }, v);
@@ -295,12 +295,9 @@ const AI = (() => {
   // Оценка локального Хаоса не должна зависеть от последнего противника или его потребности в цветах.
   function layoutValue(typ, val) {
     if (Engine.bonusMap(typ)) return -Infinity;
-    const savedWant = want; want = null;
-    try {
-      const me = bestOf(typ, val, { w: ADVISE.w, dmg: (g) => g[3] }), en = bestOf(typ, val, NORMAL);
-      if (!me) return -Infinity;
-      return me.s - (en ? en.s : 0);
-    } finally { want = savedWant; }
+    const me = bestOf(typ, val, { w: ADVISE.w, dmg: (g) => g[3] }), en = bestOf(typ, val, NORMAL);
+    if (!me) return -Infinity;
+    return me.s - (en ? en.s : 0);
   }
 
   return { choose, settings, advise, layoutValue };
