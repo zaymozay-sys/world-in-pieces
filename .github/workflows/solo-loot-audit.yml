@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tools/solo-loot-audit.js'
+      - 'tests/solo-special-loot.e2e.js'
+      - 'js/inventory.js'
       - '.github/workflows/solo-loot-audit.yml'
   workflow_dispatch:
 permissions:
@@ -26,3 +28,14 @@ jobs:
         with:
           name: solo-loot-audit
           path: solo-loot-audit.jsonl
+  special:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/solo-special-loot.e2e.js
