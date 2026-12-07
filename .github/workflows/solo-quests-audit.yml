@@ -12,6 +12,7 @@ on:
       - 'js/medals.js'
       - 'js/inventory.js'
       - 'tests/solo-quests-reward.e2e.js'
+      - 'tests/solo-medal-relics.e2e.js'
       - '.github/workflows/solo-quests-audit.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +31,8 @@ jobs:
       - run: node tests/solo-story-claims.test.js
       - run: npx playwright install --with-deps chromium
       - run: node tests/solo-quests-reward.e2e.js
+      - run: node tests/medals.test.js
+      - run: node tests/solo-medal-relics.e2e.js
   medals:
     runs-on: ubuntu-latest
     timeout-minutes: 60
