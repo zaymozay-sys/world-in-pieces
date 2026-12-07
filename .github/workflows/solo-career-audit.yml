@@ -17,6 +17,9 @@ jobs:
       matrix:
         faction: [human, dwarf, elf, lizard]
         repair: [immediate, reserve]
+        include:
+          - faction: dwarf
+            repair: recover
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
