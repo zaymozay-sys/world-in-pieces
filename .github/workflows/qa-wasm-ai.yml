@@ -1,0 +1,44 @@
+name: QA WebAssembly AI browser
+on:
+  pull_request:
+    paths:
+      - 'tools/rust-ai-wasm.rs'
+      - 'tools/wasm-ai-browser-benchmark.js'
+      - '.github/workflows/qa-wasm-ai.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Compile Rust to WebAssembly
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort tools/rust-ai-wasm.rs -o /tmp/rust-ai.wasm
+      - name: Build smaller release variants
+        run: |
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-release.wasm
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-small.wasm
+          wc -c /tmp/rust-ai*.wasm
+          for f in /tmp/rust-ai*.wasm; do printf '%s gzip bytes: ' "$f"; gzip -c "$f" | wc -c; done
+      - name: Compare exact ranking and speed in desktop and mobile-emulated Chromium
+        run: |
+          set -o pipefail
+          for variant in rust-ai rust-ai-release rust-ai-small; do
+            echo "Benchmark: $variant"
+            node tools/wasm-ai-browser-benchmark.js "/tmp/$variant.wasm" | tee "wasm-$variant.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wasm-ai-browser
+          path: wasm-rust-ai*.log
+          if-no-files-found: warn
