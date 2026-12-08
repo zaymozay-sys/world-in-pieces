@@ -582,6 +582,7 @@ const ART_FILES = {
  "monsters/coralhulk": "art/monsters/coralhulk.webp",
  "monsters/crab": "art/monsters/crab.webp",
  "monsters/crystalid": "art/monsters/crystalid.webp",
+ "monsters/ancient-dragon": "art/monsters/ancient-dragon.webp",
  "monsters/dragon": "art/monsters/dragon.webp",
  "monsters/dragon-body": "art/monsters/dragon-body.webp",
  "monsters/eagle": "art/monsters/eagle.webp",

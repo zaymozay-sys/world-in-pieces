@@ -558,7 +558,7 @@ const MapView = (() => {
       `<image href="${Art.url(key)}" x="${ox}" y="${oy}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`;
   }
   function monsterArt(sp) {
-    const art = sp.species === 'dragon' ? Figures.avatar('dragon', null) : MonsterArt.bust(sp.species, sp.tier);
+    const art = sp.boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', Tiers.get(sp.tier).color) : MonsterArt.bust(sp.species, sp.tier);
     return art.replace('<svg ', '<svg x="-21" y="-21" width="42" height="42" ');
   }
   // 1.8.6: дух замка носит призрачные доспехи героя: шлем с гребнем и наплечники цвета набора, который герой надел чаще всего
@@ -1360,7 +1360,7 @@ const MapView = (() => {
     const weakRes = Bestiary.resourcesWeak(sp.tier, Hero.tierFor(Profile.level()));   // 1.6.6: слабее вашего цвета — ресурсов нет
     const drops = weakRes ? `<span class="hint">${_t("ресурсы и снаряжение не выпадают: существо слабее на 2 цвета и больше")}</span>` : m.drops.map(([kind]) => MonsterArt.resIcon(kind, sp.tier)).join('');
     const near = HexMap.dist(map.cells[st.pos], map.cells[sp.idx]) <= 1;
-    const art = sp.species === 'dragon' ? `<div class="dragon-art sm" style="--t:${col}">${Figures.avatar('dragon', null)}</div>` : MonsterArt.bust(sp.species, sp.tier);
+    const art = sp.boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', col) : MonsterArt.bust(sp.species, sp.tier);
     el['map-card'].innerHTML = _t("<div class=\"map-card\" style=\"--t:{0}\">\n      <div class=\"mc-art\">{1}</div>\n      <div class=\"mc-body\">\n        <b class=\"mc-title\">{2}</b> {3} <span class=\"danger\" style=\"--d:{4}\" title=\"Примерный шанс победы: {5}%\">{6} · ~{7}%</span>\n        <div class=\"mc-ability\">{8}{9} · приём <b>{10}</b>: {11}</div>\n        <p class=\"hint\">{12}</p>{13}\n        <div class=\"chips\"><span class=\"chip\">ХП {14}</span><span class=\"chip\">ИИ {15}</span>{16}</div>\n        <div class=\"mc-drops\"><span class=\"hint\">Добыча:</span>{17}<span class=\"hint\">монеты ~{18} · опыт +{19}</span></div>\n        <div class=\"mc-act\"><button type=\"button\" class=\"primary\" data-act=\"attack\" data-sp=\"{20}\" {21}>{22}</button><button type=\"button\" data-act=\"close\">Закрыть</button></div>\n      </div></div>", [col, art, sp.boss ? Story.bossName(sp.boss, m.name) : ZB ? ZB.title : m.name, tierChip(sp.tier, Growth.steps(st, sp), HexMap.lvlOf(sp)), dcol, Math.round(p * 100), dz, Math.round(p * 10) * 10, m.family, m.boss || ZB ? _t(" · босс") : '', Bestiary.ability(sp.species).name, Bestiary.ability(sp.species).desc, m.desc, bossNote + zoneNote + eliteNote + (ch ? `<p class="hint boss-taunt"><i>${ch.taunt}</i></p>` : '') + ((h) => (h ? `<p class="hint ammo-weak">🎯 ${h}</p>` : ''))(Ammo.hint(Profile.shotKind(), m.family)), sc.hp, sc.ai, abil, drops, MonsterArt.moneyHtml(Math.round(Bestiary.coinsAt(sp.species, sp.tier, HexMap.lvlOf(sp)) * (elite ? World.ELITE.coins : 1))), xp, sp.id, locked ? 'disabled' : '', near ? _t("В бой!") : _t("Подойти и напасть")]);
     const lootN = st.loot && st.loot[sp.id] && Trophy.eligible(sp) ? Trophy.total(st.loot[sp.id]) : 0;
     const grN = Growth.steps(st, sp);

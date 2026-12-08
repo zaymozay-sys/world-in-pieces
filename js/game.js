@@ -282,6 +282,8 @@ function renderAvatar(side) {
     box.innerHTML = Figures.avatar(Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender), f.gear);
   } else {
     box.innerHTML = f.shadowHero ? Figures.avatar(Factions.heroKind(f.shadowHero.faction, f.shadowHero.gender), f.gear)
+      : f.monsterId === 'dragon' && selNow().boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', tierColor(f.tier))
+      : f.monsterId === 'dragon' && Art.hasMonster('dragon') ? Art.monster('dragon', tierColor(f.tier))
       : f.monsterId === 'dragon' ? Figures.avatar('dragon', f.gear)
       : f.monsterId === 'beaver' ? beaverPortrait() : MonsterArt.bust(f.monsterId, f.tier);
     box.style.borderColor = tierColor(f.tier);                       // цвет уровня — на рамке аватара
