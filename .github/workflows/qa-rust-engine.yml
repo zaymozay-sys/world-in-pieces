@@ -1,0 +1,35 @@
+name: QA Rust engine benchmark
+on:
+  pull_request:
+    paths:
+      - 'tools/rust-engine-bench.rs'
+      - 'tools/rust-engine-benchmark.js'
+      - '.github/workflows/qa-rust-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile isolated native Rust benchmark
+        run: |
+          rustc --version
+          node --version
+          rustc --edition=2021 -C opt-level=3 tools/rust-engine-bench.rs -o /tmp/rust-engine-bench
+      - name: Exact parity and speed on 10,000 and 100,000 identical boards
+        run: |
+          set -o pipefail
+          node tools/rust-engine-benchmark.js 10000 /tmp/rust-engine-bench | tee rust-bench-10000.json
+          node tools/rust-engine-benchmark.js 100000 /tmp/rust-engine-bench | tee rust-bench-100000.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-engine-benchmark
+          path: rust-bench-*.json
+          if-no-files-found: warn
