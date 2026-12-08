@@ -91,7 +91,12 @@ function installBot() {
   A.tick = () => {
     const S = A.st, o = S.opts, ai = o.ai || 60, stuckMs = o.stuckMs || 20000, fuzz = o.fuzz || 0, maxMs = o.maxMs || 120000;
     const res = (x) => ({ done: true, human: S.human, inv: S.inv, extras: S.extras, mouseMoves: S.mouseMoves, spamTaps: S.spamTaps, ms: Date.now() - S.t0, ...x });
-    if (document.getElementById('overlay')) { const ov = document.getElementById('overlay'); return res({ text: ov.innerText.slice(0, 160) }); }
+    const overlay = document.getElementById('overlay');
+    if (overlay) {
+      const outcome = overlay.classList.contains('result-win') ? 'win'
+        : overlay.classList.contains('result-loss') ? 'loss' : 'unknown';
+      return res({ text: overlay.innerText.slice(0, 160), outcome });
+    }
     if (!document.body.classList.contains('mode-battle')) return res({ ended: 'left-battle' });
     const bs = A.battles();
     const cur = bs.map(([n, B]) => [B.moves, B.fighters.left.hp, B.fighters.right.hp, B.over, B.busy, B.aiming, B.turnSide].join(',')).join('|');

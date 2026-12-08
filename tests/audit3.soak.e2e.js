@@ -216,7 +216,9 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     if (r.stuck) { out.stuck.push({ battle: n, seed: SEED, why: r.stuck }); }
     else if (r.timeout) out.timeouts++;
     else if (r.ended === 'left-battle') { out.leftBattles++; }
-    else { if (/Победа/.test(r.text)) out.wins++; else out.losses++; }
+    else if (r.outcome === 'win') out.wins++;
+    else if (r.outcome === 'loss') out.losses++;
+    else out.errs.push('unknown battle outcome: ' + (r.text || ''));
     for (const m of (r.inv || [])) if (!out.invBattle.some((x) => x.m === m)) out.invBattle.push({ m, battle: n });
     if ((r.inv || []).some((m) => /готовая линия/.test(m))) { const dmp = await p.evaluate(() => window.__lineDump || []).catch(() => []); out.lineDumps = (out.lineDumps || []).concat(dmp.map((x) => ({ battle: n, ...x }))); await p.evaluate(() => { window.__lineDump = []; }).catch(() => {}); }   // 1.6.5: снимки для разбора A2-21
     out.mouseMoves = (out.mouseMoves || 0) + (r.mouseMoves || 0); out.spamTaps = (out.spamTaps || 0) + (r.spamTaps || 0); out.humanMoves = (out.humanMoves || 0) + (r.human || 0);
@@ -227,7 +229,7 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     await checkProfile('after battle');
     if (AI_PROFILE) {
       const after = await progression();
-      const battle = { number: out.battles, win: /Победа/.test(r.text || ''), rewardBlocks, moves: r.human,
+      const battle = { number: out.battles, win: r.outcome === 'win', rewardBlocks, moves: r.human,
         wins: after.wins - before.wins, xp: after.xp - before.xp, coins: after.coins - before.coins };
       results.push(battle);
       if (!after.saved || battle.wins !== rewardBlocks || battle.xp < 0 || (battle.win && (!rewardBlocks || battle.xp <= 0))) {

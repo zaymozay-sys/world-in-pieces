@@ -8,6 +8,7 @@ on:
       - 'js/balance.js'
       - 'tests/audit3.soak.e2e.js'
       - 'tools/ai-rank-fixtures.js'
+      - 'tools/auditlib.js'
       - 'tools/build-rust-ai.sh'
       - 'tools/rust-ai-*.js'
       - 'tools/rust-ai-wasm.rs'
@@ -71,8 +72,11 @@ jobs:
             sleep 1
           done
           settings=(--battles=30 --seed=294 --vp=phone --reload=0 --profile-timing=1 --ai-profile=fixed --fuzz=0 --chores=0 --mouse=0 --spam=0)
-          node tests/audit3.soak.e2e.js "${settings[@]}" --json=wasm-battles-js.json
-          node tests/audit3.soak.e2e.js "${settings[@]}" --wasm=/tmp/wip-rust-ai/rust-ai.wasm --json=wasm-battles-wasm.json
+          js_status=0
+          wasm_status=0
+          node tests/audit3.soak.e2e.js "${settings[@]}" --wasm=/tmp/wip-rust-ai/rust-ai.wasm --json=wasm-battles-wasm.json || wasm_status=$?
+          node tests/audit3.soak.e2e.js "${settings[@]}" --json=wasm-battles-js.json || js_status=$?
+          test "$js_status" -eq 0 && test "$wasm_status" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
