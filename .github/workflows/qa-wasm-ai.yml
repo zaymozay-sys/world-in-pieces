@@ -23,13 +23,22 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort tools/rust-ai-wasm.rs -o /tmp/rust-ai.wasm
+      - name: Build smaller release variants
+        run: |
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-release.wasm
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-small.wasm
+          wc -c /tmp/rust-ai*.wasm
+          for f in /tmp/rust-ai*.wasm; do printf '%s gzip bytes: ' "$f"; gzip -c "$f" | wc -c; done
       - name: Compare exact ranking and speed in desktop and mobile-emulated Chromium
         run: |
           set -o pipefail
-          node tools/wasm-ai-browser-benchmark.js /tmp/rust-ai.wasm | tee wasm-ai-browser.log
+          for variant in rust-ai rust-ai-release rust-ai-small; do
+            echo "Benchmark: $variant"
+            node tools/wasm-ai-browser-benchmark.js "/tmp/$variant.wasm" | tee "wasm-$variant.log"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: wasm-ai-browser
-          path: wasm-ai-browser.log
+          path: wasm-rust-ai*.log
           if-no-files-found: warn
