@@ -102,6 +102,20 @@ const Engine = (() => {
     }
   }
 
+  // Boolean-only scan avoids allocating match maps for each candidate swap.
+  // Scan the entire field, including pre-existing matches, just like bonusMap.
+  function hasLine(typ) {
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const a = r * N + c, t = typ[a];
+        if (t < 0) continue;
+        if (c < N - 2 && typ[a + 1] === t && typ[a + 2] === t) return true;
+        if (r < N - 2 && typ[a + N] === t && typ[a + 2 * N] === t) return true;
+      }
+    }
+    return false;
+  }
+
   // Все обмены соседних камней, после которых что-то собирается.
   function legalMoves(typ) {
     const moves = [];
@@ -113,7 +127,7 @@ const Engine = (() => {
           // Если ровно одна клетка пуста — это законный ход: камень сдвигается в пустую соседнюю клетку.
           if (b < 0 || typ[a] === typ[b]) continue;
           [typ[a], typ[b]] = [typ[b], typ[a]];
-          const ok = bonusMap(typ) !== null;
+          const ok = hasLine(typ);
           [typ[a], typ[b]] = [typ[b], typ[a]];
           if (ok) moves.push({ a, b });
         }
