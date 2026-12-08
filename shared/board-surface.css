@@ -1,0 +1,375 @@
+/* Canonical original HM board CSS. Edit here, then npm run sync:board-style.
+   Blocks stay in original cascade positions in generated css/style.css. */
+/* shared-board:grid:start */
+/* ---------- поле ---------- */
+.board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--field);
+  border-radius: 10px;
+  overflow: hidden;
+  touch-action: none;
+  transition: filter .35s ease;
+}
+
+/* Поле темнее, пока ходит противник — понятно, что сейчас не ваш ход. */
+.board.enemy-turn { filter: brightness(.5) saturate(.7); }
+
+/* Неяркое бело-голубоватое свечение в швах между плитками (не поверх камней), пока ходит игрок — по
+   каждой линии сетки (N+1 по горизонтали и по вертикали) пробегает тонкая светлая полоска. Гасится
+   классом .enemy-turn на .board; на своих задержках (см. js/game.js) линии не мигают все разом. */
+.turn-glow {
+  position: absolute;
+  inset: 0;
+  /* без z-index: по порядку в DOM ложится над .cell-bg, но под камнями (.tile добавляются позже) —
+     свет виден именно в шве вокруг камня, а не поверх его рисунка. */
+  pointer-events: none;
+}
+/* 2.3.9: искра в шве едет через transform, а не через background-position. Сдвиг фона браузер перерисовывал на процессоре
+   каждый кадр (в бою в покое: ~15 перерисовок и ~12 растровых задач на кадр); transform и opacity идут на видеокарте.
+   Математика прежняя: искра длиной 34% шва проходит от −22,4% до 88,4% его длины (то же, что background-position −34% → 134%),
+   шов обрезает её по краям поля (clip-path), свечение по толщине не обрезается. */
+.turn-glow .seam {
+  position: absolute;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.turn-glow .seam > b { position: absolute; display: block; filter: drop-shadow(0 0 3px rgba(195, 225, 255, .8)); opacity: 0; }
+.turn-glow .seam-h {
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin-top: -1.5px;
+  clip-path: inset(-8px 0);
+}
+.turn-glow .seam-h > b { left: 0; top: 0; width: 34%; height: 100%; background: linear-gradient(90deg, transparent, rgba(215, 235, 255, .95), transparent); transform: translateX(-66%); }
+.turn-glow .seam-v {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  clip-path: inset(0 -8px);
+}
+.turn-glow .seam-v > b { left: 0; top: 0; width: 100%; height: 34%; background: linear-gradient(180deg, transparent, rgba(215, 235, 255, .95), transparent); transform: translateY(-66%); }
+.board:not(.enemy-turn) .turn-glow .seam { opacity: 1; }
+.board:not(.enemy-turn) .turn-glow .seam-h > b { animation: seamRunH 2.6s linear infinite; }
+.board:not(.enemy-turn) .turn-glow .seam-v > b { animation: seamRunV 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .board:not(.enemy-turn) .turn-glow .seam { opacity: 0; }
+  .board:not(.enemy-turn) .turn-glow .seam > b { animation: none; }
+}
+@keyframes seamRunH {
+  0%, 6%   { transform: translateX(-66%); opacity: 0; }
+  16%      { opacity: .85; }
+  50%      { opacity: .85; }
+  84%      { opacity: 0; }
+  100%     { transform: translateX(260.1%); opacity: 0; }
+}
+@keyframes seamRunV {
+  0%, 6%   { transform: translateY(-66%); opacity: 0; }
+  16%      { opacity: .85; }
+  50%      { opacity: .85; }
+  84%      { opacity: 0; }
+  100%     { transform: translateY(260.1%); opacity: 0; }
+}
+
+.cell-bg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(6, 1fr) / repeat(6, 1fr);
+}
+
+.cell-bg i {
+  border: 1px solid var(--cell-line);
+  background: var(--cell);
+  opacity: .55;
+}
+
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / 6);
+  height: calc(100% / 6);
+  transition: transform calc(.25s * var(--anim, 1)) cubic-bezier(.3, .7, .4, 1);   /* 1.6.4: --anim — скорость анимаций */
+  will-change: transform;
+}
+
+.tile.no-anim { transition: none; }
+
+.tile .gem {
+  width: 86%;
+  height: 86%;
+  margin: 7%;
+  transition: transform calc(.2s * var(--anim, 1)) ease, opacity calc(.2s * var(--anim, 1)) ease, filter calc(.2s * var(--anim, 1)) ease;
+}
+
+.tile .gem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
+}
+
+.tile.selected .gem {
+  transform: scale(1.12);
+  filter: brightness(1.25);
+}
+
+.tile.pop .gem {
+  transform: scale(1.35);
+  opacity: 0;
+}
+/* shared-board:grid:end */
+
+/* shared-board:numbers:start */
+/* ---------- номинал камня ---------- */
+.tile .mult {
+  position: absolute;
+  right: -4%;
+  bottom: -4%;
+  min-width: 24%;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #101114;
+  border: 1px solid #b9bcc6;
+  color: #fff;
+  font-size: clamp(7px, 1.7vw, 10px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.tile .mult.x5 { border-color: #ffc94d; color: #ffc94d; }
+.tile .gem { position: relative; }
+/* shared-board:numbers:end */
+
+/* shared-board:spark:start */
+@keyframes spark {
+  from { transform: scale(1); }
+  to   { transform: scale(1.08); }
+}
+/* shared-board:spark:end */
+
+/* shared-board:fire:start */
+/* курсор в режиме прицеливания — огонёк, острие в его центре */
+.board.aiming {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 C20 8 27 12 27 21 A11 11 0 0 1 5 21 C5 15 9 13 11 8 C12 11 14 11 14 9 C14 6 15 4 16 1Z' fill='%23ff6a13' stroke='%23fff0c0' stroke-width='1'/%3E%3Cpath d='M16 13 C18 18 22 19 22 24 A6 6 0 0 1 10 24 C10 20 14 19 16 13Z' fill='%23ffd23d'/%3E%3C/svg%3E") 16 20, crosshair;
+}
+
+.cross { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.cross[hidden] { display: none; }
+.cross i {
+  position: absolute;
+  background: rgba(255, 130, 30, .28);
+  box-shadow: inset 0 0 0 2px rgba(255, 190, 90, .55);
+  border-radius: 4px;
+}
+
+.tile.burn .gem {
+  animation: burnGem .65s ease-in forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes burnGem {
+  0%   { filter: brightness(1); transform: scale(1); opacity: 1; }
+  35%  { filter: sepia(1) saturate(6) hue-rotate(-25deg) brightness(1.5); transform: scale(1.08); opacity: 1; }
+  70%  { filter: sepia(1) saturate(8) hue-rotate(-30deg) brightness(.7); transform: scale(.95); opacity: .9; }
+  100% { filter: brightness(0) ; transform: scale(.5); opacity: 0; }
+}
+.tile .flame {
+  position: absolute;
+  left: 18%;
+  bottom: 14%;
+  width: 64%;
+  height: 72%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 85%, #fff2a8 0, #ffb02e 35%, #ff5a13 65%, transparent 72%);
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  opacity: 0;
+  animation: flame .65s ease-out forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes flame {
+  0%   { opacity: 0; transform: translateY(20%) scale(.5); }
+  25%  { opacity: 1; transform: translateY(0) scale(1); }
+  70%  { opacity: .9; transform: translateY(-15%) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-40%) scale(.6); }
+}
+/* shared-board:fire:end */
+
+/* shared-board:hint:start */
+.tile.hint .gem { animation: hintPulse .7s ease-in-out infinite alternate; }
+@keyframes hintPulse {
+  from { filter: brightness(1); transform: scale(1); }
+  to   { filter: brightness(1.6) drop-shadow(0 0 8px #ffe066); transform: scale(1.14); }
+}
+/* shared-board:hint:end */
+
+/* shared-board:aim:start */
+/* превращение: курсор-искра и область 3x3 */
+.board.aiming-transmute {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 L19 13 L31 16 L19 19 L16 31 L13 19 L1 16 L13 13Z' fill='%23c9a6ff' stroke='%23ffffff' stroke-width='1'/%3E%3C/svg%3E") 16 16, crosshair;
+}
+.cross .sq {
+  background: rgba(160, 108, 240, .28);
+  box-shadow: inset 0 0 0 2px rgba(200, 170, 255, .65);
+}
+.cross[data-mode="fire"] .sq { display: none; }
+.cross[data-mode="transmute"] .row,
+.cross[data-mode="transmute"] .col,
+.cross[data-mode="square"] .row,
+.cross[data-mode="square"] .col { display: none; }
+.board.aiming-square { cursor: crosshair; }
+/* shared-board:aim:end */
+
+/* shared-board:transform:start */
+.tile.morph .gem { animation: morph .55s ease-in-out forwards; }
+@keyframes morph {
+  0%   { filter: brightness(1); transform: scale(1); }
+  40%  { filter: brightness(2) drop-shadow(0 0 12px #c9a6ff); transform: scale(1.25) rotate(8deg); }
+  70%  { filter: brightness(.3) saturate(0) drop-shadow(0 0 10px #a06cf0); transform: scale(.9) rotate(-6deg); }
+  100% { filter: brightness(0); transform: scale(.6); opacity: .2; }
+}
+.tile.arrive .gem { animation: arrive .35s ease-out; }
+@keyframes arrive {
+  from { transform: scale(.4); filter: drop-shadow(0 0 12px #c9a6ff); opacity: .3; }
+  to   { transform: scale(1);  filter: none; opacity: 1; }
+}
+
+.tile.chaos .gem { animation: wobble .5s ease-in-out; }
+@keyframes wobble {
+  0%   { transform: rotate(0) scale(1); }
+  25%  { transform: rotate(-18deg) scale(1.15); }
+  50%  { transform: rotate(14deg) scale(.9); }
+  75%  { transform: rotate(-8deg) scale(1.08); }
+  100% { transform: rotate(0) scale(1); }
+}
+/* shared-board:transform:end */
+
+/* shared-board:rain:start */
+/* целебный дождь */
+.rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 10px; }
+.rain i {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  background: linear-gradient(#b8ffc9, #2fbf62);
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  animation: drop 1s ease-in forwards;
+}
+@keyframes drop {
+  to { transform: translateY(190px); opacity: 0; }
+}
+/* shared-board:rain:end */
+
+/* shared-board:number-responsive:start */
+.tile .mult { font-size: clamp(7px, 1.5vmin, 11px); }
+/* shared-board:number-responsive:end */
+
+/* shared-board:divination:start */
+.tile.divination .gem { outline: 2px solid #ffe36a; outline-offset: -2px; border-radius: 6px; animation: spark .6s ease-in-out infinite alternate; }
+/* shared-board:divination:end */
+
+/* shared-board:lock-and-veil:start */
+/* скованные столбцы: корни эльфов и окаменение голема */
+.locks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.lock-col { position: absolute; top: 0; bottom: 0; width: calc(100% / 6); border-radius: 6px; }
+.lock-col.roots {
+  background: repeating-linear-gradient(160deg, rgba(60, 140, 60, .0) 0 10px, rgba(70, 150, 60, .35) 10px 14px),
+              linear-gradient(rgba(40, 110, 50, .25), rgba(40, 110, 50, .25));
+  box-shadow: inset 0 0 0 2px rgba(120, 220, 120, .7);
+}
+.lock-col.stone {
+  background: repeating-linear-gradient(35deg, rgba(160, 150, 140, .0) 0 9px, rgba(170, 160, 150, .35) 9px 12px),
+              linear-gradient(rgba(90, 85, 80, .35), rgba(90, 85, 80, .35));
+  box-shadow: inset 0 0 0 2px rgba(220, 210, 200, .7);
+}
+.board.aiming-growth { cursor: crosshair; }
+.cross[data-mode="growth"] .row, .cross[data-mode="growth"] .col { display: none; }
+.cross[data-mode="growth"] .sq { background: rgba(70, 190, 100, .3); box-shadow: inset 0 0 0 2px rgba(140, 240, 160, .8); }
+
+/* туман призрака: камень скрыт */
+.tile.veiled .gem > * { visibility: hidden; }
+.tile.veiled .gem {
+  background: radial-gradient(circle at 40% 40%, #6f7a96, #2a3044 70%);
+  border-radius: 50%;
+  box-shadow: 0 0 10px #8fb0ff inset;
+}
+.tile.veiled .gem::after {
+  content: '?';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 4vw, 30px);
+  font-weight: 800;
+  color: #cfe0ff;
+}
+/* shared-board:lock-and-veil:end */
+
+/* shared-board:modern:start */
+body.ui-modern .board {
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #4a3a22, 0 0 0 5px #170f09, 0 8px 24px rgba(0, 0, 0, .4);
+}
+/* shared-board:modern:end */
+
+/* shared-board:divination-aim:start */
+/* 1.3.8: Прорицание — один лучший ход, остальные камни приглушены; Хаос — прицел области */
+.board.divining .tile:not(.divination) .gem { filter: brightness(.55) saturate(.7); transition: filter .2s; }
+.board.divining .tile.divination .gem { filter: brightness(1.15); outline-width: 3px; }
+.board.aiming-chaos { cursor: crosshair; }
+/* shared-board:divination-aim:end */
+
+/* shared-board:pierce-aim:start */
+.board.aiming-pierce { cursor: crosshair; }
+/* shared-board:pierce-aim:end */
+
+/* shared-board:refill:start */
+/* ===================== 1.6.9: переход к новому полю ===================== */
+.board.refilling { animation: boardRefill 1.1s ease; }
+@keyframes boardRefill {
+  0% { box-shadow: inset 0 0 0 0 rgba(255, 224, 140, 0); }
+  25% { box-shadow: inset 0 0 46px 8px rgba(255, 224, 140, .55); }
+  100% { box-shadow: inset 0 0 0 0 rgba(255, 224, 140, 0); }
+}
+.tile.dissolve .gem { opacity: 0; transform: scale(.35) rotate(35deg); transition: opacity .24s ease, transform .24s ease; }
+@media (prefers-reduced-motion: reduce) { .board.refilling { animation: none; } }
+/* shared-board:refill:end */
+
+/* shared-board:number-size:start */
+.tile .mult { font-size: clamp(10px, 1.9vmin, 12px); }
+/* shared-board:number-size:end */
+
+/* shared-board:gold:start */
+body.bt-gold .board { box-shadow: none; border-radius: 6px; position: relative; overflow: visible; }
+/* shared-board:gold:end */
+
+/* shared-board:gold-frame:start */
+body.bt-gold .board::after {
+  content: ''; position: absolute; inset: -19.65%; pointer-events: none; z-index: 5;
+  background: var(--bt3-board) center / 100% 100% no-repeat;
+}
+/* shared-board:gold-frame:end */
+
+/* shared-board:corners:start */
+/* номинал в угловых клетках уходит от декоративного угла рамки на противоположную диагональ */
+.tile.corner-br .mult { right: auto; bottom: auto; left: -4%; top: -4%; }
+.tile.corner-tr .mult { right: auto; left: -4%; }
+.tile.corner-bl .mult { right: -4%; left: auto; bottom: auto; top: -4%; }
+.tile.corner-tl .mult { right: -4%; bottom: -4%; }
+/* shared-board:corners:end */
+
+/* shared-board:feedback:start */
+.board-feedback {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 18px 3px rgba(255, 218, 123, .72);
+  animation: boardFeedback .6s ease-out forwards;
+}
+.board-feedback.cascade { box-shadow: inset 0 0 13px 2px rgba(155, 200, 255, .65); }
+@keyframes boardFeedback { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+/* shared-board:feedback:end */
