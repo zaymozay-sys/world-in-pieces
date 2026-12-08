@@ -6,6 +6,7 @@ on:
       - 'tests/solo-map-motion.e2e.js'
       - 'tests/audit3.soak.e2e.js'
       - 'tools/auditlib.js'
+      - 'tools/qa-soak-scope.js'
       - '.github/workflows/solo-performance.yml'
       - 'js/**'
       - 'css/**'
@@ -50,12 +51,29 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select conservative soak scope
+        id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node tools/qa-soak-scope.js --self-test
+          battles=30
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$BASE_SHA" ]]; then
+            battles=$(git diff --name-only -z "$BASE_SHA" HEAD | node tools/qa-soak-scope.js)
+          fi
+          [[ "$battles" == 5 || "$battles" == 30 ]]
+          echo "Selected $battles sequential battles"
+          echo "battles=$battles" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node tests/audit3.soak.e2e.js --battles=30 --seed=294 --vp=phone --reload=0 --json=soak-phone.json
+      - run: node tests/audit3.soak.e2e.js --battles=${{ steps.scope.outputs.battles }} --seed=294 --vp=phone --reload=0 --json=soak-phone.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

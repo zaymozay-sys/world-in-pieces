@@ -1,0 +1,37 @@
+name: QA soak timing experiment
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/qa-soak-timing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline and candidate on same runner
+        run: |
+          node tests/audit3.soak.e2e.js --battles=5 --seed=294 --vp=phone --reload=0 --profile-timing=1 --pace=25 --json=soak-timing.json
+          node tests/audit3.soak.e2e.js --battles=5 --seed=294 --vp=phone --reload=0 --profile-timing=1 --pace=25 --fast-sleep=1 --json=soak-timing-fast.json
+      - name: Validate timing report
+        run: |
+          node -e "const a=require('node:assert/strict'),r=require('./soak-timing.json'),t=r.timing; a.equal(r.battles,5); a.equal(r.wins+r.losses,5); for(const k of ['beginMs','evaluateMs','inputMs','inputWaitMs','paceMs','elapsedMs','totalMs','outsideBattleMs','ticks','clicks']) a(Number.isFinite(t[k])&&t[k]>=0,k); a(t.ticks>0); a(t.totalMs>=t.elapsedMs); const sum=t.beginMs+t.evaluateMs+t.inputMs+t.inputWaitMs+t.paceMs; a(sum<=t.elapsedMs+1); console.log(JSON.stringify({totalSeconds:t.totalMs/1000,battleSeconds:t.elapsedMs/1000,pacingSeconds:t.paceMs/1000,inputWaitSeconds:t.inputWaitMs/1000,browserRoundtripSeconds:t.evaluateMs/1000,otherSeconds:t.outsideBattleMs/1000,ticks:t.ticks,clicks:t.clicks},null,2))"
+      - name: Compare candidate with baseline
+        run: |
+          node -e "const a=require('node:assert/strict'),b=require('./soak-timing.json'),c=require('./soak-timing-fast.json'); for(const r of [b,c]) {a.equal(r.battles,5); a.equal(r.wins+r.losses,5); a.equal(r.timeouts,0); a.equal(r.leftBattles,0); for(const k of ['errs','stuck','invBattle','invProfile']) a.equal(r[k].length,0,k); for(const k of ['humanMoves','mouseMoves','spamTaps']) a(r[k]>0,k); for(const k of ['elapsedMs','totalMs','paceMs','evaluateMs','inputMs','inputWaitMs','outsideBattleMs']) a(Number.isFinite(r.timing[k])&&r.timing[k]>=0,k)} a.equal(b.timing.paceSettingMs,25); a.equal(c.timing.paceSettingMs,25); a.equal(b.timing.fastSleep,false); a.equal(c.timing.fastSleep,true); console.log(JSON.stringify({baselineSeconds:b.timing.totalMs/1000,candidateSeconds:c.timing.totalMs/1000,speedup:b.timing.totalMs/c.timing.totalMs,baselineMoves:b.humanMoves,candidateMoves:c.humanMoves,baselineSpam:b.spamTaps,candidateSpam:c.spamTaps,baselineWins:b.wins,candidateWins:c.wins},null,2))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-timing
+          path: |
+            soak-timing.json
+            soak-timing-fast.json
+          if-no-files-found: warn
