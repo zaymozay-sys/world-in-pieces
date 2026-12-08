@@ -17,12 +17,15 @@ for(let i=0;i<count;i++){
   if(i===1){t.fill(3);v.fill(5);}
   if(i===2){t.fill(-1);v.fill(0);for(const j of [0,1,8,9]){t[j]=3;v[j]=5;}}
   const level=[25,50,75,100][i%4],depth=1+i%4,me=20+Math.floor(rand()*180),opp=20+Math.floor(rand()*180);
-  boards.push({t:Array.from(t),v:Array.from(v),level,depth,me,opp});
+  const magic=i%3===0;
+  const locked=Array.from({length:36},(_,j)=>i%11===0|| (i%4===1&&((j+i)%7===0)) ? 1:0);
+  const want=i%5===0?[0.25,0.7,1.5]:i%5===1?[1,-0.3,0.4]:i%5===2?[-1,-2,0]:[0,0,0];
+  boards.push({t:Array.from(t),v:Array.from(v),level,depth,me:me+(i%4)/4,opp:opp+(i%7)/8,magic,locked,want});
 }
 const raw=fs.readFileSync(path.join(__dirname,'../js/ai.js'),'utf8');
 const anchor='return { choose, settings, advise, layoutValue };';
 assert.equal(raw.split(anchor).length,2);
-const source=raw.replace(anchor,'return { rank: (typ,val,me,opp,level,depth) => rankRoot(typ,val,me,opp,depth,settings(level),Infinity,NORMAL) };');
+const source=raw.replace(anchor,'return { rank: (typ,val,me,opp,level,depth,magic,want,locked) => { const cfg=settings(level); cfg.want=want.some(x=>x>0)?want:null; rootFilter=new Set(locked.flatMap((x,i)=>x?[i]:[])); return rankRoot(typ,val,me,opp,depth,cfg,Infinity,magic?MAGIC:NORMAL); } };');
 const wasm=fs.readFileSync(process.argv[2]||'/tmp/rust-ai.wasm');
 (async()=>{
   const browser=await launch();
@@ -39,11 +42,15 @@ const wasm=fs.readFileSync(process.argv[2]||'/tmp/rust-ai.wasm');
           const e=instance.exports,initMs=performance.now()-t0;
           const inp=e.input_ptr(),out=e.output_ptr();
           const prepared=boards.map(b=>({...b,t:Int8Array.from(b.t),v:Uint8Array.from(b.v)}));
-          function js(b){return qaAI.rank(b.t.slice(),b.v.slice(),b.me,b.opp,b.level,b.depth).map(x=>[x.m.a,x.m.b,x.v]);}
+          function js(b){return qaAI.rank(b.t.slice(),b.v.slice(),b.me,b.opp,b.level,b.depth,b.magic,b.want,b.locked).map(x=>[x.m.a,x.m.b,x.v]);}
           function rust(b){
-            const input=new Uint8Array(e.memory.buffer,inp,76);
+            const input=new Uint8Array(e.memory.buffer,inp,152);
             for(let i=0;i<36;i++)input[i]=b.t[i]+1;
-            input.set(b.v,36);input[72]=b.level;input[73]=b.depth;input[74]=b.me;input[75]=b.opp;
+            input.set(b.v,36);input[72]=b.level;input[73]=b.depth;input[74]=b.magic?1:0;input[75]=0;
+            const data=new DataView(e.memory.buffer,inp,152);
+            data.setFloat64(76,b.me,true);data.setFloat64(84,b.opp,true);
+            for(let i=0;i<3;i++)data.setFloat64(92+i*8,b.want[i],true);
+            input.set(b.locked,116);
             const len=e.rank_record();if(len<1||len>601)throw Error('ABI length');
             // Refresh view after the call: allocator may grow linear memory.
             const view=new DataView(e.memory.buffer,out,len),n=view.getUint8(0);
@@ -60,7 +67,7 @@ const wasm=fs.readFileSync(process.argv[2]||'/tmp/rust-ai.wasm');
             parity(baseline.result,a.result);parity(a.result,b.result);
             runs.push({jsMs:a.ms,wasmMs:b.ms,speedup:a.ms/b.ms});
           }
-          return {initMs,boards:prepared.length,rankParity:true,runs,memoryBytes:e.memory.buffer.byteLength};
+          return {initMs,boards:prepared.length,magicCases:prepared.filter(b=>b.magic).length,lockedCases:prepared.filter(b=>b.locked.some(Boolean)).length,wantCases:prepared.filter(b=>b.want.some(x=>x>0)).length,rankParity:true,runs,memoryBytes:e.memory.buffer.byteLength};
         },{boards,bytes:wasm.toString('base64')});
         console.log(JSON.stringify({viewport:mobile?'mobile-emulated':'desktop',wasmBytes:wasm.length,...result},null,2));
       }finally{await ctx.close();}
