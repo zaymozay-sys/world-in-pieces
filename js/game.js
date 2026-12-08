@@ -2525,13 +2525,7 @@ function fillEmpty() {
   });
 }
 
-function spawnFilled(cells) {
-  const perCol = {};
-  for (const { r, c } of [...cells].sort((a, b) => b.r - a.r)) {
-    const k = perCol[c] = (perCol[c] ?? -1) + 1;
-    grid[r][c] = createTile(grid[r][c], r, c, -1 - k);
-  }
-}
+function spawnFilled(cells) { return sharedBoardSurface().spawnFilled(cells); }
 
 // 1.6.9: явный переход к новому полю — строка-сообщение, свечение поля. Если на поле остались камни, но ходов нет, они растворяются и
 // уходят ВСЕ (поле собирается заново целиком — старые камни среди новых не остаются), а потом сыплются новые.
@@ -3405,38 +3399,9 @@ function stopAim() {
 }
 
 // Подсветка области под курсором: крест (Огненный крест) или квадрат 3x3 (Превращение).
-function showCross(cell) {
-  if (aimKind === 'tide') return hideCross();
-  const cross = boardEl.querySelector('.cross');
-  if (!cross || !cell) return hideCross();
-  const u = 100 / N;
-  cross.dataset.mode = aimKind || 'fire';
-  if (aimKind === 'growth' || aimKind === 'pierce') {
-    cross.querySelector('.sq').style.cssText = `top:${cell.r * u}%;left:${cell.c * u}%;height:${u}%;width:${u}%`;
-  } else if (aimKind === 'transmute' || aimKind === 'square' || aimKind === 'bomb' || aimKind === 'chaos') {
-    const r0 = Math.max(0, cell.r - 1), r1 = Math.min(N - 1, cell.r + 1);
-    const c0 = Math.max(0, cell.c - 1), c1 = Math.min(N - 1, cell.c + 1);
-    cross.querySelector('.sq').style.cssText =
-      `top:${r0 * u}%;left:${c0 * u}%;height:${(r1 - r0 + 1) * u}%;width:${(c1 - c0 + 1) * u}%`;
-  } else if (aimKind === 'temper') {
-    const rc0 = Math.max(0, cell.c - 1), rc1 = Math.min(N - 1, cell.c + 1);
-    const cr0 = Math.max(0, cell.r - 1), cr1 = Math.min(N - 1, cell.r + 1);
-    cross.querySelector('.row').style.cssText = `top:${cell.r * u}%;height:${u}%;left:${rc0 * u}%;width:${(rc1 - rc0 + 1) * u}%`;
-    cross.querySelector('.col').style.cssText = `left:${cell.c * u}%;width:${u}%;top:${cr0 * u}%;height:${(cr1 - cr0 + 1) * u}%`;
-  } else {
-    // Крест ограничен областью 5x5 вокруг клетки — подсветка обрезается границей поля, как и сам эффект.
-    const rc0 = Math.max(0, cell.c - FIRE_RADIUS), rc1 = Math.min(N - 1, cell.c + FIRE_RADIUS);
-    const cr0 = Math.max(0, cell.r - FIRE_RADIUS), cr1 = Math.min(N - 1, cell.r + FIRE_RADIUS);
-    cross.querySelector('.row').style.cssText = `top:${cell.r * u}%;height:${u}%;left:${rc0 * u}%;width:${(rc1 - rc0 + 1) * u}%`;
-    cross.querySelector('.col').style.cssText = `left:${cell.c * u}%;width:${u}%;top:${cr0 * u}%;height:${(cr1 - cr0 + 1) * u}%`;
-  }
-  cross.hidden = false;
-}
+function showCross(cell) { return sharedBoardSurface().showCross(cell, aimKind, FIRE_RADIUS); }
 
-function hideCross() {
-  const cross = boardEl.querySelector('.cross');
-  if (cross) cross.hidden = true;
-}
+function hideCross() { return sharedBoardSurface().hideCross(); }
 
 // Ход-заклинание. Возвращает 1 или 2 (дополнительный ход после каскада с линией 4+).
 // opts: free — не тратит камни и ход (дыхание дракона); shape: 'cross' | 'row'; mult — множитель урона; name — название.
@@ -3480,11 +3445,7 @@ async function castFire(side, cell, opts = {}) {
           if (facOn(side) && factionOf(side) && tile.type === factionOf(side).gem) charge += tile.value;
         }
       } else dmg += tile.value * mult;              // дыхание: урон по номиналу камня
-      tile.el.style.setProperty('--d', dist * 70 + 'ms');
-      tile.el.classList.add('burn');
-      const flame = document.createElement('div');
-      flame.className = 'flame';
-      tile.el.appendChild(flame);
+      sharedBoardSurface().markBurn(tile, dist);
       burning.push({ r, c });
     }
   }
@@ -3551,13 +3512,7 @@ async function afterSpell(side, finish = true, cascadeMult = 1) {
 }
 
 // Меняет номинал камня и его значок.
-function setTileValue(t, v) {
-  t.value = v;
-  const g = t.el && t.el.querySelector('.gem');
-  if (!g) return;
-  const old = g.querySelector('.mult'); if (old) old.remove();
-  if (v > 1) g.insertAdjacentHTML('beforeend', `<span class="mult x${v}">x${v}</span>`);
-}
+function setTileValue(t, v) { return sharedBoardSurface().setTileValue(t, v); }
 
 // Целебный дождь: лечит на сумму номиналов изумрудов; использованные изумруды теряют уровень номинала.
 async function castHeal(side) {
@@ -3574,16 +3529,7 @@ async function castHeal(side) {
   note(_t("Целебный дождь!"));
   SND.heal();
 
-  const rain = document.createElement('div');
-  rain.className = 'rain';
-  for (let i = 0; i < 12; i++) {
-    const d = document.createElement('i');
-    d.style.left = 6 + Math.random() * 88 + '%';
-    d.style.animationDelay = Math.random() * 0.5 + 's';
-    rain.appendChild(d);
-  }
-  fEl(side).appendChild(rain);
-  setTimeout(() => rain.remove(), 1700);
+  sharedBoardSurface().showRain(fEl(side));
 
   f.hp += amount;
   renderFighters();
@@ -4352,18 +4298,10 @@ async function resolveBoard(side, cascadeMult = 1) {
     flushTurnDamage();                               // 2.4.5: крупная цифра — в момент удара, а не после всего хода
     await sleep(RULES.timing.clear - hitAt);
 
-    for (let i = 0; i < N * N; i++) {
-      if (!bon[i]) continue;
-      const r = Math.floor(i / N), c = i % N;
-      grid[r][c].el.remove();
-      grid[r][c] = null;
-    }
+    sharedBoardSurface().removeWave(bon);
     if (sideDown(target) || sideDown(side)) { gravityDown(); shiftRight(); return extra; }   // бой окончен (в т. ч. рикошетом); 1.5.0: камни не зависают
 
-    gravityDown();                                  // 1. вертикально вниз
-    await sleep(RULES.timing.fall);
-    shiftRight();                                   // 2. вправо на свободные места
-    await sleep(RULES.timing.shift);
+    await sharedBoardSurface().settle();
 
     bon = Engine.matchWave(typOf(), valOf(), ONYX);   // 3. возможный каскад (+обсидиан x5)
   }

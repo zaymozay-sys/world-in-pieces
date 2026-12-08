@@ -114,6 +114,93 @@ function createBoardSurface({boardEl, N, GEM_SVG, Engine, getGrid, typOf, hasMat
     if (r < 0 || c < 0 || r >= N || c >= N) return null;
     return { r, c };
   }
-  return Object.freeze({buildBoard, setPos, placeTile, createTile, swapCells, attemptSwap, compactBoard, cellFromEvent});
+  function showCross(cell, aimKind, FIRE_RADIUS) {
+    if (aimKind === 'tide') return hideCross();
+    const cross = boardEl.querySelector('.cross');
+    if (!cross || !cell) return hideCross();
+    const u = 100 / N;
+    cross.dataset.mode = aimKind || 'fire';
+    if (aimKind === 'growth' || aimKind === 'pierce') {
+      cross.querySelector('.sq').style.cssText = `top:${cell.r * u}%;left:${cell.c * u}%;height:${u}%;width:${u}%`;
+    } else if (aimKind === 'transmute' || aimKind === 'square' || aimKind === 'bomb' || aimKind === 'chaos') {
+      const r0 = Math.max(0, cell.r - 1), r1 = Math.min(N - 1, cell.r + 1);
+      const c0 = Math.max(0, cell.c - 1), c1 = Math.min(N - 1, cell.c + 1);
+      cross.querySelector('.sq').style.cssText =
+        `top:${r0 * u}%;left:${c0 * u}%;height:${(r1 - r0 + 1) * u}%;width:${(c1 - c0 + 1) * u}%`;
+    } else if (aimKind === 'temper') {
+      const rc0 = Math.max(0, cell.c - 1), rc1 = Math.min(N - 1, cell.c + 1);
+      const cr0 = Math.max(0, cell.r - 1), cr1 = Math.min(N - 1, cell.r + 1);
+      cross.querySelector('.row').style.cssText = `top:${cell.r * u}%;height:${u}%;left:${rc0 * u}%;width:${(rc1 - rc0 + 1) * u}%`;
+      cross.querySelector('.col').style.cssText = `left:${cell.c * u}%;width:${u}%;top:${cr0 * u}%;height:${(cr1 - cr0 + 1) * u}%`;
+    } else {
+      // Крест ограничен областью 5x5 вокруг клетки — подсветка обрезается границей поля, как и сам эффект.
+      const rc0 = Math.max(0, cell.c - FIRE_RADIUS), rc1 = Math.min(N - 1, cell.c + FIRE_RADIUS);
+      const cr0 = Math.max(0, cell.r - FIRE_RADIUS), cr1 = Math.min(N - 1, cell.r + FIRE_RADIUS);
+      cross.querySelector('.row').style.cssText = `top:${cell.r * u}%;height:${u}%;left:${rc0 * u}%;width:${(rc1 - rc0 + 1) * u}%`;
+      cross.querySelector('.col').style.cssText = `left:${cell.c * u}%;width:${u}%;top:${cr0 * u}%;height:${(cr1 - cr0 + 1) * u}%`;
+    }
+    cross.hidden = false;
+  }
+
+  function hideCross() {
+    const cross = boardEl.querySelector('.cross');
+    if (cross) cross.hidden = true;
+  }
+
+  function setTileValue(t, v) {
+    t.value = v;
+    const g = t.el && t.el.querySelector('.gem');
+    if (!g) return;
+    const old = g.querySelector('.mult'); if (old) old.remove();
+    if (v > 1) g.insertAdjacentHTML('beforeend', `<span class="mult x${v}">x${v}</span>`);
+  }
+
+  function spawnFilled(cells) {
+    const grid = getGrid();
+    const perCol = {};
+    for (const { r, c } of [...cells].sort((a, b) => b.r - a.r)) {
+      const k = perCol[c] = (perCol[c] ?? -1) + 1;
+      grid[r][c] = createTile(grid[r][c], r, c, -1 - k);
+    }
+  }
+
+  function removeWave(bon) {
+    const grid = getGrid();
+    for (let i = 0; i < N * N; i++) {
+      if (!bon[i]) continue;
+      const r = Math.floor(i / N), c = i % N;
+      grid[r][c].el.remove();
+      grid[r][c] = null;
+    }
+  }
+
+  async function settle() {
+    compactBoard('down');                            // 1. вертикально вниз
+    await sleep(RULES.timing.fall);
+    compactBoard('right');                           // 2. вправо на свободные места
+    await sleep(RULES.timing.shift);
+  }
+
+  function markBurn(tile, dist) {
+    tile.el.style.setProperty('--d', dist * 70 + 'ms');
+    tile.el.classList.add('burn');
+    const flame = document.createElement('div');
+    flame.className = 'flame';
+    tile.el.appendChild(flame);
+  }
+
+  function showRain(fighter) {
+    const rain = document.createElement('div');
+    rain.className = 'rain';
+    for (let i = 0; i < 12; i++) {
+      const d = document.createElement('i');
+      d.style.left = 6 + Math.random() * 88 + '%';
+      d.style.animationDelay = Math.random() * 0.5 + 's';
+      rain.appendChild(d);
+    }
+    fighter.appendChild(rain);
+    setTimeout(() => rain.remove(), 1700);
+  }
+  return Object.freeze({buildBoard, setPos, placeTile, createTile, swapCells, attemptSwap, compactBoard, cellFromEvent, showCross, hideCross, setTileValue, spawnFilled, removeWave, settle, markBurn, showRain});
 }
 if (typeof module !== 'undefined') module.exports = {createBoardSurface};
