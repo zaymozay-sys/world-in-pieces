@@ -73,6 +73,7 @@ h1 {
   50% { transform: scale(1.3); color: #fff; }
 }
 
+/* shared-board:grid:start */
 /* ---------- поле ---------- */
 .board {
   position: relative;
@@ -194,6 +195,7 @@ h1 {
   transform: scale(1.35);
   opacity: 0;
 }
+/* shared-board:grid:end */
 
 /* ---------- нижняя панель ---------- */
 .bar {
@@ -331,6 +333,7 @@ button:hover { border-color: var(--accent); }
   to   { opacity: 0; transform: translate(-50%, -40px); }
 }
 
+/* shared-board:numbers:start */
 /* ---------- номинал камня ---------- */
 .tile .mult {
   position: absolute;
@@ -349,6 +352,7 @@ button:hover { border-color: var(--accent); }
 }
 .tile .mult.x5 { border-color: #ffc94d; color: #ffc94d; }
 .tile .gem { position: relative; }
+/* shared-board:numbers:end */
 
 /* ---------- итог боя ---------- */
 .overlay {
@@ -416,10 +420,12 @@ button.magic { display: flex; align-items: center; justify-content: center; gap:
 .magic-icon { width: 36px; height: 36px; flex: none; margin: -4px 0; }
 button.magic.on .magic-icon { animation: spark .6s ease-in-out infinite alternate; }
 button.magic.on .magic-icon,.tile.divination .gem { filter:drop-shadow(0 0 4px #d0b3ff); }
+/* shared-board:spark:start */
 @keyframes spark {
   from { transform: scale(1); }
   to   { transform: scale(1.08); }
 }
+/* shared-board:spark:end */
 
 /* ---------- Огненный крест ---------- */
 button.magic.fire.ready { border-color: #ff9a3d; color: #ffd9a8; }
@@ -431,6 +437,7 @@ button.magic.fire.on {
 }
 button.magic.fire.on .magic-icon { animation: spark .5s ease-in-out infinite alternate; }
 
+/* shared-board:fire:start */
 /* курсор в режиме прицеливания — огонёк, острие в его центре */
 .board.aiming {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 C20 8 27 12 27 21 A11 11 0 0 1 5 21 C5 15 9 13 11 8 C12 11 14 11 14 9 C14 6 15 4 16 1Z' fill='%23ff6a13' stroke='%23fff0c0' stroke-width='1'/%3E%3Cpath d='M16 13 C18 18 22 19 22 24 A6 6 0 0 1 10 24 C10 20 14 19 16 13Z' fill='%23ffd23d'/%3E%3C/svg%3E") 16 20, crosshair;
@@ -475,6 +482,7 @@ button.magic.fire.on .magic-icon { animation: spark .5s ease-in-out infinite alt
   70%  { opacity: .9; transform: translateY(-15%) scale(1.15); }
   100% { opacity: 0; transform: translateY(-40%) scale(.6); }
 }
+/* shared-board:fire:end */
 
 /* flex-wrap: nowrap — строка с именем никогда не переносится на вторую строку (иначе карточки
    игрока и противника выходили бы разной высоты); длинное имя сжимается и обрезается — см. .fname. */
@@ -533,11 +541,13 @@ button.magic.fire.on .magic-icon { animation: spark .5s ease-in-out infinite alt
 .rules summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .rules ul { margin: 8px 0 2px; padding-left: 18px; line-height: 1.5; }
 
+/* shared-board:hint:start */
 .tile.hint .gem { animation: hintPulse .7s ease-in-out infinite alternate; }
 @keyframes hintPulse {
   from { filter: brightness(1); transform: scale(1); }
   to   { filter: brightness(1.6) drop-shadow(0 0 8px #ffe066); transform: scale(1.14); }
 }
+/* shared-board:hint:end */
 
 .game.shake { animation: shake .3s linear; }
 @keyframes shake {
@@ -578,6 +588,7 @@ button.magic.transmute.on {
   box-shadow: 0 0 10px rgba(160, 108, 240, .7);
 }
 
+/* shared-board:aim:start */
 /* превращение: курсор-искра и область 3x3 */
 .board.aiming-transmute {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 L19 13 L31 16 L19 19 L16 31 L13 19 L1 16 L13 13Z' fill='%23c9a6ff' stroke='%23ffffff' stroke-width='1'/%3E%3C/svg%3E") 16 16, crosshair;
@@ -592,9 +603,11 @@ button.magic.transmute.on {
 .cross[data-mode="square"] .row,
 .cross[data-mode="square"] .col { display: none; }
 .board.aiming-square { cursor: crosshair; }
+/* shared-board:aim:end */
 button.magic.square.ready { border-color: #f0c14b; color: #fff0c2; }
 button.magic.square.on { background: #5a4310; border-color: #ffd86b; color: #fff; box-shadow: 0 0 10px rgba(240,193,75,.7); }
 
+/* shared-board:transform:start */
 .tile.morph .gem { animation: morph .55s ease-in-out forwards; }
 @keyframes morph {
   0%   { filter: brightness(1); transform: scale(1); }
@@ -616,7 +629,9 @@ button.magic.square.on { background: #5a4310; border-color: #ffd86b; color: #fff
   75%  { transform: rotate(-8deg) scale(1.08); }
   100% { transform: rotate(0) scale(1); }
 }
+/* shared-board:transform:end */
 
+/* shared-board:rain:start */
 /* целебный дождь */
 .rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 10px; }
 .rain i {
@@ -631,6 +646,7 @@ button.magic.square.on { background: #5a4310; border-color: #ffd86b; color: #fff
 @keyframes drop {
   to { transform: translateY(190px); opacity: 0; }
 }
+/* shared-board:rain:end */
 .fighter .heal-num { color: #6ee38a; }
 
 /* всплывающая цифра урона в центре поля */
@@ -709,7 +725,9 @@ body {
 .fighter .badge { min-height: 18px; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #cdb2ff; }
 
 .game { position: relative; }
+/* shared-board:number-responsive:start */
 .tile .mult { font-size: clamp(7px, 1.5vmin, 11px); }
+/* shared-board:number-responsive:end */
 
 /* ---- высота: журнал теперь свёрнут по умолчанию (см. .log-wrap), поэтому видим на любой высоте;
    на высоких экранах чуть больше места отводится интерфейсу в целом. ---- */
@@ -896,7 +914,9 @@ html.pseudo-fs .game { overflow-y: auto; }
 .card.medal.todo { opacity: .55; }
 .card.medal.locked { filter: grayscale(.85); }
 /* Прорицание: подсветка клеток с доступной линией 4+ (js/game.js/castDivination). */
+/* shared-board:divination:start */
 .tile.divination .gem { outline: 2px solid #ffe36a; outline-offset: -2px; border-radius: 6px; animation: spark .6s ease-in-out infinite alternate; }
+/* shared-board:divination:end */
 .modal h2 { margin: 0; font-size: 18px; }
 .modal h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 0; }
@@ -1423,6 +1443,7 @@ button.magic.fac:disabled .charge { opacity: 1; }
 .mc-ability { margin-top: 4px; font-size: 12px; color: var(--muted); }
 .mc-ability b { color: #e0c07a; }
 
+/* shared-board:lock-and-veil:start */
 /* скованные столбцы: корни эльфов и окаменение голема */
 .locks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .lock-col { position: absolute; top: 0; bottom: 0; width: calc(100% / 6); border-radius: 6px; }
@@ -1458,6 +1479,7 @@ button.magic.fac:disabled .charge { opacity: 1; }
   font-weight: 800;
   color: #cfe0ff;
 }
+/* shared-board:lock-and-veil:end */
 
 /* окно выбора фракции */
 .fac-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
@@ -1635,10 +1657,12 @@ body.ui-modern .counter {
 }
 body.ui-modern .counter b { color: #ffe4a3; }
 
+/* shared-board:modern:start */
 body.ui-modern .board {
   border-radius: 14px;
   box-shadow: 0 0 0 1px #4a3a22, 0 0 0 5px #170f09, 0 8px 24px rgba(0, 0, 0, .4);
 }
+/* shared-board:modern:end */
 
 body.ui-modern .spellbar button.magic,
 body.ui-modern .bagbar button {
@@ -2316,10 +2340,12 @@ body.ui-columns :is(#board,[data-bid="board"]) { contain: layout; }
 .home-modal .dslot { position: relative; }
 .home-modal .df-hands .dslot .ammo-n { position: absolute; right: 8%; bottom: 6%; font-size: 12px; color: #f4ecd8; text-shadow: 0 1px 2px #000; }
 .beast.locked .beast-art.sil { filter: brightness(0) contrast(1.2); opacity: .75; }
+/* shared-board:divination-aim:start */
 /* 1.3.8: Прорицание — один лучший ход, остальные камни приглушены; Хаос — прицел области */
 .board.divining .tile:not(.divination) .gem { filter: brightness(.55) saturate(.7); transition: filter .2s; }
 .board.divining .tile.divination .gem { filter: brightness(1.15); outline-width: 3px; }
 .board.aiming-chaos { cursor: crosshair; }
+/* shared-board:divination-aim:end */
 
 /* 1.3.8: здания с НПС — крупная карточка персонажа: портрет в резной рамке и реплика в «облачке» */
 .npc-row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 18px; align-items: center; padding: 14px 16px; margin-bottom: 10px;
@@ -2351,7 +2377,9 @@ body.ui-columns :is(#board,[data-bid="board"]) { contain: layout; }
 .rotate-hint { position: fixed; z-index: 450; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 88vw; padding: 10px 14px; border-radius: 10px; font-size: 13px; text-align: center; color: #f0e2c0; background: rgba(30, 24, 16, .94); border: 1px solid #8a6a3a; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); pointer-events: none; animation: rhint 5s forwards; }
 @keyframes rhint { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
+/* shared-board:pierce-aim:start */
 .board.aiming-pierce { cursor: crosshair; }
+/* shared-board:pierce-aim:end */
 
 /* 1.4.3: телефон в ландшафте (низкий экран) — карточка НПС компактнее, чтобы задания были видны без прокрутки */
 @media (max-height: 520px) and (min-aspect-ratio: 5/4) {
@@ -3375,6 +3403,7 @@ body.duo-battle main.game { padding-top: calc(var(--duo-h, 54px) + env(safe-area
   .home-modal > header .wallet-head { margin: 0 auto 0 0; }
 }
 
+/* shared-board:refill:start */
 /* ===================== 1.6.9: переход к новому полю ===================== */
 .board.refilling { animation: boardRefill 1.1s ease; }
 @keyframes boardRefill {
@@ -3384,6 +3413,7 @@ body.duo-battle main.game { padding-top: calc(var(--duo-h, 54px) + env(safe-area
 }
 .tile.dissolve .gem { opacity: 0; transform: scale(.35) rotate(35deg); transition: opacity .24s ease, transform .24s ease; }
 @media (prefers-reduced-motion: reduce) { .board.refilling { animation: none; } }
+/* shared-board:refill:end */
 
 /* ===================== 1.7.0: осада деревни ===================== */
 .siege-strip { margin-bottom: 4px; padding: 3px 8px; border-left: 3px solid #ff4a36; background: rgba(120, 22, 14, .38); color: #ffd6cc; font-size: 13px; font-weight: 700; line-height: 1.3; cursor: pointer; border-radius: 0 6px 6px 0; }
@@ -4505,7 +4535,9 @@ body.phone .overlay .rw-more-btn { margin-bottom: 56px; }
 
 /* 2.1.1: читаемость — мелкий шрифт не меньше 11–12 px в бою и на карте (автоаудит: 2.1.0 была почти треть текстов мельче 12) */
 .spellbar .sp-cost { font-size: 12px; line-height: 15px; min-width: 15px; }
+/* shared-board:number-size:start */
 .tile .mult { font-size: clamp(10px, 1.9vmin, 12px); }
+/* shared-board:number-size:end */
 .fighter .tier-chip, .fighter .tc-name { font-size: 11px; }
 .counter b, body.ui-columns .counter b { font-size: 12px; }
 .bagitem b { font-size: 12px; }
@@ -4668,13 +4700,17 @@ body.map-gpu #map-svg { transform: translateZ(0); }
 
 /* ===================== Оформление боя «золото» (body.bt-gold) =====================
    Рамки и панели из art/ui/battle3-*; картинки подставляет game.js через переменные --bt3-*. Раскладка не меняется. */
+/* shared-board:gold:start */
 body.bt-gold .board { box-shadow: none; border-radius: 6px; position: relative; overflow: visible; }
+/* shared-board:gold:end */
 body.bt-gold #bagbar { margin-top: calc(var(--board) * 0.06); }
 body.bt-gold .status { margin-bottom: calc(var(--board) * 0.06); position: relative; z-index: 8; }
+/* shared-board:gold-frame:start */
 body.bt-gold .board::after {
   content: ''; position: absolute; inset: -19.65%; pointer-events: none; z-index: 5;
   background: var(--bt3-board) center / 100% 100% no-repeat;
 }
+/* shared-board:gold-frame:end */
 body.bt-gold .fighter {
   border: 26px solid transparent; border-image: var(--bt3-card) 110 fill / 26px stretch;
   background: transparent; padding: 4px 6px; box-sizing: border-box;
@@ -4895,11 +4931,13 @@ body.phone:not(.desk-land) #more-menu [data-do=deskland] { display: none; }
 .icard .ic-nums { margin-top: 8px; } .icard .ic-nums > span { padding: 4px 8px; }
 .icard .ic-act { position: sticky; bottom: 0; z-index: 3; padding: 10px 14px 8px; background: linear-gradient(180deg, transparent, #ecd8a8 40%); }
 
+/* shared-board:corners:start */
 /* номинал в угловых клетках уходит от декоративного угла рамки на противоположную диагональ */
 .tile.corner-br .mult { right: auto; bottom: auto; left: -4%; top: -4%; }
 .tile.corner-tr .mult { right: auto; left: -4%; }
 .tile.corner-bl .mult { right: -4%; left: auto; bottom: auto; top: -4%; }
 .tile.corner-tl .mult { right: -4%; bottom: -4%; }
+/* shared-board:corners:end */
 
 /* Карточка существа «Портрет»: оформленные рамки. Всё считается от высоты плашки --ph (JS подбирает её по длине текста приёма) */
 .mcv-b { position: relative; border: 0; border-radius: 0; background: rgba(20, 14, 10, .96); padding: 0 0 40px; }
@@ -5634,6 +5672,7 @@ body.anim-min .spell-feedback i, body.anim-off .spell-feedback i { display: none
   12%, 75% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(-3px); }
 }
+/* shared-board:feedback:start */
 .board-feedback {
   position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 18px 3px rgba(255, 218, 123, .72);
@@ -5641,6 +5680,7 @@ body.anim-min .spell-feedback i, body.anim-off .spell-feedback i { display: none
 }
 .board-feedback.cascade { box-shadow: inset 0 0 13px 2px rgba(155, 200, 255, .65); }
 @keyframes boardFeedback { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+/* shared-board:feedback:end */
 .center-pop.dmg { top: 42%; font-size: clamp(44px, 12vw, 84px); color: #ff5d6a; animation: centerPop 1.2s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) {
   .fighter .battle-notice, .board-feedback, .center-pop, .center-pop.dmg { animation: none; }

@@ -30,6 +30,7 @@ BattleRand.unseed();
 // охрана: новые Math.random в боевом коде нужно осознанно разобрать (поменять на BattleRand или разрешить здесь)
 const count = (f) => (fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').match(/Math\.random/g) || []).length;
 assert.strictEqual(count('combat.js'), 2, 'combat.js: только запасной вариант в battleRand (и упоминание в комментарии)');
+assert.strictEqual(count('board-surface.js'), 2, 'Both Math.random calls in shared surface are cosmetic rain only');
 const GAME_N = 20;   // 2.4.4: +1 — редкая щедрая находка (награда, не боевой расчёт).
 // прежнее:   // 2.3.1: −1 — убрана заставка с осколками (выбор набора картинок). 2.1.9: +1 — «Амулет удачи» (шанс удвоить монеты награды; награда боевым исходом не управляет). 1.9.3: +3 — награда за Владыку замка (выбор вещи из набора; награды боевым исходом не управляют). Известные: подготовка боя (рой, снаряжение тени), добыча и награды, питомец, косметика, интерфейс
 assert.strictEqual(require('./_gamesrc.js').FILES.reduce((n, f) => n + count(f), 0), GAME_N, 'game.js: изменилось число Math.random — бой по сети: решите, боевой ли он (BattleRand) или косметика/награда');

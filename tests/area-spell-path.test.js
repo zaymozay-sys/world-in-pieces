@@ -3,6 +3,8 @@ const assert = require('assert');
 const fs = require('fs');
 const Balance = require('../js/balance.js');
 const Combat = require('../js/combat.js');
+const {createBoardSurface}=require('../js/board-surface.js');
+const boardSurface=ctx=>createBoardSurface({...ctx,getGrid:()=>ctx.grid});
 const gameSource = fs.readFileSync(require.resolve('../js/game.js'), 'utf8');
 const castSource = gameSource.slice(gameSource.indexOf('async function castFire('), gameSource.indexOf('// Конец действия стороны:'));
 const afterSource = gameSource.slice(gameSource.indexOf('async function afterSpell('), gameSource.indexOf('// Меняет номинал камня'));
@@ -26,6 +28,7 @@ function fixture() {
     checkEnd:()=>false, gravityDown:noop, shiftRight:noop,
     afterSpell:async(_side,finish,m)=>{data.finish=finish;data.cascade=m;return 1;}
   };
+  const surface=boardSurface(ctx);ctx.sharedBoardSurface=()=>surface;
   const castFire = new Function('ctx','with(ctx){return ('+castSource+')}')(ctx);
   return {castFire,count,data};
 }
@@ -72,12 +75,13 @@ function fixture() {
     let first=true;
     const ctx={N:6,ONYX:3,MAGIC_TYPES:['sapphire','ruby','emerald'],fighters:{left:f,right:{}},grid,
       other:()=> 'right',typOf:()=>grid.flat().map(t=>t?t.ti:-1),valOf:()=>[],
-      Engine:{matchWave:()=>{if(first){first=false;return bon;}return null;},cascadeMultiplier:E.cascadeMultiplier},
+      Engine:{matchWave:()=>{if(first){first=false;return bon;}return null;},cascadeMultiplier:E.cascadeMultiplier,compactMoves:E.compactMoves},
       facOn:()=>false,wispBlocks:()=>false,turnStats:{stones:0,dmg:0,bonus:1},SND:{match:noop},
       renderCounters:noop,addCharge:noop,showFloat:noop,boardFeedback:noop,note:noop,_t:s=>s,isTraining:()=>true,flushTurnDamage:()=>false,sleep:async()=>{},
       RULES:{timing:{clear:0,fall:0,shift:0}},dealDamage:(_t,d,_r,_c,m)=>{damage.push([d,m]);return d*m;},
       sideDown:()=>false,gravityDown:noop,shiftRight:noop,applyCunning:noop
     };
+    const surface=boardSurface(ctx);ctx.sharedBoardSurface=()=>surface;
     const resolveBoard=new Function('ctx','with(ctx){return ('+resolveSource+')}')(ctx);
     const extra=await resolveBoard('left',mult);
     return {counts,damage,extra};
