@@ -211,4 +211,47 @@ for (const [len, expected] of [[3, 3], [4, 8], [5, 15], [6, 60]]) {
   assert.strictEqual(Engine.dominantType(b.typ, b.val), 3, 'обсидиан (родной цвет гномов) тоже может господствовать');
 }
 
+// Compare the production search with the previous full-map algorithm, not a port.
+// Include empty cells, pre-existing matches, settled boards and both array representations.
+{
+  function referenceMoves(typ) {
+    const moves = [];
+    for (let a = 0; a < 36; a++) {
+      for (const b of [a % 6 < 5 ? a + 1 : -1, a < 30 ? a + 6 : -1]) {
+        if (b < 0 || typ[a] === typ[b]) continue;
+        [typ[a], typ[b]] = [typ[b], typ[a]];
+        const ok = Engine.bonusMap(typ) !== null;
+        [typ[a], typ[b]] = [typ[b], typ[a]];
+        if (ok) moves.push({ a, b });
+      }
+    }
+    return moves;
+  }
+  let seed = 294;
+  const random = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < 100000; i++) {
+    const typ = new Int8Array(36).fill(-1);
+    for (let j = 0; j < 36; j++) {
+      if (i % 4 === 1 && random() < 0.25) continue;
+      if (i % 4 === 2) { typ[j] = Math.floor(random() * 4); continue; }
+      const options = [0, 1, 2, 3].filter(t => !Engine.makesLine(typ, j, t));
+      typ[j] = options[Math.floor(random() * options.length)];
+    }
+    if (i === 0) typ.fill(-1);
+    if (i === 1) typ.fill(0);
+    if (i === 2) { typ.fill(-1); typ[0] = 0; typ[1] = 0; typ[8] = 0; }
+    const board = i % 2 ? Array.from(typ) : typ;
+    const before = board.slice();
+    const expected = referenceMoves(board);
+    assert.deepStrictEqual(Engine.legalMoves(board), expected, 'legal move parity board ' + i);
+    assert.deepStrictEqual(board, before, 'board mutation ' + i);
+  }
+  console.log('engine: 100000 exact legal-move parity checks passed');
+}
+
 console.log('engine: все тесты пройдены');
