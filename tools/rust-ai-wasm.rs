@@ -51,36 +51,39 @@ fn resolve(b:&mut Board)->([i32;4],bool){
         compact(b,true);compact(b,false);
     }(gains,extra)
 }
-fn expand(board:Board)->Vec<Candidate>{
+fn expand(board:Board,magic:bool,want:[f64;3],locked:&[u8;36])->Vec<Candidate>{
     let mut out=Vec::with_capacity(60);
     for a in 0..36{for dest in [if a%6<5{Some(a+1)}else{None},if a/6<5{Some(a+6)}else{None}]{
-        if let Some(b)=dest{if board.t[a]==board.t[b]{continue;}
+        if let Some(b)=dest{if board.t[a]==board.t[b]||locked[a]!=0||locked[b]!=0{continue;}
             let mut next=board;next.t.swap(a,b);if !has_line(&next.t){continue;}
             next.v.swap(a,b);let (g,extra)=resolve(&mut next);
-            let score=g[0] as f64*0.3+g[1] as f64*0.3+g[2] as f64*0.3+g[3] as f64*3.0+if extra{4.0}else{0.0};
-            out.push(Candidate{a,b,board:next,score,dmg:g[3],extra});
+            let w=if magic{3.0}else{0.3};
+            let score=g[0] as f64*w+g[1] as f64*w+g[2] as f64*w+g[3] as f64*3.0
+                +(g[0] as f64*want[0]+g[1] as f64*want[1]+g[2] as f64*want[2])+if extra{4.0}else{0.0};
+            let dmg=if magic{g.iter().sum()}else{g[3]};
+            out.push(Candidate{a,b,board:next,score,dmg,extra});
         }
     }}
     out.sort_by(|a,b|b.score.partial_cmp(&a.score).unwrap());out
 }
-fn follow(c:&Candidate,depth:usize,me:i32,opp:i32,ply:usize,cfg:Config)->f64{
-    if c.extra{c.score+negamax(c.board,depth,me,opp-c.dmg,ply,cfg)}
-    else{c.score-negamax(c.board,depth,opp-c.dmg,me,ply,cfg)}
+fn follow(c:&Candidate,depth:usize,me:f64,opp:f64,ply:usize,cfg:Config,want:[f64;3],own:bool)->f64{
+    if c.extra{c.score+negamax(c.board,depth,me,opp-c.dmg as f64,ply,cfg,want,own)}
+    else{c.score-negamax(c.board,depth,opp-c.dmg as f64,me,ply,cfg,want,!own)}
 }
-fn negamax(b:Board,depth:usize,me:i32,opp:i32,ply:usize,cfg:Config)->f64{
-    if depth==0{return 0.0;}let mut cand=expand(b);if cand.is_empty(){return 0.0;}
+fn negamax(b:Board,depth:usize,me:f64,opp:f64,ply:usize,cfg:Config,want:[f64;3],own:bool)->f64{
+    if depth==0{return 0.0;}let mut cand=expand(b,false,if own{want}else{[0.0;3]},&[0;36]);if cand.is_empty(){return 0.0;}
     cand.truncate(cfg.beams[ply.min(2)]);
-    cand.iter().map(|c|if c.dmg>=opp{100000.0+c.score}else{follow(c,depth-1,me,opp,ply+1,cfg)}).fold(f64::NEG_INFINITY,f64::max)
+    cand.iter().map(|c|if c.dmg as f64>=opp{100000.0+c.score}else{follow(c,depth-1,me,opp,ply+1,cfg,want,own)}).fold(f64::NEG_INFINITY,f64::max)
 }
-fn rank(b:Board,depth:usize,me:i32,opp:i32,cfg:Config)->Vec<(usize,usize,f64)>{
-    let mut cand=expand(b);if depth>1{cand.truncate(cfg.root);}
-    let mut out:Vec<_>=cand.iter().map(|c|(c.a,c.b,if c.dmg>=opp{100000.0+c.score}else if depth==1{c.score}else{follow(c,depth-1,me,opp,1,cfg)})).collect();
+fn rank(b:Board,depth:usize,me:f64,opp:f64,cfg:Config,magic:bool,want:[f64;3],locked:&[u8;36])->Vec<(usize,usize,f64)>{
+    let mut cand=expand(b,magic,want,locked);if depth>1{cand.truncate(cfg.root);}
+    let mut out:Vec<_>=cand.iter().map(|c|(c.a,c.b,if c.dmg as f64>=opp{100000.0+c.score}else if depth==1{c.score}else{follow(c,depth-1,me,opp,1,cfg,want,true)})).collect();
     out.sort_by(|a,b|b.2.partial_cmp(&a.2).unwrap());out
 }
 
 // Fixed-size, single-instance, synchronous ABI used only by the browser benchmark.
-// JS writes one 76-byte record; result is length + up to 60 (a,b,f64) records.
-static mut INPUT:[u8;76]=[0;76];
+// JS writes one 152-byte record; result is length + up to 60 (a,b,f64) records.
+static mut INPUT:[u8;152]=[0;152];
 static mut OUTPUT:[u8;601]=[0;601];
 #[no_mangle] pub extern "C" fn input_ptr()->*mut u8 {std::ptr::addr_of_mut!(INPUT).cast::<u8>()}
 #[no_mangle] pub extern "C" fn output_ptr()->*mut u8 {std::ptr::addr_of_mut!(OUTPUT).cast::<u8>()}
@@ -89,7 +92,13 @@ static mut OUTPUT:[u8;601]=[0;601];
     if r[..36].iter().any(|&x|x>4)||!(1..=100).contains(&r[72])||!(1..=4).contains(&r[73]){return -1;}
     let mut b=Board{t:[-1;36],v:[0;36]};
     for i in 0..36{b.t[i]=r[i] as i8-1;b.v[i]=r[i+36];}
-    let ranked=rank(b,r[73] as usize,r[74] as i32,r[75] as i32,config(r[72] as usize));
+    let read_f64=|off:usize| f64::from_le_bytes(r[off..off+8].try_into().unwrap());
+    let me=read_f64(76);let opp=read_f64(84);
+    let mut want=[read_f64(92),read_f64(100),read_f64(108)];
+    let locked:&[u8;36]=r[116..152].try_into().unwrap();
+    if r[74]>1||!me.is_finite()||!opp.is_finite()||want.iter().any(|v|!v.is_finite())||locked.iter().any(|&v|v>1){return -1;}
+    if !want.iter().any(|&v|v>0.0){want=[0.0;3];}
+    let ranked=rank(b,r[73] as usize,me,opp,config(r[72] as usize),r[74]==1,want,locked);
     let mut out=[0u8;601];out[0]=ranked.len() as u8;
     let mut offset=1;
     for (a,z,v) in ranked {out[offset]=a as u8;out[offset+1]=z as u8;out[offset+2..offset+10].copy_from_slice(&v.to_le_bytes());offset+=10;}
