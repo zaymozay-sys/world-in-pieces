@@ -12,6 +12,9 @@ const BATTLES = Number(arg('battles', 200)), SEED = Number(arg('seed', 1)), VP =
 const viewport = VP === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const rng = (s) => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const R = rng(SEED * 2654435761);
+const AI_PROFILE = arg('ai-profile', '');
+const WASM_PATH = arg('wasm', '');
+if (WASM_PATH && !AI_PROFILE) throw new Error('--wasm requires --ai-profile');
 const PROFILE_TIMING = arg('profile-timing', '0') === '1';
 const PACE = Number(arg('pace', 25));
 const FAST_SLEEP = arg('fast-sleep', '0') === '1';
@@ -53,6 +56,47 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   out.series.push({ at: 0, ...(await metrics()) });
   const snap = async (label) => out.series.push({ at: out.battles, label, ...(await metrics()) });
 
+  const installAIProfile = async () => {
+    if (!AI_PROFILE) return;
+    if (WASM_PATH) await p.addScriptTag({ path: path.join(__dirname, '../tools/wasm-ai-backend.js') });
+    await p.evaluate(async ({ bytes, fixedDepth }) => {
+      const backend = bytes ? WasmAI.create(() => Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))) : null;
+      const coldStart = performance.now();
+      if (backend && !await backend.ready()) throw Error('WASM initialization failed');
+      const initMs = performance.now() - coldStart;
+      const samples = [];
+      const frameGaps = [];
+      let previousFrame;
+      requestAnimationFrame(function frame(time) {
+        if (previousFrame !== undefined) frameGaps.push(time - previousFrame);
+        previousFrame = time;
+        requestAnimationFrame(frame);
+      });
+      let successes = 0;
+      let fallbacks = 0;
+      const measuredBackend = backend && { evaluate(...args) {
+        const result = backend.evaluate(...args);
+        if (result === null) fallbacks++;
+        else successes++;
+        return result;
+      } };
+      const choose = createAI({ backend: measuredBackend, fixedDepth }).choose;
+      AI.choose = (...args) => {
+        const start = performance.now();
+        try { return choose(...args); }
+        finally { samples.push(performance.now() - start); }
+      };
+      const summarize = (values) => {
+        const sorted = values.slice().sort((a, b) => a - b);
+        const at = (p) => sorted[Math.floor((sorted.length - 1) * p)] ?? null;
+        return { count: sorted.length, totalMs: values.reduce((a, b) => a + b, 0),
+          medianMs: at(0.5), p95Ms: at(0.95), maxMs: at(1) };
+      };
+      window.qaAIProfile = () => ({ initMs, successes, fallbacks, choose: summarize(samples), frames: summarize(frameGaps) });
+    }, { bytes: WASM_PATH ? fs.readFileSync(WASM_PATH).toString('base64') : null, fixedDepth: AI_PROFILE === 'fixed' });
+  };
+  await installAIProfile();
+  const cpuStart = (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
   const checkProfile = async (where) => {
     const bad = await p.evaluate(() => window.__A.profileInv());
     for (const m of bad) if (!out.invProfile.some((x) => x.m === m)) out.invProfile.push({ m, where, battle: out.battles });
@@ -133,6 +177,12 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     },
   };
   const choreNames = Object.keys(chores);
+  const progression = () => p.evaluate(() => {
+    const { xp, coins, wins } = Profile.data;
+    const stored = JSON.parse(localStorage.getItem('gem-match-profile-v2') || '{}');
+    return { xp, coins, wins, saved: stored.xp === xp && stored.coins === coins && stored.wins === wins };
+  });
+  const results = [];
 
   // Bound retries but require the requested number of actual battle starts.
   for (let n = 0; n < BATTLES * 2 && out.battles < BATTLES; n++) {
@@ -149,11 +199,13 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
       out.reloads++;
       await p.reload(); await p.waitForTimeout(2200);
       await p.evaluate(installBot);
+      await installAIProfile();
       await checkProfile('after reload');
     }
     // нужна карта
     const onMap = await p.evaluate(() => document.body.classList.contains('mode-map'));
     if (!onMap) { await p.evaluate(() => { try { Screens.close && Screens.close(); } catch (e) {} const b = document.querySelector('#overlay .to-map'); if (b) b.click(); }); await p.waitForTimeout(400); }
+    const before = AI_PROFILE ? await progression() : null;
     const started = await p.evaluate(() => window.__A.attackNearest());
     if (!started) { out.skippedStarts++; await p.evaluate(() => { const st = MapView.state; for (const k in st.defeated) delete st.defeated[k]; MapView.map.spawns.forEach(() => {}); }); continue; }
     await p.waitForFunction(() => document.body.classList.contains('mode-battle'), null, { timeout: 20000 }).catch(() => {});
@@ -169,9 +221,20 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
     if ((r.inv || []).some((m) => /готовая линия/.test(m))) { const dmp = await p.evaluate(() => window.__lineDump || []).catch(() => []); out.lineDumps = (out.lineDumps || []).concat(dmp.map((x) => ({ battle: n, ...x }))); await p.evaluate(() => { window.__lineDump = []; }).catch(() => {}); }   // 1.6.5: снимки для разбора A2-21
     out.mouseMoves = (out.mouseMoves || 0) + (r.mouseMoves || 0); out.spamTaps = (out.spamTaps || 0) + (r.spamTaps || 0); out.humanMoves = (out.humanMoves || 0) + (r.human || 0);
     if (r.stuck) { await p.screenshot({ path: `/tmp/A2/stuck-s${SEED}-b${n}.png` }).catch(() => {}); await p.reload(); await p.waitForTimeout(2200); await p.evaluate(installBot); continue; }
+    const rewardBlocks = AI_PROFILE ? await p.locator('#overlay .rw-block').count() : 0;
     if (!await p.evaluate(() => window.__A.toMap())) out.errs.push('failed to return to map after battle ' + (n + 1));
     await p.waitForTimeout(150);
     await checkProfile('after battle');
+    if (AI_PROFILE) {
+      const after = await progression();
+      const battle = { number: out.battles, win: /Победа/.test(r.text || ''), rewardBlocks, moves: r.human,
+        wins: after.wins - before.wins, xp: after.xp - before.xp, coins: after.coins - before.coins };
+      results.push(battle);
+      if (!after.saved || battle.wins !== rewardBlocks || battle.xp < 0 || (battle.win && (!rewardBlocks || battle.xp <= 0))) {
+        out.errs.push('battle reward or save mismatch: ' + JSON.stringify(battle));
+      }
+      if (out.battles % 5 === 0) console.log('AI profile: ' + out.battles + '/' + BATTLES);
+    }
     const e = await p.evaluate(() => window.__A.errs.splice(0)); for (const x of e) out.errs.push(x);
     for (const x of out.errs.slice(printedErrs)) console.log(`  ! бой ${n + 1}: ${String(x).slice(0, 300)}`);
     printedErrs = out.errs.length;
@@ -182,6 +245,11 @@ const out = { seed: SEED, vp: VP, battles: 0, attempts: 0, skippedStarts: 0, lef
   out.growth = { heapMB: +(last.heapMB - first.heapMB).toFixed(2), nodes: last.nodes - first.nodes, listeners: last.listeners - first.listeners, intervals: (last.intervals || 0) - (first.intervals || 0), timeouts: (last.timeouts || 0) - (first.timeouts || 0) };
   const hp = await p.evaluate(() => ({ lvl: Profile.level(), wins: Profile.data.wins, coins: Profile.data.coins, items: Profile.data.items.length, store: (localStorage.getItem('gem-match-profile-v2') || '').length }));
   out.finalProfile = hp;
+  if (AI_PROFILE) {
+    const cpuEnd = (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
+    out.results = results;
+    out.ai = { ...await p.evaluate(() => window.qaAIProfile()), taskMs: (cpuEnd - cpuStart) * 1000 };
+  }
   if (PROFILE_TIMING) {
     const totalMs = performance.now() - timingStart;
     out.timing = { ...battleTiming, paceSettingMs: PACE, fastSleep: FAST_SLEEP, totalMs, outsideBattleMs: totalMs - battleTiming.elapsedMs };
