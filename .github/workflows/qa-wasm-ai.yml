@@ -2,16 +2,44 @@ name: QA WebAssembly AI browser
 on:
   pull_request:
     paths:
+      - 'js/ai.js'
+      - 'js/engine.js'
+      - 'js/combat.js'
+      - 'js/balance.js'
+      - 'tests/audit3.soak.e2e.js'
+      - 'tools/ai-rank-fixtures.js'
+      - 'tools/auditlib.js'
+      - 'tools/build-rust-ai.sh'
+      - 'tools/rust-ai-*.js'
       - 'tools/rust-ai-wasm.rs'
-      - 'tools/wasm-ai-browser-benchmark.js'
+      - 'tools/wasm-ai-*.js'
       - '.github/workflows/qa-wasm-ai.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Verify offline release archive
+        run: |
+          python3 tools/dist.py
+          unzip -tq world-in-pieces-site.zip
+          export WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html"
+          node tests/release260.e2e.js
+          node tests/startup261.e2e.js
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,26 +47,41 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Compile Rust to WebAssembly
+      - name: Compile reproducibly and verify size
         run: |
-          rustup target add wasm32-unknown-unknown
-          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort tools/rust-ai-wasm.rs -o /tmp/rust-ai.wasm
-      - name: Build smaller release variants
-        run: |
-          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-release.wasm
-          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=z -C panic=abort -C strip=symbols -C lto=fat -C codegen-units=1 tools/rust-ai-wasm.rs -o /tmp/rust-ai-small.wasm
-          wc -c /tmp/rust-ai*.wasm
-          for f in /tmp/rust-ai*.wasm; do printf '%s gzip bytes: ' "$f"; gzip -c "$f" | wc -c; done
-      - name: Compare exact ranking and speed in desktop and mobile-emulated Chromium
+          rustup toolchain install 1.85.1 --profile minimal --target wasm32-unknown-unknown
+          bash tools/build-rust-ai.sh /tmp/wip-rust-ai
+          bash tools/build-rust-ai.sh /tmp/wip-rust-ai-rebuild
+          cmp /tmp/wip-rust-ai/rust-ai.wasm /tmp/wip-rust-ai-rebuild/rust-ai.wasm
+          wc -c /tmp/wip-rust-ai/rust-ai.wasm
+          gzip -n -c /tmp/wip-rust-ai/rust-ai.wasm | wc -c
+      - name: Compare rankings, full decisions and native batches
         run: |
           set -o pipefail
-          for variant in rust-ai rust-ai-release rust-ai-small; do
-            echo "Benchmark: $variant"
-            node tools/wasm-ai-browser-benchmark.js "/tmp/$variant.wasm" | tee "wasm-$variant.log"
+          node tools/wasm-ai-browser-benchmark.js /tmp/wip-rust-ai/rust-ai.wasm | tee wasm-ranks.log
+          node tools/wasm-ai-action-test.js /tmp/wip-rust-ai/rust-ai.wasm | tee wasm-actions.log
+          node tools/rust-ai-batch-benchmark.js /tmp/wip-rust-ai/rust-ai 10000 100000 | tee wasm-native.log
+      - name: Profile 30 sequential battles in each backend
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 > /tmp/wip-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          export WIP_URL=http://127.0.0.1:8766/index.html
+          for attempt in $(seq 1 20); do
+            if curl -fsS "$WIP_URL" > /dev/null; then break; fi
+            sleep 1
           done
+          settings=(--battles=30 --seed=294 --vp=phone --reload=0 --profile-timing=1 --ai-profile=fixed --fuzz=0 --chores=0 --mouse=0 --spam=0)
+          js_status=0
+          wasm_status=0
+          node tests/audit3.soak.e2e.js "${settings[@]}" --wasm=/tmp/wip-rust-ai/rust-ai.wasm --json=wasm-battles-wasm.json || wasm_status=$?
+          node tests/audit3.soak.e2e.js "${settings[@]}" --json=wasm-battles-js.json || js_status=$?
+          test "$js_status" -eq 0 && test "$wasm_status" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: wasm-ai-browser
-          path: wasm-rust-ai*.log
+          path: |
+            wasm-*.log
+            wasm-battles-*.json
           if-no-files-found: warn

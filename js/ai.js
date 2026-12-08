@@ -13,12 +13,13 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 
 const balanceRef = () => (typeof Balance !== 'undefined') ? Balance : (typeof require === 'function' ? require('./balance.js') : null);
 
-const AI = (() => {
+function createAI({ backend = null, fixedDepth = false, rng = () => Math.random(), compare = null } = {}) {
   const NORMAL = { w: [0.3, 0.3, 0.3, 3], dmg: (g) => g[3] };
   const MAGIC  = { w: [3, 3, 3, 3],       dmg: (g) => g[0] + g[1] + g[2] + g[3] };
   const ONYX = 3;                    // индекс обсидиана в GEM_TYPES
   const WIN = 100000;
   const TIME_BUDGET_MS = 1200;
+  const TIMEOUT = Symbol('AI deadline');
   const EXTRA_VALUE = 4;             // цена дополнительного хода (линия из 4+ камней)
   const MAGIC_MARGIN = 6;            // насколько Магия должна быть лучше обычного хода
 
@@ -61,7 +62,7 @@ const AI = (() => {
   // Лучший результат для того, кто ходит: (его выигрыш) − (лучший ответ соперника).
   function negamax(typ, val, depth, hpMe, hpOpp, ply, cfg, deadline, ownTurn) {
     if (depth === 0) return 0;
-    if (performance.now() > deadline) throw new Error('timeout');
+    if (performance.now() > deadline) throw TIMEOUT;
     const moves = Engine.legalMoves(typ);
     if (!moves.length) return 0;
 
@@ -78,11 +79,9 @@ const AI = (() => {
     return best;
   }
 
-  let rootFilter = null;             // скованные клетки: такие обмены противнику сейчас недоступны
-
   function rankRoot(typ, val, hpMe, hpOpp, depth, cfg, deadline, mode) {
     let moves = Engine.legalMoves(typ);
-    if (rootFilter) moves = moves.filter((m) => !rootFilter.has(m.a) && !rootFilter.has(m.b));
+    if (cfg.locked) moves = moves.filter((m) => !cfg.locked.has(m.a) && !cfg.locked.has(m.b));
     let cand = expand(typ, val, moves, mode, cfg.want).sort((x, y) => y.s - x.s);
     if (depth > 1) cand = cand.slice(0, cfg.rootBeam);
     return cand
@@ -96,14 +95,34 @@ const AI = (() => {
       .sort((x, y) => y.v - x.v);
   }
 
+  function evaluate(request, deadline, js) {
+    const result = backend?.evaluate(request, deadline) ?? null;
+    if (result === null) {
+      if (backend && request.depth > 1 && performance.now() > deadline) throw TIMEOUT;
+      return js();
+    }
+    if (compare) compare(js(), result, request);
+    return result;
+  }
+
+  function reply(typ, val, depth, me, opp, cfg, deadline, ownTurn) {
+    if (depth === 0) return 0;
+    return evaluate({ typ, val, depth, me, opp, level: cfg.level, want: cfg.want,
+      operation: ownTurn ? 1 : 2 }, deadline,
+    () => negamax(typ, val, depth, me, opp, 1, cfg, deadline, ownTurn));
+  }
+
   // Итеративное углубление: берём результат самой глубокой полностью посчитанной глубины.
   function search(typ, val, hpMe, hpOpp, cfg, mode, budgetMs) {
-    const deadline = performance.now() + budgetMs;
+    const deadline = fixedDepth ? Infinity : performance.now() + budgetMs;
     let ranked = null;
-    for (let d = 1; d <= cfg.maxDepth; d++) {
+    for (let d = fixedDepth ? cfg.maxDepth : 1; d <= cfg.maxDepth; d++) {
       try {
-        ranked = rankRoot(typ, val, hpMe, hpOpp, d, cfg, deadline, mode);
+        ranked = evaluate({ typ, val, me: hpMe, opp: hpOpp, depth: d, level: cfg.level,
+          magic: mode === MAGIC, want: cfg.want, locked: cfg.locked }, deadline,
+        () => rankRoot(typ, val, hpMe, hpOpp, d, cfg, deadline, mode));
       } catch (e) {
+        if (e !== TIMEOUT) throw e;
         break;
       }
     }
@@ -189,10 +208,11 @@ const AI = (() => {
         let v;
         if (c.dmg >= hpOpp) v = WIN + c.s;
         else if (cfg.maxDepth === 1) v = c.s;
-        else v = follow(c, cfg.maxDepth - 1, hpMe, hpOpp, 1, cfg, deadline, true);
+        else if (c.extra) v = c.s + reply(c.t, c.v, cfg.maxDepth - 1, hpMe, hpOpp - c.dmg, cfg, deadline, true);
+        else v = c.s - reply(c.t, c.v, cfg.maxDepth - 1, hpOpp - c.dmg, hpMe, cfg, deadline, false);
         if (!best || v > best.v) best = { idx: c.idx, v };
       }
-    } catch (e) { /* не хватило времени */ }
+    } catch (e) { if (e !== TIMEOUT) throw e; }
     return best;
   }
 
@@ -209,10 +229,11 @@ const AI = (() => {
     const cfg = settings(level);
     // Предпочтения принадлежат только текущему бойцу, включая его дополнительные ходы.
     cfg.want = ctx.want && ctx.want.some((x) => x > 0) ? ctx.want : null;
-    rootFilter = ctx.locked && ctx.locked.length ? new Set(ctx.locked) : null;
+    cfg.locked = ctx.locked && ctx.locked.length ? new Set(ctx.locked) : null;
     const canMagic = A.lightning || A.fire || A.square || A.transmute || A.heal || A.chaos;
-    const considerMagic = canMagic && Math.random() < 0.3 + 0.7 * cfg.level / 100;
+    const considerMagic = canMagic && rng() < 0.3 + 0.7 * cfg.level / 100;
     const budget = considerMagic ? TIME_BUDGET_MS / 5 : TIME_BUDGET_MS;
+    const deadline = () => fixedDepth ? Infinity : performance.now() + budget;
 
     const lm = ctx.lightning > 0 ? ctx.lightning : 0;                    // Шаровая молния уже активна: камни любого цвета бьют
     const sp = (kind) => ({ ...balanceRef().magic[kind], collect: kind !== 'cross' || balanceRef().magic.cross.collect !== false, lightning: lm });
@@ -232,15 +253,15 @@ const AI = (() => {
         }
       }
       if (A.fire) {
-        const fb = cellBest((t, v, i) => burnSim(t, v, i, sp('cross')), typ, val, hpMe, hpOpp, cfg, performance.now() + budget);
+        const fb = cellBest((t, v, i) => burnSim(t, v, i, sp('cross')), typ, val, hpMe, hpOpp, cfg, deadline());
         if (fb) offer({ kind: 'fire', idx: fb.idx }, fb.v);
       }
       if (A.square) {
-        const sb = cellBest((t, v, i) => squareSim(t, v, i, sp('square')), typ, val, hpMe, hpOpp, cfg, performance.now() + budget);
+        const sb = cellBest((t, v, i) => squareSim(t, v, i, sp('square')), typ, val, hpMe, hpOpp, cfg, deadline());
         if (sb) offer({ kind: 'square', idx: sb.idx }, sb.v);
       }
       if (A.transmute) {
-        const tb = cellBest(transmuteSim, typ, val, hpMe, hpOpp, cfg, performance.now() + budget);
+        const tb = cellBest(transmuteSim, typ, val, hpMe, hpOpp, cfg, deadline());
         if (tb) offer({ kind: 'transmute', idx: tb.idx }, tb.v);
       }
 
@@ -254,14 +275,14 @@ const AI = (() => {
           let v = healed * 2;
           if (cfg.maxDepth > 1) {
             try {
-              v -= negamax(typ, val, cfg.maxDepth - 1, hpOpp, hpMe + healed, 1, cfg, performance.now() + budget, false);
-            } catch (e) { /* не хватило времени */ }
+              v -= reply(typ, val, cfg.maxDepth - 1, hpOpp, hpMe + healed, cfg, deadline(), false);
+            } catch (e) { if (e !== TIMEOUT) throw e; }
           }
           offer({ kind: 'heal' }, v);
         }
       }
       // Хаос: когда хороших ходов нет, перемешать поле.
-      if (A.chaos && !spell && bestNormal < 2 && Math.random() < 0.6) spell = { kind: 'chaos' };
+      if (A.chaos && !spell && bestNormal < 2 && rng() < 0.6) spell = { kind: 'chaos' };
     }
     if (spell) return spell;
     if (!ranked || !ranked.length) return null;
@@ -269,7 +290,7 @@ const AI = (() => {
     // Точность: чем ниже уровень, тем больше вариантов «в игре».
     const mistakes = Math.pow((100 - cfg.level) / 100, 2);
     const pool = Math.max(1, Math.round(1 + (ranked.length - 1) * mistakes));
-    const pick = ranked[Math.floor(Math.random() * pool)].m;
+    const pick = ranked[Math.floor(rng() * pool)].m;
     return { kind, a: pick.a, b: pick.b };
   }
 
@@ -301,7 +322,9 @@ const AI = (() => {
   }
 
   return { choose, settings, advise, layoutValue };
-})();
+}
+
+const AI = createAI();
 
 // Для симулятора и тестов в Node.js (в браузере не используется).
-if (typeof module !== 'undefined') module.exports = AI;
+if (typeof module !== 'undefined') module.exports = { ...AI, createAI };

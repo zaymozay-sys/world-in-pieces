@@ -81,27 +81,104 @@ fn rank(b:Board,depth:usize,me:f64,opp:f64,cfg:Config,magic:bool,want:[f64;3],lo
     out.sort_by(|a,b|b.2.partial_cmp(&a.2).unwrap());out
 }
 
-// Fixed-size, single-instance, synchronous ABI used only by the browser benchmark.
-// JS writes one 152-byte record; result is length + up to 60 (a,b,f64) records.
-static mut INPUT:[u8;152]=[0;152];
-static mut OUTPUT:[u8;601]=[0;601];
-#[no_mangle] pub extern "C" fn input_ptr()->*mut u8 {std::ptr::addr_of_mut!(INPUT).cast::<u8>()}
-#[no_mangle] pub extern "C" fn output_ptr()->*mut u8 {std::ptr::addr_of_mut!(OUTPUT).cast::<u8>()}
-#[no_mangle] pub extern "C" fn rank_record()->i32 {
-    let r=unsafe{std::ptr::addr_of!(INPUT).read()};
-    if r[..36].iter().any(|&x|x>4)||!(1..=100).contains(&r[72])||!(1..=4).contains(&r[73]){return -1;}
-    let mut b=Board{t:[-1;36],v:[0;36]};
-    for i in 0..36{b.t[i]=r[i] as i8-1;b.v[i]=r[i+36];}
-    let read_f64=|off:usize| f64::from_le_bytes(r[off..off+8].try_into().unwrap());
-    let me=read_f64(76);let opp=read_f64(84);
-    let mut want=[read_f64(92),read_f64(100),read_f64(108)];
-    let locked:&[u8;36]=r[116..152].try_into().unwrap();
-    if r[74]>1||!me.is_finite()||!opp.is_finite()||want.iter().any(|v|!v.is_finite())||locked.iter().any(|&v|v>1){return -1;}
-    if !want.iter().any(|&v|v>0.0){want=[0.0;3];}
-    let ranked=rank(b,r[73] as usize,me,opp,config(r[72] as usize),r[74]==1,want,locked);
-    let mut out=[0u8;601];out[0]=ranked.len() as u8;
-    let mut offset=1;
-    for (a,z,v) in ranked {out[offset]=a as u8;out[offset+1]=z as u8;out[offset+2..offset+10].copy_from_slice(&v.to_le_bytes());offset+=10;}
-    unsafe{std::ptr::addr_of_mut!(OUTPUT).write(out);}
-    offset as i32
+// ABI v1. Each instance owns its input and output memory.
+const INPUT_BYTES: usize = 152;
+const OUTPUT_BYTES: usize = 601;
+
+fn evaluate_record(r: &[u8; INPUT_BYTES], out: &mut [u8; OUTPUT_BYTES]) -> Option<usize> {
+    let level = r[72];
+    let depth = r[73];
+    let mode = r[74];
+    let operation = r[75];
+    if !(1..=100).contains(&level) || !(1..=4).contains(&depth)
+        || depth > 1 + (level - 1) / 25 || mode > 1 || operation > 2 {
+        return None;
+    }
+
+    let mut board = Board { t: [-1; 36], v: [0; 36] };
+    for i in 0..36 {
+        let color = r[i];
+        let value = r[i + 36];
+        if color > 4 || (color == 0) != (value == 0) {
+            return None;
+        }
+        board.t[i] = color as i8 - 1;
+        board.v[i] = value;
+    }
+    let read_f64 = |off: usize| f64::from_le_bytes(r[off..off + 8].try_into().unwrap());
+    let me = read_f64(76);
+    let opp = read_f64(84);
+    let mut want = [read_f64(92), read_f64(100), read_f64(108)];
+    let locked: &[u8; 36] = r[116..152].try_into().unwrap();
+    if ![me, opp].iter().chain(want.iter()).all(|v| v.abs() <= 1e12)
+        || locked.iter().any(|&v| v > 1) {
+        return None;
+    }
+    if !want.iter().any(|&v| v > 0.0) {
+        want = [0.0; 3];
+    }
+
+    let cfg = config(level as usize);
+    if operation != 0 {
+        if mode != 0 || depth == 4 || locked.iter().any(|&v| v != 0) {
+            return None;
+        }
+        let score = negamax(board, depth as usize, me, opp, 1, cfg, want, operation == 1);
+        out[..8].copy_from_slice(&score.to_le_bytes());
+        return Some(8);
+    }
+
+    let ranked = rank(board, depth as usize, me, opp, cfg, mode == 1, want, locked);
+    out[0] = ranked.len() as u8;
+    let mut offset = 1;
+    for (a, b, score) in ranked {
+        out[offset] = a as u8;
+        out[offset + 1] = b as u8;
+        out[offset + 2..offset + 10].copy_from_slice(&score.to_le_bytes());
+        offset += 10;
+    }
+    Some(offset)
+}
+
+#[cfg(target_arch = "wasm32")]
+mod wasm {
+    use super::*;
+
+    static mut INPUT: [u8; INPUT_BYTES] = [0; INPUT_BYTES];
+    static mut OUTPUT: [u8; OUTPUT_BYTES] = [0; OUTPUT_BYTES];
+
+    #[no_mangle]
+    pub extern "C" fn abi_version() -> u32 { 1 }
+
+    #[no_mangle]
+    pub extern "C" fn input_ptr() -> *mut u8 { std::ptr::addr_of_mut!(INPUT).cast() }
+
+    #[no_mangle]
+    pub extern "C" fn output_ptr() -> *mut u8 { std::ptr::addr_of_mut!(OUTPUT).cast() }
+
+    #[no_mangle]
+    pub extern "C" fn rank_record() -> i32 {
+        let input = unsafe { std::ptr::addr_of!(INPUT).read() };
+        let mut output = [0; OUTPUT_BYTES];
+        let Some(size) = evaluate_record(&input, &mut output) else { return -1 };
+        unsafe { std::ptr::addr_of_mut!(OUTPUT).write(output); }
+        size as i32
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> std::io::Result<()> {
+    use std::io::{self, Read, Write};
+
+    let mut input = io::BufReader::new(io::stdin().lock());
+    let mut output = io::BufWriter::new(io::stdout().lock());
+    let mut record = [0; INPUT_BYTES];
+    let mut result = [0; OUTPUT_BYTES];
+    while input.read(&mut record[..1])? != 0 {
+        input.read_exact(&mut record[1..])?;
+        let size = evaluate_record(&record, &mut result).unwrap_or(0);
+        output.write_all(&(size as u16).to_le_bytes())?;
+        output.write_all(&result[..size])?;
+    }
+    output.flush()
 }
