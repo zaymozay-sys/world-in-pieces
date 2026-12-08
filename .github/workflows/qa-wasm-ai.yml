@@ -1,0 +1,35 @@
+name: QA WebAssembly AI browser
+on:
+  pull_request:
+    paths:
+      - 'tools/rust-ai-wasm.rs'
+      - 'tools/wasm-ai-browser-benchmark.js'
+      - '.github/workflows/qa-wasm-ai.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Compile Rust to WebAssembly
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort tools/rust-ai-wasm.rs -o /tmp/rust-ai.wasm
+      - name: Compare exact ranking and speed in desktop and mobile-emulated Chromium
+        run: |
+          set -o pipefail
+          node tools/wasm-ai-browser-benchmark.js /tmp/rust-ai.wasm | tee wasm-ai-browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wasm-ai-browser
+          path: wasm-ai-browser.log
+          if-no-files-found: warn
