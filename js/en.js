@@ -43,7 +43,7 @@
   "Приём «{0}» (с ума {1})": "Ability “{0}” (from intellect {1})",
   "Самый сильный удар": "Strongest hit",
   "Урон за бой": "Damage in one battle",
-  "Самая быстрая победа": "Fastest victory",
+  "Самая быстрая победа": "Fastest win",
   "Серия побед": "Winning streak",
   "Опыт за бой": "XP in one battle",
   "Блоки за бой": "Blocks in one battle",
