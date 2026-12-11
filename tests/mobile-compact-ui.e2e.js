@@ -209,9 +209,27 @@ function modalLayout() {
         await p.waitForTimeout(250);
         const bagMetrics = await p.evaluate(() => {
           const b = document.querySelector('#bagbar'), l = document.querySelector('.bag-arrow.l'), r = document.querySelector('.bag-arrow.r');
-          return { width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
+          const vertical = matchMedia('(orientation: landscape)').matches;
+          const viewport = vertical ? b.parentElement : b;
+          const hit = el => {
+            const rect = el.getBoundingClientRect();
+            const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return !!target && el.contains(target);
+          };
+          let reachable = true;
+          if (vertical) {
+            const last = b.querySelector('.bagitem:last-child');
+            viewport.scrollTop = viewport.scrollHeight;
+            reachable = viewport.scrollTop > 0 && !!last && hit(last);
+            viewport.scrollTop = 0;
+            reachable &&= hit(b.querySelector('.bagitem'));
+          }
+          return { vertical, reachable, width:b.clientWidth, scroll:b.scrollWidth, left:l.getBoundingClientRect().width, right:r.getBoundingClientRect().width, border:getComputedStyle(b.querySelector('.elixir')).borderTopWidth, scrollBorders:['scroll','scrollvenom','scrollregen','luck','dust','honeyjar','storm','stoneskin'].map(kind => { const e=b.querySelector('.'+kind); return e ? getComputedStyle(e).borderTopWidth : null; }) };
         });
-        if (bagMetrics.scroll <= bagMetrics.width || !bagMetrics.left || !bagMetrics.right || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная полоса расходников ${JSON.stringify(bagMetrics)}`);
+        const scrollOk = bagMetrics.vertical
+          ? bagMetrics.reachable && bagMetrics.scroll <= bagMetrics.width + 1 && !bagMetrics.left && !bagMetrics.right
+          : bagMetrics.scroll > bagMetrics.width && bagMetrics.left && bagMetrics.right;
+        if (!scrollOk || bagMetrics.border !== '0px' || bagMetrics.scrollBorders.some(x => x !== '0px')) findings.push(`${width}x${height} battle/${dock}: неверная прокрутка расходников ${JSON.stringify(bagMetrics)}`);
         for (const side of ['left','right']) {
           await p.locator('#fighter-'+side+' .avatar').click();
           const info=p.locator('.fi-pop.at-card');
@@ -239,8 +257,9 @@ function modalLayout() {
           }
           if (document.documentElement.scrollWidth > innerWidth + 2) issues.push('горизонтальная прокрутка страницы');
           for (const id of ['spellbar','bagbar']) {
-            const e = document.getElementById(id);
-            if (!visible(e) || !inside(e)) issues.push(id);
+            const panel = document.getElementById(id);
+            const viewport = id === 'bagbar' && matchMedia('(orientation: landscape)').matches ? panel.parentElement : panel;
+            if (!visible(viewport) || !inside(viewport)) issues.push(id);
           }
           if (!['more', 'dock-menu'].some(id => { const e = document.getElementById(id); return visible(e) && inside(e); })) issues.push('меню боя');
           return issues;
