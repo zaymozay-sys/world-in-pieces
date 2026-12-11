@@ -56,6 +56,21 @@ const recovered = device([[KEY, partial]]);
 assert.equal(recovered.store.get(KEY + '-bak'), partial);
 assert.equal(recovered.run("Profile.backupSave('original')"), partial);
 assert.ok(recovered.run('Profile.saveFixes.length > 0'));
+// Повреждённые вложенные поля не должны обнулять уже созданного героя.
+const damaged = JSON.parse(hero);
+Object.assign(damaged, { faction: 'dwarf', wins: 3, xp: 95, coins: 733 });
+damaged.elixirs.bag = null;
+damaged.medals.earned = [null];
+const damagedText = JSON.stringify(damaged);
+const repaired = device([[KEY, damagedText]]);
+assert.equal(repaired.run('Profile.data.name'), 'Герой');
+assert.equal(repaired.run('Profile.data.faction'), 'dwarf');
+assert.equal(repaired.run('Profile.data.wins'), 3);
+assert.equal(repaired.run('Profile.data.xp'), 95);
+assert.equal(repaired.run('Profile.data.coins'), 733);
+assert.equal(repaired.store.get(KEY + '-bak'), damagedText);
+assert.equal(repaired.run('Profile.save()'), true);
+assert.equal(device(repaired.store).run('Profile.data.wins'), 3);
 // Обычный сценарий оружейной: комплект сохраняет экземпляр, а не его копию.
 const armory = device();
 assert.equal(armory.run(`Profile.savePreset('Основной')`), true);

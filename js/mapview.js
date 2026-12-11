@@ -1320,20 +1320,23 @@ const MapView = (() => {
     if (powerPct > 0) out.stats.power = (out.stats.power || 0) + Combat.power({ dmg: sc.dmg, stats: sc.stats, buffs: [] }) * powerPct / 100;
     return out;
   };
+  function spawnSwarm(sp) {
+    if (!Bestiary.MONSTERS[sp.species].swarm) return 1;
+    st.swarm = st.swarm || {};
+    if (!st.swarm[sp.id]) {
+      st.swarm[sp.id] = Bestiary.rollSwarmSize(sp.species, Math.random);
+    }
+    return st.swarm[sp.id] || 1;
+  }
   const spawnScaled = (sp) => {
-    let sc = Bestiary.scaledAt(sp.species, HexMap.lvlOf(sp), 1, Profile.level());   // 2.4.0: по уровню существа
-    if (sp.boss) sc = Story.scaleBoss(sc, sp.boss, Story.cycle(Profile.data.story));
-    if (sp.zone) sc = World.scaleZone(sc, sp.zone);                                                              // 1.7.3: хозяин зоны
-    if (eliteOf(sp)) sc = { ...sc, hp: Math.round(sc.hp * World.ELITE.hp), dmg: sc.dmg * World.ELITE.dmg };   // 1.5.4
-    if (sp.siegeV > 0) sc = { ...sc, hp: Math.max(1, Math.round(sc.hp * (1 - sp.siegeV))) };                    // 1.7.0: башни уже обстреляли
-    if (sp.depth > 1) sc = { ...sc, hp: Math.round(sc.hp * sp.depth), dmg: sc.dmg * sp.depth };                      // 2.0.7: глубже в подземелье существа крепче
-    const gr = Growth.steps(st, sp); if (gr > 0) sc = { ...sc, hp: Math.round(sc.hp * Growth.mul(gr)), dmg: sc.dmg * Growth.mul(gr) };   // 2.0.0: существо окрепло после побед над героем
+    const sc = scaleEnemy(sp.species, HexMap.lvlOf(sp), spawnSwarm(sp), {
+      ...Sky.battleFx(), grow: Growth.steps(st, sp), depth: sp.depth,
+      boss: sp.boss, zone: sp.zone, elite: eliteOf(sp), volley: sp.siegeV,
+    });
     const loot = st.loot && st.loot[sp.id] && Trophy.eligible(sp) ? st.loot[sp.id] : null;
-    if (loot) sc = withLoot(sc, loot);
-    return sc;
+    return loot ? withLoot(sc, loot) : sc;
   };
-  function danger(sp) {
-    const sc = spawnScaled(sp);
+  function danger(sp, sc = spawnScaled(sp)) {
     const habitat = HexMap.SPAWN[sp.species], m = Bestiary.MONSTERS[sp.species];
     const ordinary = !!habitat && !habitat.rare && !m.boss && !m.swarm && !sc.gearBudget &&
       !sp.boss && !sp.zone && !sp.guard && !sp.leader && !sp.rare && !sp.guest && !sp.castle && !sp.scorp && !sp.trait &&
@@ -1345,7 +1348,7 @@ const MapView = (() => {
 
   function showMonster(sp) {
     const m = Bestiary.MONSTERS[sp.species], sc = spawnScaled(sp), col = Tiers.get(sp.tier).edge;
-    const [dz, dcol, p] = danger(sp);
+    const [dz, dcol, p] = danger(sp, sc);
     const ch = sp.boss && Story.BY_ID[sp.boss], story = Profile.data.story || {};
     const locked = ch && ch.final && !Story.finalOpen(story);
     const bossNote = ch ? _t("<p class=\"hint boss-note\">👑 <b>Страж осколка</b>: {0} {1}{2}</p>", [ch.lore, story.shards && story.shards[ch.id] ? _t("Осколок уже у вас — страж даёт двойные монеты.") : _t("За первую победу — осколок Великого Сердца и большая награда."), locked ? _t(" <b class=\"warn\">Спит, пока не собраны 4 осколка ({0}/4).</b>", [Story.shards(story)]) : '']) : '';
@@ -1470,9 +1473,7 @@ const MapView = (() => {
   function beginFight(sp) {
     walking = null;
     battleSpawn = sp;
-    st.swarm = st.swarm || {};
-    if (Bestiary.MONSTERS[sp.species].swarm && !st.swarm[sp.id]) st.swarm[sp.id] = Bestiary.rollSwarmSize(sp.species, Math.random);
-    Profile.data.monster = Object.assign({ id: sp.species, castle: !!sp.castle, castleSet: sp.castle && !sp.boss ? spiritSet(sp) : null, trait: sp.trait || null, tier: sp.tier, lvl: HexMap.lvlOf(sp), leader: !!sp.leader, scorp: sp.scorp || 0, swarm: st.swarm[sp.id] || 1, grow: Growth.steps(st, sp), depth: sp.depth > 1 ? sp.depth : 0, loot: Trophy.eligible(sp) && st.loot && st.loot[sp.id] ? { ...st.loot[sp.id] } : null, boss: sp.boss || null, zone: sp.zone || null, elite: eliteOf(sp), stale: Profile.data.loc === 'tower' && !!(st.won && st.won[(st.floor || 1) + ':' + sp.id]) }, Sky.battleFx());   // 2.0.9: в подземелье вещи падают только в комнатах, где вы ещё не побеждали   // рой не перебрасывается отступлением
+    Profile.data.monster = Object.assign({ id: sp.species, castle: !!sp.castle, castleSet: sp.castle && !sp.boss ? spiritSet(sp) : null, trait: sp.trait || null, tier: sp.tier, lvl: HexMap.lvlOf(sp), leader: !!sp.leader, scorp: sp.scorp || 0, swarm: spawnSwarm(sp), grow: Growth.steps(st, sp), depth: sp.depth > 1 ? sp.depth : 0, loot: Trophy.eligible(sp) && st.loot && st.loot[sp.id] ? { ...st.loot[sp.id] } : null, boss: sp.boss || null, zone: sp.zone || null, elite: eliteOf(sp), stale: Profile.data.loc === 'tower' && !!(st.won && st.won[(st.floor || 1) + ':' + sp.id]) }, Sky.battleFx());   // 2.0.9: в подземелье вещи падают только в комнатах, где вы ещё не побеждали   // рой не перебрасывается отступлением
     save();
     setMode('battle');
     enterBattle();

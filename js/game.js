@@ -9,6 +9,19 @@ const MAGIC_TYPES = ['sapphire', 'ruby', 'emerald'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (n) => Math.floor(BattleRand.next() * n);   // случайный выбор в бою: общий поток BattleRand (см. js/battlerand.js)
 
+// Один расчёт здоровья и урона для карточки на карте и начала боя.
+function scaleEnemy(id, lvl, swarmSize, sel) {
+  let sc = Bestiary.scaledAt(id, lvl, swarmSize, Profile.level());
+  if (sel.grow > 0) sc = { ...sc, hp: Math.round(sc.hp * Growth.mul(sel.grow)), dmg: sc.dmg * Growth.mul(sel.grow) };   // 2.0.0: существо, набравшее шаги, крепче
+  if (sel.depth > 1) sc = { ...sc, hp: Math.round(sc.hp * sel.depth), dmg: sc.dmg * sel.depth };   // 2.0.7: подземелье глубже 8-го этажа — существа крепче
+  if (sel.boss) sc = Story.scaleBoss(sc, sel.boss, Story.cycle(Profile.data.story));          // 1.3.0: страж осколка — вдвое крепче
+  if (sel.zone && World.ZONE_BOSSES[sel.zone]) sc = World.scaleZone(sc, sel.zone);
+  if (sel.elite) sc = { ...sc, hp: Math.round(sc.hp * World.ELITE.hp), dmg: sc.dmg * World.ELITE.dmg };
+  if (sel.volley > 0) sc = { ...sc, hp: Math.max(1, Math.round(sc.hp * (1 - sel.volley))) };   // 1.7.0: осада — башни у ворот уже обстреляли врага
+  if (Sky.hpMul(sel) !== 1) sc = { ...sc, hp: Math.round(sc.hp * Sky.hpMul(sel)) };            // 1.7.1: ночью существа крепче (+10% ХП)
+  return sc;
+}
+
 // Бой как фабрика: основной экземпляр — на странице, второй (поле питомца) — на копии разметки.
 function createBattle(host) {
   const root = host.root;
@@ -324,7 +337,7 @@ function renderGear(side) {
   if (st.block) chip('block', st.block + '%', _t("Блок: шанс полностью отразить удар"));
   if (st.ricochet) chip('ricochet', st.ricochet + '%', _t("Рикошет: шанс вернуть часть удара"));
   if (st.leech && st.leechPower) chip('leech', st.leech + '%/' + st.leechPower + '%', _t("Регенерация: шанс и доля нанесённого урона, возвращаемая здоровьем"));
-  if (st.initiative) chip('initiative', st.initiative + '%', _t("Проворство: шанс первого хода"));
+  if (st.initiative) chip('initiative', st.initiative + '%', _t("Проворство: прибавка к шансу первого хода в процентных пунктах"));
   if (st.fury) chip('fury', st.fury+'%', _t("Ярость"));
   if (st.cunning) chip('cunning',st.cunning+'%',_t("Хитрость"));
   if (st.venom) chip('venom',st.venom+'%',_t("Отрава"));
@@ -421,19 +434,12 @@ function setupEnemy() {
   // Рой (Дикие пчёлы): размер выпадает заново при каждой встрече — 1, 3 или 5 «на деле» в одном бою
   // (см. Bestiary.rollSwarmSize/scaled). У видов без поля swarm всегда 1 и ни на что не влияет.
   const swarmSize = sel.swarm || Bestiary.rollSwarmSize(id, Math.random);
-  let sc = Bestiary.scaledAt(id, lvl, swarmSize, Profile.level());
-  if (sel.grow > 0) sc = { ...sc, hp: Math.round(sc.hp * Growth.mul(sel.grow)), dmg: sc.dmg * Growth.mul(sel.grow) };   // 2.0.0: существо, набравшее шаги, крепче
-  if (sel.depth > 1) sc = { ...sc, hp: Math.round(sc.hp * sel.depth), dmg: sc.dmg * sel.depth };   // 2.0.7: подземелье глубже 8-го этажа — существа крепче
-  if (sel.boss) sc = Story.scaleBoss(sc, sel.boss, Story.cycle(Profile.data.story));          // 1.3.0: страж осколка — вдвое крепче
+  const sc = scaleEnemy(id, lvl, swarmSize, sel);
   // 1.5.4: элитное существо — крепче, злее и со свойством (вторым приёмом); у стража — свои свойства и особый приём.
   const G = sel.boss && World.GUARDIANS[sel.boss];
   const ZB = sel.zone && World.ZONE_BOSSES[sel.zone];                      // 1.7.3: хозяин зоны — крупнее и злее, с добавочным приёмом
-  if (ZB) sc = World.scaleZone(sc, sel.zone);
   const affixes = sel.elite ? [World.affixFor(sel.elite, m.ability)] : G ? G.affixes.filter((a) => a !== m.ability) : ZB ? ZB.affixes.filter((a) => a !== m.ability) : [];
   if (sel.leader && !sel.elite && !G && !ZB && m.ability !== 'ward') affixes.push('ward');   // 2.4.4: вожак — со своим приёмом «Щит»
-  if (sel.elite) sc = { ...sc, hp: Math.round(sc.hp * World.ELITE.hp), dmg: sc.dmg * World.ELITE.dmg };
-  if (sel.volley > 0) sc = { ...sc, hp: Math.max(1, Math.round(sc.hp * (1 - sel.volley))) };   // 1.7.0: осада — башни у ворот уже обстреляли врага
-  if (Sky.hpMul(sel) !== 1) sc = { ...sc, hp: Math.round(sc.hp * Sky.hpMul(sel)) };            // 1.7.1: ночью существа крепче (+10% ХП)
   if (f.monsterId !== id || f.tier !== tier) f.levelOverride = null;
   if (sel.boss && host.main && Story.BY_ID[sel.boss]) setTimeout(() => logEvent('right', Story.BY_ID[sel.boss].taunt), 300);
   if (ZB && host.main) setTimeout(() => logEvent('right', ZB.taunt), 300);
@@ -1746,7 +1752,7 @@ function useElixir(kind, tier) {
     logEvent('left', _t("{0}: {1} — {2}", [f.name, K.name, Elixirs.describe(kind, tier)]));
   } else {
     Elixirs.drink(f.elx, kind, tier, elxExtra());
-    if (K.haste) { f.haste = true; }                       // «Тоник скорости»: дополнительный ход
+    if (K.haste) { f.haste = kind; }                       // «Тоник скорости»: дополнительный ход
     if (K.road) Profile.setRoad(tier, Elixirs.ROAD_FIGHTS - 1);   // и ещё два боя
     f.elxUsed[kind] = false;
     elxRecalc();
@@ -2299,8 +2305,8 @@ function showOverlay(text, sub = '') {
   let personalNotice = '';
   if (!interrupted && host.main && !LIVE && !TUT() && !isTraining() && !isArena() && !isChallenge() && testMult() === 1 && !H.hpEdited && !E.hpEdited && !E.levelOverride && rec && !rec.personalRecorded && (result === 'loss' || heroActed()) && typeof Profile.notePersonalBattle === 'function') {
     rec.personalRecorded = true;
-    const keys = Profile.notePersonalBattle({result, hit:rec.maxHit, damage:rec.dealt, turns:Math.max(rec.turns,moves), xp:gainedXp, blocks:rec.blocks, level:E.lvl, foe:String(E.name||'').slice(0,100)});
-    const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Быстрейшая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
+    const keys = Profile.notePersonalBattle({result, hit:rec.maxHit, damage:rec.dealt, turns:Math.max(rec.turns,moves), xp:gainedXp, blocks:rec.blocks, level:E.lvl, foe:String(E.name||'').slice(0,100), foeId: sel.boss ? 'boss:' + sel.boss : sel.zone ? 'zone:' + sel.zone : (E.swarmSize > 1 || sel.elite || sel.leader || sel.trait ? '' : E.monsterId)});
+    const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Самая быстрая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
     if (keys.length) personalNotice = '<p class="hint" style="text-align:center;color:#eccc8c">✦ '+_t("Новый личный рекорд:")+' '+keys.map(k=>labels[k]).filter(Boolean).join(' · ')+'</p>';
   }
   const xpMetric = gainedXp > 0 ? `<div class="result-earned-xp"><span>${_t("Получено опыта за бой")}</span><b>+${gainedXp}</b></div>` : '';
@@ -3593,11 +3599,12 @@ async function castFire(side, cell, opts = {}) {
 // Конец действия стороны: баффы теряют по ходу, Свиток спешки даёт дополнительный ход.
 function finishAction(side, extra) {
   const f = fighters[side];
+  const hasteName = f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
   const r = Combat.finishAction(f, extra);
   if (r.haste) {
-    logEvent(side, _t("{0}: Свиток спешки — дополнительный ход", [f.name]), 'extra');
-    note(_t("Свиток спешки: дополнительный ход!"));
-    if (!extra) showFloat(side, _t("Свиток спешки"), 'extra-turn');
+    logEvent(side, _t("{0}: {1} — дополнительный ход", [f.name, hasteName]), 'extra');
+    note(_t("{0}: дополнительный ход!", [hasteName]));
+    if (!extra) showFloat(side, hasteName, 'extra-turn');
   }
   if (r.extra && extra) {
     const label = _t("Бонус x{0}! Дополнительный ход", [turnStats.bonus]);
@@ -4629,6 +4636,7 @@ function fitBattleHeight() {
   const b = document.body;
   fitBusy = true;
   try {
+    b.style.setProperty('--board-scale', String(boardScale / 100));
     b.style.removeProperty('--board');
     // 2.2.9 mobile dock: mobile CSS already sizes the board from available viewport;
     // the legacy scroll-height fitter must not unexpectedly shrink it.
@@ -4651,11 +4659,20 @@ function fitBattleHeight() {
       if (now >= ov) { if (!b.classList.contains('phone') && boardScale<100) b.style.setProperty('--board',Math.max(150,Math.floor(start*boardScale/100))+'px'); else b.style.removeProperty('--board'); return; }   // не помогло
       ov = now;
     }
-  } finally { fitBusy = false; }
+  } finally {
+    if (b.classList.contains('mode-battle') && !b.classList.contains('phone')) {
+      b.style.setProperty('--mini-fitted-board', b.style.getPropertyValue('--board'));
+    }
+    fitBusy = false;
+  }
 }
 if (host.main) {
   let fitT = 0;
-  const later = () => { clearTimeout(fitT); fitT = setTimeout(fitBattleHeight, 120); };
+  const later = () => {
+    document.body.style.removeProperty('--mini-fitted-board');
+    clearTimeout(fitT);
+    fitT = setTimeout(fitBattleHeight, 120);
+  };
   window.addEventListener('resize', later); window.addEventListener('orientationchange', later);
   document.addEventListener('fullscreenchange', later); document.addEventListener('webkitfullscreenchange', later);
   window.addEventListener('load', later);
