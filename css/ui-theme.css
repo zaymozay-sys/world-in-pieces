@@ -3038,7 +3038,7 @@ body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font
 /* Мини-игры используют ту же сторону игрового поля, что и бой. */
 .modal { --mini-board: var(--board); }
 body.ui-columns:not(.phone) .modal {
-  --mini-board: max(150px, calc(var(--board) * var(--board-scale, 1)));
+  --mini-board: var(--mini-fitted-board, max(150px, calc(var(--board) * var(--board-scale, 1))));
 }
 .modal .ch-main, .modal .lh-board:has([data-pzcell]) {
   width: min(100%, var(--mini-board)); max-width: none;
@@ -3059,6 +3059,8 @@ body.ui-columns:not(.phone) .modal {
   .modal > .screen-body:has(:is(.ch-board, .lh-board)) {
     padding-inline: 0; scrollbar-width: none; scrollbar-gutter: auto;
   }
+  .modal .puzzle-room { display: flex; flex-direction: column; }
+  .modal .puzzle-room > .lh-board { order: -1; }
   .modal .lh-game-room .lh-stage {
     width: min(calc(100% - 8px), var(--mini-board)); padding: 2px; border-width: 2px;
   }

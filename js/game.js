@@ -4659,11 +4659,20 @@ function fitBattleHeight() {
       if (now >= ov) { if (!b.classList.contains('phone') && boardScale<100) b.style.setProperty('--board',Math.max(150,Math.floor(start*boardScale/100))+'px'); else b.style.removeProperty('--board'); return; }   // не помогло
       ov = now;
     }
-  } finally { fitBusy = false; }
+  } finally {
+    if (b.classList.contains('mode-battle') && !b.classList.contains('phone')) {
+      b.style.setProperty('--mini-fitted-board', b.style.getPropertyValue('--board'));
+    }
+    fitBusy = false;
+  }
 }
 if (host.main) {
   let fitT = 0;
-  const later = () => { clearTimeout(fitT); fitT = setTimeout(fitBattleHeight, 120); };
+  const later = () => {
+    document.body.style.removeProperty('--mini-fitted-board');
+    clearTimeout(fitT);
+    fitT = setTimeout(fitBattleHeight, 120);
+  };
   window.addEventListener('resize', later); window.addEventListener('orientationchange', later);
   document.addEventListener('fullscreenchange', later); document.addEventListener('webkitfullscreenchange', later);
   window.addEventListener('load', later);
