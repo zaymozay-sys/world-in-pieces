@@ -3020,3 +3020,88 @@ body.ui-columns.phone .more-menu button {min-height:44px;white-space:normal;font
  .modal.shop-workshop .shop-catalog.shop-grid-view>.card {padding:7px;background-image:linear-gradient(180deg,#17141114,#17141114 85px,#271f18e8 150px,#1a2020 100%),url('../art/ui/shop-display.webp')}
  .modal.shop-workshop .shop-product .shop-price {padding:5px}
 }
+
+/* Сетка расходников в горизонтальном бою прокручивается по вертикали. */
+@media (orientation: landscape) {
+  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> #bagbar) {
+    display: block; min-width: 0; overflow-x: hidden; overflow-y: auto;
+  }
+  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > #bagbar {
+    flex-wrap: wrap !important; overflow: visible !important; touch-action: pan-y;
+    justify-content: center !important;
+  }
+  html body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col > .bag-arrow {
+    display: none;
+  }
+}
+
+/* Мини-игры используют ту же сторону игрового поля, что и бой. */
+.modal { --mini-board: var(--board); }
+body.ui-columns:not(.phone) .modal {
+  --mini-board: max(150px, calc(var(--board) * var(--board-scale, 1)));
+}
+.modal .ch-main, .modal .lh-board:has([data-pzcell]) {
+  width: min(100%, var(--mini-board)); max-width: none;
+}
+.modal .lh-game-room .lh-stage {
+  box-sizing: content-box; width: min(calc(100% - 28px), var(--mini-board)); max-width: none;
+}
+.modal .lh-game-room .lh-stage.mr {
+  width: min(calc(100% - 54px), var(--mini-board));
+}
+@media (min-width: 760px) and (min-aspect-ratio: 5/4) and (min-height: 521px) {
+  .modal .ch-layout { grid-template-columns: min(var(--mini-board), calc(100% - 236px)) minmax(0, 300px); }
+  .modal .ch-main { width: 100%; }
+}
+@media (orientation: portrait) {
+  .modal-back:has(:is(.ch-board, .lh-board)) { padding-inline: 4px; }
+  .modal:has(:is(.ch-board, .lh-board)) { --ui-frame-w: 8px; }
+  .modal > .screen-body:has(:is(.ch-board, .lh-board)) {
+    padding-inline: 0; scrollbar-width: none; scrollbar-gutter: auto;
+  }
+  .modal .lh-game-room .lh-stage {
+    width: min(calc(100% - 8px), var(--mini-board)); padding: 2px; border-width: 2px;
+  }
+  .modal .lh-game-room .lh-stage.mr { width: min(calc(100% - 8px), var(--mini-board)); }
+  .modal .lh-stage.mr .lh-lamp {
+    width: 12px; height: 12px; left: -5px;
+    top: calc(2px + (100% - 4px) * var(--lr)); z-index: 3; pointer-events: none;
+  }
+  .modal .lh-stage.mr .lh-beam {
+    top: 2px; left: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .modal-back:has(:is(.ch-board, .lh-stage, [data-pzcell])) { padding: 4px; }
+  .modal:has(:is(.ch-board, .lh-stage, [data-pzcell])) {
+    --mini-field: min(var(--mini-board), calc(100dvh - 16px), calc(100vw - 228px));
+    position: relative; width: min(100%, calc(var(--mini-field) + 360px));
+    max-height: calc(100dvh - 8px);
+  }
+  .modal:has(:is(.ch-board, .lh-stage, [data-pzcell])) > :is(header.window-head:has(.wallet-head), .tabs) {
+    position: absolute; z-index: 4; left: calc(var(--mini-field) + 16px); right: 6px;
+  }
+  .modal:has(:is(.ch-board, .lh-stage, [data-pzcell])) > .window-head { top: 0; }
+  .modal:has(:is(.ch-board, .lh-stage, [data-pzcell])) > .tabs { top: 58px; }
+  .modal > .screen-body:has(:is(.ch-board, .lh-stage, [data-pzcell])) { padding: 2px 6px; }
+  .modal .ch-layout {
+    grid-template-columns: var(--mini-field) minmax(0, 1fr);
+    gap: 8px; align-items: start;
+  }
+  .modal .ch-layout .ch-main { width: 100%; }
+  .modal .ch-board { margin: 0; }
+  .modal .ch-side { padding-top: 114px; }
+  .modal :is(.lh-game-room, .puzzle-room) {
+    position: relative; min-height: var(--mini-field);
+    padding: 114px 0 0 calc(var(--mini-field) + 8px);
+  }
+  .modal .lh-game-room .lh-stage, .modal .puzzle-room > .lh-board {
+    position: absolute; inset: 0 auto auto 0;
+    width: var(--mini-field); margin: 0; padding: 0; border: 0;
+  }
+  .modal .lh-stage.mr .lh-lamp {
+    inset-inline-start: -5px; width: 12px; height: 12px;
+    top: calc(100% * var(--lr)); z-index: 3; pointer-events: none;
+  }
+  .modal .lh-stage.mr .lh-beam { inset: 0; width: 100%; height: 100%; }
+}

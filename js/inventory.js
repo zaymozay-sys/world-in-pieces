@@ -100,13 +100,16 @@ const Profile = (() => {
 
   // 1.6.5: сборка профиля из сохранённого — один путь для загрузки при старте и для «Загрузить сохранение» (раньше импорт пропускал миграции).
   // Недостающие поля достраиваются значениями нового профиля; старые форматы приводятся к текущему.
-  function migrate(saved) {
+  function migrate(saved, notes) {
     const d = { ...fresh(), ...saved };
     if (typeof PersonalRecords !== 'undefined' && d.records) d.records = PersonalRecords.clean(d.records);
     d.loadout = { ...Gear.emptyLoadout(), ...(saved.loadout || {}) };
     if (!saved.uiVer) d.ui = 'columns';               // с 1.1.8 оформление боя «колонки» — по умолчанию и для старых сохранений
     // старые сохранения могли не знать о счётчике добиваний Ударом (см. Medals.STRIKE_MILESTONES)
     d.medals = { earned: [], fiveStreaks: 0, strikeKills: 0, ...(saved.medals || {}) };
+    const earned = Array.isArray(d.medals.earned) ? d.medals.earned.filter(m => m && typeof m.id === 'string') : [];
+    if (!Array.isArray(d.medals.earned) || earned.length !== d.medals.earned.length) notes.push('медали: повреждённые записи');
+    d.medals.earned = earned;
     // Отмечаем именно завершённую старую коллекцию: отдельный старый «Алхимик»
     // не заменяет нового «Тактика», но уже полученная стойка не исчезает.
     if(Array.isArray(d.medals.earned)){
@@ -123,6 +126,10 @@ const Profile = (() => {
     d.talents = Talents.clean(saved.talents, Hero.levelOf(d.xp || 0).level);
     d.spells = Array.isArray(saved.spells) ? saved.spells.filter((k) => typeof k === 'string').slice(0, 12) : null;   // 2.0.9: магии, взятые в бой (null — подбор по умолчанию)
     d.elixirs = { active: {}, bag: {}, ...(saved.elixirs || {}) };
+    if (kindOf(d.elixirs.bag) !== 'object') {
+      notes.push('эликсиры: повреждённый запас');
+      d.elixirs.bag = {};
+    }
     d.elixirs.active = {};                                           // 1.6.0: эликсиры действуют только в бою
     for (const k of Object.keys(d.elixirs.bag)) if (k.startsWith('initiative:')) {   // 1.6.0: «Инициатива» → «Хитрость»
       const nk = 'cunning:' + k.split(':')[1];
@@ -210,12 +217,13 @@ const Profile = (() => {
   }
 
   let data = fresh(), raw = null, gearUndo = null, loadFailed = false;
+  const migrationNotes = [];
   try {
     raw = localStorage.getItem(KEY);
     let saved = JSON.parse(raw || 'null');
     if (raw !== null && (!saved || typeof saved !== 'object' || Array.isArray(saved))) { loadFailed = true; saved = null; }
     if (saved) saved = sanitize(saved);
-    if (saved) data = migrate(saved);
+    if (saved) data = migrate(saved, migrationNotes);
     else {
       // перенос прогресса из первой версии (там вещи хранились по id)
       const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
@@ -229,6 +237,7 @@ const Profile = (() => {
   try { settle(); }
   catch (e) { data = fresh(); settle(); lastFixes = ['загрузка: сохранение не удалось привести в порядок']; }   // крайний случай: игра запускается, а не зависает
   // Если что-то пришлось чинить, исходный текст сохранения кладётся рядом (на случай, если починка убрала что-то нужное): ключ …-v2-bak
+  lastFixes.unshift(...migrationNotes);
   if (loadFailed) lastFixes.unshift('загрузка: исходное сохранение не удалось прочитать');
   if (lastFixes.length && raw) { try { localStorage.setItem(KEY + '-bak', raw); } catch (e) { /* нет места — не страшно */ } }
 
@@ -948,7 +957,8 @@ const Profile = (() => {
       parsed = sanitize(parsed);
       const prev = data, prevFixes = lastFixes, prevInterrupted = interrupted;
       const rollback = () => { data = prev; lastFixes = prevFixes; interrupted = prevInterrupted; };
-      try { data = migrate(parsed); settle(); }
+      const notes = [];
+      try { data = migrate(parsed, notes); settle(); lastFixes.unshift(...notes); }
       catch (e) { rollback(); return false; }        // 1.6.5: файл, который не удалось привести в порядок, не портит текущее сохранение
       // Отдельный снимок предыдущего героя перед успешным импортом; не заменяет копию повреждённого файла.
       if (!sandboxed && !stale) {

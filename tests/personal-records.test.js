@@ -13,4 +13,12 @@ assert.strictEqual(d.records.current,0);assert.strictEqual(d.records.best.streak
 const copy=JSON.parse(JSON.stringify(d.records));assert.deepStrictEqual(R.clean(copy),copy);
 assert.strictEqual(R.clean({tracked:2,current:100,best:{hit:{value:'999'},streak:{value:2}}}).current,2);
 assert.strictEqual(R.record(d,{result:'draw'}).length,0);
+const localized = {};
+R.record(localized, { result: 'win', hit: 150, foe: 'Крыса', foeId: 'rat' });
+R.record(localized, { result: 'win', xp: 40, foe: 'Неизвестный противник' });
+const roundTrip = JSON.parse(JSON.stringify(localized));
+assert.strictEqual(R.clean(roundTrip.records).best.hit.foeId, 'rat');
+const rows = new Map(R.summary(roundTrip, id => id, (id, name) => id === 'rat' ? 'Rat' : name).rows.map(r => [r[0], r[2]]));
+assert.strictEqual(rows.get('hit'), 'Rat');
+assert.strictEqual(rows.get('xp'), 'Неизвестный противник');
 console.log('Personal records: tests passed');

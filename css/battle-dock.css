@@ -84,7 +84,7 @@ body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagitem .item-i
 }
 /* Compact one-piece dock below full-width 6x6 field. */
 @media (orientation: portrait) {
-  body.ui-columns.phone.mode-battle {
+  body.ui-columns.phone:is(.mode-battle, .mode-map) {
     --dock-gap: 3px;
     --dock-spell-h: clamp(29px, 5.4dvh, 46px);
     --dock-bag-h: clamp(36px, 10.2vw, 44px);
@@ -170,7 +170,7 @@ body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .bagitem .item-i
 }
 /* Left-side status / 6x6 field / right-side combined dock. */
 @media (orientation: landscape) {
-  body.ui-columns.phone.mode-battle {
+  body.ui-columns.phone:is(.mode-battle, .mode-map) {
     --dock-gap: 3px;
     --dock-actions: 38px;
     --dock-head: 0px;
@@ -252,7 +252,7 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#board, #pe
   body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .arena { grid-template-rows: var(--dock-fighter) var(--dock-pet-row) 36px calc(var(--board) * 1.109 + 8px) auto var(--dock-actions) 0; }
   body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#board, #pet-board) { align-self: center; }
 }
-@media (orientation: portrait) { body.bt-gold.ui-columns.phone.mode-battle { --dock-fighter: 94px; --board: max(156px, min(calc(100vw / 1.109), calc((100dvh - var(--dock-top) - env(safe-area-inset-bottom, 0px) - var(--dock-fighter) - var(--dock-pet-row) - 2 * var(--dock-spell-h) - var(--dock-bag-rows, 2) * var(--dock-bag-h) - var(--dock-actions) - 70px) / 1.109))); } }
+@media (orientation: portrait) { body.bt-gold.ui-columns.phone:is(.mode-battle, .mode-map) { --dock-fighter: 94px; --board: max(156px, min(calc(100vw / 1.109), calc((100dvh - var(--dock-top) - env(safe-area-inset-bottom, 0px) - var(--dock-fighter) - var(--dock-pet-row) - 2 * var(--dock-spell-h) - var(--dock-bag-rows, 2) * var(--dock-bag-h) - var(--dock-actions) - 70px) / 1.109))); } }
 /* Tiny/short landscape phones: do not let long button backgrounds force overflow. */
 @media (orientation: landscape) and (max-height: 355px) {
   body.ui-columns.phone.mode-battle { --dock-side: clamp(94px,17vw,132px); --dock-width: clamp(146px,25vw,190px); --dock-actions: 36px; --dock-spell-h: 28px; --dock-bag-h: 36px; }
@@ -336,7 +336,7 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name 
   body.bt-gold.ui-columns.phone.mode-battle { --dock-bag-rows: 2; }
 }
 @media (orientation: portrait) and (max-height: 640px) {
-  body.bt-gold.ui-columns.phone.mode-battle { --dock-spell-h: 26px; --dock-bag-h: 32px; --dock-fighter: 82px; }
+  body.bt-gold.ui-columns.phone:is(.mode-battle, .mode-map) { --dock-spell-h: 26px; --dock-bag-h: 32px; --dock-fighter: 82px; }
 }
 
 /* Золото, горизонтальный телефон. Рамка поля — квадрат F от верхнего до нижнего края экрана и по центру; слева и справа две равные колонки
@@ -344,7 +344,7 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name 
    F = min(высота, ширина − 4g − 2·Cmin, Cmin = 140);  C = (ширина − F − 4g) / 2;  поле = F / 1,109.
    Правая панель: ячейка s = min((C − 16 − 12) / 4, (высота − 3g − 32 − 15) / 7) — 14 магий (4 ряда) и 10 расходников (3 ряда) в одной сетке 4 столбца. */
 @media (orientation: landscape) {
-  body.bt-gold.ui-columns.phone.mode-battle {
+  body.bt-gold.ui-columns.phone:is(.mode-battle, .mode-map) {
     --g: calc(6px * var(--u, 1)); --cmin: calc(140px * var(--u, 1)); --av: clamp(calc(32px * var(--u, 1)), calc(50dvh - calc(125px * var(--u, 1))), calc(52px * var(--u, 1)));
     --W: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     --dock-head: 0px; --dock-top: 0px;

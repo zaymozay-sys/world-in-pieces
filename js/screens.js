@@ -579,7 +579,7 @@ const Screens = (() => {
     const t = TIPS[cur], d = Profile.data;
     if (!t || ((d.wins || 0) >= 30 && !(d.tips && d.tips['b:' + cur]))) return;   // закрытая подсказка остаётся печатью «?»
     const body = root.querySelector('.screen-body');
-    if (body) body.insertAdjacentHTML('afterbegin', tipBox('b:' + cur, t));
+    if (body && !body.querySelector('.ch-board, .lh-stage, .puzzle-room')) body.insertAdjacentHTML('afterbegin', tipBox('b:' + cur, t));
   }
   function onClick(e) {
     if (e.target === root) { if (!mustChoose()) close(); return; }
@@ -3839,11 +3839,11 @@ const credits = {
         const g = Puzzle.game(pz, pz.day), cells = [];
         for (let i = 0; i < 36; i++) cells.push(`<button type="button" class="lh-cell${s.pzSel === i ? ' sel' : ''}${lhAnim({ preview: s.pzPreview, fall: s.pzFall }, i)}" data-pzcell="${i}" ${pz.done || s.pzPreview || s.pzFall ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${lhStone(s.pzPreview ? s.pzPreview.typ[i] : g.typ[i], s.pzPreview ? s.pzPreview.sp[i] : g.sp[i])}</button>`);
         const star = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-        body = `<p class="hint">${_t("Головоломка дня: одно поле на всех, всего {0 ход|хода|ходов}. Набирайте очки — линии из 4 дают взрывной камень ✸, из 5 — линейный ✦. Звёзды: {1} / {2} / {3 очко|очка|очков}; за каждую новую звезду — монеты (раз в день).", [Puzzle.movesOf(pz), Puzzle.STARS[0], Puzzle.STARS[1], Puzzle.STARS[2]])}</p>
+        body = `<section class="puzzle-room"><p class="hint">${_t("Головоломка дня: одно поле на всех, всего {0 ход|хода|ходов}. Набирайте очки — линии из 4 дают взрывной камень ✸, из 5 — линейный ✦. Звёзды: {1} / {2} / {3 очко|очка|очков}; за каждую новую звезду — монеты (раз в день).", [Puzzle.movesOf(pz), Puzzle.STARS[0], Puzzle.STARS[1], Puzzle.STARS[2]])}</p>
           ${arenaModePanel('puzzle','medal-lines',star(pz.stars),_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total]),'',arenaProgress(Puzzle.movesLeft(pz),Puzzle.movesOf(pz),_t("Ходов осталось: {0}",[Puzzle.movesLeft(pz)])))}
           ${pz.moves.length || pz.done ? '' : `<div class="arena-rank">${[1, 2, 3].map((n) => `<button type="button" class="${pz.lvl === n ? 'primary' : ''}" data-pzlvl="${n}">${[_t("Лёгкая: 10 ходов"), _t("Обычная: 8 ходов"), _t("Трудная: 6 ходов, награда ×1,6")][n - 1]}</button>`).join(' ')}</div>`}
           <div class="lh-board">${cells.join('')}</div>
-          ${pz.done ? `<p class="hint">${_t("На сегодня всё. Новая головоломка — завтра.")}</p>` : ''}`;
+          ${pz.done ? `<p class="hint">${_t("На сегодня всё. Новая головоломка — завтра.")}</p>` : ''}</section>`;
       } else if (s.tab === 'results') {
         const a = arenaState(), tot = a.wins + a.losses, pct = tot ? Math.round(a.wins * 100 / tot) : 0;
         const ruleName = (id) => (World.ARENA_RULES.find((r) => r.id === id) || {}).name || '';
@@ -4076,7 +4076,17 @@ const credits = {
       for(const entry of Array.isArray(pd.items)?pd.items:[]){const it=Gear.item(entry);if(!it||it.rarity!=='epic')continue;const prev=epics.get(it.id);if(!prev||it.tier>prev.tier||(it.tier===prev.tier&&it.plus>prev.plus))epics.set(it.id,it)}
       const epicItems=[...epics.values()].sort((a,b)=>b.tier-a.tier||b.plus-a.plus);
       const collection={rare:rareTrophies,stones:collectedStones,epicTotal:epicItems.length,epics:epicItems.slice(0,8).map(it=>[it.id,String(it.base.name).slice(0,100),it.plus||0,String(Tiers.get(it.tier).name),Tiers.get(it.tier).color])};
-      const snapshot = { v: 2, lang: typeof I18N!=='undefined'&&I18N.lang==='en'?'en':'ru', collection, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', frame: frame ? frame.id : 'rank', titles: titleCollection, bg,
+      const recordEnemyName = (id, stored) => {
+        if (Bestiary.MONSTERS[id]) return Bestiary.MONSTERS[id].name;
+        if (id?.startsWith('boss:') && Story.BY_ID[id.slice(5)]) return Story.bossName(id.slice(5), stored);
+        if (id?.startsWith('zone:') && World.ZONE_BOSSES[id.slice(5)]) return World.ZONE_BOSSES[id.slice(5)].title;
+        // Старые рекорды содержат только имя. Сохраняем незнакомые имена как есть.
+        const dictionary = globalThis.EN_DICT || {};
+        if (I18N.lang === 'en') return Object.hasOwn(dictionary, stored) ? dictionary[stored] : stored;
+        const matches = Object.keys(dictionary).filter(key => dictionary[key] === stored);
+        return matches.length === 1 ? matches[0] : stored;
+      };
+      const snapshot = { v: 2, lang: typeof I18N!=='undefined'&&I18N.lang==='en'?'en':'ru', collection, explore: exploration, records: typeof PersonalRecords !== 'undefined' ? PersonalRecords.summary(Profile.data, id => (Bestiary.MONSTERS[id] || {}).name || id, recordEnemyName) : null, stats: { ...cardStats(battle.stats), health: Math.round(battle.max), power: Math.round(Combat.basePower(battle)) }, name: String(c.name || Profile.heroName()).slice(0, 80), faction: String(fac).slice(0, 80), kind, level, title: title ? String(title.name).slice(0,100) : '', frame: frame ? frame.id : 'rank', titles: titleCollection, bg,
         wins: Profile.data.wins || 0, battles: c.battles, totalMedals: c.medals.length, totalMerits: c.merits.length, species: speciesCount,
         gear: Gear.equipped(Profile.gear()).slice(0,16).map(it => [it.id, String(it.base && it.base.name || it.name).slice(0,100), it.plus || 0, String(Gear.RARITY_NAMES[it.rarity] || '') + ' · ' + String(Tiers.get(it.tier).name), Tiers.get(it.tier).color, { type: String(Gear.TYPE_NAMES[it.type] || '').slice(0,80), set: it.set && Gear.SETS[it.set] ? String(Gear.SETS[it.set].name).slice(0,80) : '', stats: cardStats(it.stats), dur: it.dur, max: it.maxDur, broken: !!it.broken }]),
         medals: ordered.slice(0,36).map(m => {

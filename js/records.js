@@ -9,6 +9,7 @@ const PersonalRecords = (() => {
       const r = raw && raw.best && raw.best[k];
       if (!r || !n(r.value)) continue;
       out.best[k] = {value:n(r.value), foe:str(r.foe), level:Math.min(100,n(r.level)), at:nDate(r.at)};
+      if (str(r.foeId)) out.best[k].foeId = str(r.foeId);
     }
     out.current = Math.min(out.current, out.tracked, out.best.streak ? out.best.streak.value : 0);
     return out;
@@ -22,7 +23,7 @@ const PersonalRecords = (() => {
     const best=(key,value,min=false)=>{
       value=n(value); if (!value) return;
       const old=r.best[key];
-      if (!old || (min ? value<old.value : value>old.value)) {r.best[key]={value,foe,level,at};updates.push(key);}
+      if (!old || (min ? value<old.value : value>old.value)) {r.best[key]={value,foe,level,at};if(str(info.foeId))r.best[key].foeId=str(info.foeId);updates.push(key);}
     };
     best('hit',info.hit); best('damage',info.damage); best('blocks',info.blocks);
     if(win){r.current=n(r.current+1);best('streak',r.current);best('fastest',info.turns,true);best('xp',info.xp);best('enemy',level);}
@@ -31,9 +32,9 @@ const PersonalRecords = (() => {
   }
   function breakStreak(data) { if (!data || !data.records) return; data.records=clean(data.records);data.records.current=0; }
   // Компактный снимок: история существ и подземелья берётся из достоверных старых счётчиков.
-  function summary(data, nameFor = id=>id) {
+  function summary(data, nameFor = id=>id, recordName = (id, name) => name) {
     data=data||{};const r=clean(data.records), rows=[];
-    for(const k of KEYS){const v=r.best[k];if(v)rows.push([k,v.value,v.foe,v.level,v.at]);}
+    for(const k of KEYS){const v=r.best[k];if(v)rows.push([k,v.value,str(recordName(v.foeId, v.foe)),v.level,v.at]);}
     let species='', wins=0, maxTier=0, tierSpecies='';
     for(const [id,b] of Object.entries(data.bestiary||{})){if(!b||typeof b!=='object')continue;
       if(n(b.wins)>wins){wins=n(b.wins);species=id;}
