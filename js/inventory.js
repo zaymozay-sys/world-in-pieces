@@ -192,6 +192,16 @@ const Profile = (() => {
     interrupted = null;
     if (data.battle) {
       const moved = data.battle.moved, recordEligible = data.battle.recordEligible; data.battle = null;
+      // A lair battle counts as a loss only after the first committed player action.
+      const id = data.monster?.lair;
+      if (moved && typeof id === 'string' && /^L[0-9]+$/.test(id) && data.lair?.id === id &&
+          data.map && typeof data.map === 'object' && typeof World !== 'undefined') {
+        const cd = data.map.lairCd;
+        data.map.lairCd = { ...(cd && typeof cd === 'object' ? cd : {}), [id]: Date.now() + World.LAIR_COOLDOWN };
+        data.lair = null;
+        delete data.monster.lair;
+        delete data.monster.lairHp;
+      }
       if (moved) { if (recordEligible && typeof PersonalRecords !== 'undefined') PersonalRecords.breakStreak(data); interrupted = wearItems(2); }
     }
     if (typeof Market !== 'undefined' && Market.syncStockBasis) Market.syncStockBasis(data,true);

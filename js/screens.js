@@ -2945,12 +2945,18 @@ const Screens = (() => {
   // подпись на плите вписывается в табличку: шрифт уменьшается, пока текст не перестанет обрезаться
   function valorFitPlanks() {
     const body = root && root.querySelector('.screen-body.valor-wall'); if (!body) return;
-    body.querySelectorAll('.plank .pl-t').forEach((t) => {
-      t.style.fontSize = '';
-      let px = parseFloat(getComputedStyle(t).fontSize) || 12;
-      t.style.overflowWrap = 'anywhere';
-      for (let i = 0; i < 40 && px > 5 && (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1); i++) { px -= 0.5; t.style.fontSize = px + 'px'; }
-    });
+    // Batch reads and writes to avoid a full layout per shelf.
+    const labels = [...body.querySelectorAll('.plank .pl-t')];
+    for (const t of labels) { t.style.fontSize = ''; t.style.overflowWrap = 'anywhere'; }
+    let pending = labels.map(t => ({t, px:parseFloat(getComputedStyle(t).fontSize) || 12}));
+    for (let i=0; i<40 && pending.length; i++) {
+      pending = pending.filter(({t, px}) => px > 5 &&
+        (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1));
+      for (const label of pending) {
+        label.px -= 0.5;
+        label.t.style.fontSize = label.px + 'px';
+      }
+    }
   }
   window.addEventListener('resize', () => { if (cur === 'valor') valorFitPlanks(); });
   // размер ниш и справка: переключаются на месте, без перерисовки экрана (прокрутка не сбивается)

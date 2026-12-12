@@ -5706,7 +5706,6 @@ body.anim-off .center-pop, body.anim-min .center-pop { animation: none; }
 
 /* Defer offscreen collections while preserving full resolution and responsive grids. */
 @supports (content-visibility: auto) {
-  .valor-wall .shelf { content-visibility:auto; contain-intrinsic-height:auto 125px; }
   .beast-list > .beast { content-visibility:auto; contain-intrinsic-height:auto 64px; }
   .alch-shelf > .sh-card { content-visibility:auto; contain-intrinsic-height:auto 225px; }
   .stash-grid > .stash-cell:not(.drag-cell) { content-visibility:auto; contain-intrinsic-size:auto 50px; }

@@ -138,8 +138,8 @@ const CASES = [
   }
   if (want('P03')) {
     const { p, ctx } = await boot({ 'gem-match-profile': JSON.stringify({ wins: 10, backpack: { potion: 7 } }) });
-    const r = await p.evaluate(() => ({ wins: Profile.data.wins, coins: Profile.data.coins, potion: Profile.data.backpack.potion, errs: 0 }));
-    ok('P03', 'сохранение первой версии (ключ gem-match-profile) переносится', r.wins === 10 && r.coins === 1500 && r.potion === 7 && !p.__errs.length, JSON.stringify(r) + ' ' + (p.__errs[0] || ''));
+    const r = await p.evaluate(() => ({ wins: Profile.data.wins, coins: Profile.data.coins, potion: Profile.data.elixirs.bag['health:1'], legacy: Profile.data.backpack.potion }));
+    ok('P03', 'сохранение первой версии (ключ gem-match-profile) переносится', r.wins === 10 && r.coins === 1500 && r.potion === 7 && r.legacy === undefined && !p.__errs.length, JSON.stringify(r) + ' ' + (p.__errs[0] || ''));
     await ctx.close();
   }
   if (want('P04')) {
@@ -272,7 +272,7 @@ const CASES = [
   }
 
   if (want('T07')) {
-    // H7: бой не фиксируется в сохранении. Закрытие вкладки посреди боя в логове: «проигрыш» (конец вылазки + 60 мин ожидания) не наступает.
+    // Проверяем сохранённый первый ход в логове и единственный штраф после перезагрузки.
     const { p, ctx } = await boot({ 'gem-match-profile-v2': JSON.stringify({ ...BASE(), xp: 60000 }) });
     const r1 = await p.evaluate(async () => {
       const w = (ms) => new Promise((x) => setTimeout(x, ms));
@@ -280,8 +280,10 @@ const CASES = [
       MapView.showLair(l); await w(200);
       const btn = document.querySelector('[data-lair="enter"]'); if (!btn) return { noBtn: true };
       btn.click(); await w(1800);
+      if (!Profile.data.battle || Profile.data.monster.lair !== l.id) throw Error("No lair battle");
+      Profile.battleMoved();
       const raw = JSON.parse(localStorage.getItem('gem-match-profile-v2'));
-      return { id: l.id, lair: raw.lair, cd: (raw.map && raw.map.lairCd && raw.map.lairCd[l.id]) || 0, inBattle: MapView.inBattle };
+      return { id: l.id, lair: raw.lair, cd: (raw.map && raw.map.lairCd && raw.map.lairCd[l.id]) || 0, inBattle: !!raw.battle?.moved };
     });
     if (r1.noLair || r1.noBtn) console.log('  skip  T07  нет логова/кнопки в этом мире', JSON.stringify(r1));
     else {

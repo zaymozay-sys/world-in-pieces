@@ -143,3 +143,19 @@ assert.equal(JSON.parse(resetDevice.run("Profile.backupSave('reset')")).coins, 9
 assert.notEqual(JSON.parse(resetDevice.store.get(KEY)).coins, 98765);
 assert.equal(resetDevice.run("Profile.importSave(Profile.backupSave('reset'),true)"), true);
 assert.equal(resetDevice.run('Profile.data.coins'), 98765);
+
+for (const moved of [false, true]) {
+  const d = device();
+  d.run(`Profile.data.lair = {id:'L0',step:0,len:3,tier:2,hp:null};
+    Profile.data.monster = {id:'test',lair:'L0'};
+    Profile.data.map = {seed:123,lairCd:{L1:42}};
+    Profile.battleStart();${moved ? 'Profile.battleMoved();' : ''}`);
+  const reload = device([...d.store]);
+  assert.equal(reload.run('Profile.data.lair === null'), moved);
+  assert.equal(reload.run('Profile.data.map.lairCd.L1'),42);
+  const cd = reload.run('Profile.data.map.lairCd.L0');
+  if (moved) {
+    assert.ok(cd > Date.now());
+    assert.equal(device([...reload.store]).run('Profile.data.map.lairCd.L0'), cd);
+  } else assert.equal(cd, undefined);
+}
