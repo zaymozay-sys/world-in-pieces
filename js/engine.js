@@ -3,7 +3,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
    Поле — плоский массив из 36 клеток: индекс = строка * 6 + столбец.
    typ[i] — вид камня (0..3) или -1, если клетка пуста; val[i] — номинал (1, 3, 5). */
 
-const Engine = (() => {
+function createBoardEngine() {
   const N = 6;
   const MIN_MATCH = 3;
 
@@ -117,7 +117,18 @@ const Engine = (() => {
   }
 
   // Все обмены соседних камней, после которых что-то собирается.
-  function legalMoves(typ) {
+  // On a stable board only the two swapped cells can complete a line.
+  function lineAt(t, i) {
+    const x = t[i], c = i % N;
+    return x >= 0 && ((c >= 2 && t[i-2] === x && t[i-1] === x)
+      || (c >= 1 && c < N-1 && t[i-1] === x && t[i+1] === x)
+      || (c < N-2 && t[i+1] === x && t[i+2] === x)
+      || (i >= 2*N && t[i-N] === x && t[i-2*N] === x)
+      || (i >= N && i < N*(N-1) && t[i-N] === x && t[i+N] === x)
+      || (i < N*(N-2) && t[i+N] === x && t[i+2*N] === x));
+  }
+  function legalMoves(typ, firstOnly = false) {
+    const unstable = hasLine(typ);
     const moves = [];
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
@@ -127,16 +138,16 @@ const Engine = (() => {
           // Если ровно одна клетка пуста — это законный ход: камень сдвигается в пустую соседнюю клетку.
           if (b < 0 || typ[a] === typ[b]) continue;
           [typ[a], typ[b]] = [typ[b], typ[a]];
-          const ok = hasLine(typ);
+          const ok = unstable ? hasLine(typ) : lineAt(typ, a) || lineAt(typ, b);
           [typ[a], typ[b]] = [typ[b], typ[a]];
-          if (ok) moves.push({ a, b });
+          if (ok) { moves.push({ a, b }); if (firstOnly) return moves; }
         }
       }
     }
     return moves;
   }
 
-  const hasMoves = (typ) => legalMoves(typ).length > 0;
+  const hasMoves = (typ) => legalMoves(typ, true).length > 0;
 
   // Прорицание: все обмены соседних камней, после которых собирается линия из 4+ (bonusFor(4) === 2,
   // а значит любая клетка с bon[i] >= 2 — часть такой линии). Возвращает те же { a, b }, что legalMoves,
@@ -318,7 +329,8 @@ const Engine = (() => {
   }
 
   return { N, bonusFor, bonusMap, matchWave, longestLine, cascadeMultiplier, compactMoves, gravity, shiftRight, resolve, legalMoves, hasMoves, fourPlusMoves, convertColor, makesLine, randomValue, fillEmpty, obsidianBurst, fireCross, typeValueSums, dominantType };
-})();
+}
+const Engine = createBoardEngine();
 
 // Для тестов в Node.js (в браузере не используется).
 if (typeof module !== 'undefined') module.exports = Engine;

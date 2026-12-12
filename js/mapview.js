@@ -613,7 +613,7 @@ const MapView = (() => {
     panel.addEventListener('click', e => {
       const k = e.target.closest('[data-map-filter]')?.dataset.mapFilter;
       if (!k) return;
-      if (k === 'all') mapHidden = {}; else if (Object.hasOwn(mapFilters,k)) mapHidden[k] = !mapHidden[k]; else return;
+      if (k === 'all') mapHidden = {}; else if (Object.prototype.hasOwnProperty.call(mapFilters,k)) mapHidden[k] = !mapHidden[k]; else return;
       try { localStorage.setItem('wip-map-filters', JSON.stringify(mapHidden)); } catch (err) { /* без хранилища */ }
       paintMapFilters();
     });
@@ -1220,9 +1220,10 @@ const MapView = (() => {
     el['map-card'].innerHTML = _t("<div class=\"map-card\"><div class=\"mc-body\">\n      <b class=\"mc-title\">Ратуша</b><p class=\"hint\">{0} На площади у Ратуши — Торговые ряды: здесь выставляют объявления о продаже.</p>\n      <div class=\"stat-list\"><div><span>Уровень</span><b>{1}</b><small>опыт {2} / {3}</small></div>\n      <div><span>Побед</span><b>{4}</b><small>всего</small></div>\n      <div><span>Исследовано</span><b>{5}%</b><small>карты</small></div>\n      <div><span>Существ</span><b>{6}</b><small>сейчас на карте</small></div></div>\n      <p class=\"hint\">Чем дальше от деревни, тем выше цвет существ и богаче добыча.</p>\n      <div class=\"fac-row\">{7}<span>Ваша фракция: <b>{8}</b> ({9})</span></div>\n      <p class=\"hint\">Сохранение хранится в этом браузере. Чтобы перенести персонажа на другое устройство или в другой браузер — скачайте файл сохранения, а там загрузите его обратно.</p>\n      <div class=\"mc-act\">\n        <button type=\"button\" class=\"primary\" data-act=\"market\">Торговые ряды</button>\n        <button type=\"button\" data-act=\"faction\">Сменить фракцию</button>\n        <button type=\"button\" data-act=\"export-save\">Скачать сохранение</button>\n        <button type=\"button\" data-act=\"import-save\">Загрузить сохранение</button>\n        <button type=\"button\" data-act=\"close\">Закрыть</button>\n      </div>\n      <input type=\"file\" id=\"hall-import-input\" accept=\".json,application/json\" hidden></div></div>", [HexMap.BUILDINGS.hall.desc, Profile.level(), Profile.levelInfo().into, Profile.levelInfo().need === Infinity ? '—' : Profile.levelInfo().need, Profile.data.wins, explored, aliveCount, factionIcon(Profile.data.faction || 'dwarf', 'mini-emblem'), fac().name, fac().people]);
     const hallAct = el['map-card'].querySelector('.mc-act');
     if (hallAct) hallAct.insertAdjacentHTML('afterbegin', `<button type="button" class="primary" data-act="village">${_t("Улучшения деревни")}</button>`);   // 1.5.1: куда тратить золото
-    if (hallAct && (Profile.backupSave('previous') || Profile.backupSave('original'))) {
+    if (hallAct && (Profile.backupSave('reset') || Profile.backupSave('previous') || Profile.backupSave('original'))) {
       hallAct.insertAdjacentHTML('afterend', `<div class="mc-act hall-backup" id="hall-backup"><b>${_t("Резервные сохранения")}</b>
         ${Profile.backupSave('previous') ? `<button type="button" data-act="backup-previous">${_t("Скачать предыдущего героя")}</button><button type="button" data-act="backup-restore">${_t("Восстановить предыдущего героя")}</button>` : ''}
+        ${Profile.backupSave('reset') ? `<button type="button" data-act="backup-reset">${_t("Скачать героя до сброса")}</button>` : ''}
         ${Profile.backupSave('original') ? `<button type="button" data-act="backup-original">${_t("Скачать исходное сохранение")}</button>` : ''}</div>`);
     }
     // 1.9.0: если игра подключена к серверу — можно удалить свои данные на нём (152-ФЗ)
@@ -2512,6 +2513,10 @@ const MapView = (() => {
     const intr = Profile.interrupted;
     if (intr) { Profile.clearInterrupted(); setTimeout(() => toast(_t("Игра закрыта посреди боя — это поражение: прочность надетых вещей −2") + (intr.broken.length ? _t(". Сломались: {0}. Чинятся в Кузнице", [intr.broken.join(', ')]) : ''), 7000), 2800); }
     // 1.6.5 (A2-09): запись сломалась уже посреди игры — то же предупреждение; во время боя оно покажется по возвращении на карту
+    window.addEventListener('profile-save-recovered', () => {
+      saveWarned = false;
+      if (Date.now() < saveWarningUntil) { saveWarningUntil = 0; el['map-toast']?.classList.remove('show','save-warning'); }
+    });
     window.addEventListener('profile-save-failed', () => { if (!document.body.classList.contains('mode-battle')) warnNoSave(); });
     const inf = document.querySelector('.map-info');
     if (inf) inf.addEventListener('click', () => inf.classList.toggle('open'));
@@ -2563,6 +2568,7 @@ const MapView = (() => {
       }
       if (b.dataset.act === 'export-save') exportSave();
       if (b.dataset.act === 'backup-previous') exportSave('previous');
+      if (b.dataset.act === 'backup-reset') exportSave('reset');
       if (b.dataset.act === 'backup-original') exportSave('original');
       if (b.dataset.act === 'backup-restore') {
         const box = document.getElementById('hall-backup');

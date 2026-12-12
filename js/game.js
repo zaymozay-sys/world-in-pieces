@@ -3269,7 +3269,8 @@ async function autoTurn() {
     }
     const v = Combat.aiView(f, fighters.right);
     const afford = f.isPet ? {} : f.magic ? Object.fromEntries(['fire', 'square'].map((k) => [k, spellOpen(k) && canAffordMagic('left', k)])) : Object.fromEntries(Object.keys(MAGICS).map((k) => [k, spellOpen(k) && canAffordMagic('left', k)]));
-    const mv = AI.choose(typOf(), valOf(), v.hpMe, v.hpOpp, autoLevel, afford, { maxMe: v.maxMe, healMult: v.healMult, locked: lockedCells('left'), strike: Combat.strikeDamage(f), lightning: lightningMult(f) });
+    const mv = await chooseInBackground(typOf(), valOf(), v.hpMe, v.hpOpp, autoLevel, afford, { maxMe: v.maxMe, healMult: v.healMult, rain: Sky.spellMul(selNow(), 'heal'), locked: lockedCells('left'), strike: Combat.strikeDamage(f), lightning: lightningMult(f) });
+    if (over || fighters.left !== f) return;
     if (!mv) { note(_t("{0} не нашёл хода", [f.name])); break; }
     let res;
     if (SPELL_NAMES[mv.kind]) {
@@ -4128,8 +4129,9 @@ async function enemyTurn() {
 
     const f = fighters.right;
     const v = Combat.aiView(f, fighters.left);          // ХП в «камнях» с учётом роста урона, Силы и Брони
-    const mv = AI.choose(typOf(), valOf(), v.hpMe, v.hpOpp, softLevel(f.level) + Combat.intelBonus(f), softWins0() ? {} : f.magic ? aimOnly() : affordability('right'),
-      { maxMe: v.maxMe, healMult: v.healMult, locked: lockedCells('right'), strike: Combat.strikeDamage(f), lightning: lightningMult(f), want: Combat.wantGems(f) });
+    const mv = await chooseInBackground(typOf(), valOf(), v.hpMe, v.hpOpp, softLevel(f.level) + Combat.intelBonus(f), softWins0() ? {} : f.magic ? aimOnly() : affordability('right'),
+      { maxMe: v.maxMe, healMult: v.healMult, rain: Sky.spellMul(selNow(), 'heal'), locked: lockedCells('right'), strike: Combat.strikeDamage(f), lightning: lightningMult(f), want: Combat.wantGems(f) });
+    if (over || fighters.right !== f) return;
     if (!mv) { note(_t("{0} не нашёл хода", [f.name])); break; }
 
     let res;
@@ -4547,11 +4549,14 @@ boardEl.addEventListener('pointerup', () => {
 });
 
 // Подсказка: подсвечивает лучший обмен (считает сильный ИИ; ход не тратится).
-function showHint() {
+async function showHint() {
   if (busy || over || aiming) return;
   const v = Combat.aiView(fighters.left, fighters.right);
-  const mv = AI.choose(typOf(), valOf(), v.hpMe, v.hpOpp, 100, false, { locked: lockedCells('left') });
-  if (!mv) return;
+  const current = fighters.left, types = typOf(), values = valOf(), locked = lockedCells('left');
+  const mv = await chooseInBackground(types, values, v.hpMe, v.hpOpp, 100, false, { locked });
+  if (!mv || busy || over || aiming || turnSide !== 'left' || fighters.left !== current ||
+      String(types) !== String(typOf()) || String(values) !== String(valOf()) ||
+      String(locked) !== String(lockedCells('left'))) return;
   clearSelection();
   for (const i of [mv.a, mv.b]) {
     const tile = grid[Math.floor(i / N)][i % N];

@@ -242,6 +242,7 @@ const Screens = (() => {
     ModalFocus.open(root);
   }
   function close() {
+    clearCatalog();
     rememberPosition();
     if (fabIO) { fabIO.disconnect(); fabIO = null; }
     if (cur === 'lighthouse') lhLeave(st.lighthouse);
@@ -359,9 +360,10 @@ const Screens = (() => {
     if (root && cur) {
       const keepNow = keepScroll || !!root.querySelector('.ch-board');   // 2.0.9: шахматы — поле не прыгает после хода/нажатия
       const sb = keepNow && root.querySelector('.screen-body'), top = sb ? sb.scrollTop : 0;
+      clearCatalog();
       const html = SCREENS[cur].html();
       if (html.includes('lh-board') && root.querySelector('.lh-board') && !root.querySelector('.ch-board')) patchRender(html);   // 2.4.3: мини-игры не пересоздаются целиком после каждого хода — иначе мигают
-      else { root.innerHTML = html; addTip(); addScene(); markNeeds(); petIcons(); sparkButtons(); markToasts(); chessAnimate(); applyShopQuery(); basketFab(); if (cur === 'valor') valorDecorate(); }
+      else { root.innerHTML = html; addTip(); addScene(); markNeeds(); petIcons(); sparkButtons(); markToasts(); chessAnimate(); basketFab(); if (cur === 'valor') valorDecorate(); }
       decorateWorkshop();
       decorateBrewReceipt();
       decorateKennel();
@@ -632,18 +634,48 @@ const Screens = (() => {
     fabIO = new IntersectionObserver((es) => { fab.hidden = es[0].isIntersecting; });
     fabIO.observe(bk);
   }
+  let batch = null, catalogObserver = null;
+  function clearCatalog() {
+    if (catalogObserver) catalogObserver.disconnect();
+    catalogObserver = batch = null;
+  }
+  function loadMoreProducts(all = false) {
+    if (!batch || !batch.more?.isConnected) return;
+    const { bases, card, more } = batch;
+    const end = all ? bases.length : Math.min(bases.length, batch.offset + 12);
+    more.insertAdjacentHTML('beforebegin', bases.slice(batch.offset, end).map(card).join(''));
+    batch.offset = end;
+    st.shop.loaded = end;
+    if (end === bases.length) { more.remove(); clearCatalog(); }
+  }
   function applyShopQuery() {
     const q = (cur === 'shop' && st.shop.q || '').trim().toLowerCase();
     if (cur !== 'shop' || st.shop.tab !== 'buy') return;
     const catalog = root.querySelector('.shop-gear .cat-search ~ .card-list'); if (!catalog) return;
+    if (batch && (q || st.shop.affordable)) loadMoreProducts(true);
+    if (batch && !batch.more) {
+      const more = document.createElement('button');
+      more.type = 'button'; more.textContent = _t("Показать ещё товары");
+      more.className = 'catalog-more'; more.style.gridColumn = '1 / -1';
+      batch.more = more;
+      catalog.append(more);
+      more.addEventListener('click', () => loadMoreProducts());
+      if (typeof IntersectionObserver !== 'undefined') {
+        catalogObserver = new IntersectionObserver(entries => {
+          if (batch?.more === more && entries.some(e => e.isIntersecting)) loadMoreProducts();
+        }, {root: catalog.closest('.screen-body'), rootMargin:'350px'});
+        catalogObserver.observe(more);
+      }
+    }
     const cards = [...catalog.querySelectorAll(':scope > .card')].filter(c => c.querySelector('[data-buy-cat]'));
     for (const c of cards) {
       const buy = c.querySelector('[data-buy-cat]');
       c.hidden = (!!q && !(typeof Wiki !== 'undefined' && Wiki.qmatch ? Wiki.qmatch(c.textContent, q) : c.textContent.toLowerCase().includes(q))) || !!(st.shop.affordable && buy.disabled);
     }
     const summary = root.querySelector('.shop-count');
-    const found = cards.filter(c => !c.hidden).length;
-    if (summary) summary.textContent = found ? _t("Найдено вещей: {0} из {1}", [found, cards.length]) : _t("Нет подходящих вещей");
+    const total = batch ? batch.bases.length : cards.length;
+    const found = batch ? total : cards.filter(c => !c.hidden).length;
+    if (summary) summary.textContent = found ? _t("Найдено вещей: {0} из {1}", [found, total]) : _t("Нет подходящих вещей");
   }
   function onInput(e) {
     if (cur === 'market' && e.target.dataset.mkq !== undefined) { st.market.q = e.target.value; applyMarketQuery(); return; }
@@ -760,7 +792,7 @@ const Screens = (() => {
       if (Profile.equippedUid(entry.uid)) group.worn++;
       owned.set(key, group);
     }
-    const list = bases.map((b) => {
+    const card = (b) => {
       const it = Gear.item({ id: b.id, tier }), price = buyPrice(it.price);
       // 2.3.6: надеваемая вещь — одна штука на слот, счётчик количества тут не нужен (убран; кнопка «Купить» берёт сразу 1 шт.)
       const afford = Profile.data.coins >= price, have = owned.get(b.id + ':' + tier);
@@ -782,7 +814,12 @@ const Screens = (() => {
       const foot = `<span class="shop-meta">${possession}${collection}</span><span class="shop-comparison">${comparison}</span><span class="shop-price"><small>${_t("Цена")}</small>${money(price)}</span>${afford ? '' : '<span class="shop-unavailable">' + _t("Не хватает монет") + '</span>'}`;
       const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Сравнить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>`;
       return itemCard(it, foot, act, 'shop-product');
-    }).join('');
+    };
+    const key = JSON.stringify([s.set,s.kind,s.sort,tier]);
+    if (key !== s.batchKey) { s.batchKey = key; s.loaded = 12; }
+    const offset = s.q?.trim() || s.affordable ? bases.length : Math.min(bases.length, s.loaded || 12);
+    if (offset < bases.length) batch = { bases, card, offset };
+    const list = bases.slice(0,offset).map(card).join('');
     const searchHtml = `<input type="search" class="cat-search" data-shq="1" value="${escText(s.q || '')}" placeholder="${_t("Поиск по названию")}" aria-label="${_t("Поиск по названию")}">`;
     return { head: searchHtml + dropHtml + setsHtml + kindsHtml + tierHtml + info + '<p class="hint shop-count" role="status"></p>', list };
   }
@@ -4082,7 +4119,7 @@ const credits = {
         if (id?.startsWith('zone:') && World.ZONE_BOSSES[id.slice(5)]) return World.ZONE_BOSSES[id.slice(5)].title;
         // Старые рекорды содержат только имя. Сохраняем незнакомые имена как есть.
         const dictionary = globalThis.EN_DICT || {};
-        if (I18N.lang === 'en') return Object.hasOwn(dictionary, stored) ? dictionary[stored] : stored;
+        if (I18N.lang === 'en') return Object.prototype.hasOwnProperty.call(dictionary, stored) ? dictionary[stored] : stored;
         const matches = Object.keys(dictionary).filter(key => dictionary[key] === stored);
         return matches.length === 1 ? matches[0] : stored;
       };

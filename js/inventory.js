@@ -282,6 +282,10 @@ const Profile = (() => {
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(KEY, json);
+      if (!storageOk) {
+        storageOk = true;
+        try { window.dispatchEvent(new Event('profile-save-recovered')); } catch (e) { /* headless */ }
+      }
       try { if (typeof Funnel !== 'undefined' && typeof Net !== 'undefined' && Net.current) Funnel.sync(data, Net.current.remote); } catch (e4) { /* статистика игре не мешает */ }
       try { if (typeof Net !== 'undefined' && Net.current) Net.current.mirror(json); } catch (e3) { /* 1.9.0: копия на площадку (если адаптер умеет) игре не мешает */ }
       return true;
@@ -317,7 +321,17 @@ const Profile = (() => {
     get interrupted() { return interrupted; },       // 1.6.6: итог закрытой посреди боя вкладки ({worn, broken}) или null
     clearInterrupted() { interrupted = null; },          // 1.6.5: что убрала проверка сохранения при последней загрузке (для разработчика и тестов)
     save,
-    reset() { data = fresh(); save(); },
+    reset() {
+      if (stale) return false;
+      if (sandboxed) { data = fresh(); return true; }
+      const previous = data;
+      try { localStorage.setItem(KEY + '-before-reset', JSON.stringify(previous)); }
+      catch (e) { return false; }
+      data = fresh();
+      if (save()) return true;
+      data = previous;
+      return false;
+    },
 
     // Вещи и снаряжение
     item: findItem,
@@ -938,7 +952,7 @@ const Profile = (() => {
     // Перенос сохранения: выгрузка в файл и загрузка обратно (например, на другом устройстве или в другом браузере).
     exportSave() { return JSON.stringify(data, null, 2); },
     backupSave(kind) {
-      const suffix = kind === 'previous' ? '-before-import' : kind === 'original' ? '-bak' : null;
+      const suffix = kind === 'reset' ? '-before-reset' : kind === 'previous' ? '-before-import' : kind === 'original' ? '-bak' : null;
       if (!suffix || sandboxed || stale) return null;
       try { return localStorage.getItem(KEY + suffix); } catch (e) { return null; }
     },
@@ -1865,8 +1879,8 @@ const Inventory = (() => {
     }
     if (t.dataset.act === 'reset') {
       if (!resetArmed) { resetArmed = true; return render(); }
-      Profile.reset();
       resetArmed = false;
+      if (!Profile.reset()) return say(_t("Сброс отменён. Не удалось сохранить данные."));
       MapView.reset();
       onGearChanged();
       return say(_t("Прогресс сброшен"));

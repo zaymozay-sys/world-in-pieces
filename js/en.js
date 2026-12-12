@@ -1,6 +1,13 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Перед сбросом прогресса сохраняется копия героя. Её можно скачать в Ратуше.": "The game backs up your hero before resetting progress. Download the backup at the Town Hall.",
+  "Лавка загружает товары по мере прокрутки. Поиск работает по всему каталогу.": "The shop loads more items as you scroll. Search covers the entire catalog.",
+  "Расчёт ходов вынесен в фоновый поток. Противник учитывает усиление лечения при ливне.": "Moves are calculated in the background. Enemies account for stronger healing during downpours.",
+  "Исправлена работа фильтров карты в старых браузерах.": "Map filters now work in older browsers.",
+  "Скачать героя до сброса": "Download hero before reset",
+  "Сброс отменён. Не удалось сохранить данные.": "Reset canceled. Could not save your data.",
+  "Показать ещё товары": "Show more items",
   "Карточка противника на карте учитывает ночные усиления и размер роя.": "The map encounter card accounts for night bonuses and swarm size.",
   "Поля мини-игр используют размер боевого поля. Шахматы помещаются на горизонтальном экране, а стрелки прокрутки не перекрывают боевые расходники.": "Mini-game boards match the battle board size. Chess fits on landscape screens, and scroll arrows no longer cover battle consumables.",
   "Исправлены подсказки, сообщения о спешке и перевод имён противников в личных рекордах.": "Updated tooltips, haste messages, and enemy names in personal records.",

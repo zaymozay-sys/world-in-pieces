@@ -31,6 +31,7 @@ def bundle(html, tag_re, ext, out_dir):
     return files, write_hashed(data, out_dir, 'app', ext)
 html = open(os.path.join(D, 'index.html'), encoding='utf-8').read()
 js_re = r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>'
+html = re.sub(r'<script id="locale-loader">.*?</script>', '', html, flags=re.S)
 files, jsname = bundle(html, js_re, 'js', 'js')
 enname = write_hashed(minify(open(os.path.join(ROOT, LAZY_EN), encoding='utf-8').read(), 'js'), 'js', 'en', 'js')
 # Публичная визитка не загружает игровой пакет: только отдельный индекс графики.

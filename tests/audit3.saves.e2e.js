@@ -217,7 +217,7 @@ const CASES = [
     await A.evaluate(() => { Profile.addCoins(1); Profile.save(); });
     const final = await A.evaluate(() => JSON.parse(localStorage.getItem('gem-match-profile-v2')));
     const hasNewItem = final.items.some((e) => e.tier === 2), coins = final.coins;
-    open('T01', 'две вкладки: «старая» вкладка не затирает результаты работы второй', hasNewItem && coins === 101, `в файле: вещь цвета 2 ${hasNewItem ? 'есть' : 'ПОТЕРЯНА'}, монет ${coins} (ожидалось 101); последняя запись выигрывает`);
+    open('T01', 'две вкладки: «старая» вкладка не затирает результаты работы второй', hasNewItem && coins === 100, `в файле: вещь цвета 2 ${hasNewItem ? 'есть' : 'ПОТЕРЯНА'}, монет ${coins} (ожидалось 100); старая вкладка не должна писать`);
     // Монеты «воскресают»: в A всё ещё 1001; потратили в B 900, A перезаписал → потраченное вернулось
     const aCoins = await A.evaluate(() => Profile.data.coins);
     open('T01b', 'две вкладки: потраченные во второй вкладке монеты не возвращаются', coins < 1000, `после сохранения в старой вкладке в файле ${coins} (вкладка A думала, что у неё ${aCoins})`);

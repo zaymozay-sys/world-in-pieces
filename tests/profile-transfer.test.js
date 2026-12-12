@@ -124,3 +124,22 @@ assert.equal(progressReloaded.run('Profile.talentLeft()'), 2);
 assert.equal(progressReloaded.run('Profile.data.talents.power'), 1);
 assert.equal(progressReloaded.run(`Profile.spellLoadout().includes(${JSON.stringify(spell)})`), false);
 console.log('profile transfer: перенос, резервная копия и повторная загрузка пройдены');
+
+// A reset must leave the active hero intact if either write fails.
+let deniedKey = '';
+const resetDevice = device([], k => k === deniedKey);
+resetDevice.run('Profile.data.coins = 98765; Profile.save()');
+for (const key of [KEY + '-before-reset', KEY]) {
+  deniedKey = key;
+  assert.equal(resetDevice.run('Profile.reset()'), false);
+  assert.equal(resetDevice.run('Profile.data.coins'), 98765);
+  assert.equal(JSON.parse(resetDevice.store.get(KEY)).coins, 98765);
+}
+assert.equal(resetDevice.run('Profile.storageOk'), false);
+deniedKey = '';
+assert.equal(resetDevice.run('Profile.save() && Profile.storageOk'), true);
+assert.equal(resetDevice.run('Profile.reset()'), true);
+assert.equal(JSON.parse(resetDevice.run("Profile.backupSave('reset')")).coins, 98765);
+assert.notEqual(JSON.parse(resetDevice.store.get(KEY)).coins, 98765);
+assert.equal(resetDevice.run("Profile.importSave(Profile.backupSave('reset'),true)"), true);
+assert.equal(resetDevice.run('Profile.data.coins'), 98765);

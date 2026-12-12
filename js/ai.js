@@ -13,7 +13,7 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 
 const balanceRef = () => (typeof Balance !== 'undefined') ? Balance : (typeof require === 'function' ? require('./balance.js') : null);
 
-const AI = (() => {
+function createOpponent(Engine, balanceRef) {
   const NORMAL = { w: [0.3, 0.3, 0.3, 3], dmg: (g) => g[3] };
   const MAGIC  = { w: [3, 3, 3, 3],       dmg: (g) => g[0] + g[1] + g[2] + g[3] };
   const ONYX = 3;                    // индекс обсидиана в GEM_TYPES
@@ -249,7 +249,7 @@ const AI = (() => {
       if (A.heal && ctx.maxMe) {
         let sum = 0;
         for (let i = 0; i < typ.length; i++) if (typ[i] === 2) sum += val[i];
-        const healed = Math.min(sum * (ctx.healMult || 1), ctx.maxMe - hpMe);
+        const healed = Math.min(Math.round(sum * (ctx.rain || 1)) * (ctx.healMult || 1), ctx.maxMe - hpMe);
         if (healed >= Math.max(3, ctx.maxMe * 0.08) && hpMe <= ctx.maxMe * 0.6) {
           let v = healed * 2;
           if (cfg.maxDepth > 1) {
@@ -301,6 +301,42 @@ const AI = (() => {
   }
 
   return { choose, settings, advise, layoutValue };
+}
+const AI = createOpponent(typeof Engine === 'undefined' ? require('./engine.js') : Engine, balanceRef);
+
+// Keep file:// archives self-contained. The worker runs the same pure rules as the main thread.
+const chooseInBackground = (() => {
+  let worker, disabled = false, sequence = 0;
+  const waiting = new Map();
+  function fallback() {
+    disabled = true;
+    if (worker) worker.terminate();
+    for (const task of waiting.values()) { clearTimeout(task.timer); task.retry(); }
+    waiting.clear();
+  }
+  return async (...args) => {
+    if (disabled || typeof Worker === 'undefined') return AI.choose(...args);
+    try {
+      if (!worker) {
+        const src = `const bot = (${createOpponent})((${createBoardEngine})(), () => ({magic:${JSON.stringify(Balance.magic)}}));
+          onmessage = ({data}) => postMessage({id:data.id, move:bot.choose(...data.args)});`;
+        const url = URL.createObjectURL(new Blob([src], {type:'text/javascript'}));
+        try { worker = new Worker(url); } finally { URL.revokeObjectURL(url); }
+        worker.onerror = worker.onmessageerror = fallback;
+        worker.onmessage = ({data}) => {
+          const task = waiting.get(data.id);
+          if (!task) return;
+          clearTimeout(task.timer); waiting.delete(data.id); task.resolve(data.move);
+        };
+      }
+    } catch (e) { fallback(); return AI.choose(...args); }
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      const retry = () => Promise.resolve().then(() => AI.choose(...args)).then(resolve, reject);
+      waiting.set(id, {resolve, retry, timer:setTimeout(fallback, 4000)});
+      try { worker.postMessage({id,args}); } catch (e) { fallback(); }
+    });
+  };
 })();
 
 // Для симулятора и тестов в Node.js (в браузере не используется).
