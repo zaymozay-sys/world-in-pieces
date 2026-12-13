@@ -4855,11 +4855,15 @@ const fsActive = () => !!(document.fullscreenElement || document.webkitFullscree
 function renderFs() {
   const on = fsActive() || rootEl.classList.contains('pseudo-fs');
   rootEl.classList.toggle('fs', on);
+  if(host.main)for(const button of document.querySelectorAll('#map-fullscreen,#more-menu [data-do="fullscreen"]')){
+    button.textContent='⛶ '+(on?_t("Свернуть"):_t("Полный экран"));
+    button.setAttribute('aria-pressed',String(on));
+  }
   fsBtn.textContent = on ? _t("Свернуть") : _t("Полный экран");
 }
 async function toggleFullscreen() {
   try {
-    if (fsActive()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (fsActive()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (rootEl.classList.contains('pseudo-fs')) rootEl.classList.remove('pseudo-fs');
     else if (rootEl.requestFullscreen) await rootEl.requestFullscreen({ navigationUI: 'hide' });
     else if (rootEl.webkitRequestFullscreen) rootEl.webkitRequestFullscreen();
@@ -4870,6 +4874,11 @@ async function toggleFullscreen() {
   renderFs();
 }
 fsBtn.addEventListener('click', toggleFullscreen);
+if(host.main){
+  document.getElementById('map-fullscreen')?.addEventListener('click',toggleFullscreen);
+  const item=document.querySelector('#more-menu [data-do="fullscreen"]');
+  if(item)item.parentElement.prepend(item);
+}
 if (host.main) document.addEventListener('fullscreenchange', renderFs);
 if (host.main) document.addEventListener('webkitfullscreenchange', renderFs);
 if (host.main) document.addEventListener('keydown', (e) => {
