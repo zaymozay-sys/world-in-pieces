@@ -1,6 +1,15 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Вещь недоступна": "Item unavailable",
+  "Превышен лимит снаряжения": "Equipment limit exceeded",
+  "Куда надеть": "Choose a slot",
+  "Свободная ячейка": "Empty slot",
+  "Было": "Before",
+  "Станет": "After",
+  "Характеристики героя не изменятся": "Hero stats will stay the same",
+  "Не удалось сохранить. Вещь осталась в сумке. Проверьте профиль.": "Could not save. The item stayed in your bag. Check your profile.",
+  "Оставить в сумке": "Keep in bag",
   "Перед сбросом прогресса сохраняется копия героя. Её можно скачать в Ратуше.": "The game backs up your hero before resetting progress. Download the backup at the Town Hall.",
   "Лавка загружает товары по мере прокрутки. Поиск работает по всему каталогу.": "The shop loads more items as you scroll. Search covers the entire catalog.",
   "Расчёт ходов вынесен в фоновый поток. Противник учитывает усиление лечения при ливне.": "Moves are calculated in the background. Enemies account for stronger healing during downpours.",

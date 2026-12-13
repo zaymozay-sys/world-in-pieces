@@ -1,0 +1,10 @@
+.overlay.battle-result .loot-fit {text-align:left;font:14px/1.35 system-ui,sans-serif;letter-spacing:normal;overflow-wrap:anywhere;white-space:normal}
+.loot-fit .fit-card {padding:10px;margin:8px 0;background:#171820;border:1px solid #8e7045;border-radius:8px;color:#f4e3c2}
+.loot-fit .fit-card strong,.loot-fit .fit-status {color:#ffd98d}
+.loot-fit .fit-card p {margin:6px 0;font:inherit;color:#ddd5c8}
+.loot-fit .fit-grid {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:4px 8px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;padding:6px 0}
+.loot-fit .fit-grid :nth-child(4n+1) {text-align:left}
+.loot-fit .fit-grid .gain {color:#99e69d}
+.loot-fit .fit-grid .loss {color:#ff998b}
+.overlay.battle-result .fit-card :is(button,select) {display:block;width:100%;box-sizing:border-box;min-height:44px;margin:6px 0 0;padding:6px;color:#f8eaca;background:#322d2c;border:1px solid #8c7657;border-radius:6px;font:600 14px system-ui;cursor:pointer}
+.overlay.battle-result .fit-card button.fit-wear {background:linear-gradient(#8b5a28,#543317);border-color:#e6bc77}

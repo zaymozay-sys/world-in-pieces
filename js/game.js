@@ -69,6 +69,7 @@ let turnEvents = { block: 0, blockTarget: null, reflected: 0, attacker: null }; 
 let aimCell = null;      // на сенсорных экранах: клетка, выбранная первым касанием
 let turnStats = { stones: 0, dmg: 0, bonus: 1 };   // итоги текущего хода для журнала
 let invalidStreak = 0;  // неверных ходов игрока подряд
+let itemsBeforeReward = null;
 let rewarded = false;   // награда за победу уже выдана
 let shotKilledMonster = false;     // добит метательным оружием — медаль «Меткий стрелок»
 let strikeKilledMonster = false;   // текущий монстр добит заклинанием Удар — для медали (Medals.checkStrikeMedal)
@@ -2397,6 +2398,11 @@ function showOverlay(text, sub = '') {
     const entry = document.createElement('span'); entry.className = 'result-loot-entry';
     chip.before(entry); entry.append(chip,label);
   }
+  if (result === 'win' && itemsBeforeReward && !LIVE && typeof LootCompare !== 'undefined') {
+    const ids = Profile.data.items.filter(e => !itemsBeforeReward.has(e.uid)).map(e => e.uid);
+    itemsBeforeReward = null;
+    if (ids.length) LootCompare.mount(o.querySelector('.result-panel'), ids);
+  }
   countUpMoney(o);
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
     const c = e.target.closest('.loot-chip') || e.target.closest('.result-loot-entry')?.querySelector('.loot-chip'); if (!c) return;
@@ -2658,6 +2664,7 @@ function startGame() {
   if (logEl) logEl.innerHTML = '';
   hideOverlay();
   buildBoard();
+  itemsBeforeReward = null;
   rewarded = false;
   specialDone = false;
   strikeKilledMonster = false; shotKilledMonster = false;
@@ -2801,6 +2808,7 @@ async function attemptSwap(a, b) {
 const heroActed = () => moves >= Balance.rewards.minMoves || (rec && rec.dealt > 0);
 function grantRewards() {
   if (rewarded) return '';
+  itemsBeforeReward = new Set(Profile.data.items.map(e => e.uid));
   const deep = !!(Profile.data.monster && Profile.data.monster.deep);
   const txt = grantRewardsBase();
   return deep ? `${txt}<br>${Screens.deepReward()}` : txt;
@@ -2808,6 +2816,7 @@ function grantRewards() {
 // Бой вдвоём: за каждого убитого противника — своя награда (при победе, поражении и отступлении).
 function grantDuoRewards(foes, extra) {
   if (rewarded) return '';
+  itemsBeforeReward = new Set(Profile.data.items.map(e => e.uid));
   rewarded = true;
   if (!foes.length) return '';
   if (!heroActed() || fighters.left.hpEdited || fighters.right.hpEdited) return _t("Награда не выдана: проверочный бой (ХП изменено вручную) или слишком лёгкий бой");
