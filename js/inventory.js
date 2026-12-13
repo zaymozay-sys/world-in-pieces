@@ -1157,9 +1157,9 @@ const ItemInfo = (() => {
       const v = it.stats[k] || 0, d = cur ? v - (cur.stats[k] || 0) : 0;
       const delta = cur && d ? `<span class="ic-d ${d > 0 ? 'up' : 'down'}">${uiStatDelta(k,d)}</span>` : '';
       const pct = Math.min(100, Math.round(v / STAT_SCALE[k] * 100));
-      const help = k === 'defense' && v ? _t("вычитается из каждого удара: −{0} у вашего героя", [Combat.armorAt(v)]) : STAT_HELP[k];
+      const help = k === 'defense' && v ? _t("вычитается из каждого удара") + ": " + Combat.armorAt(v) : STAT_HELP[k];
       return `<li class="ic-stat s-${k} ${v ? '' : 'zero'}" title="${String(help).replace(/"/g, '&quot;')}">${uiStatIcon(k,'stat-ic')}<span class="ic-sv">${v ? fmtStat(k, v) : _t("{0}: нет", [Gear.STAT_NAMES[k]])}</span>${delta}
-        <i class="ic-bar"><b style="width:${pct}%"></b></i><small>${k === 'defense' && v ? _t("вычитается из каждого удара: −{0} у вашего героя", [Combat.armorAt(v)]) : STAT_HELP[k]}</small></li>`;
+        <i class="ic-bar"><b style="width:${pct}%"></b></i><small>${help}</small></li>`;
     }).join('');
 
     // Набор: сколько надето у героя и какие бонусы горят.
@@ -1413,7 +1413,7 @@ const Inventory = (() => {
     return `<div class="stat-list fighter-info-grid">${[
       row(N.power, `+${fmt1(stats.power + Combat.levelPower(dmg))}`, (!who && stats.power > 0 ? _t("к каждому удару: +{0} (с Силой уровня +{1})", [fmt1(stats.power + Combat.levelPower(dmg)), fmt1(Combat.levelPower(dmg))]) : _t("к каждому удару: +{0}", [fmt1(stats.power + Combat.levelPower(dmg))])), 'power'),
       row(N.health, `${base + stats.health}`, (!who && stats.health > 0 ? _t("ХП всего: {0} (без вещей {1})", [base + stats.health, base]) : _t("ХП всего: {0}", [base + stats.health])), 'health'),
-      row(N.defense, `−${arm}`, _t("вычитается из каждого удара; не меньше 20% удара"), 'defense'),
+      row(N.defense, String(arm), _t("вычитается из каждого удара; не меньше 20% удара"), 'defense'),
       row(N.initiative, `+${stats.initiative}%`, _t("шанс первого хода"), 'initiative'),
       row(N.ricochet, `${stats.ricochet}%`, stats.ricochet > 0 ? _t("с вероятностью {0}% удар отлетает в нападающего", [stats.ricochet]) : _t("удар отлетает в нападающего: пока нет"), 'ricochet'),
       row(N.block, `${stats.block}%`, stats.block > 0 ? _t("с вероятностью {0}% удар блокируется полностью", [stats.block]) : _t("полный блок удара: пока нет"), 'block'),

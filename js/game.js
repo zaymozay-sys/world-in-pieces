@@ -334,7 +334,7 @@ function renderGear(side) {
   const chips = [];
   const chip = (key, txt, tip) => { const ic = typeof Art !== 'undefined' && Art.has('ui/stat-' + key) ? `<img src="${Art.url('ui/stat-' + key)}" alt="" draggable="false">` : ''; chips.push(`<span class="sc stat-${key}" title="${tip}" aria-label="${tip}: ${txt}">${ic}${txt}</span>`); };
   if (power) chip('power', '+' + power, _t("Сила: столько прибавляется к каждому удару"));
-  if (st.defense) chip('defense', '−' + Combat.armorOf(f), _t("Броня: вычитается из каждого удара"));
+  if (st.defense) chip('defense', String(Combat.armorOf(f)), _t("Броня: вычитается из каждого удара"));
   if (st.block) chip('block', st.block + '%', _t("Блок: шанс полностью отразить удар"));
   if (st.ricochet) chip('ricochet', st.ricochet + '%', _t("Рикошет: шанс вернуть часть удара"));
   if (st.leech && st.leechPower) chip('leech', st.leech + '%/' + st.leechPower + '%', _t("Регенерация: шанс и доля нанесённого урона, возвращаемая здоровьем"));
