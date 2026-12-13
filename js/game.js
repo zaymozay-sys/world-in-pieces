@@ -4876,8 +4876,6 @@ async function toggleFullscreen() {
 fsBtn.addEventListener('click', toggleFullscreen);
 if(host.main){
   document.getElementById('map-fullscreen')?.addEventListener('click',toggleFullscreen);
-  const item=document.querySelector('#more-menu [data-do="fullscreen"]');
-  if(item)item.parentElement.prepend(item);
 }
 if (host.main) document.addEventListener('fullscreenchange', renderFs);
 if (host.main) document.addEventListener('webkitfullscreenchange', renderFs);
