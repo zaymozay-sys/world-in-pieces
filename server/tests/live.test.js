@@ -112,3 +112,15 @@ L.message(5, { t: 'queue', card: card(5) }); assert.ok(!last(5, 'queued'));
   A.ws.close(); B.ws.close(); lv.close(); srv.close();
   console.log('live: все тесты пройдены');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// 2.9.8: new/new uses mastery; mixed and old/old retain legacy rules, including tournament rooms.
+{
+ for(const [a,b,expected] of [[true,true,true],[true,false,false],[false,false,false]]){
+  const core=mk({},()=>{});core.hello(11,'ma',a);core.hello(12,'mb',b);
+  core.message(11,{t:'queue',card:card(91)});core.message(12,{t:'queue',card:card(91)});
+  assert.strictEqual(last(11,'matched').mastery,expected);assert.strictEqual(last(12,'matched').mastery,expected);
+ }
+ const core=mk({},()=>{});core.hello(11,'ma',true);core.hello(12,'mb',true);
+ assert(core.startTour({pid:'ma',card:card(91)},{pid:'mb',card:card(91)},{send:{level:91,seed:1}}));
+ assert.strictEqual(last(11,'matched').mastery,false);assert.strictEqual(last(12,'matched').mastery,false);
+}

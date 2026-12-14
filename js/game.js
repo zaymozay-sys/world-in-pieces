@@ -1378,9 +1378,9 @@ function renderEnemyColumn() {
 
 /* ---------- приём фракции ---------- */
 const CHARGE = Balance.faction.charge;
-// Provisional release candidate, confined to the draft branch until the independent elf result is reviewed.
-const MASTERY_CANDIDATE = Object.freeze({hammerRegion:true,growthCap:8,growthGate:false});
-const masteryOf = side => host.main&&!tourneyFight()&&facOn(side)&&factionOf(side) ? Combat.factionMastery(heroLevelOf(side),MASTERY_CANDIDATE) : null;
+// Final screened candidate. In live battles negotiate the shared rules per room.
+const MASTERY_CANDIDATE = Object.freeze({hammerRegion:true,growthCap:15,growthGate:true});
+const masteryOf = side => host.main&&!tourneyFight()&&(!LIVE||LIVE.mastery)&&facOn(side)&&factionOf(side) ? Combat.factionMastery(heroLevelOf(side),MASTERY_CANDIDATE) : null;
 const growthReady = side => {const f=fighters[side],r=masteryOf(side);return !r ? (f.charge||0)>=CHARGE : Combat.masteryGrowthReady(f,r);};
 // Народ стороны: у героя — выбранный, у тени живого игрока — народ соперника; у существ народа нет.
 const factionOf = (side) => (side === 'left' ? playerFaction() : (fighters.right.shadowHero ? Factions.get(fighters.right.shadowHero.faction) : null));
@@ -1500,7 +1500,7 @@ async function runeHammer(side = 'left') {
 // Ход приём не тратит; если из новых камней сложились линии — они собираются сразу (как после обычного хода).
 async function castGrowth(cell) {
   stopAim();
-  if(!growthReady('left')||over||tourneyFight())return;
+  if(!growthReady('left')||over||tourneyFight()||turnSide!=='left')return;
   if (!grid[cell.r] || !grid[cell.r][cell.c]) { note(_t("Выберите камень, а не пустую клетку")); return; }
   stopTurnTimer();
   if (LIVE) LIVE.net.act({ k: 'fac', i: cell.r * N + cell.c });
@@ -2122,10 +2122,12 @@ const liveCell = (i) => ({ r: Math.floor(i / N), c: i % N });
 // Отпечаток состояния боя, одинаковый для обоих клиентов: порядок бойцов — по ролям (A, B), а не «слева/справа».
 function liveState() {
   if (!LIVE) return '';
+  const legacySt = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg : 0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
   const st = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns + ':' + (b.pct||0) + ':' + (b.masteryRetain?1:0)).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg + ':' + (f.poison.layers||[]).map(l=>[l.turns,l.dmg,l.firstBonus||0].join('/')).join('.') : 0, f.masteryGrowthUsed?1:0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
+  const encode=LIVE.mastery?st:legacySt;
   const A = LIVE.role === 'A' ? fighters.left : fighters.right, B = LIVE.role === 'A' ? fighters.right : fighters.left;
   const g = grid.map((row) => row.map((t) => (t ? t.ti + ':' + t.value : '-')).join(' ')).join('/');
-  return st(A) + '|' + st(B) + '|' + g;
+  return encode(A) + '|' + encode(B) + '|' + g;
 }
 function liveHash() {
   const str = liveState(); let h = 5381;
@@ -2221,7 +2223,7 @@ function liveBegin(cfg) {
     oppCard = Duel.fixedCard(cfg.opp, cfg.fixed.level, cfg.fixed.seed, deps);
   }
   const mine = Duel.toShadow(myCard, slots, known, () => 0.5);
-  livePending = { net: cfg.net, role: cfg.role, first: cfg.first, seed: cfg.seed, fixed: cfg.fixed || null, myGear: { ...Gear.emptyLoadout(), ...mine.gear }, reported: false };
+  livePending = { net: cfg.net, role: cfg.role, first: cfg.first, seed: cfg.seed, fixed: cfg.fixed || null, mastery: !cfg.fixed && cfg.net.mastery === true, myGear: { ...Gear.emptyLoadout(), ...mine.gear }, reported: false };
   cfg.net.on('timeout', (m) => { if (LIVE && m.side === LIVE.role) liveSkipMine(m); });
   cfg.net.on('rating', (m) => { if (m.voucher) setTimeout(() => { try { globalThis.claimLiveRewards && globalThis.claimLiveRewards(); } catch (e) { /* без связи */ } }, 800); try { MapView.toast(_t("Рейтинг: {0} ({1})", [m.elo, (m.delta > 0 ? '+' : '') + m.delta]), 4000); } catch (e) { /* карта закрыта */ } });
   const sh = Duel.toShadow(oppCard, slots, known, () => 0.5);
