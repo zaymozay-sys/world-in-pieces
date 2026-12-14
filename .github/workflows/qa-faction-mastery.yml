@@ -1,0 +1,45 @@
+name: QA faction mastery balance
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-mastery-*'
+      - 'tools/sim.js'
+      - '.github/workflows/qa-faction-mastery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust-board-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and stress test faction board abilities
+        run: |
+          set -o pipefail
+          rustc --edition=2021 -C opt-level=3 tools/faction-mastery-screen.rs -o /tmp/faction-mastery
+          /tmp/faction-mastery 10000 | tee faction-board.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faction-board
+          path: faction-board.csv
+  pve-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Paired seeded PvE battles
+        run: |
+          set -o pipefail
+          node tools/faction-mastery-battles.js ${{ matrix.tier }} 30 | tee faction-pve-${{ matrix.tier }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faction-pve-${{ matrix.tier }}
+          path: faction-pve-${{ matrix.tier }}.json
