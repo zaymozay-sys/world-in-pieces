@@ -1,0 +1,252 @@
+[
+  {
+    "tier": 1,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 1
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 1
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 1
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 1
+      }
+    ]
+  },
+  {
+    "tier": 2,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 4
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 4
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 9
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 4
+      }
+    ]
+  },
+  {
+    "tier": 3,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 13
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 8
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 8
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 8
+      }
+    ]
+  },
+  {
+    "tier": 4,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 12
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 19
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 19
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 12
+      }
+    ]
+  },
+  {
+    "tier": 5,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 16
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 25
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 25
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 16
+      }
+    ]
+  },
+  {
+    "tier": 6,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 31
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 20
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 20
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 20
+      }
+    ]
+  },
+  {
+    "tier": 7,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 24
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 24
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 37
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 24
+      }
+    ]
+  },
+  {
+    "tier": 8,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 43
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 28
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 43
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 28
+      }
+    ]
+  },
+  {
+    "tier": 9,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 32
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 32
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 49
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 49
+      }
+    ]
+  },
+  {
+    "tier": 10,
+    "scenarios": [
+      {
+        "player": "avg",
+        "monster": "rat",
+        "mlvl": 55
+      },
+      {
+        "player": "avg",
+        "monster": "golem",
+        "mlvl": 36
+      },
+      {
+        "player": "good",
+        "monster": "rat",
+        "mlvl": 55
+      },
+      {
+        "player": "good",
+        "monster": "golem",
+        "mlvl": 55
+      }
+    ]
+  }
+]

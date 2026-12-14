@@ -705,7 +705,8 @@ function Battle(hero, mon, player) {
       if (player.items) player.items(S, h, useItem);
       ammoStep();
       if (S.over) return;
-      if (h.fac.ability.id !== 'none' && h.charge >= B.faction.charge) useFaction();
+      const growthGate=FACTION_MASTERY==='hybrid-gate-region'&&h.fac.ability.id==='growth';
+      if (h.fac.ability.id !== 'none' && h.charge >= B.faction.charge && (!growthGate||h.growthUsedTurn!==h.turnNo)) useFaction();
       if (S.over) return;
       const available = h.isPet ? afford('left') : h.magic ? aimOnly() : afford('left');
       const act = player.choose(S, h, available, lockedCells('left'));
@@ -738,7 +739,11 @@ function Battle(hero, mon, player) {
     S.stats.abilities++;
     const mode=FACTION_MASTERY||'legacy', tier=Math.min(9,Math.floor(((h.heroLevel||1)-1)/10));
     const hybrid=mode.startsWith('hybrid'), revised=hybrid&&mode!=='hybrid';
-    if (id === 'growth') {                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
+    if (id === 'growth') {
+      if(mode==='hybrid-gate-region'){
+        if(h.growthUsedTurn===h.turnNo)throw Error('Growth activated twice in one hero turn');
+        h.growthUsedTurn=h.turnNo;
+      }                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
       const gi = TYPES.indexOf(h.fac.gem), G = F.growth;
       let value = G.value;
       for (const [lvl, v] of Object.entries(G.valueFrom)) if ((h.heroLevel || 1) >= Number(lvl)) value = v;
@@ -767,7 +772,11 @@ function Battle(hero, mon, player) {
       h.charge = 0;
       if (Engine.bonusMap(S.typ)) { resolve('left'); if(checkEnd())return; }
       // Hybrid cannot self-fund an immediate second use; retain partial charge.
-      if(hybrid)h.charge=Math.min(revised?(mode.includes('-5-')?5:8):B.faction.charge-1,h.charge);
+      if(hybrid&&mode!=='hybrid-gate-region'){
+        const cap=revised?Number(mode.split('-')[1]):B.faction.charge-1;
+        h.charge=Math.min(cap,h.charge);
+        if(!(h.charge>=0&&h.charge<=cap))throw Error('Growth charge cap violated');
+      }
       if (!S.over && !Engine.hasMoves(S.typ)) fill();
       return;
     } else if (id === 'banner') {
@@ -1229,7 +1238,7 @@ const PLAYERS = {
 
 /* ---------- серия боёв ---------- */
 function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit, factionMastery = 'legacy' } = {}) {
-  if (!['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
+  if (!['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region','hybrid-10-region','hybrid-12-region','hybrid-gate-region'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
   FACTION_MASTERY = factionMastery;
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
