@@ -9,7 +9,8 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
   const p=await b.newPage({locale:'ru-RU'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(url+'#dev-map-village');
-  await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Quests!=='undefined'&&!!Profile.data);
+  // DevJump runs after a delayed load callback. Do not mutate the fixture before it finishes.
+  await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Quests!=='undefined'&&Profile.isSandbox()&&!!Profile.data.faction);
   const result=await p.evaluate(()=>{
    const check=(x,msg)=>{if(!x)throw Error(msg);};
    const rows=[];
@@ -71,10 +72,22 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
    return rows;
   });
   assert.equal(result.length,68);
-  await p.evaluate(()=>{Profile.sandbox(false);if(!Profile.save())throw Error('Profile did not persist');history.replaceState(null,'',location.pathname+location.search);});
-    await p.reload();
+  const saved=await p.evaluate(()=>{
+   history.replaceState(null,'',location.href.split('#')[0]);
+   Profile.sandbox(false);
+   // Never persist debug-only modifiers in the test snapshot.
+   delete Profile.data.testX10;delete Profile.data.testAllSpells;
+   if(!Profile.save())throw Error('Profile did not persist');
+   const raw=JSON.parse(localStorage.getItem('gem-match-profile-v2'));
+   return {quests:Object.keys(raw.quests||{}).filter(k=>raw.quests[k]).sort(),coins:raw.coins};
+  });
+  assert.equal(saved.quests.length,34,'all completed quests must be on disk before reload');
+  await p.reload();
   await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Quests!=='undefined');
-  assert.equal(await p.evaluate(()=>Quests.LIST.filter(q=>Profile.data.quests[q.id]&&!Quests.canClaim(Profile.data,q.id)).length),34);
+  const loaded=await p.evaluate(()=>({quests:Quests.LIST.filter(q=>Profile.data.quests[q.id]&&!Quests.canClaim(Profile.data,q.id)).map(q=>q.id).sort(),coins:Profile.data.coins,sandbox:Profile.isSandbox()}));
+  assert.equal(loaded.sandbox,false,'normal reload must not re-enter DevJump');
+  assert.deepEqual(loaded.quests,saved.quests,'claimed quest IDs must survive reload');
+  assert.equal(loaded.coins,saved.coins,'reward coins must survive reload');
   assert.deepEqual(errors,[]);
   console.log('Quest rewards: '+result.length+' actual Profile claims, 34 unique quests, 4 chains, reload and duplicate prevention OK');
   for(const row of result)console.log(JSON.stringify(row));
