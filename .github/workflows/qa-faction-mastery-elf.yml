@@ -1,0 +1,31 @@
+name: QA faction mastery elf recharge
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-mastery-elf.js'
+      - 'tools/faction-mastery-calibration.json'
+      - '.github/workflows/qa-faction-mastery-elf.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  elf-recharge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independent focused recharge battles
+        run: |
+          set -o pipefail
+          node tools/faction-mastery-elf.js ${{ matrix.tier }} 200 | tee elf-recharge-${{ matrix.tier }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elf-recharge-${{ matrix.tier }}
+          path: elf-recharge-${{ matrix.tier }}.json
