@@ -1,6 +1,19 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "+{0}% к урону на 3 ваших хода": "+{0}% damage for 3 of your turns",
+  "Дополнительное действие не сокращает длительность.": "Extra actions do not reduce the duration.",
+  "До трёх камней превращаются в обсидиан: {0} x5, остальные x3.": "Up to three gems turn into obsidian: {0} x5, the others x3.",
+  "Сначала рядом с наибольшим скоплением обсидиана.": "Prioritises the largest cluster of obsidian.",
+  "До {0} камней становятся изумрудами x{1}. Готовые линии собираются сразу.": "Up to {0} gems turn into x{1} emeralds. Completed lines are collected immediately.",
+  "Один раз до передачи хода.": "Once before passing the turn.",
+  "Возвращает до {0} единиц заряда.": "Retains up to {0} charge.",
+  "Яд: урон в начале каждого из 3 ходов противника. До 3 независимых слоёв.": "Poison: damage at the beginning of each of 3 enemy turns. Up to 3 independent layers.",
+  "Урон нового слоя: {0}; первый тик: +{1}%.": "New layer damage: {0}; first tick: +{1}%.",
+  "{0} — Выберите камень": "{0} — Choose a gem",
+  "{0}: Ядовитый укус — {1} урона за ход, первый тик {2}": "{0}: Venom bite — {1} damage per turn, first tick {2}",
+  "Яд ×{0}: следующий тик — {1} ХП": "Poison ×{0}: next tick — {1} HP",
+  "До следующего хода": "Until the next turn",
   "Выберите цвет и замену. Обсидиан не меняется. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.": "Choose a colour and its replacement. Obsidian is unchanged. Line bonus up to ×2. First 24 mana in full, then half. Up to 40 across all cascades. Once before passing the turn.",
   "Один случайный цвет меняется на другой, кроме обсидиана. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.": "One random colour changes into another, excluding obsidian. Line bonus up to ×2. First 24 mana in full, then half. Up to 40 across all cascades. Once before passing the turn.",
   "Прилив снова доступен после хода противника.": "Tide becomes available after the opponent’s turn.",

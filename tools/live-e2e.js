@@ -44,7 +44,7 @@ const DRIVER = require('./e2e-driver');
     await page.addInitScript((u) => { localStorage.setItem('wip-sync-off', '0'); window.__LIVE_DEBUG = true; }, base);
     await page.addInitScript(DRIVER);
     await page.goto(base + '/index.html'); await page.waitForTimeout(3500);
-    await page.evaluate(({ name, faction, level }) => { Profile.data.name = name; Profile.data.faction = faction; Profile.data.gender = 'm'; if (level > 1) Profile.data.xp = level; Profile.data.wins = Math.max(Profile.data.wins || 0, 10); Profile.save(); }, { name, faction, level });
+    await page.evaluate(({ name, faction, level, target }) => { Profile.data.name = name; Profile.data.faction = faction; Profile.data.gender = 'm'; if(target>0)Profile.data.xp=Hero.totalFor(target); else if (level > 1) Profile.data.xp = level; Profile.data.wins = Math.max(Profile.data.wins || 0, 10); Profile.save(); }, { name, faction, level, target:Number(process.env.LEVEL)||0 });
     return { page, errs, name };
   };
   const FORCE = process.env.FORCE ? process.env.FORCE.split(',') : null;
@@ -70,6 +70,9 @@ const DRIVER = require('./e2e-driver');
       }
     }
     for (const P of [A, B]) await P.page.waitForFunction(() => typeof liveActive !== 'undefined' && liveActive && inBattle, null, { timeout: 30000 });
+    if(process.env.REQUIRE_FACS==='1'){
+      for(const P of [A,B])await P.page.evaluate(()=>{fighters.left.charge=Factions.CHARGE;fighters.right.charge=Factions.CHARGE;});
+    }
     for (const P of [A, B]) await P.page.evaluate(([spells, force, facs]) => window.__drive({ spells, force, facs }), [true, FORCE, !!process.env.FACS]);
     const SC = process.env.SCENARIO || '';
     if (SC) {
@@ -103,7 +106,13 @@ const DRIVER = require('./e2e-driver');
     console.log('бой', n, 'Аня:', JSON.stringify({ win: ra.win, hp: ra.hp, ov: ra.overlay.slice(0, 40) }), 'Боря:', JSON.stringify({ win: rb.win, hp: rb.hp, ov: rb.overlay.slice(0, 40) }));
     console.log('  заклинания:', JSON.stringify(ra.spells), JSON.stringify(rb.spells));
     const good = (ra.win !== rb.win) && !/прерван/.test(ra.overlay + rb.overlay) && ra.hp[0] === rb.hp[1] && ra.hp[1] === rb.hp[0];
-    if (!good) { okAll = false; console.log('РАСХОЖДЕНИЕ', JSON.stringify(ra), JSON.stringify(rb)); }
+    if (!good || ra.desync || rb.desync) { okAll = false; console.log('РАСХОЖДЕНИЕ', JSON.stringify(ra), JSON.stringify(rb)); }
+    if(process.env.REQUIRE_FACS==='1'){
+      for(const [result,id] of [[ra,FACS[0]],[rb,FACS[1]]]){
+        const ability={human:'banner',dwarf:'hammer',elf:'growth',lizard:'venom'}[id];
+        if(!result.spells['fac '+ability]){okAll=false;console.error('No mastery action',id,result.spells);}
+      }
+    }
     for (const P of [A, B]) await P.page.evaluate(() => { clearInterval(window.__timer); MapView.returnFromBattle(Combat.enemyDefeated(fighters.right) ? 'win' : 'loss'); });
     await A.page.waitForTimeout(800);
     // серверные награды: квитанция гасится один раз и меняет счёт арены у обоих

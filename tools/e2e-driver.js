@@ -10,10 +10,11 @@ window.__drive = (opts) => {
       if (turnSide !== 'left' || busy || aiming) return;
       const f = fighters.left, v = Combat.aiView(f, fighters.right);
       const afford = f.magic ? {} : Object.fromEntries(Object.keys(MAGICS).map((k) => [k, ['lightning','fire','square','transmute','heal','chaos','pierce','strike','mirror','tide','sacrifice','temper'].includes(k) && opts.spells && spellOpen(k) && canAffordMagic('left', k) && Combat.preparedSpellAvailable(f, k)]));
-      if (opts.facs && (f.charge || 0) >= CHARGE) {
-        const id = playerFaction().ability.id; log.push('fac ' + id);
+      if (opts.facs && (f.charge || 0) >= Factions.CHARGE && !f.masteryGrowthUsed) {
+        const id = playerFaction().ability.id;
         if (id === 'growth') { toggleAim('growth'); let cell = null; for (let r = 0; r < N && !cell; r++) for (let c = 0; c < N; c++) if (grid[r][c]) { cell = { r, c }; break; } if (cell) await castGrowth(cell); else stopAim(); }
         else await useFactionAbility();
+        log.push('fac ' + id);
         await new Promise((r) => setTimeout(r, 100));
       }
       if (opts.force) {

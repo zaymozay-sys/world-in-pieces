@@ -1405,8 +1405,16 @@ function renderFactionButton() {
   btn.classList.toggle('ready', ready && !on);
   btn.classList.toggle('on', on);
   // Подпись на кнопке убрана (экономит место в бою) — название, описание и заряд уходят в title при наведении.
-  btn.title = on ? _t("{0} — Выберите столбец", [fac.ability.name])
-    : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [fac.ability.name, fac.ability.desc, GEM_NAMES[fac.gem], charge, CHARGE]);
+  let desc=fac.ability.desc;
+  if(rules){
+    const id=fac.ability.id;
+    if(id==='banner')desc=_t("+{0}% к урону на 3 ваших хода",[rules.bannerPct])+(rules.bannerRetainExtra?' '+_t("Дополнительное действие не сокращает длительность."):'');
+    if(id==='hammer')desc=_t("До трёх камней превращаются в обсидиан: {0} x5, остальные x3.",[rules.hammerHigh])+(rules.hammerRegion?' '+_t("Сначала рядом с наибольшим скоплением обсидиана."):'');
+    if(id==='growth')desc=_t("До {0} камней становятся изумрудами x{1}. Готовые линии собираются сразу.",[rules.tier>=2?4:3,rules.growthValue])+' '+(rules.growthGate?_t("Один раз до передачи хода."):_t("Возвращает до {0} единиц заряда.",[rules.growthCap]));
+    if(id==='venom')desc=_t("Яд: урон в начале каждого из 3 ходов противника. До 3 независимых слоёв.")+' '+_t("Урон нового слоя: {0}; первый тик: +{1}%.",[Math.ceil(rules.venomBase*f.dmg+0.25*Combat.power(f)),Math.round(rules.venomFirst*100)]);
+  }
+  btn.title = on ? _t("{0} — Выберите камень", [fac.ability.name])
+    : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [fac.ability.name, desc, GEM_NAMES[fac.gem], charge, CHARGE]);
   btn.innerHTML = `${spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
     <i class="charge"><b style="width:${Math.round(charge / CHARGE * 100)}%"></b></i>`;
   if(rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
@@ -1441,8 +1449,9 @@ async function useFactionAbility(side = 'left') {
     const pz = rules?Combat.masteryVenom(foe,Combat.power(f),f.dmg,rules):Combat.addVenomLayer(foe, dmg, F.venom.turns);
     showFloat(other(side), _t("Яд!"), 'venom');
     SND.transmute();
-    logEvent(side, _t("{0}: Ядовитый укус — {1} урона в начале каждого из {2 хода|ходов|ходов} противника", [f.name, pz.layers[pz.layers.length-1].dmg, F.venom.turns]));
-    if (side === 'left') note(pz.layers.length > 1 ? _t("Яд ×{0}: {1} будет терять по {2} ХП за ход", [pz.layers.length, foe.name, pz.dmg]) : _t("Яд: {0} будет терять по {1} ХП {2}", [foe.name, pz.dmg, `${F.venom.turns} ${turnsWord(F.venom.turns)}`]));
+    const layer=pz.layers[pz.layers.length-1];
+    logEvent(side,_t("{0}: Ядовитый укус — {1} урона за ход, первый тик {2}",[f.name,layer.dmg-(layer.firstBonus||0),layer.dmg]));
+    if(side==='left')note(_t("Яд ×{0}: следующий тик — {1} ХП",[pz.layers.length,pz.dmg]));
   } else if (id === 'hammer') {
     const keep = busy;
     busy = true;
@@ -2113,7 +2122,7 @@ const liveCell = (i) => ({ r: Math.floor(i / N), c: i % N });
 // Отпечаток состояния боя, одинаковый для обоих клиентов: порядок бойцов — по ролям (A, B), а не «слева/справа».
 function liveState() {
   if (!LIVE) return '';
-  const st = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg : 0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
+  const st = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns + ':' + (b.pct||0) + ':' + (b.masteryRetain?1:0)).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg + ':' + (f.poison.layers||[]).map(l=>[l.turns,l.dmg,l.firstBonus||0].join('/')).join('.') : 0, f.masteryGrowthUsed?1:0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
   const A = LIVE.role === 'A' ? fighters.left : fighters.right, B = LIVE.role === 'A' ? fighters.right : fighters.left;
   const g = grid.map((row) => row.map((t) => (t ? t.ti + ':' + t.value : '-')).join(' ')).join('/');
   return st(A) + '|' + st(B) + '|' + g;
