@@ -1,6 +1,12 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Умения четырёх народов развиваются при смене цвета героя.": "The four peoples' abilities evolve as the hero reaches each new colour.",
+  "Знамя сохраняет длительность при дополнительных действиях с 51-го уровня.": "Banner retains its duration on extra actions from level 51.",
+  "Рунный молот улучшает номиналы обсидиана и выбирает область с 51-го уровня.": "Rune Hammer improves obsidian values and prioritises a cluster from level 51.",
+  "Дикий рост сохраняет заряд, но доступен один раз до передачи хода.": "Wild Growth retains charge but can be used only once before passing the turn.",
+  "Ядовитый укус усиливает первый тик с 51-го уровня.": "Venom Bite strengthens the first tick from level 51.",
+  "Новые правила сетевого боя включаются только при поддержке обоими клиентами и сервером.": "New online battle rules are enabled only when both clients and the server support them.",
   "+{0}% к урону на 3 ваших хода": "+{0}% damage for 3 of your turns",
   "Дополнительное действие не сокращает длительность.": "Extra actions do not reduce the duration.",
   "До трёх камней превращаются в обсидиан: {0} x5, остальные x3.": "Up to three gems turn into obsidian: {0} x5, the others x3.",

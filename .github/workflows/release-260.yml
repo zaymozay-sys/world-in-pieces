@@ -1,4 +1,4 @@
-name: Выпуск 2.9.7
+name: Выпуск 2.9.8
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-297-${{ github.ref }}
+  group: release-298-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -92,51 +92,70 @@ jobs:
           name: bestiary-journal-preview
           path: test-results/bestiary-journal/*.png
           if-no-files-found: error
+      - name: Умения народов в браузере
+        run: node tests/mastery-browser.e2e.js
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.9.7"
+          test "$(node -p "require('./package.json').version")" = "2.9.8"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.9.7') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.9.8') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/background-catalog.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.9.7.zip
-          unzip -tq world-in-pieces-2.9.7.zip
-          sha256sum world-in-pieces-2.9.7.zip > world-in-pieces-2.9.7.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.9.8.zip
+          unzip -tq world-in-pieces-2.9.8.zip
+          sha256sum world-in-pieces-2.9.8.zip > world-in-pieces-2.9.8.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.9.7-candidate
+          name: world-in-pieces-2.9.8-candidate
           path: |
-            world-in-pieces-2.9.7.zip
-            world-in-pieces-2.9.7.zip.sha256
+            world-in-pieces-2.9.8.zip
+            world-in-pieces-2.9.8.zip.sha256
           if-no-files-found: error
 
+
+  mastery-pvp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        factions: ['elf,dwarf','human,lizard']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npx playwright install --with-deps chromium
+      - run: LEVEL=91 FACS="${{ matrix.factions }}" REQUIRE_FACS=1 node tools/live-e2e.js 1
 
   publish:
     name: Публикация проверенного релиза
     if: github.ref == 'refs/heads/main'
-    needs: [candidate, benchmark]
+    needs: [candidate, benchmark, mastery-pvp]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.9.7-candidate
+          name: world-in-pieces-2.9.8-candidate
       - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.9.7.zip
-          sha256sum -c world-in-pieces-2.9.7.zip.sha256
-          if gh release view v2.9.7 >/dev/null 2>&1; then
-            echo 'Релиз v2.9.7 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.9.8.zip
+          sha256sum -c world-in-pieces-2.9.8.zip.sha256
+          if gh release view v2.9.8 >/dev/null 2>&1; then
+            echo 'Релиз v2.9.8 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.7" >/dev/null 2>&1; then
-            echo 'Тег v2.9.7 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.8" >/dev/null 2>&1; then
+            echo 'Тег v2.9.8 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.7 world-in-pieces-2.9.7.zip world-in-pieces-2.9.7.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.7" --notes "Прилив сохраняет дополнительный ход, собирает до 40 маны за все каскады и повторно доступен после передачи хода."
+          gh release create v2.9.8 world-in-pieces-2.9.8.zip world-in-pieces-2.9.8.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.8" --notes "Развитие умений народов, Дикий рост один раз до передачи хода, общие боевые правила и совместимость PvP."

@@ -40,7 +40,7 @@ const DRIVER = require('./e2e-driver');
   const br = await browser.launch();
   const mkPage = async (name, faction, level) => {
     const ctx = await br.newContext({ viewport: { width: 1000, height: 800 } }); const page = await ctx.newPage();
-    const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push('console: ' + m.text()); });
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('response', async r => { if(r.status()>=400 && r.status()!==404) { try { console.error('HTTP_DIAGNOSTIC',r.status(),r.request().method(),new URL(r.url()).pathname,(await r.text()).slice(0,400)); } catch(e) { console.error('HTTP_DIAGNOSTIC',r.status(),r.request().method(),new URL(r.url()).pathname); } } }); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push('console: ' + m.text()); });
     await page.addInitScript((u) => { localStorage.setItem('wip-sync-off', '0'); window.__LIVE_DEBUG = true; }, base);
     await page.addInitScript(DRIVER);
     await page.goto(base + '/index.html'); await page.waitForTimeout(3500);
