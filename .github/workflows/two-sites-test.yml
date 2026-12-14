@@ -1,0 +1,24 @@
+name: Test static games deployment
+on:
+  push:
+    branches: [infra/two-sites]
+    paths: ['deploy/**', '.github/workflows/two-sites-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m unittest -v test_deploy.py
+        working-directory: deploy
+      - name: Validate Nginx template in isolation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nginx
+          printf 'events {}\nhttp { include /etc/nginx/mime.types; include %s/deploy/nginx-games.conf; }\n' "$GITHUB_WORKSPACE" >/tmp/wip-nginx.conf
+          sudo nginx -t -c /tmp/wip-nginx.conf
