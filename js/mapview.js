@@ -557,7 +557,7 @@ const MapView = (() => {
     // Верхний край обводки основания ниже рисунка даже с учётом толщины линии.
     const base = sp.boss || sp.zone ? 17 : 12;
     return `<ellipse cy="${base}" rx="22" ry="7" fill="none" stroke="${ring}" stroke-width="2.4" stroke-dasharray="5 3" opacity=".9"/><ellipse cy="${base}" rx="17" ry="5" fill="none" stroke="${col}" stroke-width="2.2"/>` +
-      `<image href="${Art.url(key)}" x="${ox}" y="${oy}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`;
+      `<image href="${Art.url(key)}" x="${ox}" y="${oy}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 0 0.65px rgba(255,255,255,.9)) drop-shadow(0 0 0.65px rgba(255,255,255,.65)) drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`;
   }
   function monsterArt(sp) {
     const art = sp.boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', Tiers.get(sp.tier).color) : MonsterArt.bust(sp.species, sp.tier);
@@ -641,7 +641,7 @@ const MapView = (() => {
         <ellipse cy="18" rx="15" ry="4" fill="#000" opacity=".45"/>
         <g class="bob" style="animation-delay:${-((sp.guest ? sp.idx : sp.id) % 7) * 0.37}s">
           ${fig ? figureToken(fig, sp, col) : `<circle r="21" fill="#1b1c20"/><g clip-path="url(#clip-token)">${monsterArt(sp)}</g>${castleArmour(sp)}
-          <circle r="${sp.boss || sp.zone ? 22 : 21}" fill="none" stroke="${col}" stroke-width="${sp.boss || sp.zone ? 2 : 3}"/>`}${!fig && (sp.boss || sp.zone) ? ((cr) => `<circle r="25" fill="none" stroke="${cr}" stroke-width="2.5" stroke-dasharray="5 3"/><path class="boss-crown" d="M-11 -22 L-7 -31 L-2 -24 L0 -33 L2 -24 L7 -31 L11 -22Z" fill="${cr}" stroke="#3a2a08" stroke-width="1.2"/>`)(sp.zone ? '#c9d3e6' : '#f2c94c') : ''}${elite ? '<circle r="24.5" fill="none" stroke="#f2c94c" stroke-width="2"/><g class="elite-star" transform="translate(-15 -15)"><circle r="7.5" fill="#2a1f05" stroke="#f2c94c" stroke-width="1.3"/><path d="M0 -4.6 L1.3 -1.4 L4.6 -1.4 L2 0.7 L2.9 4 L0 2.1 L-2.9 4 L-2 0.7 L-4.6 -1.4 L-1.3 -1.4Z" fill="#f2c94c"/></g>' : ''}
+          <circle r="${sp.boss || sp.zone ? 22 : 21}" fill="none" stroke="${col}" stroke-width="${sp.boss || sp.zone ? 2 : 3}"/>`}${!fig && (sp.boss || sp.zone) ? ((cr) => `<circle r="25" fill="none" stroke="${cr}" stroke-width="2.5" stroke-dasharray="5 3"/><path class="boss-crown" d="M-11 -22 L-7 -31 L-2 -24 L0 -33 L2 -24 L7 -31 L11 -22Z" fill="${cr}" stroke="#3a2a08" stroke-width="1.2"/>`)(sp.zone ? '#c9d3e6' : '#f2c94c') : ''}${elite ? (fig ? '' : '<circle r="24.5" fill="none" stroke="#f2c94c" stroke-width="2"/>') + '<g class="elite-star" transform="translate(' + (fig ? '-29 -36' : '-15 -15') + ')"><circle r="7.5" fill="#2a1f05" stroke="#f2c94c" stroke-width="1.3"/><path d="M0 -4.6 L1.3 -1.4 L4.6 -1.4 L2 0.7 L2.9 4 L0 2.1 L-2.9 4 L-2 0.7 L-4.6 -1.4 L-1.3 -1.4Z" fill="#f2c94c"/></g>' : ''}
           ${lvlBadge(T, col, HexMap.lvlOf(sp), !!(sp.boss || sp.zone))}${sp.leader ? '<g class="leader-mark" transform="translate(-15 -16)"><circle r="7" fill="#c9a24a" stroke="#fff3c4" stroke-width="1.2"/><path d="M-4 2 L-4 -2 L-2 0 L0 -3 L2 0 L4 -2 L4 2 Z" fill="#3a2a08"/></g>' : ''}
         </g></g>`);
     }
