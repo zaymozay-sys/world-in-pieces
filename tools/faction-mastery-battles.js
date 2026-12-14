@@ -13,7 +13,7 @@ for(const faction of ['human','dwarf','elf','lizard']){
     const shared={faction,level,tier,mlvl:level,monster,n,player:'avg',seedBase:294,pairedFactions:true,
       aiLevel:Math.min(65,20+tier*5),gear:()=>sim.typicalGear(level)};
     const modes={};
-    for(const mode of ['legacy','numeric','hybrid']){
+    for(const mode of ['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region']){
       const r=sim.simulate({...shared,factionMastery:mode});
       for(const key of ['win','draws','actions','rounds','abilities','heroDmgPerAct','hpLeft'])assert(Number.isFinite(r[key]),key);
       assert(r.win>=0&&r.win<=1&&r.draws>=0&&r.draws<=1);
@@ -22,4 +22,4 @@ for(const faction of ['human','dwarf','elf','lizard']){
     results.push({level,tier,faction,monster,n,modes,deltaHybrid:modes.hybrid.win-modes.legacy.win,deltaNumeric:modes.numeric.win-modes.legacy.win});
   }
 }
-console.log(JSON.stringify({tier,level,n,seed:294,battles:n*results.length*3,scope:'PvE simulator, fixed AI search depth, paired starting RNG; not browser/PvP parity',results},null,2));
+console.log(JSON.stringify({tier,level,n,seed:294,battles:n*results.length*7,scope:'PvE simulator, fixed AI search depth, paired starting RNG; not browser/PvP parity',results},null,2));

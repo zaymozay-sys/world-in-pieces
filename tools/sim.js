@@ -243,7 +243,7 @@ function Battle(hero, mon, player) {
 
   // QA only: hybrid banner retains duration on a bonus action.
   function finishFactionAction(side, extra) {
-    const f=S.f[side], keep=FACTION_MASTERY==='hybrid'&&side==='left'&&hero.faction==='human'&&hero.heroLevel>=51
+    const f=S.f[side], keep=FACTION_MASTERY.startsWith('hybrid')&&side==='left'&&hero.faction==='human'&&hero.heroLevel>=51
       ? f.buffs.filter(b=>b.kind==='banner').map(b=>[b,b.turns]) : [];
     const result=Combat.finishAction(f,extra);
     if(result.extra)for(const [b,turns] of keep){b.turns=turns;if(!f.buffs.includes(b))f.buffs.push(b);}
@@ -473,7 +473,7 @@ function Battle(hero, mon, player) {
     if (f.poison && f.poison.turns > 0) {
       const dmg=Combat.tickPoison(f.poison);
       // QA: first-tick-only bonus expires independently on each surviving layer.
-      if(FACTION_MASTERY==='hybrid'&&f.poison.layers){for(const l of f.poison.layers){if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;}}f.poison.dmg=f.poison.layers.reduce((n,l)=>n+l.dmg,0);}
+      if(FACTION_MASTERY.startsWith('hybrid')&&f.poison.layers){for(const l of f.poison.layers){if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;}}f.poison.dmg=f.poison.layers.reduce((n,l)=>n+l.dmg,0);}
       Combat.hit(h, f, dmg, true, rand);
       S.stats.heroDmg += dmg;
       if (checkEnd()) return;
@@ -737,6 +737,7 @@ function Battle(hero, mon, player) {
     const h = S.f.left, id = h.fac.ability.id, F = B.faction;
     S.stats.abilities++;
     const mode=FACTION_MASTERY||'legacy', tier=Math.min(9,Math.floor(((h.heroLevel||1)-1)/10));
+    const hybrid=mode.startsWith('hybrid'), revised=hybrid&&mode!=='hybrid';
     if (id === 'growth') {                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
       const gi = TYPES.indexOf(h.fac.gem), G = F.growth;
       let value = G.value;
@@ -752,10 +753,10 @@ function Battle(hero, mon, player) {
       const r0 = Math.floor(best / N), c0 = best % N, picks = [best];
       const near = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dr, dc]) => [r0 + dr, c0 + dc]).filter(([r, c]) => r >= 0 && c >= 0 && r < N && c < N && S.typ[r * N + c] >= 0);
       if(best<0)return;
-      const count=mode==='legacy'||tier<2?G.stones:G.stones+((mode==='hybrid'&&tier===9)||rand()<(tier-1)/10?1:0);
+      const count=mode==='legacy'||tier<2?G.stones:G.stones+((hybrid&&tier===9)||rand()<(tier-1)/10?1:0);
       while (picks.length < count && near.length) {
         let k;
-        if(mode==='hybrid'&&tier>=3&&picks.length<=(tier>=5?2:1)){
+        if(hybrid&&tier>=3&&picks.length<=(tier>=5?2:1)){
           let score=-1;k=0;
           for(let j=0;j<near.length;j++){const t=S.typ.slice(),v=S.val.slice();const [r,c]=near[j];for(const i of [...picks,r*N+c]){t[i]=gi;v[i]=value;}
             const g=Engine.resolve(t,v,[0,0,0,0],ONYX);if(g[gi]>score){score=g[gi];k=j;}}
@@ -766,30 +767,34 @@ function Battle(hero, mon, player) {
       h.charge = 0;
       if (Engine.bonusMap(S.typ)) { resolve('left'); if(checkEnd())return; }
       // Hybrid cannot self-fund an immediate second use; retain partial charge.
-      if(mode==='hybrid')h.charge=Math.min(B.faction.charge-1,h.charge);
+      if(hybrid)h.charge=Math.min(revised?(mode.includes('-5-')?5:8):B.faction.charge-1,h.charge);
       if (!S.over && !Engine.hasMoves(S.typ)) fill();
       return;
     } else if (id === 'banner') {
-      h.buffs.push({ kind: 'banner', pct: F.banner.pct+(mode==='numeric'?2*tier:mode==='hybrid'?tier:0), turns: F.banner.turns });
+      h.buffs.push({ kind: 'banner', pct: F.banner.pct+(mode==='numeric'?2*tier:hybrid?tier:0), turns: F.banner.turns });
     } else if (id === 'venom') {
       const d=mode==='legacy'?Combat.venomTick(Combat.power(h),h.dmg):Math.ceil((F.venom.base+tier*(mode==='numeric'?0.1:0.05))*h.dmg+0.25*Combat.power(h));
-      const first=mode==='hybrid'?Math.ceil(d*(tier>=9?0.5:tier>=5?0.25:0)):0;
+      const first=hybrid?Math.ceil(d*(tier>=9?0.5:tier>=5?0.25:0)):0;
       const p=Combat.addVenomLayer(S.f.right,d+first,F.venom.turns);
       if(first)p.layers[p.layers.length-1].firstBonus=first;
     } else if (id === 'hammer') {
       const cand = [];
       for (let i = 0; i < 36; i++) if (S.typ[i] >= 0 && S.typ[i] !== ONYX) cand.push(i);
-      if(mode==='hybrid'&&tier>=5){
+      let preferred=null;
+      if(hybrid&&tier>=5&&(!revised||mode.endsWith('-region'))){
         const region=(j,i)=>Math.abs(Math.floor(j/N)-Math.floor(i/N))<=1&&Math.abs(j%N-i%N)<=1;
         let center=0,score=-1;
         for(let i=0;i<36;i++){let v=0;for(let j=0;j<36;j++)if(region(j,i)&&S.typ[j]===ONYX)v++;if(v>score){score=v;center=i;}}
-        for(let i=cand.length-1;i>=0;i--)if(!region(cand[i],center))cand.splice(i,1);
+        if(revised)preferred=new Set(cand.filter(j=>region(j,center)));
+        else for(let i=cand.length-1;i>=0;i--)if(!region(cand[i],center))cand.splice(i,1);
       }
       let n = 0;
       while (n < F.hammer.stones && cand.length) {
-        const i = cand.splice(ri(cand.length), 1)[0];
+        const local=preferred?cand.filter(j=>preferred.has(j)):[];
+        const i=local.length?local[ri(local.length)]:cand[ri(cand.length)];
+        cand.splice(cand.indexOf(i),1);
         if (Engine.makesLine(S.typ, i, ONYX)) continue;
-        const p=tier*20,up=mode==='hybrid'?n<(tier>=9?3:tier>=7?2:tier>=3?1:0):mode==='numeric'&&(n<Math.floor(p/100)||(n===Math.floor(p/100)&&rand()<p%100/100));
+        const p=tier*20,up=hybrid?n<(tier>=9?3:tier>=7?2:tier>=3?1:0):mode==='numeric'&&(n<Math.floor(p/100)||(n===Math.floor(p/100)&&rand()<p%100/100));
         S.typ[i] = ONYX; S.val[i] = up?5:F.hammer.value; n++;
       }
       if (!Engine.hasMoves(S.typ)) fill();
@@ -1224,7 +1229,7 @@ const PLAYERS = {
 
 /* ---------- серия боёв ---------- */
 function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit, factionMastery = 'legacy' } = {}) {
-  if (!['legacy','numeric','hybrid'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
+  if (!['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
   FACTION_MASTERY = factionMastery;
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
