@@ -38,7 +38,16 @@ jobs:
       - run: node tests/solo-daily-audit.test.js
       - run: node tests/solo-story-claims.test.js
       - run: npx playwright install --with-deps chromium
-      - run: node tests/solo-quests-reward.e2e.js
+      - name: Quest persistence on file origin
+        run: node tests/solo-quests-reward.e2e.js
+      - name: Quest persistence on HTTP origin
+        if: always()
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/quest-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          WIP_URL=http://127.0.0.1:8765/index.html node tests/solo-quests-reward.e2e.js
       - run: node tests/medals.test.js
       - run: node tests/solo-medal-migration.test.js
       - run: node tests/solo-medal-relics.e2e.js
