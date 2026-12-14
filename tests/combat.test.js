@@ -546,3 +546,18 @@ console.log('combat: все тесты пройдены');
  assert.equal(fallback.length,3);
  assert.deepEqual(fallback.map(p=>p.i).sort((a,b)=>a-b),[30,31,33]);
 }
+
+{
+ const E=require('../js/engine.js'), rules=Combat.factionMastery(91);
+ const typ=Array.from({length:36},(_,i)=>(Math.floor(i/6)+i%6)%4), val=Array(36).fill(1);
+ const picks=Combat.masteryGrowthPicks(typ,val,14,2,3,rules,E.resolve,()=>0.3);
+ assert.equal(picks.length,4);assert.equal(new Set(picks).size,4);
+ assert.deepEqual(picks,Combat.masteryGrowthPicks(typ,val,14,2,3,rules,E.resolve,()=>0.3));
+ const f=fighter({buffs:[{kind:'banner',pct:55,turns:3,masteryRetain:true}]});
+ Combat.finishAction(f,true);assert.equal(f.buffs[0].turns,3);
+ Combat.finishAction(f,false);assert.equal(f.buffs[0].turns,2);
+ f.haste=true;Combat.finishAction(f,false);assert.equal(f.buffs[0].turns,2);
+ const target=fighter();const p=Combat.masteryVenom(target,0,1,rules);
+ const base=Math.ceil(rules.venomBase),first=Math.ceil(base*.5);
+ assert.equal(Combat.tickPoison(p),base+first);assert.equal(Combat.tickPoison(p),base);assert.equal(Combat.tickPoison(p),base);
+}
