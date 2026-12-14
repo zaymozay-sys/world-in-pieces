@@ -27,7 +27,16 @@ def sha256(path):
 
 
 def mkdir(path):
+    # Parent directories must also be traversable by the unprivileged web server.
+    # A restrictive deployment user's umask must not create inaccessible parents.
+    missing = []
+    parent = path
+    while not parent.exists():
+        missing.append(parent)
+        parent = parent.parent
     path.mkdir(parents=True, exist_ok=True, mode=0o755)
+    for directory in reversed(missing):
+        directory.chmod(0o755)
 
 
 def verified_checksum(archive, checksum):
