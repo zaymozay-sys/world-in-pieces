@@ -71,6 +71,7 @@ const DRIVER = require('./e2e-driver');
     }
     for (const P of [A, B]) await P.page.waitForFunction(() => typeof liveActive !== 'undefined' && liveActive && inBattle, null, { timeout: 30000 });
     if(process.env.REQUIRE_FACS==='1'){
+      for(const P of [A,B]){const negotiated=await P.page.evaluate(()=>liveState().split('|')[0].split(',').length);console.log('Mastery room state fields',negotiated);if(negotiated<16)throw Error('Mastery not negotiated');}
       for(const P of [A,B])await P.page.evaluate(()=>{fighters.left.charge=Factions.CHARGE;fighters.right.charge=Factions.CHARGE;});
     }
     for (const P of [A, B]) await P.page.evaluate(([spells, force, facs]) => window.__drive({ spells, force, facs }), [true, FORCE, !!process.env.FACS]);

@@ -694,7 +694,7 @@ function Battle(hero, mon, player) {
       if (player.items) player.items(S, h, useItem);
       ammoStep();
       if (S.over) return;
-      if (h.fac.ability.id !== 'none' && h.charge >= B.faction.charge) useFaction();
+      if (h.fac.ability.id !== 'none' && h.charge >= B.faction.charge && (h.fac.ability.id!=='growth'||Combat.masteryGrowthReady(h,Combat.factionMastery(h.heroLevel)))) useFaction();
       if (S.over) return;
       const available = h.isPet ? afford('left') : h.magic ? aimOnly() : afford('left');
       const act = player.choose(S, h, available, lockedCells('left'));
@@ -723,12 +723,10 @@ function Battle(hero, mon, player) {
   }
 
   function useFaction() {
-    const h = S.f.left, id = h.fac.ability.id, F = B.faction;
+    const h = S.f.left, id = h.fac.ability.id, F = B.faction, rules=Combat.factionMastery(h.heroLevel);
     S.stats.abilities++;
     if (id === 'growth') {                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
-      const gi = TYPES.indexOf(h.fac.gem), G = F.growth;
-      let value = G.value;
-      for (const [lvl, v] of Object.entries(G.valueFrom)) if ((h.heroLevel || 1) >= Number(lvl)) value = v;
+      const gi = TYPES.indexOf(h.fac.gem), value=rules.growthValue;
       let best = -1, bestV = -1;
       for (let i = 0; i < 36; i++) {
         if (S.typ[i] < 0) continue;
@@ -737,27 +735,20 @@ function Battle(hero, mon, player) {
         for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < N && cc < N && S.typ[rr * N + cc] === gi) v += 2; }
         if (v > bestV) { bestV = v; best = i; }
       }
-      const r0 = Math.floor(best / N), c0 = best % N, picks = [best];
-      const near = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dr, dc]) => [r0 + dr, c0 + dc]).filter(([r, c]) => r >= 0 && c >= 0 && r < N && c < N && S.typ[r * N + c] >= 0);
-      while (picks.length < G.stones && near.length) { const [r, c] = near.splice(ri(near.length), 1)[0]; picks.push(r * N + c); }
+      if(best<0)return;
+      const picks=Combat.masteryGrowthPicks(S.typ,S.val,best,gi,ONYX,rules,Engine.resolve,rand);
+      h.masteryGrowthUsed=true;
       for (const i of picks) { S.typ[i] = gi; S.val[i] = value; }
       h.charge = 0;
       if (Engine.bonusMap(S.typ)) { resolve('left'); if(checkEnd())return; }
       if (!S.over && !Engine.hasMoves(S.typ)) fill();
       return;
     } else if (id === 'banner') {
-      h.buffs.push({ kind: 'banner', pct: F.banner.pct, turns: F.banner.turns });
+      h.buffs.push({kind:'banner',pct:rules.bannerPct,turns:F.banner.turns,masteryRetain:rules.bannerRetainExtra});
     } else if (id === 'venom') {
-      Combat.addVenomLayer(S.f.right, Combat.venomTick(Combat.power(h), h.dmg), F.venom.turns);
+      Combat.masteryVenom(S.f.right,Combat.power(h),h.dmg,rules);
     } else if (id === 'hammer') {
-      const cand = [];
-      for (let i = 0; i < 36; i++) if (S.typ[i] >= 0 && S.typ[i] !== ONYX) cand.push(i);
-      let n = 0;
-      while (n < F.hammer.stones && cand.length) {
-        const i = cand.splice(ri(cand.length), 1)[0];
-        if (Engine.makesLine(S.typ, i, ONYX)) continue;
-        S.typ[i] = ONYX; S.val[i] = F.hammer.value; n++;
-      }
+      for(const p of Combat.masteryHammer(S.typ,ONYX,rules,Engine.makesLine,rand)){S.typ[p.i]=ONYX;S.val[p.i]=p.value;}
       if (!Engine.hasMoves(S.typ)) fill();
     }
     h.charge = 0;
@@ -770,7 +761,7 @@ function Battle(hero, mon, player) {
     while (!S.over && S.stats.rounds < maxRounds) {
       if (side === 'left') { heroTurn(); elxEndTurn(); petTurn(); } else { monsterTurn(); S.stats.rounds++; }
       // как в игре (setTurn): при передаче хода гаснут баффы «до конца хода» и Шаровая молния
-      Combat.clearTurnEndBuffs(S.f[side]); S.f[side].magic = false; S.f[side].stormMult=0; S.f[side].magicFree=false;
+      Combat.masteryGrowthEndTurn(S.f[side]);Combat.clearTurnEndBuffs(S.f[side]); S.f[side].magic = false; S.f[side].stormMult=0; S.f[side].magicFree=false;
       side = other(side);
     }
     if (!S.over) { S.over = true; S.winner = 'draw'; }

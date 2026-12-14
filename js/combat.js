@@ -428,8 +428,8 @@ const Combat = (() => {
   // Конец действия бойца: усиления с ограничением по числу ходов теряют по ходу; усиления «до конца хода»
   // (untilTurnEnd, напр. эликсир силы) действия не считают — их снимает clearTurnEndBuffs при смене хода.
   // Свиток спешки даёт дополнительный ход. Возвращает { extra, haste } — будет ли дополнительный ход и дал ли его свиток.
-  // Pure mastery rules. Not enabled by the battle UI until the candidate is selected.
-  function factionMastery(level, {hammerRegion=true, growthCap=8, growthGate=false} = {}) {
+  // Pure mastery rules, shared by the simulator and browser.
+  function factionMastery(level, {hammerRegion=true, growthCap=15, growthGate=true} = {}) {
     const tier=Math.max(0,Math.min(9,Math.floor(((Number(level)||1)-1)/10)));
     const F=C_B.faction;
     return {

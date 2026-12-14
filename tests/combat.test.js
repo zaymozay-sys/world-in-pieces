@@ -524,7 +524,7 @@ console.log('combat: все тесты пройдены');
    assert.equal(r.hammerHigh,level>=91?3:level>=71?2:level>=31?1:0);
    assert.equal(r.growthChosenNeighbors,level>=51?2:level>=31?1:0);
    for(const cap of [8,10,12]){
-     const rules=Combat.factionMastery(level,{growthCap:cap});
+     const rules=Combat.factionMastery(level,{growthCap:cap,growthGate:false});
      assert.equal(Combat.masteryGrowthCharge(15,rules),cap);
      assert.equal(Combat.masteryGrowthCharge(3,rules),3);
    }

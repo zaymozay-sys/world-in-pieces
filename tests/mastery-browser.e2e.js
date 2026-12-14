@@ -19,6 +19,7 @@ const {launch}=require('../tools/browser');
        const i=before.findIndex(t=>t>=0);await useFactionAbility();await castGrowth({r:Math.floor(i/N),c:i%N});
      }else await useFactionAbility();
      BattleRand.unseed();stopTurnTimer();
+     if(faction==='elf'){f.charge=15;renderFactionButton();if(!f.masteryGrowthUsed||!document.querySelector('button.fac').disabled)throw Error('growth gate not enforced');const before=typOf().join(',');await useFactionAbility();if(aiming||typOf().join(',')!==before)throw Error('repeat growth allowed');setTurn('right');setTurn('left');stopTurnTimer();if(f.masteryGrowthUsed||document.querySelector('button.fac').disabled)throw Error('gate not reset after opponent turn');}
      const out={tip,charge:f.charge,buffs:JSON.parse(JSON.stringify(f.buffs)),board:typOf(),values:valOf(),width:document.documentElement.scrollWidth,viewport:innerWidth};
      if(faction==='human'){Combat.finishAction(f,true);out.extraTurns=f.buffs.find(b=>b.kind==='banner').turns;}
      if(faction==='lizard')out.ticks=[Combat.tickPoison(fighters.right.poison),Combat.tickPoison(fighters.right.poison)];
