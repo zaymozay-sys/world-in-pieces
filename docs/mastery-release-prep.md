@@ -9,3 +9,6 @@ Final stage 4: all ten colours, 76,000 battles, calibrated 7,200 per profile: le
 
 
 PvP QA follow-up: the 6b7c0acf dedicated browser/PvP run 49400438437 passed all three jobs, but release run 49400438296 failed one stochastic elf/dwarf fight: no elf action and no rewards. Existing rating.counts requires >=12 seconds and both participants to act; no anti-farm change. Test fixtures now start with completed onboarding, each driver delays and chooses a legal conservative opening, logs actual server eligibility and explicitly polls rewards. No production combat/rating changes in this correction. Requires new confirmation.
+
+
+Relic QA (f6a0e1a8): quest/relic audit 49402052905 passed quest persistence and pure medal/migration tests but the relic browser test failed after reload reading undefined relic flags. It started a delayed DevJump sandbox and did not wait for activation. Replaced it with an isolated ordinary persisted profile, no hash manipulation, asserting all nine flags, all earned medal IDs, deleted relics and disk contents before and after reload on both file and HTTP. This is a test-only correction; no production profile logic changed. Actual cause is not considered proven until the new run passes.
