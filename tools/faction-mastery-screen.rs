@@ -77,7 +77,7 @@ fn resolve(b:&mut Board)->([i32;4],bool){
  fn near(i:usize)->Vec<usize>{let mut v=Vec::new();if i>=6{v.push(i-6)}if i<30{v.push(i+6)}if i%6>0{v.push(i-1)}if i%6<5{v.push(i+1)}v}
  fn growth(b:Board,tier:usize,variant:usize,r:&mut Rng)->(i32,i32,bool){
    let value=if tier==0{3}else{5};
-   let count=if variant==0||tier<2{3}else if r.pick(100)<(tier-1)*10{4}else{3};
+   let count=if variant==0||tier<2{3}else if (variant==2&&tier==9)||r.pick(100)<(tier-1)*10{4}else{3};
    // Baseline approximates current sim's center policy; hybrid chooses one/two neighbors
    // using look-ahead, optimizing immediate emerald yield (stress bound, not player average).
    let mut center=0;let mut score=-1;
@@ -98,6 +98,11 @@ fn resolve(b:&mut Board)->([i32;4],bool){
  fn hammer(b:Board,tier:usize,variant:usize,r:&mut Rng)->(i32,i32,bool){
    let mut c=b;let mut cand:Vec<_>=(0..36).filter(|&i|c.t[i]!=3).collect();
    let mut count=0;let mut high=0;
+   // Local region target: prefer most existing obsidian in 3x3, tie by cell index.
+   if variant==2&&tier>=5{let region=|j:usize,i:usize|(j as i32/6-i as i32/6).abs()<=1&&(j as i32%6-i as i32%6).abs()<=1;
+     let mut center=0;let mut score=-1;for i in 0..36{let x=(0..36).filter(|&j|region(j,i)&&b.t[j]==3).count() as i32;if x>score{center=i;score=x;}}
+     cand.retain(|&j|region(j,center));
+   }
    while count<3&&!cand.is_empty(){let i=cand.remove(r.pick(cand.len()));if line_at(&c,i,3){continue;}
      // Numeric: expected number of upgraded stones 0..1.8. Hybrid: 0/1/2/3 on 31/71/91.
      let up=if variant==0{false}else if variant==1{let p=tier*20;count<p/100||(count==p/100&&r.pick(100)<p%100)}
