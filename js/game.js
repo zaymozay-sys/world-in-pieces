@@ -583,7 +583,7 @@ const MAGICS = {
   mirror: { name: _t("Зеркало"), icon: mirrorIcon,
     tip: _t("Следующий полученный обычный удар целиком отражается атакующему. Ход не тратится; повторное применение до отражения недоступно.") },
   tide: { name: _t("Прилив"), icon: tideIcon,
-    tip: _t("Выберите, какой цвет перекрасить и в какой. Все его камни меняют цвет; обсидиан не участвует. Ход тратится, каскады действуют как обычно.") },
+    tip: _t("Выберите цвет и замену. Обсидиан не меняется. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.") },
   sacrifice: { name: _t("Жертва"), icon: sacrificeIcon,
     tip: _t("Ход не тратится. Теряет 15% текущего здоровья; следующий обычный удар ×2. Не складывается с Кулаком ярости. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.") },
   temper: { name: _t("Закалка"), icon: (typeof furyIcon === 'function' ? furyIcon : strikeIcon),
@@ -1090,7 +1090,8 @@ function renderMagic() {
     const unlocked = Hero.isSpellUnlocked(kind, liveLevel()) || (typeof TUT === 'function' && TUT());
     btn.hidden = !!(unlocked && !spellOpen(kind));
     const locked = needLvl && !unlocked;
-    const tip = LIVE && kind === 'tide' ? _t("Один случайный цвет на поле, кроме обсидиана, целиком перекрашивается в другой случайный цвет.")
+    const tip = kind === 'tide' && fighters.left.prepUsed?.tide ? _t("Прилив снова доступен после хода противника.")
+      : LIVE && kind === 'tide' ? _t("Один случайный цвет меняется на другой, кроме обсидиана. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.")
       : LIVE && kind === 'sacrifice' ? _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.")
       : LIVE && kind === 'fury' ? _t("Тратит ход. Следующий обычный удар наносит двойной урон; вместе с Жертвой — ×4. Требует господства цвета фракции по номиналам.") : MAGICS[kind].tip;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
@@ -3432,6 +3433,7 @@ function closeTidePicker() {
 // Six compact, explicit transformations; keep the board visible and the turn
 // timer running. Choosing or cancelling does not spend resources until cast.
 function showTidePicker() {
+  if (!Combat.preparedSpellAvailable(fighters.left, 'tide')) return;
   if (aimKind === 'tide' && aiming) { stopAim(); note(_t("Ваш ход")); return; }
   if (busy || over || aiming || turnSide !== 'left' || fighters.left.magic || !spellOpen('tide') || !canAffordMagic('left','tide')) return;
   const pairs=Combat.tidePairs(typOf());
@@ -3626,9 +3628,9 @@ function finishAction(side, extra) {
 }
 
 // Общий хвост заклинания: каскады, итоги хода, конец боя, новые камни.
-async function afterSpell(side, finish = true, cascadeMult = 1) {
+async function afterSpell(side, finish = true, cascadeMult = 1, collectTide = null) {
   turnStats = { stones: 0, dmg: 0, bonus: 1 };
-  const extra = await resolveBoard(side, cascadeMult);
+  const extra = await resolveBoard(side, cascadeMult, collectTide);
   logTurn(side);
   if (flushTurnDamage()) await sleep(500);
   renderMagic();
@@ -3846,12 +3848,14 @@ async function castFury(side) {
 // Прилив: один случайный присутствующий на поле цвет (кроме обсидиана) целиком превращается в другой
 // случайный цвет — управляемый родственник Хаоса (тот перемешивает поле целиком и непредсказуемо).
 async function castTide(side, choice) {
+  if (!Combat.preparedSpellAvailable(fighters[side], 'tide')) return 0;
   clearSelection();
   const typ = typOf();
   const present = GEM_TYPES.map((_, i) => i).filter((ti) => ti !== ONYX && typ.includes(ti));
   if (!present.length) { note(_t("Прилив: на поле нет камней, которые можно перекрасить")); return 0; }
   const directed = side==='left' && fighters[side].soloPreparation;
   if(directed && !Combat.tidePairs(typ).some(p=>p.from===choice?.from&&p.to===choice?.to))return 0;
+  (fighters[side].prepUsed ||= {}).tide = true;
   spendMagic(side, -1, 'tide');
   const from = directed ? choice.from : present[rnd(present.length)];
   const rest = GEM_TYPES.map((_, i) => i).filter((ti) => ti !== ONYX && ti !== from);
@@ -3872,7 +3876,7 @@ async function castTide(side, choice) {
     grid[r][c].el.classList.add('arrive');
   }
   await sleep(300);
-  return afterSpell(side);
+  return afterSpell(side, true, 1, Combat.tideCollector());
 }
 
 // Закалка: выбранный камень и четыре соседних (крест из пяти) поднимаются на ступень номинала (×1 → ×3 → ×5).
@@ -4375,7 +4379,7 @@ const sideDown = (s) => (s === 'right' ? Combat.enemyDefeated(fighters.right) : 
 const wispBlocks = (side, tile) => side === 'left' && fighters.right.ability === 'wisp' && tile.value < 3;
 
 // Собирает совпадения, начисляет камни и урон стороне side, затем падение и сдвиг.
-async function resolveBoard(side, cascadeMult = 1) {
+async function resolveBoard(side, cascadeMult = 1, collectTide = null) {
   const f = fighters[side];
   const target = other(side);
 
@@ -4387,17 +4391,18 @@ async function resolveBoard(side, cascadeMult = 1) {
   let step = 0;                                      // 1.8.9: номер шага каскада за ход (со 2-го — надпись и всё более высокий звук)
   while (bon) {
     step++;
+    const tide = collectTide?.(typOf(), valOf(), bon, ONYX, side === 'left' && fighters.right.ability === 'wisp');
     const bumped = new Set();
     let dmg = 0, maxBonus = 1, charge = 0;
     const home = facOn(side) && factionOf(side) ? factionOf(side).gem : null;
     for (let i = 0; i < N * N; i++) {
       if (!bon[i]) continue;
       const tile = grid[Math.floor(i / N)][i % N];
-      const amount = tile.value * bon[i];          // номинал камня x бонус линии (взрыв x5 — множитель 1)
+      const amount = tide && tile.ti !== ONYX ? tide[i] : tile.value * bon[i];          // номинал камня x бонус линии (взрыв x5 — множитель 1)
       if (wispBlocks(side, tile)) { bumped.add(tile.type); tile.el.classList.add('pop'); continue; }   // Блуждающий огонь: камни x1 не засчитываются
       f.counts[tile.type] += amount;
       if (MAGIC_TYPES.includes(tile.type)) gained[tile.type] = (gained[tile.type] || 0) + amount;
-      if (tile.type === home) charge += amount;  // родные камни заряжают приём фракции
+      if (tile.type === home) charge += tile.value * bon[i];  // родные камни заряжают приём фракции
       // Урон наносит только обсидиан (или камни любого цвета в режиме Магии) — в том числе клетки,
       // взорванные взрывом обсидиана x5: если взорванный сосед сам не обсидиан, урона не даёт,
       // только ресурсы (так задумано: взрыв собирает соседей в копилку, но «боевой

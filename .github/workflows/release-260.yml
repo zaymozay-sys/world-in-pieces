@@ -1,4 +1,4 @@
-name: Выпуск 2.9.6
+name: Выпуск 2.9.7
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-296-${{ github.ref }}
+  group: release-297-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -94,22 +94,22 @@ jobs:
           if-no-files-found: error
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.9.6"
+          test "$(node -p "require('./package.json').version")" = "2.9.7"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.9.6') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '2.9.7') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/background-catalog.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.9.6.zip
-          unzip -tq world-in-pieces-2.9.6.zip
-          sha256sum world-in-pieces-2.9.6.zip > world-in-pieces-2.9.6.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-2.9.7.zip
+          unzip -tq world-in-pieces-2.9.7.zip
+          sha256sum world-in-pieces-2.9.7.zip > world-in-pieces-2.9.7.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.9.6-candidate
+          name: world-in-pieces-2.9.7-candidate
           path: |
-            world-in-pieces-2.9.6.zip
-            world-in-pieces-2.9.6.zip.sha256
+            world-in-pieces-2.9.7.zip
+            world-in-pieces-2.9.7.zip.sha256
           if-no-files-found: error
 
 
@@ -123,20 +123,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.9.6-candidate
+          name: world-in-pieces-2.9.7-candidate
       - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.9.6.zip
-          sha256sum -c world-in-pieces-2.9.6.zip.sha256
-          if gh release view v2.9.6 >/dev/null 2>&1; then
-            echo 'Релиз v2.9.6 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-2.9.7.zip
+          sha256sum -c world-in-pieces-2.9.7.zip.sha256
+          if gh release view v2.9.7 >/dev/null 2>&1; then
+            echo 'Релиз v2.9.7 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.6" >/dev/null 2>&1; then
-            echo 'Тег v2.9.6 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.7" >/dev/null 2>&1; then
+            echo 'Тег v2.9.7 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.6 world-in-pieces-2.9.6.zip world-in-pieces-2.9.6.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.6" --notes "Резервная копия перед сбросом героя, ускорение лавки и боевых расчётов, совместимость фильтров карты."
+          gh release create v2.9.7 world-in-pieces-2.9.7.zip world-in-pieces-2.9.7.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.7" --notes "Прилив сохраняет дополнительный ход, собирает до 40 маны за все каскады и повторно доступен после передачи хода."

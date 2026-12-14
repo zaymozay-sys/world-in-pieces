@@ -1,6 +1,10 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Выберите цвет и замену. Обсидиан не меняется. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.": "Choose a colour and its replacement. Obsidian is unchanged. Line bonus up to ×2. First 24 mana in full, then half. Up to 40 across all cascades. Once before passing the turn.",
+  "Один случайный цвет меняется на другой, кроме обсидиана. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.": "One random colour changes into another, excluding obsidian. Line bonus up to ×2. First 24 mana in full, then half. Up to 40 across all cascades. Once before passing the turn.",
+  "Прилив снова доступен после хода противника.": "Tide becomes available after the opponent’s turn.",
+
   "Вещь недоступна": "Item unavailable",
   "Превышен лимит снаряжения": "Equipment limit exceeded",
   "Куда надеть": "Choose a slot",

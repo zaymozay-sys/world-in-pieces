@@ -160,6 +160,7 @@ function Battle(hero, mon, player) {
     const A = Object.fromEntries(kinds.map(kind => [kind, (f.isPet || side !== 'left' || !Hero || Hero.isSpellUnlocked(kind, hero.heroLevel)) && canAfford(side, kind)]));
     if (side === 'left') {
       for (const kind of kinds) if (simFree(kind) && f.prepUsed?.[kind]) A[kind] = false;
+      if (f.prepUsed?.tide) A.tide = false;
       if (f.prepUsed?.chaosFailed) A.chaos = false;
       if ((TUNE?.exclusiveBuffs ?? Combat.preparationRules(f).exclusiveBuffs) && (f.tripleNext || f.doubleNext)) A.fury = A.sacrifice = false;
     }
@@ -200,7 +201,7 @@ function Battle(hero, mon, player) {
   const refillIfNeeded = () => { if (empty() || !Engine.hasMoves(S.typ)) fill(); };
 
   // Собирает совпадения, начисляет камни и урон, падение и сдвиг, каскады. Возвращает, была ли линия 4+.
-  function resolve(side, cascadeMult = 1, impact = null) {
+  function resolve(side, cascadeMult = 1, impact = null, collectTide = null) {
     const f = S.f[side], tgt = S.f[other(side)];
     const home = side === 'left' ? TYPES.indexOf(hero.fac.gem) : -1;
     // как в игре: собранный обсидиан x5 убирает соседей в радиусе 1 (Engine.obsidianBurst)
@@ -211,14 +212,15 @@ function Battle(hero, mon, player) {
     while (bon) {
       pass++;
       if(side==='left'&&bon.some(n=>n>=3))S.stats.fiveWaves=(S.stats.fiveWaves||0)+1;
+      const tide=collectTide?.(S.typ,S.val,bon,ONYX,side==='left'&&S.f.right.ability==='wisp');
       let dmg = 0, charge = 0;
       for (let i = 0; i < 36; i++) {
         if (!bon[i]) continue;
-        const amount = S.val[i] * bon[i];
+        const amount = tide && S.typ[i]!==ONYX ? tide[i] : S.val[i]*bon[i];
         if (side === 'left' && S.f.right.ability === 'wisp' && S.val[i] < 3) continue;   // Блуждающий огонь: x1 не засчитываются
         f.counts[TYPES[S.typ[i]]] += amount;
         if (S.typ[i] !== ONYX) gained[TYPES[S.typ[i]]] = (gained[TYPES[S.typ[i]]] || 0) + amount;
-        if (S.typ[i] === home) charge += amount;
+        if (S.typ[i] === home) charge += S.val[i]*bon[i];
         if (S.typ[i] === ONYX || f.magic) dmg += S.val[i] * bon[i];
         if (bon[i] > 1) extra = true;
       }
@@ -239,8 +241,8 @@ function Battle(hero, mon, player) {
   }
 
   // Хвост действия: разбор поля, конец боя, новые камни, усиления. Возвращает 2 — дополнительный ход, 1 — нет.
-  function after(side, finish = true, extraIn = false, cascadeMult = 1, impact = null) {
-    const extra = resolve(side, cascadeMult, impact) || extraIn;
+  function after(side, finish = true, extraIn = false, cascadeMult = 1, impact = null, collectTide = null) {
+    const extra = resolve(side, cascadeMult, impact, collectTide) || extraIn;
     if (impact && extra) impact.extra = true;
     if (checkEnd()) return 1;
     refillIfNeeded();
@@ -411,6 +413,7 @@ function Battle(hero, mon, player) {
     else if (kind === 'sacrifice') Combat.applySacrifice(f);
     else if (kind === 'fury') Combat.applyFury(f);
     else if (kind === 'tide') {
+      f.prepUsed.tide=true;
       const present = MAGIC_T.filter(t => S.typ.includes(t));
       if (present.length) {
         const mode=side==='left'?TUNE?.tideChoice:null;
@@ -422,7 +425,7 @@ function Battle(hero, mon, player) {
     }
     if(checkEnd()) return 1;
     if(freeUtility(side,kind) && (kind==='fury'||kind==='sacrifice'||kind==='mirror')) { f.prepUsed[kind]=true; return 2; }
-    return after(side);
+    return kind==='tide'?after(side,true,false,1,null,Combat.tideCollector()):after(side);
   }
   function prankSwap() {
     const cells = [];
@@ -904,16 +907,17 @@ function previewHit(h, foe, raw, mult=1) {
   const d=Combat.mitigate(Math.ceil((raw+Combat.power(h))*mult*(1+pct/100)),Combat.armorOf(foe));
   return d*(1+Math.min(1,(h.stats.fury||0)/100))*(1-Math.min(.9,(foe.stats.block||0)/100));
 }
-function previewResolve(typ,val,h,foe,mult=1,all=false,firstMult=1) {
+function previewResolve(typ,val,h,foe,mult=1,all=false,firstMult=1,collectTide=null) {
   const t=typ.slice(),v=val.slice(),g=[0,0,0,0];
   let damage=0,firstDamage=0,extra=false,used=false;
   for (;;) {
     const bon=Engine.matchWave(t,v,ONYX);
     if(!bon) break;
+    const tide=collectTide?.(t,v,bon,ONYX,foe.ability==='wisp');
     let raw=0;
     for(let i=0;i<36;i++) if(bon[i]) {
       const n=v[i]*bon[i],type=t[i];
-      if(!(foe.ability==='wisp'&&v[i]<3)) {g[type]+=n;if(all||type===ONYX)raw+=n;if(bon[i]>1)extra=true;}
+      if(!(foe.ability==='wisp'&&v[i]<3)) {g[type]+=tide&&type!==ONYX?tide[i]:n;if(all||type===ONYX)raw+=n;if(bon[i]>1)extra=true;}
       t[i]=-1;v[i]=0;
     }
     if(raw>0){const hit=previewHit(h,foe,raw,waveMultiplier(mult,t)*(used?1:firstMult));damage+=hit;if(!used)firstDamage=hit;used=true;}
@@ -994,7 +998,7 @@ function tacticalUtility(S,h,A,locked) {
   if(A.tide){
     const groups=new Map(),mode=TUNE?.tideChoice;
     for(const {from,to} of Combat.tidePairs(S.typ)){
-      const r=previewResolve(S.typ.map(t=>t===from?to:t),S.val,h,foe,1,false,active);
+      const r=previewResolve(S.typ.map(t=>t===from?to:t),S.val,h,foe,1,false,active,Combat.tideCollector());
       const key=mode==='both'?`${from}:${to}`:mode==='source'?`f${from}`:mode==='target'?`t${to}`:'random';
       const g=groups.get(key)||{value:0,damage:0,n:0,params:mode==='both'?{from,to}:mode==='source'?{from}:mode==='target'?{to}:{}};
       g.value+=score(r);g.damage+=r.damage;g.n++;groups.set(key,g);

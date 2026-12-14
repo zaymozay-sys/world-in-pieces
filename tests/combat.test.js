@@ -494,3 +494,20 @@ console.log('combat: все тесты пройдены');
   show('left', 'unknown');
   assert.strictEqual(hero.children.length, 0);
 }
+
+{
+  const f=fighter({prepUsed:{tide:true}});
+  Combat.finishAction(f,true);
+  assert(!Combat.preparedSpellAvailable(f,'tide'));
+  f.prepUsed={};
+  assert(Combat.preparedSpellAvailable(f,'tide'));
+  const collect=Combat.tideCollector();
+  const wave=(n,type=0)=>collect(Array(n).fill(type),Array(n).fill(1),new Int8Array(n).fill(10),3,false).reduce((a,b)=>a+b,0);
+  assert.equal(wave(6),12);
+  assert.equal(wave(6),12);
+  assert.equal(wave(6,1),6);
+  assert.equal(wave(36),10);
+  assert.equal(wave(6),0);
+  assert.deepStrictEqual([...Combat.tideCollector()([0,1,2,3],[1,3,5,5],[10,3,10,10],3,true)],[0,6,10,0]);
+  assert.deepStrictEqual([...Combat.tideCollector()([0,0,1,1],[5,5,5,5],[10,10,10,10],3,false)],[10,6,10,6]);
+}
