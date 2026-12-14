@@ -511,3 +511,38 @@ console.log('combat: все тесты пройдены');
   assert.deepStrictEqual([...Combat.tideCollector()([0,1,2,3],[1,3,5,5],[10,3,10,10],3,true)],[0,6,10,0]);
   assert.deepStrictEqual([...Combat.tideCollector()([0,0,1,1],[5,5,5,5],[10,10,10,10],3,false)],[10,6,10,6]);
 }
+
+ // Prepared mastery helpers: all levels, deterministic mirror, fallback, and gate invariants.
+{
+ const Engine=require('../js/engine.js');
+ for(let level=1;level<=100;level++){
+   const r=Combat.factionMastery(level);
+   assert.equal(r.tier,Math.floor((level-1)/10));
+   assert.equal(r.growthValue,level>=10?5:3);
+   assert.equal(r.bannerPct,50+r.tier);
+   assert.equal(r.hammerRegion,level>=51);
+   assert.equal(r.hammerHigh,level>=91?3:level>=71?2:level>=31?1:0);
+   assert.equal(r.growthChosenNeighbors,level>=51?2:level>=31?1:0);
+   for(const cap of [8,10,12]){
+     const rules=Combat.factionMastery(level,{growthCap:cap});
+     assert.equal(Combat.masteryGrowthCharge(15,rules),cap);
+     assert.equal(Combat.masteryGrowthCharge(3,rules),3);
+   }
+ }
+ const rules=Combat.factionMastery(91,{growthGate:true});
+ const f={charge:15};assert(Combat.masteryGrowthReady(f,rules));f.masteryGrowthUsed=true;
+ assert(!Combat.masteryGrowthReady(f,rules));assert.equal(Combat.masteryGrowthCharge(15,rules),15);
+ Combat.masteryGrowthEndTurn(f);assert(Combat.masteryGrowthReady(f,rules));
+ const typ=Array.from({length:36},(_,i)=>(Math.floor(i/6)+i%6)%4);
+ const copy=typ.slice();
+ // Restrict legal conversions to positions outside the preferred region to force fallback.
+ const legal=(b,i,color)=>Engine.makesLine(b,i,color);
+ const a=Combat.masteryHammer(typ,3,rules,legal,()=>0);
+ const b=Combat.masteryHammer(typ,3,rules,legal,()=>0);
+ assert.deepEqual(a,b);assert.deepEqual(typ,copy);assert.equal(a.length,3);
+ for(const p of a){assert.notEqual(typ[p.i],3);assert(!Engine.makesLine(typ,p.i,3));typ[p.i]=3;assert.equal(p.value,5);}
+ assert(!Engine.bonusMap(typ));
+ const fallback=Combat.masteryHammer(copy,3,rules,(_b,i)=>![30,31,33].includes(i),()=>0);
+ assert.equal(fallback.length,3);
+ assert.deepEqual(fallback.map(p=>p.i).sort((a,b)=>a-b),[30,31,33]);
+}
