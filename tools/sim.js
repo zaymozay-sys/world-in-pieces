@@ -51,6 +51,7 @@ if (process.env.BAL_OVERRIDE) {
 
 const N = 6, ONYX = 3;
 let CHAOS_DMG = 0;
+let FACTION_MASTERY = 'legacy'; // isolated QA profile, not part of spell tuning
 let TUNE = null;    // правила для опытов: { delay: {thr, ticks}, decay, lightOnce, burnLoot: { fire, square }, fullSpells, economic, squareCascade, tacticalLightning, utility, freeSpells, exclusiveBuffs } (доля возвращённых камней, 0..1)
 let BOOST = null;   // опыт «всё усиление»: { strike, familyPct, style, daily, streak } — умения и коллекции медалей
 const TYPES = ['sapphire', 'ruby', 'emerald', 'onyx'];
@@ -242,7 +243,7 @@ function Battle(hero, mon, player) {
 
   // QA only: hybrid banner retains duration on a bonus action.
   function finishFactionAction(side, extra) {
-    const f=S.f[side], keep=TUNE?.factionMastery==='hybrid'&&side==='left'&&hero.faction==='human'&&hero.heroLevel>=51
+    const f=S.f[side], keep=FACTION_MASTERY==='hybrid'&&side==='left'&&hero.faction==='human'&&hero.heroLevel>=51
       ? f.buffs.filter(b=>b.kind==='banner').map(b=>[b,b.turns]) : [];
     const result=Combat.finishAction(f,extra);
     if(result.extra)for(const [b,turns] of keep){b.turns=turns;if(!f.buffs.includes(b))f.buffs.push(b);}
@@ -472,7 +473,7 @@ function Battle(hero, mon, player) {
     if (f.poison && f.poison.turns > 0) {
       const dmg=Combat.tickPoison(f.poison);
       // QA: first-tick-only bonus expires independently on each surviving layer.
-      if(TUNE?.factionMastery==='hybrid'&&f.poison.layers){for(const l of f.poison.layers){if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;}}f.poison.dmg=f.poison.layers.reduce((n,l)=>n+l.dmg,0);}
+      if(FACTION_MASTERY==='hybrid'&&f.poison.layers){for(const l of f.poison.layers){if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;}}f.poison.dmg=f.poison.layers.reduce((n,l)=>n+l.dmg,0);}
       Combat.hit(h, f, dmg, true, rand);
       S.stats.heroDmg += dmg;
       if (checkEnd()) return;
@@ -735,7 +736,7 @@ function Battle(hero, mon, player) {
   function useFaction() {
     const h = S.f.left, id = h.fac.ability.id, F = B.faction;
     S.stats.abilities++;
-    const mode=TUNE?.factionMastery||'legacy', tier=Math.min(9,Math.floor(((h.heroLevel||1)-1)/10));
+    const mode=FACTION_MASTERY||'legacy', tier=Math.min(9,Math.floor(((h.heroLevel||1)-1)/10));
     if (id === 'growth') {                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
       const gi = TYPES.indexOf(h.fac.gem), G = F.growth;
       let value = G.value;
@@ -1222,7 +1223,9 @@ const PLAYERS = {
 };
 
 /* ---------- серия боёв ---------- */
-function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit } = {}) {
+function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit, factionMastery = 'legacy' } = {}) {
+  if (!['legacy','numeric','hybrid'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
+  FACTION_MASTERY = factionMastery;
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
   const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
