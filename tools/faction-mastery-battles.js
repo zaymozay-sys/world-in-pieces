@@ -14,7 +14,7 @@ for(const faction of ['human','dwarf','elf','lizard']){
       aiLevel:Math.min(65,20+tier*5),gear:()=>sim.typicalGear(level)};
     const modes={};
     for(const mode of ['legacy','numeric','hybrid']){
-      const r=sim.simulate({...shared,tune:{soloPreparation:true,soloSupportCosts:true,factionMastery:mode}});
+      const r=sim.simulate({...shared,factionMastery:mode});
       for(const key of ['win','draws','actions','rounds','abilities','heroDmgPerAct','hpLeft'])assert(Number.isFinite(r[key]),key);
       assert(r.win>=0&&r.win<=1&&r.draws>=0&&r.draws<=1);
       modes[mode]={win:r.win,draws:r.draws,actions:r.actions,rounds:r.rounds,abilities:r.abilities,heroDmgPerAct:r.heroDmgPerAct,hpLeft:r.hpLeft};
