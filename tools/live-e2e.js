@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const browser = require('./browser');
 const live = require('../server/src/live');
-const { create, cleanCard, sha } = require('../server/src/app');
+const { create, cleanCard, trustedLevel, sha } = require('../server/src/app');
 const { load } = require('../server/src/config');
 
 const ROOT = path.join(__dirname, '..');
@@ -32,7 +32,7 @@ const DRIVER = require('./e2e-driver');
   });
   const lvRef = {};
   lvRef.core = null;
-  const lvA = live.attach({ server: srv, store, cfg, sha, live: { cleanCard, onEnd: require('../server/src/rating').hook(store, Date.now, (pid, m) => lvRef.core && lvRef.core.sendPid(pid, m)), cfg: { spread: 5, turnMs: Number(process.env.TURN_MS) || 30000, graceMs: 300 } } });
+  const lvA = live.attach({ server: srv, store, cfg, sha, live: { cleanCard, cleanCardFor:async(pid,card)=>cleanCard(card,await trustedLevel(store,pid)), onEnd: require('../server/src/rating').hook(store, Date.now, (pid, m) => lvRef.core && lvRef.core.sendPid(pid, m)), cfg: { spread: 5, turnMs: Number(process.env.TURN_MS) || 30000, graceMs: 300 } } });
   lvRef.core = lvA.core;
   await new Promise((r) => srv.listen(0, r)); port = srv.address().port;
   const base = 'http://127.0.0.1:' + port;
@@ -44,6 +44,19 @@ const DRIVER = require('./e2e-driver');
     await page.addInitScript((u) => { localStorage.setItem('wip-sync-off', '0'); window.__LIVE_DEBUG = true; }, base);
     await page.addInitScript(DRIVER);
     await page.goto(base + '/index.html'); await page.waitForTimeout(3500);
+    if(Number(process.env.LEVEL)>0){
+      // This in-memory server fixture represents an already-established player.
+      // Seed ONLY the private test store; never bypass the real HTTP/WS card checks.
+      await page.waitForFunction(()=>Net.current?.remote?.enabled&&Net.current.ready);
+      const fixture=await page.evaluate(async target=>{
+        if(!await Net.current.remote.auth())throw Error('test fixture auth failed');
+        await Net.current.flush();
+        return {pid:Profile.data.pid,xp:Hero.totalFor(target),wins:Math.max(Profile.data.wins||0,10)};
+      },Number(process.env.LEVEL));
+      const previous=await store.getCheck(fixture.pid);
+      await store.setCheck(fixture.pid,{at:Date.now(),xp:fixture.xp,tx:fixture.xp,wins:fixture.wins,tw:fixture.wins,floor:previous?.floor||0,tf:previous?.tf||0,flagUntil:0,reason:''});
+      if(await trustedLevel(store,fixture.pid)!==Number(process.env.LEVEL))throw Error('trusted level fixture failed');
+    }
     await page.evaluate(({ name, faction, level, target }) => { Profile.data.name = name; Profile.data.faction = faction; Profile.data.gender = 'm'; if(target>0)Profile.data.xp=Hero.totalFor(target); else if (level > 1) Profile.data.xp = level; Profile.data.wins = Math.max(Profile.data.wins || 0, 10); Profile.save(); }, { name, faction, level, target:Number(process.env.LEVEL)||0 });
     return { page, errs, name };
   };
@@ -56,6 +69,10 @@ const DRIVER = require('./e2e-driver');
     await P.page.waitForFunction(() => Net.current && Net.current.remote && Net.current.remote.enabled && Net.current.ready, null, { timeout: 15000 });
     if (!await P.page.evaluate(() => Net.current.remote.auth())) throw new Error('Локальная авторизация тестового клиента не прошла: ' + P.name);
     await P.page.evaluate(() => Net.current.flush ? Net.current.flush() : 0);
+    if(Number(process.env.LEVEL)>0){
+      const p=await P.page.evaluate(()=>({pid:Profile.data.pid,level:Profile.level()}));
+      if(await trustedLevel(store,p.pid)!==p.level)throw Error('profile fixture lost trusted level');
+    }
   }
   let okAll = true;
   for (let n = 1; n <= bouts; n++) {
