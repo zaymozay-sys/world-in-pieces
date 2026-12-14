@@ -11,6 +11,9 @@ const ROOT = path.join(__dirname, '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
 
 const DRIVER = require('./e2e-driver');
+const rating = require('../server/src/rating');
+const VERSION = require('../package.json').version;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
 (async () => {
   const bouts = Number(process.argv[2]) || 1;
@@ -30,9 +33,15 @@ const DRIVER = require('./e2e-driver');
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
   });
+  const ends=[];
   const lvRef = {};
   lvRef.core = null;
-  const lvA = live.attach({ server: srv, store, cfg, sha, live: { cleanCard, cleanCardFor:async(pid,card)=>cleanCard(card,await trustedLevel(store,pid)), onEnd: require('../server/src/rating').hook(store, Date.now, (pid, m) => lvRef.core && lvRef.core.sendPid(pid, m)), cfg: { spread: 5, turnMs: Number(process.env.TURN_MS) || 30000, graceMs: 300 } } });
+  const award = rating.hook(store, Date.now, (pid,m)=>lvRef.core&&lvRef.core.sendPid(pid,m));
+  const lvA = live.attach({ server: srv, store, cfg, sha, live: { cleanCard, cleanCardFor:async(pid,card)=>cleanCard(card,await trustedLevel(store,pid)), onEnd: e => {
+      ends.push(e);
+      console.log('MATCH_RESULT',JSON.stringify({winner:e.winner,reason:e.reason,actsA:e.actsA,actsB:e.actsB,ms:e.ms,eligible:rating.counts(e)}));
+      award(e);
+    }, cfg: { spread: 5, turnMs: Number(process.env.TURN_MS) || 30000, graceMs: 300 } } });
   lvRef.core = lvA.core;
   await new Promise((r) => srv.listen(0, r)); port = srv.address().port;
   const base = 'http://127.0.0.1:' + port;
@@ -41,9 +50,17 @@ const DRIVER = require('./e2e-driver');
   const mkPage = async (name, faction, level) => {
     const ctx = await br.newContext({ viewport: { width: 1000, height: 800 } }); const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('response', async r => { if(r.status()>=400 && r.status()!==404) { try { console.error('HTTP_DIAGNOSTIC',r.status(),r.request().method(),new URL(r.url()).pathname,(await r.text()).slice(0,400)); } catch(e) { console.error('HTTP_DIAGNOSTIC',r.status(),r.request().method(),new URL(r.url()).pathname); } } }); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push('console: ' + m.text()); });
-    await page.addInitScript((u) => { localStorage.setItem('wip-sync-off', '0'); window.__LIVE_DEBUG = true; }, base);
+    await page.addInitScript(({name,faction,version}) => {
+      localStorage.setItem('wip-sync-off','0');window.__LIVE_DEBUG=true;
+      const key='gem-match-profile-v2';
+      if(!localStorage.getItem(key)){
+        const now=new Date(), day=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+        localStorage.setItem(key,JSON.stringify({name,faction,gender:'m',xp:0,wins:10,tutorial:{done:true,rewarded:true},seenVersion:version,streak:{last:day,claimed:day,run:1,best:1,total:1,pos:1}}));
+      }
+    }, {name,faction,version:VERSION});
     await page.addInitScript(DRIVER);
-    await page.goto(base + '/index.html'); await page.waitForTimeout(3500);
+    await page.goto(base + '/index.html');
+    await page.waitForFunction(()=>typeof Profile!=='undefined'&&Profile.data.tutorial?.done&&typeof MapView!=='undefined'&&!!MapView.map&&document.body.classList.contains('mode-map')&&!Tutorial.active&&!Screens.isOpen,{},{timeout:20000});
     if(Number(process.env.LEVEL)>0){
       // This in-memory server fixture represents an already-established player.
       // Seed ONLY the private test store; never bypass the real HTTP/WS card checks.
@@ -86,12 +103,12 @@ const DRIVER = require('./e2e-driver');
         throw e;
       }
     }
-    for (const P of [A, B]) await P.page.waitForFunction(() => typeof liveActive !== 'undefined' && liveActive && inBattle, null, { timeout: 30000 });
+    for (const P of [A,B]) await P.page.waitForFunction(()=>typeof liveActive!=='undefined'&&liveActive&&inBattle&&grid.flat().filter(Boolean).length>10,null,{timeout:30000});
     if(process.env.REQUIRE_FACS==='1'){
       for(const P of [A,B]){const negotiated=await P.page.evaluate(()=>liveState().split('|')[0].split(',').length);console.log('Mastery room state fields',negotiated);if(negotiated<16)throw Error('Mastery not negotiated');}
       for(const P of [A,B])await P.page.evaluate(()=>{fighters.left.charge=Factions.CHARGE;fighters.right.charge=Factions.CHARGE;});
     }
-    for (const P of [A, B]) await P.page.evaluate(([spells, force, facs]) => window.__drive({ spells, force, facs }), [true, FORCE, !!process.env.FACS]);
+    for (const P of [A, B]) await P.page.evaluate(([spells, force, facs]) => window.__drive({ spells, force, facs, opening:true }), [true, FORCE, !!process.env.FACS]);
     const SC = process.env.SCENARIO || '';
     if (SC) {
       // сценарии отказов: один из игроков (Аня) перестаёт ходить сам; Боря играет водителем
@@ -121,10 +138,16 @@ const DRIVER = require('./e2e-driver');
       break;
     }
     const [ra, rb] = await Promise.all([fin(A), fin(B)]);
+    const deadline=Date.now()+10000;
+    while(ends.length<n&&Date.now()<deadline)await sleep(100);
+    const result=ends[n-1];
+    if(!result||!rating.counts(result))throw Error('Match not eligible for rewards: '+JSON.stringify(result&&{reason:result.reason,ms:result.ms,actsA:result.actsA,actsB:result.actsB}));
+    const flagged=await Promise.all([store.isFlagged(result.A,Date.now()),store.isFlagged(result.B,Date.now())]);
+    if(flagged.some(Boolean))throw Error('Unexpected flagged fixture: '+JSON.stringify(flagged));
     console.log('бой', n, 'Аня:', JSON.stringify({ win: ra.win, hp: ra.hp, ov: ra.overlay.slice(0, 40) }), 'Боря:', JSON.stringify({ win: rb.win, hp: rb.hp, ov: rb.overlay.slice(0, 40) }));
     console.log('  заклинания:', JSON.stringify(ra.spells), JSON.stringify(rb.spells));
     const good = (ra.win !== rb.win) && !/прерван/.test(ra.overlay + rb.overlay) && ra.hp[0] === rb.hp[1] && ra.hp[1] === rb.hp[0];
-    if (!good || ra.desync || rb.desync) { okAll = false; console.log('РАСХОЖДЕНИЕ', JSON.stringify(ra), JSON.stringify(rb)); }
+    if (!good || ra.desync || rb.desync || [...ra.log,...rb.log].some(x=>x.startsWith('ERR '))) { okAll = false; console.log('РАСХОЖДЕНИЕ', JSON.stringify(ra), JSON.stringify(rb)); }
     if(process.env.REQUIRE_FACS==='1'){
       for(const [result,id] of [[ra,FACS[0]],[rb,FACS[1]]]){
         const ability={human:'banner',dwarf:'hammer',elf:'growth',lizard:'venom'}[id];
@@ -137,16 +160,22 @@ const DRIVER = require('./e2e-driver');
     for (const P of [A, B]) {
       // Сервер записывает рейтинг асинхронно, а клиент может уже получать
       // квитанцию по уведомлению. Дожидаемся реального начисления с лимитом.
-      await P.page.waitForFunction(async expected => {
-        const a = claimLiveRewards(), b = claimLiveRewards();
-        if (a !== b) throw new Error('Одновременные запросы квитанций не объединены');
-        await Promise.all([a, b]);
-        const p = Profile.data.pvp || {};
-        return (p.wins || 0) + (p.losses || 0) >= expected;
-      }, n, { timeout: 15000, polling: 250 });
+      const deadline=Date.now()+15000;
+      let claimed=false;
+      while(Date.now()<deadline&&!claimed){
+        claimed=await P.page.evaluate(async expected=>{
+          const a=claimLiveRewards(),b=claimLiveRewards();
+          if(a!==b)throw Error('Одновременные запросы квитанций не объединены');
+          await Promise.all([a,b]);
+          const p=Profile.data.pvp||{};
+          return (p.wins||0)+(p.losses||0)>=expected;
+        },n);
+        if(!claimed)await sleep(250);
+      }
+      if(!claimed)throw Error('Eligible match reward not received: '+P.name);
       const r = await P.page.evaluate(async () => { const b = (Profile.data.arena || {}); const n0 = (b.wins || 0) + (b.losses || 0); await claimLiveRewards(); const a = Profile.data.arena || {}; const n1 = (a.wins || 0) + (a.losses || 0); await claimLiveRewards(); const a2 = Profile.data.arena || {}; return { n0, n1, n2: (a2.wins || 0) + (a2.losses || 0), pvp: Profile.data.pvp || null, titles: ((Profile.data.cosmetics || {}).titles || []).filter((t) => /^pvp/.test(t)) }; });
       console.log('  квитанция', P.name, JSON.stringify(r));
-      if (!r.pvp || r.pvp.wins + r.pvp.losses !== 1 || (r.pvp.wins === 1) !== (r.titles.length === 1)) { okAll = false; console.log('РАНГ ЖИВЫХ БОЁВ: счётчик не сошёлся'); }
+      if (!r.pvp || r.pvp.wins + r.pvp.losses !== n || (n===1 && (r.pvp.wins === 1) !== (r.titles.length === 1))) { okAll = false; console.log('РАНГ ЖИВЫХ БОЁВ: счётчик не сошёлся'); }
       if (r.n2 < 1 || r.n2 !== r.n1) { okAll = false; console.log('КВИТАНЦИЯ: счёт арены не сошёлся'); }
     }
   }

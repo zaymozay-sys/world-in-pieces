@@ -2,21 +2,41 @@
 const DRIVER = `
 window.__drive = (opts) => {
   const log = (window.__log = window.__log || []);
-  let busyTick = false;
+  let busyTick = false, openingDone=!opts.opening, openingStarted=false, openingFac=false;
   const tick = async () => {
     if (busyTick) return; busyTick = true;
     try {
       if (over || !liveActive) return;
       if (turnSide !== 'left' || busy || aiming) return;
-      const f = fighters.left, v = Combat.aiView(f, fighters.right);
-      const afford = f.magic ? {} : Object.fromEntries(Object.keys(MAGICS).map((k) => [k, ['lightning','fire','square','transmute','heal','chaos','pierce','strike','mirror','tide','sacrifice','temper'].includes(k) && opts.spells && spellOpen(k) && canAffordMagic('left', k) && Combat.preparedSpellAvailable(f, k)]));
-      if (opts.facs && (f.charge || 0) >= Factions.CHARGE && !f.masteryGrowthUsed) {
+      const f = fighters.left;
+      if(!openingDone&&!openingStarted){openingStarted=true;await new Promise(r=>setTimeout(r,6500));if(over||turnSide!=='left'||busy)return;}
+
+      if (opts.facs && (openingDone||!openingFac) && (f.charge || 0) >= Factions.CHARGE && !f.masteryGrowthUsed) {
         const id = playerFaction().ability.id;
-        if (id === 'growth') { toggleAim('growth'); let cell = null; for (let r = 0; r < N && !cell; r++) for (let c = 0; c < N; c++) if (grid[r][c]) { cell = { r, c }; break; } if (cell) await castGrowth(cell); else stopAim(); }
+        if (id === 'growth') { await useFactionAbility(); let cell = null; for (let r = 0; r < N && !cell; r++) for (let c = 0; c < N; c++) if (grid[r][c]) { cell = { r, c }; break; } if (cell) await castGrowth(cell); else stopAim(); }
         else await useFactionAbility();
-        log.push('fac ' + id);
+        if((f.charge||0)<Factions.CHARGE||f.masteryGrowthUsed){log.push('fac '+id);openingFac=true;}else if(!over)throw Error('faction action did not consume charge');
         await new Promise((r) => setTimeout(r, 100));
       }
+      if(over||turnSide!=='left'||busy)return;
+      // First turn: deliberately choose a legal low-damage move without a bonus turn.
+      // Both real players must act before rating can be awarded; no synthetic server actions.
+      if(!openingDone){
+        const t=typOf(),v=valOf();
+        const candidates=Engine.legalMoves(t.slice()).map(m=>{
+          const a=t.slice(),b=v.slice();
+          [a[m.a],a[m.b]]=[a[m.b],a[m.a]];[b[m.a],b[m.b]]=[b[m.b],b[m.a]];
+          const gain=Engine.resolve(a,b,[0,0,0,0],ONYX);
+          return {...m,extra:!!gain.extra,damage:gain[ONYX]||0};
+        }).sort((a,b)=>Number(a.extra)-Number(b.extra)||a.damage-b.damage||a.a-b.a||a.b-b.b);
+        const mv=candidates[0];if(!mv)throw Error('no legal opening move');
+        openingDone=!mv.extra;
+        log.push('opening '+mv.a+':'+mv.b);
+        await playerMove({r:Math.floor(mv.a/N),c:mv.a%N},{r:Math.floor(mv.b/N),c:mv.b%N});
+        return;
+      }
+      const v = Combat.aiView(f, fighters.right);
+      const afford = f.magic ? {} : Object.fromEntries(Object.keys(MAGICS).map((k) => [k, ['lightning','fire','square','transmute','heal','chaos','pierce','strike','mirror','tide','sacrifice','temper'].includes(k) && opts.spells && spellOpen(k) && canAffordMagic('left', k) && Combat.preparedSpellAvailable(f, k)]));
       if (opts.force) {
         for (const k of opts.force) {
           if (!spellOpen(k) || !canAffordMagic('left', k) || f.magic || !Combat.preparedSpellAvailable(f, k)) continue;
