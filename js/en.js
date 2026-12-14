@@ -1,6 +1,10 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Туман и скованные столбцы оставляют хотя бы один видимый доступный ход.": "Fog and locked columns leave at least one visible legal move.",
+  "Слишком слабые противники не дают случайные расходники.": "Very weak enemies no longer drop random consumables.",
+  "Фигурки монстров лучше видны на карте, кольца не перекрывают изображения элиты.": "Monster figures are easier to see on the map, and elite rings no longer cover the artwork.",
+  "Существо слабее вас на 2 цвета и больше: случайные ресурсы, снаряжение и расходники не выпадают": "Enemies at least two colours below you do not drop random resources, equipment or consumables.",
   "Умения четырёх народов развиваются при смене цвета героя.": "The four peoples' abilities evolve as the hero reaches each new colour.",
   "Знамя сохраняет длительность при дополнительных действиях с 51-го уровня.": "Banner retains its duration on extra actions from level 51.",
   "Рунный молот улучшает номиналы обсидиана и выбирает область с 51-го уровня.": "Rune Hammer improves obsidian values and prioritises a cluster from level 51.",
