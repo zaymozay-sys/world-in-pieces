@@ -3,6 +3,7 @@
 // Игра (game.js) берёт ходы соперника через next(): { act:{k,...} } / { timeout:true, side } / { end:true, winner }.
 const Live = (() => {
   const create = ({ url, token, WS, setT = setTimeout, clrT = clearTimeout, retryMs = 1500, retries = 20 }) => {
+    let mastery = false;
     let ws = null, room = null, role = null, firstRole = null, waiting = false, queuedCard = null, ended = false, lost = false, nSent = 0, lastRecv = 0, tries = 0, up = false;
     const inbox = [], waiters = [], H = {}, sentLog = [];
     const emit = (t, m) => { if (H[t]) H[t](m); };
@@ -16,8 +17,8 @@ const Live = (() => {
         case 'queued': emit('queued', m); break;
         case 'tour': emit('tour', m); break;
         case 'noopp': waiting = false; emit('noopp', m); break;
-        case 'matched': waiting = false; ended = false; lost = false; inbox.length = 0; room = m.room; role = m.role; firstRole = m.first; nSent = 0; lastRecv = 0; sentLog.length = 0; emit('matched', m); break;
-        case 'resumed': for (const a of m.acts || []) handleAct(a); for (const x of sentLog) if (x.n > m.n) raw(x); emit('resumed', m); break;
+        case 'matched': mastery = m.mastery === true; waiting = false; ended = false; lost = false; inbox.length = 0; room = m.room; role = m.role; firstRole = m.first; nSent = 0; lastRecv = 0; sentLog.length = 0; emit('matched', m); break;
+        case 'resumed': mastery = m.mastery === true; for (const a of m.acts || []) handleAct(a); for (const x of sentLog) if (x.n > m.n) raw(x); emit('resumed', m); break;
         case 'gone': ended = true; room = null; emit('gone', m); push({ end: true, winner: 'draw', reason: 'gone' }); break;
         case 'act': handleAct(m); break;
         case 'timeout': push({ timeout: true, side: m.side, strikes: m.strikes }); emit('timeout', m); break;
@@ -31,7 +32,7 @@ const Live = (() => {
     };
     const open = () => {
       ws = new WS(url);
-      ws.onopen = () => raw({ t: 'hello', token });
+      ws.onopen = () => raw({ t: 'hello', token, mastery: true });
       ws.onmessage = (ev) => { let m; try { m = JSON.parse(String(ev.data)); } catch (e) { return; } if (m && typeof m === 'object') route(m); };
       ws.onerror = () => {};
       ws.onclose = () => {
@@ -53,7 +54,7 @@ const Live = (() => {
       forfeit: () => raw({ t: 'forfeit' }),
       next: () => new Promise((r) => (inbox.length ? r(inbox.shift()) : waiters.push(r))),
       close: () => { ended = true; clrT && 0; try { if (ws) ws.close(); } catch (e) { /* ничего */ } for (const w of waiters.splice(0)) w({ end: true, winner: 'draw', reason: 'closed' }); },
-      get role() { return role; }, get first() { return firstRole; }, get room() { return room; }, get up() { return up; }, get ended() { return ended; },
+      get mastery() { return mastery; }, get role() { return role; }, get first() { return firstRole; }, get room() { return room; }, get up() { return up; }, get ended() { return ended; },
     };
   };
   return { create };

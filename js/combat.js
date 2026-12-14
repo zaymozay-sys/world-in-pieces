@@ -428,8 +428,84 @@ const Combat = (() => {
   // Конец действия бойца: усиления с ограничением по числу ходов теряют по ходу; усиления «до конца хода»
   // (untilTurnEnd, напр. эликсир силы) действия не считают — их снимает clearTurnEndBuffs при смене хода.
   // Свиток спешки даёт дополнительный ход. Возвращает { extra, haste } — будет ли дополнительный ход и дал ли его свиток.
+  // Pure mastery rules, shared by the simulator and browser.
+  function factionMastery(level, {hammerRegion=true, growthCap=15, growthGate=true} = {}) {
+    const tier=Math.max(0,Math.min(9,Math.floor(((Number(level)||1)-1)/10)));
+    const F=C_B.faction;
+    return {
+      tier, bannerPct:F.banner.pct+tier, bannerRetainExtra:tier>=5,
+      hammerStones:F.hammer.stones, hammerValue:F.hammer.value,
+      hammerHigh:tier>=9?3:tier>=7?2:tier>=3?1:0,
+      hammerRegion:hammerRegion&&tier>=5,
+      growthValue:Number(level)>=10?F.growth.valueFrom[10]:F.growth.value,
+      growthStones:F.growth.stones, growthExtraChance:Math.max(0,(tier-1)/10),
+      growthGuaranteedExtra:tier===9, growthChosenNeighbors:tier>=5?2:tier>=3?1:0,
+      growthCap:growthGate?F.charge:Math.max(0,Math.min(F.charge,growthCap)),
+      growthGate:!!growthGate,
+      venomBase:F.venom.base+tier*0.05, venomFirst:tier>=9?0.5:tier>=5?0.25:0,
+    };
+  }
+  // Stable row-major candidate order and explicitly injected shared RNG for both PvP peers.
+  function masteryHammer(typ, onyx, rules, makesLine, rand=battleRand) {
+    const board=Array.from(typ), cand=[];
+    for(let i=0;i<board.length;i++)if(board[i]>=0&&board[i]!==onyx)cand.push(i);
+    const inRegion=(i,j)=>Math.abs(Math.floor(i/6)-Math.floor(j/6))<=1&&Math.abs(i%6-j%6)<=1;
+    let preferred=null;
+    if(rules.hammerRegion){
+      let center=0,score=-1;
+      for(let i=0;i<board.length;i++){
+        let n=0;for(let j=0;j<board.length;j++)if(board[j]===onyx&&inRegion(i,j))n++;
+        if(n>score){score=n;center=i;}
+      }
+      preferred=new Set(cand.filter(i=>inRegion(i,center)));
+    }
+    const picks=[];
+    while(picks.length<rules.hammerStones&&cand.length){
+      const local=preferred?cand.filter(i=>preferred.has(i)):[];
+      const pool=local.length?local:cand;
+      const i=pool[Math.floor(rand()*pool.length)];
+      cand.splice(cand.indexOf(i),1);
+      if(makesLine(board,i,onyx))continue;
+      board[i]=onyx;
+      picks.push({i,value:picks.length<rules.hammerHigh?5:rules.hammerValue});
+    }
+    return picks;
+  }
+  // Growth selection matches the screened simulator; do not consume RNG when a neighbour is selected by score.
+  function masteryGrowthPicks(typ,val,center,gem,onyx,rules,resolve,rand=battleRand) {
+    if(!Number.isInteger(center)||center<0||center>=typ.length||typ[center]<0)return [];
+    const r=Math.floor(center/6),c=center%6,picks=[center];
+    const near=[[-1,0],[1,0],[0,-1],[0,1]].map(([dr,dc])=>[r+dr,c+dc]).filter(([a,b])=>a>=0&&a<6&&b>=0&&b<6&&typ[a*6+b]>=0).map(([a,b])=>a*6+b);
+    const count=rules.growthStones+(rules.tier>=2&&(rules.growthGuaranteedExtra||rand()<rules.growthExtraChance)?1:0);
+    while(picks.length<count&&near.length){
+      let k=0;
+      if(picks.length<=rules.growthChosenNeighbors){
+        let best=-1;
+        for(let j=0;j<near.length;j++){
+          const a=Array.from(typ),b=Array.from(val);
+          for(const i of [...picks,near[j]]){a[i]=gem;b[i]=rules.growthValue;}
+          const score=resolve(a,b,[0,0,0,0],onyx)[gem];
+          if(score>best){best=score;k=j;}
+        }
+      }else k=Math.floor(rand()*near.length);
+      picks.push(near.splice(k,1)[0]);
+    }
+    return picks;
+  }
+  function masteryVenom(target,power,dmg,rules){
+    const base=Math.ceil(rules.venomBase*dmg+0.25*power),first=Math.ceil(base*rules.venomFirst);
+    const p=addVenomLayer(target,base+first,C_B.faction.venom.turns);
+    if(first)p.layers[p.layers.length-1].firstBonus=first;
+    return p;
+  }
+  // Only the charge is capped; mana and damage are handled by the normal resolver.
+  const masteryGrowthCharge=(charge,rules)=>Math.min(rules.growthCap,Math.max(0,charge));
+  const masteryGrowthReady=(fighter,rules)=>fighter.charge>=C_B.faction.charge&&(!rules.growthGate||!fighter.masteryGrowthUsed);
+  // Called on actual side transfer, never after an extra action.
+  const masteryGrowthEndTurn=fighter=>{fighter.masteryGrowthUsed=false;};
+
   function finishAction(f, extra) {
-    for (const b of f.buffs) if (!b.untilTurnEnd) b.turns--;
+    for (const b of f.buffs) if (!b.untilTurnEnd && !(b.kind==='banner'&&b.masteryRetain&&(extra||f.haste))) b.turns--;
     f.buffs = f.buffs.filter((b) => b.untilTurnEnd || b.turns > 0);
     const haste = !!f.haste;
     f.haste = false;
@@ -672,7 +748,7 @@ const Combat = (() => {
     if (!p || !(p.turns > 0)) return 0;
     const dealt = p.dmg;
     if (p.layers) {
-      for (const l of p.layers) l.turns--;
+      for (const l of p.layers) { l.turns--; if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;} }
       p.layers = p.layers.filter((l) => l.turns > 0);
       p.turns = p.layers.length ? Math.max(...p.layers.map((l) => l.turns)) : 0;
       p.dmg = p.layers.reduce((s, l) => s + l.dmg, 0);
@@ -788,7 +864,7 @@ const Combat = (() => {
     return { skips: n, defeated: n >= TURN_TIMER.skipLimit };
   }
 
-  return { levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationRules, preparationDamageMult, tidePairs, tideYield, tideCollector, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
+  return { factionMastery, masteryHammer, masteryGrowthPicks, masteryVenom, masteryGrowthCharge, masteryGrowthReady, masteryGrowthEndTurn, levelPower, basePower, armorOf, armorAt, armorUnit, mitigate, buffPower, buffStat, power, loseHp, preparationRules, preparationDamageMult, tidePairs, tideYield, tideCollector, hit, freePreparation, preparedSpellAvailable, applyMirror, applySacrifice, applyFury, strikeDamage, projectileBaseDamage, firstMoveChance, spellCost, petSpellCost, areaSpellRules, useConsumable, enemyBag, enemyItemPlan, finishAction, clearTurnEndBuffs, monsterTurnStart, startStones, costSpec, stoneCost, stoneTotal, canPay, paidMode, effectTurns, wantGems, intelBonus, nextMove, cunningSteal, venomTick, addVenomLayer, tickPoison, VENOM_LAYERS, rainHeal, invalidPenalty, hpUnits, aiView, heroPreview, winChance, dangerBand, chance, continueMagic, TURN_TIMER, registerSkip, turnOrder, addSpores, cloneAlive, cloneReady, makeClone, cloneAttackAmount, enemyTarget, enemyDefeated };
 })();
 
 // Для тестов и симулятора в Node.js (в браузере не используется).

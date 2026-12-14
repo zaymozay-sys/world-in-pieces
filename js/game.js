@@ -1378,6 +1378,10 @@ function renderEnemyColumn() {
 
 /* ---------- приём фракции ---------- */
 const CHARGE = Balance.faction.charge;
+// Final screened candidate. In live battles negotiate the shared rules per room.
+const MASTERY_CANDIDATE = Object.freeze({hammerRegion:true,growthCap:15,growthGate:true});
+const masteryOf = side => host.main&&!tourneyFight()&&(!LIVE||LIVE.mastery)&&facOn(side)&&factionOf(side) ? Combat.factionMastery(heroLevelOf(side),MASTERY_CANDIDATE) : null;
+const growthReady = side => {const f=fighters[side],r=masteryOf(side);return !r ? (f.charge||0)>=CHARGE : Combat.masteryGrowthReady(f,r);};
 // Народ стороны: у героя — выбранный, у тени живого игрока — народ соперника; у существ народа нет.
 const factionOf = (side) => (side === 'left' ? playerFaction() : (fighters.right.shadowHero ? Factions.get(fighters.right.shadowHero.faction) : null));
 const heroLevelOf = (side) => (side === 'left' ? liveLevel() : ((fighters.right.shadowHero && fighters.right.shadowHero.level) || fighters.right.level));
@@ -1396,15 +1400,25 @@ function renderFactionButton() {
   if (!btn) return;
   const fac = playerFaction(), f = fighters.left, charge = f.charge || 0, full = charge >= CHARGE;
   const on = aiming && aimKind === 'growth';
+  const rules = masteryOf('left'), ready = full && (fac.ability.id!=='growth'||growthReady('left'));
   btn.style.setProperty('--fc', fac.color);
-  btn.classList.toggle('ready', full && !on);
+  btn.classList.toggle('ready', ready && !on);
   btn.classList.toggle('on', on);
   // Подпись на кнопке убрана (экономит место в бою) — название, описание и заряд уходят в title при наведении.
-  btn.title = on ? _t("{0} — Выберите столбец", [fac.ability.name])
-    : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [fac.ability.name, fac.ability.desc, GEM_NAMES[fac.gem], charge, CHARGE]);
+  let desc=fac.ability.desc;
+  if(rules){
+    const id=fac.ability.id;
+    if(id==='banner')desc=_t("+{0}% к урону на 3 ваших хода",[rules.bannerPct])+(rules.bannerRetainExtra?' '+_t("Дополнительное действие не сокращает длительность."):'');
+    if(id==='hammer')desc=_t("До трёх камней превращаются в обсидиан: {0} x5, остальные x3.",[rules.hammerHigh])+(rules.hammerRegion?' '+_t("Сначала рядом с наибольшим скоплением обсидиана."):'');
+    if(id==='growth')desc=_t("До {0} камней становятся изумрудами x{1}. Готовые линии собираются сразу.",[rules.tier>=2?4:3,rules.growthValue])+' '+(rules.growthGate?_t("Один раз до передачи хода."):_t("Возвращает до {0} единиц заряда.",[rules.growthCap]));
+    if(id==='venom')desc=_t("Яд: урон в начале каждого из 3 ходов противника. До 3 независимых слоёв.")+' '+_t("Урон нового слоя: {0}; первый тик: +{1}%.",[Math.ceil(rules.venomBase*f.dmg+0.25*Combat.power(f)),Math.round(rules.venomFirst*100)]);
+  }
+  btn.title = on ? _t("{0} — Выберите камень", [fac.ability.name])
+    : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [fac.ability.name, desc, GEM_NAMES[fac.gem], charge, CHARGE]);
   btn.innerHTML = `${spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
     <i class="charge"><b style="width:${Math.round(charge / CHARGE * 100)}%"></b></i>`;
-  btn.disabled = !on && (busy || over || !full || (aiming && aimKind !== 'growth'));
+  if(rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
+  btn.disabled = !on && (busy || over || !ready || (aiming && aimKind !== 'growth'));
   btn.dataset.state = on ? 'on' : !full ? 'need' : btn.disabled ? 'wait' : 'ready';        // 1.6.4 (WIP-10)
   btn.setAttribute('aria-label', btn.title.split('\n')[0]); btn.setAttribute('aria-pressed', String(!!on));
 }
@@ -1417,24 +1431,27 @@ async function useFactionAbility(side = 'left') {
     if (aiming && aimKind === 'growth') { stopAim(); note(_t("Ваш ход")); return; }
     if (busy || over || (f.charge || 0) < CHARGE || tourneyFight()) return;     // в турнире приёмов народов нет (равные условия)
   }
-  const id = fac.ability.id;
+  const id = fac.ability.id, rules=masteryOf(side);
+  if ((f.charge||0)<CHARGE || (id==='growth'&&!growthReady(side)) || tourneyFight()) return;
   if (id === 'growth' && side === 'left') { toggleAim('growth'); renderFactionButton(); return; }
   if (side === 'left' && LIVE && id !== 'growth') LIVE.net.act({ k: 'fac' });
   f.charge = 0;
   const F = Balance.faction;
   if (id === 'banner') {
-    f.buffs.push({ kind: 'banner', pct: F.banner.pct, turns: F.banner.turns });
+    const pct=rules?rules.bannerPct:F.banner.pct;
+    f.buffs.push({ kind: 'banner', pct, turns: F.banner.turns, masteryRetain:!!rules?.bannerRetainExtra });
     showFloat(side, _t("Знамя!"), 'buff');
     SND.lightning();
-    logEvent(side, _t("{0}: Знамя — +{1}% к урону на {2}", [f.name, F.banner.pct, `${F.banner.turns} ${turnsWord(F.banner.turns)}`]));
-    if (side === 'left') note(_t("Знамя поднято: +{0}% к урону на {1 ход|хода|ходов}", [F.banner.pct, F.banner.turns]));
+    logEvent(side, _t("{0}: Знамя — +{1}% к урону на {2}", [f.name, pct, `${F.banner.turns} ${turnsWord(F.banner.turns)}`]));
+    if (side === 'left') note(_t("Знамя поднято: +{0}% к урону на {1 ход|хода|ходов}", [pct, F.banner.turns]));
   } else if (id === 'venom') {
     const dmg = Combat.venomTick(Combat.power(f), f.dmg);
-    const pz = Combat.addVenomLayer(foe, dmg, F.venom.turns);
+    const pz = rules?Combat.masteryVenom(foe,Combat.power(f),f.dmg,rules):Combat.addVenomLayer(foe, dmg, F.venom.turns);
     showFloat(other(side), _t("Яд!"), 'venom');
     SND.transmute();
-    logEvent(side, _t("{0}: Ядовитый укус — {1} урона в начале каждого из {2 хода|ходов|ходов} противника", [f.name, dmg, F.venom.turns]));
-    if (side === 'left') note(pz.layers.length > 1 ? _t("Яд ×{0}: {1} будет терять по {2} ХП за ход", [pz.layers.length, foe.name, pz.dmg]) : _t("Яд: {0} будет терять по {1} ХП {2}", [foe.name, dmg, `${F.venom.turns} ${turnsWord(F.venom.turns)}`]));
+    const layer=pz.layers[pz.layers.length-1];
+    logEvent(side,_t("{0}: Ядовитый укус — {1} урона за ход, первый тик {2}",[f.name,layer.dmg-(layer.firstBonus||0),layer.dmg]));
+    if(side==='left')note(_t("Яд ×{0}: следующий тик — {1} ХП",[pz.layers.length,pz.dmg]));
   } else if (id === 'hammer') {
     const keep = busy;
     busy = true;
@@ -1450,23 +1467,29 @@ async function useFactionAbility(side = 'left') {
 // Рунный молот: три камня (не обсидиан) становятся обсидианом x3 так, чтобы не собралась готовая линия.
 async function runeHammer(side = 'left') {
   const picked = [], H = Balance.faction.hammer;
-  const cand = [];
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c] && grid[r][c].ti !== ONYX) cand.push({ r, c });
+  const rules=masteryOf(side),cand=[];
+  if(rules){
+    for(const p of Combat.masteryHammer(typOf(),ONYX,rules,Engine.makesLine,()=>BattleRand.next())){
+      const r=Math.floor(p.i/N),c=p.i%N,old=grid[r][c];
+      grid[r][c]={type:'onyx',ti:ONYX,value:p.value,el:old.el};
+      picked.push({r,c,old,value:p.value});
+    }
+  }else for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c] && grid[r][c].ti !== ONYX) cand.push({ r, c });
   while (picked.length < H.stones && cand.length) {
     const { r, c } = cand.splice(rnd(cand.length), 1)[0];
     if (makesLine(r, c, ONYX)) continue;
     const old = grid[r][c];
     grid[r][c] = { type: 'onyx', ti: ONYX, value: H.value, el: old.el };  // для проверки следующих камней
-    picked.push({ r, c, old });
+    picked.push({ r, c, old, value:H.value });
   }
   SND.transmute();
-  logEvent(side, _t("{0}: Рунный молот — {1} стали обсидианом x{2}", [fighters[side].name, _nn(picked.length, 'камень', 'камня', 'камней'), H.value]));
+  logEvent(side, _t("{0}: Рунный молот — {1} стали обсидианом x{2}", [fighters[side].name, _nn(picked.length, 'камень', 'камня', 'камней'), [...new Set(picked.map(p=>p.value))].join('/')||H.value]));
   if (side === 'left') note(_t("Рунный молот!"));
   for (const p of picked) p.old.el.classList.add('morph');
   await sleep(600);
-  for (const { r, c, old } of picked) {
+  for (const { r, c, old, value } of picked) {
     old.el.remove();
-    grid[r][c] = createTile({ type: 'onyx', ti: ONYX, value: H.value }, r, c);
+    grid[r][c] = createTile({ type: 'onyx', ti: ONYX, value }, r, c);
     grid[r][c].el.classList.add('arrive');
   }
   await sleep(350);
@@ -1477,6 +1500,7 @@ async function runeHammer(side = 'left') {
 // Ход приём не тратит; если из новых камней сложились линии — они собираются сразу (как после обычного хода).
 async function castGrowth(cell) {
   stopAim();
+  if(!growthReady('left')||over||tourneyFight()||turnSide!=='left')return;
   if (!grid[cell.r] || !grid[cell.r][cell.c]) { note(_t("Выберите камень, а не пустую клетку")); return; }
   stopTurnTimer();
   if (LIVE) LIVE.net.act({ k: 'fac', i: cell.r * N + cell.c });
@@ -1489,18 +1513,20 @@ async function castGrowth(cell) {
   }
 }
 async function growthBody(cell, side = 'left') {
-  const f = fighters[side], G = Balance.faction.growth;
+  if(!growthReady(side)||!cell||!grid[cell.r]?.[cell.c]||tourneyFight())return;
+  const f = fighters[side], G = Balance.faction.growth, rules=masteryOf(side);
   const gem = factionOf(side).gem, ti = GEM_TYPES.indexOf(gem);
   let value = G.value;
   for (const [lvl, v] of Object.entries(G.valueFrom)) if (heroLevelOf(side) >= Number(lvl)) value = v;
+  if(rules?.growthGate)f.masteryGrowthUsed=true;
   f.charge = 0;
   const keepBusy = busy;
   busy = true;
   renderMagic();
   const near = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dr, dc]) => ({ r: cell.r + dr, c: cell.c + dc }))
     .filter((p) => p.r >= 0 && p.c >= 0 && p.r < N && p.c < N && grid[p.r][p.c]);
-  const picks = [cell];
-  while (picks.length < G.stones && near.length) picks.push(near.splice(rnd(near.length), 1)[0]);
+  const picks = rules ? Combat.masteryGrowthPicks(typOf(),valOf(),cell.r*N+cell.c,ti,ONYX,rules,Engine.resolve,()=>BattleRand.next()).map(i=>({r:Math.floor(i/N),c:i%N})) : [cell];
+  if(!rules)while (picks.length < G.stones && near.length) picks.push(near.splice(rnd(near.length), 1)[0]);
   if (side === 'left') note(_t("Дикий рост!"));
   SND.heal();
   spellFeedback(side, 'heal');
@@ -1521,6 +1547,7 @@ async function growthBody(cell, side = 'left') {
     if (checkEnd()) return;
   }
   if (isEmptyBoard() || !Engine.hasMoves(typOf())) await refillBoard();
+  if(rules)f.charge=Combat.masteryGrowthCharge(f.charge,rules);
   if (side !== 'left') busy = keepBusy;
 }
 
@@ -2014,6 +2041,7 @@ function setTurn(side) {
   const prevTurn = turnSide;
   if (side !== turnSide) {
     if (turnSide === 'left') elxTurnEnd();           // 1.6.0: сроки эликсиров героя
+    Combat.masteryGrowthEndTurn(fighters[turnSide]);
     Combat.clearTurnEndBuffs(fighters[turnSide]);   // эликсир силы и т.п. — до конца хода
     fighters[turnSide].magic = false;               // Шаровая молния тоже гаснет, когда ход переходит
     fighters[turnSide].magicPaid = 0;
@@ -2094,10 +2122,12 @@ const liveCell = (i) => ({ r: Math.floor(i / N), c: i % N });
 // Отпечаток состояния боя, одинаковый для обоих клиентов: порядок бойцов — по ролям (A, B), а не «слева/справа».
 function liveState() {
   if (!LIVE) return '';
-  const st = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg : 0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
+  const legacySt = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg : 0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
+  const st = (f) => [f.hp, f.max, f.shield || 0, f.magic ? 1 : 0, f.charge || 0, f.mirrorReady ? 1 : 0, f.tripleNext ? 1 : 0, f.doubleNext ? 1 : 0, (Balance.magic.freePrep || []).map(k => f.prepUsed && f.prepUsed[k] ? 1 : 0).join('.'), (f.buffs || []).map((b) => b.kind + b.turns + ':' + (b.pct||0) + ':' + (b.masteryRetain?1:0)).join('.'), f.poison ? f.poison.turns + 'p' + f.poison.dmg + ':' + (f.poison.layers||[]).map(l=>[l.turns,l.dmg,l.firstBonus||0].join('/')).join('.') : 0, f.masteryGrowthUsed?1:0, ...GEM_TYPES.map((t) => f.counts[t] || 0)].join(',');
+  const encode=LIVE.mastery?st:legacySt;
   const A = LIVE.role === 'A' ? fighters.left : fighters.right, B = LIVE.role === 'A' ? fighters.right : fighters.left;
   const g = grid.map((row) => row.map((t) => (t ? t.ti + ':' + t.value : '-')).join(' ')).join('/');
-  return st(A) + '|' + st(B) + '|' + g;
+  return encode(A) + '|' + encode(B) + '|' + g;
 }
 function liveHash() {
   const str = liveState(); let h = 5381;
@@ -2193,7 +2223,7 @@ function liveBegin(cfg) {
     oppCard = Duel.fixedCard(cfg.opp, cfg.fixed.level, cfg.fixed.seed, deps);
   }
   const mine = Duel.toShadow(myCard, slots, known, () => 0.5);
-  livePending = { net: cfg.net, role: cfg.role, first: cfg.first, seed: cfg.seed, fixed: cfg.fixed || null, myGear: { ...Gear.emptyLoadout(), ...mine.gear }, reported: false };
+  livePending = { net: cfg.net, role: cfg.role, first: cfg.first, seed: cfg.seed, fixed: cfg.fixed || null, mastery: !cfg.fixed && cfg.net.mastery === true, myGear: { ...Gear.emptyLoadout(), ...mine.gear }, reported: false };
   cfg.net.on('timeout', (m) => { if (LIVE && m.side === LIVE.role) liveSkipMine(m); });
   cfg.net.on('rating', (m) => { if (m.voucher) setTimeout(() => { try { globalThis.claimLiveRewards && globalThis.claimLiveRewards(); } catch (e) { /* без связи */ } }, 800); try { MapView.toast(_t("Рейтинг: {0} ({1})", [m.elo, (m.delta > 0 ? '+' : '') + m.delta]), 4000); } catch (e) { /* карта закрыта */ } });
   const sh = Duel.toShadow(oppCard, slots, known, () => 0.5);
@@ -2689,6 +2719,7 @@ function startGame() {
   clearLocks();
   veiled.clear();
   fighters.left.charge = 0; fighters.right.charge = 0;
+  Combat.masteryGrowthEndTurn(fighters.left);Combat.masteryGrowthEndTurn(fighters.right);
   rec = newRec();
   Object.assign(fighters.right, { stoneMode: true, mobTypes: MAGIC_TYPES, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, turnNo: 0, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, spores: 0, clonesMade: 0, clone: null, luck: 0, mirrorReady: false, tripleNext: false, doubleNext: false, magicPaid: 0, prepUsed: {} });
   Object.assign(fighters.left, { revived2: false, secondWind: false, elx: {}, elxCds: {}, elxUsed: {}, tempMax: 0, tempDef: 0, tempVenom: 0, tempLeech: 0, tempLeechP: 0, scrollVenom: false, scrollRegen: false, revived: false, charged: false, poison: null, ward: 0, stunned: false, shredDone: 0, shield: 0, doubleNext: false, luck: 0, mirrorReady: false, tripleNext: false, magicPaid: 0, prepUsed: {} });

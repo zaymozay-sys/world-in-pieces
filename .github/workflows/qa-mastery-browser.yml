@@ -1,0 +1,42 @@
+name: QA mastery browser and PvP
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/qa-mastery-browser.yml'
+      - 'js/combat.js'
+      - 'js/game.js'
+      - 'tools/live-e2e.js'
+      - 'tools/e2e-driver.js'
+      - 'tests/mastery-browser.e2e.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node tests/combat.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mastery-browser.e2e.js
+  pvp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        factions: ['elf,dwarf','human,lizard']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npx playwright install --with-deps chromium
+      - run: LEVEL=91 FACS="${{ matrix.factions }}" REQUIRE_FACS=1 node tools/live-e2e.js 1

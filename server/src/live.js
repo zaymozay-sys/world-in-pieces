@@ -25,7 +25,7 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
   const to = (conn, msg) => { try { send(conn, msg); } catch (e) { /* соединение закрыто */ } };
   const other = (r) => (r === 'A' ? 'B' : 'A');
 
-  const hello = (conn, pid) => { conns.set(conn, { pid, room: null, role: null }); };
+  const hello = (conn, pid, mastery=false) => { conns.set(conn, { pid, room: null, role: null, mastery: mastery===true }); };
 
   const startTurn = (room) => {
     clearTimer(room.timer);
@@ -57,13 +57,13 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
   };
 
   const match = (a, b, meta = null) => {
-    const room = { meta, id: crypto.randomBytes(8).toString('hex'), seed: newSeed(), n: 0, by: { A: 0, B: 0 }, t0: now(), log: [], over: false, strikes: { A: 0, B: 0 }, results: {},
+    const room = { meta, mastery: !meta && conns.get(a.conn)?.mastery===true && conns.get(b.conn)?.mastery===true, id: crypto.randomBytes(8).toString('hex'), seed: newSeed(), n: 0, by: { A: 0, B: 0 }, t0: now(), log: [], over: false, strikes: { A: 0, B: 0 }, results: {},
       p: { A: { pid: a.pid, conn: a.conn, card: a.card, away: false }, B: { pid: b.pid, conn: b.conn, card: b.card, away: false } } };
     room.first = room.seed % 2 ? 'A' : 'B'; room.owner = room.first;
     rooms.set(room.id, room); byPid.set(a.pid, room.id); byPid.set(b.pid, room.id);
     for (const r of ['A', 'B']) {
       const p = room.p[r], c = conns.get(p.conn); if (c) { c.room = room.id; c.role = r; }
-      to(p.conn, { t: 'matched', room: room.id, role: r, seed: room.seed, first: room.first, turnMs: C.turnMs, opp: room.p[other(r)].card, ...(meta && meta.send ? { tourney: meta.send } : {}) });
+      to(p.conn, { t: 'matched', mastery: room.mastery, room: room.id, role: r, seed: room.seed, first: room.first, turnMs: C.turnMs, opp: room.p[other(r)].card, ...(meta && meta.send ? { tourney: meta.send } : {}) });
     }
     startTurn(room);
   };
@@ -124,8 +124,9 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
     const c = conns.get(conn); const room = c && rooms.get(roomId);
     if (!room || room.over) return to(conn, { t: 'gone' });
     const role = room.p.A.pid === c.pid ? 'A' : room.p.B.pid === c.pid ? 'B' : null; if (!role) return to(conn, { t: 'gone' });
+    if(room.mastery&&!c.mastery)return to(conn,{t:'gone'});
     const p = room.p[role]; p.conn = conn; p.away = false; c.room = room.id; c.role = role; clearTimer(room.dropTimer);
-    to(conn, { t: 'resumed', room: room.id, role, seed: room.seed, first: room.first, n: room.n, owner: room.owner, turnMs: Math.max(0, room.deadline - now()),
+    to(conn, { t: 'resumed', mastery: room.mastery, room: room.id, role, seed: room.seed, first: room.first, n: room.n, owner: room.owner, turnMs: Math.max(0, room.deadline - now()),
       acts: room.log.filter((x) => x.t === 'act' && x.by !== role && x.n > (have | 0)), strikes: room.strikes, opp: room.p[other(role)].card });
     const o = room.p[other(role)]; if (o.conn) to(o.conn, { t: 'opp-back' });
   };
@@ -183,7 +184,7 @@ const attach = ({ server, store, now = Date.now, cfg, live: opts = {}, sha }) =>
         if (!m || m.t !== 'hello' || typeof m.token !== 'string' || !/^[0-9a-f]{64}$/.test(m.token)) return ws.close();
         const pid = await store.sessionPid(sha(m.token), now());
         if (!pid) { ws.send(JSON.stringify({ t: 'auth-fail' })); return ws.close(); }
-        core.hello(id, pid); pidOf.set(id, pid); ready = true; clearTimeout(hold); ws.send(JSON.stringify({ t: 'hello-ok' })); return;
+        core.hello(id, pid, m.mastery===true); pidOf.set(id, pid); ready = true; clearTimeout(hold); ws.send(JSON.stringify({ t: 'hello-ok' })); return;
       }
       if (m && m.t === 'queue') { const c = opts.cleanCardFor ? await opts.cleanCardFor(pidOf.get(id), m.card) : (opts.cleanCard && opts.cleanCard(m.card)); if (!c) return ws.send(JSON.stringify({ t: 'err', e: 'card' })); m = { t: 'queue', card: c.out }; }
       core.message(id, m);
