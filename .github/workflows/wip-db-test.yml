@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: |
           sudo systemctl start postgresql
           for db in wip_auth wip_hm wip_psr; do
@@ -22,8 +25,8 @@ jobs:
           sudo bash "$PWD/ops/database-v1.sh" install
           sudo bash "$PWD/ops/database-v1.sh" install
       - run: |
-          npm ci --ignore-scripts --prefix server
+          npm install --ignore-scripts --prefix server/accounts pg@8.13.1
           tmp=$(mktemp -d)
-          cp -r server/accounts server/node_modules "$tmp/"
+          cp -r server/accounts "$tmp/"
           sudo chown -R wip_auth "$tmp"
-          sudo -u wip_auth env WIP_TEST_DATABASE=disposable /usr/bin/node "$tmp/accounts/test.cjs"
+          sudo -u wip_auth env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/test.cjs"
