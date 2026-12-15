@@ -7,11 +7,19 @@ const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
   const page=await browser.newPage({serviceWorkers:'block',locale:'ru-RU'});
   page.setDefaultTimeout(15000);
   let save=null,requests=0,offline=false;
+  let guest=false;
   let devices=[{game,current:true,device:'Windows',createdAt:Date.now()},{game,id:'second',device:'Android',createdAt:Date.now()}];
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==domain)return route.abort();
     const reply=data=>route.fulfill({json:{account:'test',...data}});
+    if(url.pathname==='/api/v1/request')return route.fulfill({status:202,json:{challenge:'test'}});
+    if(url.pathname==='/api/v1/verify'){
+      const {challenge,code}=req.postDataJSON();
+      guest=challenge!=='test'||code!=='012345';
+      return route.fulfill({status:guest?400:200,json:guest?{error:'invalid_code'}:{verified:true}});
+    }
+    if(guest&&url.pathname==='/api/v1/devices')return route.fulfill({status:401,json:{error:'unauthorized'}});
     if(url.pathname==='/api/v1/devices')return reply({devices,email:'hero@example.invalid'});
     if(url.pathname==='/api/v1/revoke'){
       assert.equal(req.postDataJSON().target,'second');devices=devices.slice(0,1);return reply({revoked:1});
@@ -103,6 +111,33 @@ const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
   await click('Загрузить');
   await Promise.all([page.waitForEvent('load'),click('Подтвердить')]);
   assert.equal(await page.evaluate(arena=>arena?PSRProgressStore.read().id:Profile.data.pid,arena),hero);
+  if(arena)await page.locator('#psr-nav-settings').evaluate(b=>b.click());
+  guest=true;
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('#wip-account').evaluate(b=>b.click());
+  await modal.locator('input').fill('hero@example.invalid');
+  await click('Получить код');
+  await modal.locator('input[autocomplete="one-time-code"]').fill('111111');
+  await click('Войти');
+  await modal.getByText(/Код неверен/).waitFor();
+  await modal.locator('input').fill('012345');
+  await click('Войти');
+  await modal.getByText('hero@example.invalid',{exact:true}).waitFor();
+  await click('Закрыть');
+  if(arena){
+    const links=await page.evaluate(async()=>{
+      const captured=[];
+      Object.defineProperty(navigator,'share',{configurable:true,value:async data=>captured.push(data.url)});
+      const invite=document.querySelector('#psr-invite');
+      await invite.onclick();
+      Object.defineProperty(navigator,'share',{value:null});
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>captured.push(url)}});
+      await invite.onclick();
+      return captured;
+    });
+    assert.deepEqual(links,[domain+'/about',domain+'/about']);
+  }
+  console.log(game,'login / wrong code / mobile OK');
   console.log(game,'cabinet / viewports / devices / restore OK');
   await page.evaluate(()=>WipCloud.unlink());
   console.log(game,'guest / battle / offline / restart / sync OK');

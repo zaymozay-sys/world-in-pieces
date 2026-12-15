@@ -9,11 +9,23 @@ async function test(){
  const uid=randomUUID(),other=randomUUID();
  const tokens=Array.from({length:3},()=>randomBytes(32).toString('hex'));
  const sessions=new Map([[tokens[0],uid],[tokens[1],uid],[tokens[2],other]]);
- const server=http.createServer(await createAPI(pool,game,async(t,g)=>g===game?sessions.get(t):null));
+ const server=http.createServer(await createAPI(pool,game,async(t,g)=>g===game?sessions.get(t):null,{
+   request:async(email,g)=>email==='test@example.invalid'&&g===game?'test-id':null,
+   verify:async(id,g,code)=>id==='test-id'&&g===game&&code==='012345'?tokens[0]:null
+ }));
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  try{
  const host='http://127.0.0.1:'+server.address().port;
  const origin=game==='hm'?'https://wipgame.ru':'https://wiparena.ru';
+ const auth=(name,data,site=origin)=>fetch(host+'/api/v1/'+name,{method:'POST',headers:{origin:site,'Content-Type':'application/json'},body:JSON.stringify(data)});
+ assert.equal((await auth('request',{},'https://example.invalid')).status,403);
+ const {challenge}=await (await auth('request',{email:'test@example.invalid'})).json();
+ assert.equal(challenge,'test-id');
+ const bad=await auth('verify',{challenge,code:'654321'});
+ assert.equal(bad.status,400);assert(!bad.headers.has('set-cookie'));
+ const verified=await auth('verify',{challenge,code:'012345'});
+ assert.deepEqual(await verified.json(),{verified:true});
+ assert.equal(verified.headers.get('set-cookie'),'__Host-wip='+tokens[0]+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000');
  const client=i=>(url,opt={})=>fetch(host+url,{...opt,headers:{origin,cookie:'__Host-wip='+tokens[i],...opt.headers}});
  const save='/api/v1/save',desktop=client(0),phone=client(1);
  const p=game==='hm'?{coins:10,items:[],loadout:{},xp:10}:{version:1,id:'demo',name:'Тест',faction:'elf',gender:'m',wins:0,xp:10};

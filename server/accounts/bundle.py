@@ -18,6 +18,6 @@ if __name__=='__main__':
     patch(js,'if(!native||native.getItem(progressKey)!==null||native.getItem(backupKey)!==null)return false;',
           "if(!native||(!restore&&(native.getItem(progressKey)!==null||native.getItem(backupKey)!==null)))return false;\n    if(restore&&readProgress()&&(busy(readProgress())||native.getItem(progressKey+':before-cloud')!==native.getItem(progressKey)||!native.getItem(progressKey)))return false;")
     patch(out/'psr-battle-host.js','content.append(transfer,message);',
-          "transfer.prepend(button('wip-account','Личный кабинет',()=>{}));content.append(transfer,message);")
+          (root/'arena-invite.js').read_text()+"transfer.prepend(button('wip-account','Личный кабинет',()=>{}));content.append(transfer,message);")
     js.write_text(bundle('psr')+js.read_text())
     patch(out/'index.html',"connect-src 'none';","connect-src https://wiparena.ru/api/v1/;")

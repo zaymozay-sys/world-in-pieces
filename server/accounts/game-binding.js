@@ -74,8 +74,10 @@ function installGameSync(game) {
     async function api(path,input){
       const r=await fetcher('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),
         ...input&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}});
-      if(!r.ok)throw Error(r.status===401?'login':'unavailable');
+      if(!r.ok)throw Error(r.status===401?'login':r.status===429?'limit':r.status===400?'invalid':'unavailable');
       const result=await r.json();
+      if(path==='request'&&typeof result.challenge==='string')return result;
+      if(path==='verify'&&result.verified===true){unlink();return result}
       if(!result.account||input&&result.account!==input.account)throw Error('account_changed');
       return result;
     }

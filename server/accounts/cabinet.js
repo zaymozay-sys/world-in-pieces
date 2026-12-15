@@ -20,6 +20,8 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
  small,p{display:block;font-size:14px;color:var(--mute);margin:4px 0}progress{display:block;width:min(100%,260px);height:8px;accent-color:var(--accent);margin-top:8px}
  button{font:600 14px system-ui;cursor:pointer;min-height:44px;background:#ffffff08;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:8px 14px;touch-action:manipulation}
  button:focus-visible{outline:3px solid white;outline-offset:-3px}button:hover{background:#ffffff17}button:active{transform:translateY(1px)}
+ form{margin:14px 0}input{display:block;width:100%;margin:6px 0;padding:12px;font:16px system-ui;background:#0003;color:inherit;border:1px solid var(--line);border-radius:8px}
+ input:focus-visible{outline:2px solid var(--accent)}button:disabled{opacity:.65}
  button.primary{background:var(--accent);color:var(--ink)}button.warn{color:#ffb99b}#close{position:absolute;top:8px;right:8px;width:44px;font-size:22px;background:#08101ccb}
  nav{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);background:#0002}
  nav button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:0;min-height:54px;color:var(--mute)}
@@ -73,6 +75,46 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
      catch{show(tab,'Действие не завершено. Проверьте связь, состояние боя и версии сохранений.')}
      finally{busy=false;panel.inert=false}
    },'primary');
+ }
+ function loginForm(){
+   const form=el(panel,'form'),label=el(form,'label','Адрес электронной почты');
+   const field=el(form,'input');
+   field.id=label.htmlFor='wip-login';
+   field.required=true;field.type='email';field.autocomplete='email';field.maxLength=254;
+   field.placeholder='player@example.com';
+   const tip=el(form,'p','Один адрес для обеих игр. При первом входе создадим учётную запись. Прогресс каждой игры хранится отдельно.');
+   const actions=el(form,'div',null,'actions');
+   const submit=el(actions,'button','Получить код','primary');
+   submit.type='submit';
+   let challenge='';
+   const back=button(actions,'Другой адрес',()=>show(0));back.hidden=true;
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     if(busy)return;
+     busy=true;submit.disabled=back.disabled=field.disabled=true;
+     const value=field.value.trim();
+     out.textContent=challenge?'Проверяем код…':'Отправляем письмо…';
+     try{
+       if(!challenge){
+         challenge=(await api('request',{email:value})).challenge;
+         label.textContent='Код из письма';
+         tip.textContent='Письмо отправлено на '+value+'. Код действует 10 минут.';
+         field.type='text';field.inputMode='numeric';field.autocomplete='one-time-code';
+         field.maxLength=6;field.pattern='[0-9]{6}';field.value='';field.placeholder='000000';
+         submit.textContent='Войти';back.hidden=false;out.textContent='';
+       }else{
+         await api('verify',{challenge,code:value});
+         show(0,'Вход выполнен. Выберите сохранение, чтобы подключить синхронизацию.');
+       }
+     }catch(err){
+       out.textContent=err.message==='limit'?'Слишком много запросов. Попробуйте позже.':
+         err.message==='invalid'?(challenge?'Код неверен или истёк. Проверьте письмо или запросите новый код.':'Проверьте адрес почты.'):'Вход временно недоступен. Можно продолжить игру на устройстве.';
+       if(challenge){back.textContent='Запросить новый код';field.value=''}
+     }finally{
+       busy=false;submit.disabled=back.disabled=field.disabled=false;
+       if(field.isConnected)field.focus();
+     }
+   };
  }
  async function show(i,message=''){
    const n=++stamp;tab=i;dialog.scrollTop=0;
@@ -131,6 +173,10 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
      if(n!==stamp)return;
      panel.append(note);
      note.textContent=e.message==='login'?'Гостевой режим. Для облачных сохранений и управления устройствами нужен вход.':'Облако недоступно. Локальный прогресс остаётся на устройстве.';
+     if(!demo&&e.message==='login'){
+       if(i===0)loginForm();
+       else button(panel,'Войти по почте',()=>show(0),'primary');
+     }
      if(i!==1)button(panel,'Локальные сохранения',()=>show(1));
      button(panel,'Обновить',()=>show(i));
    }
