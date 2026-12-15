@@ -1,0 +1,20 @@
+name: Transfer checks
+on:
+  pull_request:
+    paths: [transfer.html, move-notice.js, tests/transfer-browser.cjs, .github/workflows/transfer-check.yml]
+  push:
+    branches: [feat/local-save-transfer]
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node tests/transfer-page.cjs && node tests/profile-transfer.test.js && node tests/move-notice.cjs
+      - run: node tests/transfer-browser.cjs
