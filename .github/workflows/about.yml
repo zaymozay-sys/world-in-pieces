@@ -1,0 +1,68 @@
+name: About pages
+on:
+  pull_request:
+    paths: ['ops/about.py','.github/workflows/about.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          npm install --prefix /tmp/test playwright-core@1.56.1
+      - name: Build both sites with pinned promo and sample arena assets
+        run: |
+          PYTHONPATH=ops python3 - <<'PY'
+          import about as a,subprocess
+          from pathlib import Path
+          a.BASE=Path('/tmp/short-sites')
+          site=a.BASE/'current'
+          site.mkdir(parents=True)
+          art=a.BASE/'sample'
+          art.mkdir()
+          for name in a.ART:
+              (art/(name+'.webp')).write_bytes(Path('art/heroes/elf-f-portrait.webp').read_bytes())
+          subprocess.run(['curl','-fsS','--retry','2','-o','/tmp/promo.tgz','https://codeload.github.com/zaymozay-sys/world-in-pieces-promo/tar.gz/'+a.COMMIT],check=True)
+          a.build(site,'/tmp/promo.tgz',art)
+          conf='pid /tmp/test-nginx.pid; error_log stderr; events {} http { include /etc/nginx/mime.types; access_log off;\n'
+          for host in (a.HM,a.PSR):
+              conf+='server { listen 127.0.0.1:8901; server_name '+host+';\n root /srv/wip-games/'+host+'/current;\n location = / { return 200 "GAME"; }\n}\n'
+          conf=a.configure(conf+'}')
+          assert a.configure(conf)==conf
+          Path('/tmp/test.conf').write_text(conf)
+          PY
+          sudo nginx -t -c /tmp/test.conf
+          sudo nginx -c /tmp/test.conf
+          for site in wipgame.ru wiparena.ru; do
+            test "$(curl -fsS -H "Host: $site" http://127.0.0.1:8901/)" = GAME
+            curl -fsSI -H "Host: $site" 'http://127.0.0.1:8901/about?from=test' | grep -F '/about/?from=test'
+            curl -fsS -H "Host: $site" http://127.0.0.1:8901/about/ | cmp - /tmp/short-sites/current/$site/index.html
+          done
+      - name: Browser layouts
+        run: |
+          cd /tmp/test
+          node <<'JS'
+          const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server','--host-resolver-rules=MAP wiparena.ru 127.0.0.1, MAP wipgame.ru 127.0.0.1']});
+            try{
+              for(const host of ['wipgame.ru','wiparena.ru']){
+                const p=await browser.newPage({locale:'ru-RU'});
+                await p.route('**/*',r=>new URL(r.request().url()).hostname===host?r.continue():r.abort());
+                await p.goto('http://'+host+':8901/about',{waitUntil:'domcontentloaded'});
+                for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
+                  await p.setViewportSize({width,height});
+                  const link=p.getByRole('link',{name:'Играть бесплатно',exact:true});
+                  await link.waitFor({state:'visible'});
+                  assert.equal(await link.getAttribute('href'),host==='wipgame.ru'?'https://wipgame.ru/':'/');
+                  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                  console.log(host,width,'OK');
+                }
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
