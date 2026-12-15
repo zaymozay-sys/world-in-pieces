@@ -173,6 +173,7 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
      if(n!==stamp)return;
      panel.append(note);
      note.textContent=e.message==='login'?'Гостевой режим. Для облачных сохранений и управления устройствами нужен вход.':'Облако недоступно. Локальный прогресс остаётся на устройстве.';
+     if(e.message==='guest')note.textContent=i===2?'Управление устройствами появится после подключения входа по почте.':'Гостевой режим. Прогресс хранится в этом браузере. Вход по почте и облачные копии пока недоступны.';
      if(!demo&&e.message==='login'){
        if(i===0)loginForm();
        else button(panel,'Войти по почте',()=>show(0),'primary');

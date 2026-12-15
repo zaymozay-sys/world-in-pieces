@@ -1,0 +1,53 @@
+name: Accounts stage
+on:
+  pull_request:
+    paths: ['server/accounts/**','ops/accounts-install.py','.github/workflows/accounts-stage.yml']
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          path: stable
+          ref: e593ebb7a3347ef3d86efa31fcafbb7e8c7410c7
+      - uses: actions/checkout@v4
+        with:
+          path: psr
+          repository: zaymozay-sys/first-among-equals
+          ref: 827ce39c6642646b85d1c09b4ae9bb0bc9c9785b
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: upstream
+          ref: f0856afb33fdc06596e7a9174c5725818c4c2168
+      - name: Prepare disposable game hosts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          sudo systemctl start nginx postgresql
+          for db in wip_auth wip_hm wip_psr; do
+            sudo useradd --system "$db"
+            sudo -u postgres createuser "$db"
+            sudo -u postgres createdb -O "$db" "$db"
+          done
+          sudo bash "$PWD/ops/database-v1.sh" install
+          sudo mkdir -p /opt/wip-runtime
+          sudo ln -s "$(dirname "$(dirname "$(which node)")")" /opt/wip-runtime/node24
+          npm install --prefix stable --no-save --ignore-scripts esbuild@0.25.5
+          python3 stable/tools/dist.py
+          python3 -m pip install Pillow==11.3.0
+          node psr/tools/build-original-battle.cjs upstream
+          npm install --prefix server/accounts --ignore-scripts playwright-core@1.56.1
+      - name: Exercise isolated sockets, nginx, PostgreSQL and two sessions
+        run: |
+          sudo env GITHUB_ACTIONS=true python3 ops/accounts-ci.py
+          node server/accounts/guest-test.cjs
+      - if: failure()
+        run: sudo journalctl -u 'wip-*' -n 40 --no-pager
