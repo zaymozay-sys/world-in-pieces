@@ -2404,7 +2404,7 @@ const MapView = (() => {
     // 1.5.3: на телефоне редкие кнопки спрятаны в меню ☰; плашка внизу раскрывается нажатием
     const menu = document.getElementById('map-menu'), mbtn = document.getElementById('m-more');
     // Only share the public introduction, never the player's URL or hero.
-    const promoUrl = 'https://zaymozay-sys.github.io/world-in-pieces-promo/';
+    const promoUrl = 'https://wipgame.ru/about';
     const helpMenu = menu.querySelector('#mm-sub-help');
     if (helpMenu && !document.getElementById('mm-promo')) {
       const ru = I18N.lang === 'ru';
