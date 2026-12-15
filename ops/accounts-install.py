@@ -124,8 +124,11 @@ def verify():
 
 def install():
     os.umask(0o022)
-    lock=open('/run/wip-update.lock','a')
-    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with open('/run/wip-update.lock','a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        install_locked()
+
+def install_locked():
     if APP.exists():
         require((APP/'installed').is_file(),'Unexpected install folder')
         verify()
