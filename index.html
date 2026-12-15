@@ -318,6 +318,12 @@
   <script src="js/update.js?v=2.9.8"></script>
   <script src="js/boot.js?v=2.9.8"></script>
   <script src="js/devjump.js?v=2.9.8"></script>
-  <script src="move-notice.js"></script>
+  <script>
+    if (location.origin === 'https://zaymozay-sys.github.io' && location.pathname.startsWith('/world-in-pieces/')) {
+      const notice = document.createElement('script');
+      notice.src = 'move-notice.js';
+      document.body.append(notice);
+    }
+  </script>
 </body>
 </html>
