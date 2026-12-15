@@ -1,0 +1,21 @@
+name: PostgreSQL migration test
+on:
+  push:
+    branches: [ops/games-runtime-24]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo systemctl start postgresql
+          for db in wip_auth wip_hm wip_psr; do
+            sudo useradd --system "$db"
+            sudo -u postgres createuser "$db"
+            sudo -u postgres createdb -O "$db" "$db"
+          done
+          sudo bash "$PWD/ops/database-v1.sh" install
+          sudo bash "$PWD/ops/database-v1.sh" install
