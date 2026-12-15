@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),{randomUUID}=require('node:crypto'),{Pool}=require('pg');
+const cloud=require('./cloud.cjs');
+async function run(game,pool) {
+  const uid=randomUUID(),other=randomUUID();
+  const identify=async(t,g)=>g===game?({phone:uid,desktop:uid,other})[t]:null;
+  const alt=game==='hm'?'psr':'hm';
+  await assert.rejects(cloud(pool,alt,identify),/wrong_database/);
+  const a=await cloud(pool,game,identify);
+  const samples={hm:{coins:15,items:[],loadout:{},xp:1},psr:{version:1,id:'demo',name:'Тест',faction:'elf',gender:'m',wins:0,xp:1}};
+  const p=samples[game];
+  assert.equal(await a.latest('phone'),null);
+  await assert.rejects(a.save('unknown',0,p),/unauthorized/);
+  await assert.rejects(a.save('phone',0,samples[alt]),/invalid_profile/);
+  await assert.rejects(a.save('phone',0,{...p,battle:true}),/battle_in_progress/);
+  await assert.rejects(a.save('phone',0,{...p,junk:'x'.repeat(2097152)}),/invalid_size/);
+  assert.equal(await a.save('desktop',0,p),1);
+  assert.deepEqual((await a.latest('phone')).profile,p);
+  const race=await Promise.allSettled([a.save('desktop',1,{...p,xp:22}),a.save('phone',1,{...p,xp:33})]);
+  assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(race.find(r=>r.status==='rejected').reason.message,'revision_conflict');
+  const winner=await a.latest('desktop');
+  assert.equal(winner.profile.xp,race[0].status==='fulfilled'?22:33);
+  assert.equal(await a.latest('other'),null);
+  await assert.rejects(a.restore('other',2,1),/missing_revision/);
+  assert.equal(await a.restore('phone',2,1),3);
+  assert.deepEqual((await a.latest('desktop')).profile,p);
+  await assert.rejects(a.restore('desktop',2,1),/revision_conflict/);
+  for(let n=3;n<9;n++)await a.save('phone',n,{...p,xp:n});
+  assert.deepEqual((await a.history('desktop')).map(x=>x.revision),[9,8,7,6,5,4]);
+  await assert.rejects(a.restore('phone',9,1),/missing_revision/);
+  console.log(game,'cloud OK');
+}
+const game=process.argv[2];
+if(process.env.WIP_TEST_DATABASE!=='disposable'||!['hm','psr'].includes(game))throw Error('CI only');
+const pool=new Pool({user:'wip_'+game,database:'wip_'+game,host:'/var/run/postgresql'});
+run(game,pool).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>pool.end());
