@@ -1,0 +1,54 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Перенос героев · Хрупкий мир</title>
+<style>
+body{background:radial-gradient(ellipse at top,#213b47,#101720 75%);color:#eee5d4;margin:0;min-height:100vh;font:17px/1.55 system-ui}
+main{max-width:760px;margin:auto;padding:5vh 5vw}h1,h2{font:normal 2.3em Georgia;color:#ffdf9c;margin:0}h2{font-size:1.6em}
+section{border:1px solid #86734f;background:#131d28;padding:1.3em;margin:1.2em 0;border-radius:12px}
+button,a{display:inline-block;padding:.65em .9em;color:#ffdf9c;font:inherit}button{background:#edcf92;color:#151e28;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}small{display:block;color:#b7d7db;margin:.6em 0}
+</style>
+<main><h1>Перенос героев</h1>
+<p>Откройте эту страницу в браузере, где играли раньше. Завершите бой и скачайте файл нужной игры. Сохранения останутся в браузере. Страница не отправляет их на сервер.</p>
+<section id="hm"><h2>Хрупкий мир</h2><small role="status"></small>
+<button disabled>Скачать сохранение</button> <a href="https://wipgame.ru/" target="_blank" rel="noopener">Открыть wipgame.ru ↗</a>
+<p>На новом сайте откройте Ратушу → «Загрузить сохранение». Если там уже есть герой, сначала скачайте его копию.</p></section>
+<section id="psr"><h2>Первый среди равных</h2><small role="status"></small>
+<button disabled>Скачать сохранение</button> <a href="https://wiparena.ru/" target="_blank" rel="noopener">Открыть wiparena.ru ↗</a>
+<p>До создания нового героя откройте настройки → «Загрузить сохранение». Если герой уже есть, импорт заблокирован. Для второго героя используйте отдельный профиль браузера.</p></section>
+<p>Проверьте имя, уровень и снаряжение после переноса. Сохраните файлы на случай восстановления. Если герой не найден, проверьте исходное устройство и профиль браузера.</p></main>
+<script>
+function readSave(id,storage){
+ const arena=id==='psr';
+ const key=arena?'first-among-equals:preview-original:hunt:v1':'gem-match-profile-v2';
+ const raw=storage.getItem(key);
+ if(raw===null)return null;
+ const hero=JSON.parse(raw);
+ if(!hero||typeof hero!=='object'||Array.isArray(hero)||!Number.isSafeInteger(hero.xp)||hero.xp<0)throw Error();
+ if(!arena&&(!Array.isArray(hero.items)||!hero.loadout||typeof hero.coins!=="number"))throw Error();
+ if(arena&&(!hero.id||hero.version!==1||!hero.name||!Number.isSafeInteger(hero.wins)))throw Error();
+ if(arena?(hero.ticket||hero.activeBattle)&&hero.busyUntil>Date.now():hero.battle)return {busy:true};
+ const json=arena?JSON.stringify({format:'first-among-equals-hunt',version:1,profile:{...hero,ticket:null,activeBattle:null,busyUntil:0}},null,2):raw;
+ if(arena&&new Blob([json]).size>2097152)throw Error();
+ return {json,name:arena?'psr-hunt-save.json':'wip-save.json'};
+}
+for(const id of ['hm','psr']){
+ const box=document.getElementById(id),button=box.querySelector('button'),status=box.querySelector('small');
+ function refresh(){
+   button.disabled=true;
+   try{
+     const save=readSave(id,localStorage);
+     if(!save){status.textContent='Основное сохранение не найдено. Проверьте старую игру.';return}
+     if(save.busy){status.textContent='Завершите бой в старой игре и вернитесь сюда.';return}
+     status.textContent='Сохранение найдено';button.disabled=false;return save;
+   }catch{status.textContent='Не удалось прочитать сохранение. Попробуйте скачать его в старой игре.'}
+ }
+ button.onclick=()=>{
+   const save=refresh();if(!save)return;
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([save.json],{type:'application/json'}));
+   a.download=save.name;document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+   status.textContent='Проверьте папку загрузок и выберите файл '+save.name+' на новом сайте.';
+ };
+ window.addEventListener('focus',refresh);window.addEventListener('storage',refresh);refresh();
+}
+</script></html>

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const script=require('fs').readFileSync(__dirname+'/../transfer.html','utf8').split('<script>')[1].split('</script>')[0];
+new vm.Script(script);
+const read=vm.runInNewContext(script.split('for(const id')[0]+';readSave',{Blob});
+const raw={};const store={getItem:k=>raw[k]??null};
+assert.equal(read('hm',store),null);
+const h='gem-match-profile-v2',p='first-among-equals:preview-original:hunt:v1';
+raw[h]='{';assert.throws(()=>read('hm',store));
+const hero={xp:1,items:[],loadout:{},coins:34};
+raw[h]=JSON.stringify({...hero,battle:{}});assert(read('hm',store).busy);
+raw[h]=JSON.stringify(hero);assert.equal(read('hm',store).json,raw[h]);
+const arena={id:'test',version:1,name:'Тест',wins:1,xp:3};
+raw[p]=JSON.stringify({...arena,ticket:1,busyUntil:Date.now()+60000});assert(read('psr',store).busy);
+raw[p]=JSON.stringify(arena);
+const saved=JSON.parse(read('psr',store).json);
+assert.equal(saved.format,'first-among-equals-hunt');
+assert.deepEqual(saved.profile,{...arena,ticket:null,activeBattle:null,busyUntil:0});
+assert.equal(raw[p],JSON.stringify(arena));console.log('OK');
