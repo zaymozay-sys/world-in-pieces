@@ -37,3 +37,6 @@ jobs:
             sudo -u "wip_$game" env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/cloud-test.cjs" "$game"
             sudo -u "wip_$game" env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/api-test.cjs" "$game"
           done
+      - run: |
+          npm install --ignore-scripts --prefix server/accounts playwright-core@1.56.1
+          node server/accounts/sync-browser.cjs
