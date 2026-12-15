@@ -2403,6 +2403,34 @@ const MapView = (() => {
     on('m-credits', () => Screens.openCredits());
     // 1.5.3: на телефоне редкие кнопки спрятаны в меню ☰; плашка внизу раскрывается нажатием
     const menu = document.getElementById('map-menu'), mbtn = document.getElementById('m-more');
+    // Only share the public introduction, never the player's URL or hero.
+    const promoUrl = 'https://zaymozay-sys.github.io/world-in-pieces-promo/';
+    const helpMenu = menu.querySelector('#mm-sub-help');
+    if (helpMenu && !document.getElementById('mm-promo')) {
+      const ru = I18N.lang === 'ru';
+      const about = document.createElement('button'), invite = document.createElement('button');
+      about.type = invite.type = 'button';
+      about.id = 'mm-promo';
+      invite.id = 'mm-invite';
+      about.textContent = ru ? 'Об игре' : 'About the game';
+      invite.textContent = ru ? 'Пригласить друга' : 'Invite a friend';
+      about.onclick = () => window.open(promoUrl, '_blank', 'noopener,noreferrer');
+      invite.onclick = async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: ru ? 'Хрупкий мир' : 'World in Pieces', url: promoUrl });
+            return;
+          } catch (err) { if (err.name === 'AbortError') return; }
+        }
+        try {
+          await navigator.clipboard.writeText(promoUrl);
+          toast(ru ? 'Ссылка на страницу игры скопирована' : 'Game introduction link copied');
+        } catch {
+          window.prompt(ru ? 'Скопируйте ссылку для друга' : 'Copy this link for your friend', promoUrl);
+        }
+      };
+      helpMenu.append(about, invite);
+    }
     document.getElementById('mm-lang').textContent = I18N.lang === 'ru' ? 'English' : 'Русский';
     document.getElementById('mm-anim').textContent = AnimSpeed.label();
     document.getElementById('mm-text').textContent = TextSize.label();
