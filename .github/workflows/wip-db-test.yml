@@ -25,6 +25,7 @@ jobs:
           sudo bash "$PWD/ops/database-v1.sh" install
           sudo bash "$PWD/ops/database-v1.sh" install
       - run: |
+          node --test server/accounts/sync.test.mjs server/accounts/mail.test.cjs
           npm install --ignore-scripts --prefix server/accounts pg@8.13.1
           tmp=$(mktemp -d)
           cp -r server/accounts "$tmp/"
