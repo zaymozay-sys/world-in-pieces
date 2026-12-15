@@ -1,5 +1,7 @@
 name: PostgreSQL migration test
 on:
+  pull_request:
+    paths: ['ops/database-v1.sh','.github/workflows/wip-db-test.yml']
   push:
     branches: [ops/games-runtime-24]
 permissions:
