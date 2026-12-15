@@ -1,0 +1,156 @@
+#!/usr/bin/python3 -I
+"""Manual deployment of official GitHub releases to the two WIP sites."""
+import argparse, fcntl, hashlib, json, os, re, stat, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+
+ROOT = Path('/srv/wip-games')
+BACKUPS = Path('/var/backups/wip-games')
+GAMES = {'hm': ('wipgame.ru', 'world-in-pieces'), 'psr': ('wiparena.ru', 'first-among-equals')}
+MAX = 600 * 1024**2
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def version(v):
+    require(isinstance(v,str) and re.fullmatch(r'[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}',v), 'Bad version')
+    return tuple(map(int,v.split('.')))
+
+def fetch(url, dest, limit=MAX):
+    subprocess.run(['curl','-q','--proto','=https','-fsSL','--max-time','180','--retry','2',
+                    '--max-filesize',str(limit),'-o',str(dest),url],check=True)
+    require(0 < dest.stat().st_size <= limit,'Unexpected download size')
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream,'sha256').hexdigest()
+
+def verify(path, checksum):
+    expected=checksum.read_text().split()[0]
+    require(re.fullmatch('[a-fA-F0-9]{64}',expected) and digest(path)==expected.lower(),'SHA256 mismatch')
+
+def backup():
+    subprocess.run(['systemctl','start','wip-games-backup.service'],check=True)
+    path=(BACKUPS/'latest.tar.gz').resolve(strict=True)
+    require(path.parent==BACKUPS,'Unexpected backup path')
+    verify(path,Path(str(path)+'.sha256'))
+    print('Backup OK',path.name)
+
+def extract(archive,target):
+    with zipfile.ZipFile(archive) as z:
+        entries=z.infolist()
+        require(len(entries)<=30000 and sum(f.file_size for f in entries)<=MAX,'Archive too large')
+        seen=set()
+        for f in entries:
+            parts=f.filename.rstrip('/').split('/')
+            mode=stat.S_IFMT(f.external_attr>>16)
+            require(all(p not in ('','.','..') for p in parts) and chr(92) not in f.filename
+                    and mode in (0,stat.S_IFREG,stat.S_IFDIR) and f.filename not in seen,'Unsafe entry')
+            seen.add(f.filename)
+        z.extractall(target)
+    for item in [target,*target.rglob('*')]:
+        item.chmod(0o755 if item.is_dir() else 0o644)
+
+def validate(path,v,game):
+    require(json.loads((path/'version.json').read_text())['v']==v,'Wrong version')
+    files=['version.json','index.html']
+    if game=='psr':
+        files+=['psr-isolation.js','psr-battle-host.js']
+    else:
+        files+=['sw.js']
+        js=re.findall(r'<script[^>]* src="(js/[^"?]+)',(path/'index.html').read_text())
+        require(js,'Missing game script')
+        files.extend(js)
+    for name in files:
+        f=path/name
+        require(f.resolve().is_relative_to(path) and f.is_file() and f.stat().st_size>0,'Missing '+name)
+    return files
+
+def check(site,path,game,tmp):
+    for name in validate(path,path.name,game):
+        probe=tmp/'probe'
+        fetch('https://'+site+'/'+('' if name=='index.html' else name)+'?verify='+path.name,probe)
+        require(digest(probe)==digest(path/name),'HTTPS mismatch '+name)
+    print(site,path.name,'HTTPS OK')
+
+def swap(link,target,tmp):
+    staged=tmp/(link.name+'-link')
+    staged.symlink_to(target)
+    os.replace(staged,link)
+
+def run(game,action):
+    site,repo=GAMES[game]
+    base=ROOT/site
+    releases=base/'releases'
+    current=base/'current'
+    previous=base/'previous'
+    old=current.resolve(strict=True)
+    require(current.is_symlink() and old.parent==releases,'Unexpected current')
+    installed=version(old.name)
+    with tempfile.TemporaryDirectory(dir=releases,prefix='.stage-') as td:
+        tmp=Path(td)
+        check(site,old,game,tmp)
+        if action=='rollback':
+            dest=previous.resolve(strict=True)
+            require(previous.is_symlink() and dest.parent==releases and dest!=old,'No previous release')
+            version(dest.name)
+        else:
+            meta=tmp/'release.json'
+            fetch('https://api.github.com/repos/zaymozay-sys/'+repo+'/releases/latest',meta,4*1024**2)
+            data=json.loads(meta.read_text())
+            tag=data['tag_name']
+            require(not data['draft'] and not data['prerelease'] and tag.startswith('v'),'Not stable')
+            v=tag[1:]
+            available=version(v)
+            print(site,'installed',old.name,'latest',v)
+            if action=='check' or available<=installed:
+                return
+            dest=releases/v
+            name=repo+'-'+('v' if game=='psr' else '')+v+'.zip'
+            assets={x['name'] for x in data['assets']}
+            require({name,name+'.sha256'}<=assets,'Release files missing')
+            url='https://github.com/zaymozay-sys/'+repo+'/releases/download/'+tag+'/'+name
+            fetch(url,tmp/name)
+            fetch(url+'.sha256',tmp/'sha',4096)
+            verify(tmp/name,tmp/'sha')
+            build=tmp/'build'
+            extract(tmp/name,build)
+            validate(build,v,game)
+            if dest.exists() or dest.is_symlink():
+                def tree(d):
+                    require(not d.is_symlink() and all(not p.is_symlink() for p in d.rglob('*')),'Unexpected link')
+                    return {str(p.relative_to(d)):digest(p) for p in d.rglob('*') if p.is_file()}
+                require(tree(dest)==tree(build),'Existing release differs')
+            else:
+                build.rename(dest)
+        validate(dest,dest.name,game)
+        backup()
+        require(current.resolve()==old,'Current changed')
+        try:
+            swap(current,dest,tmp)
+            check(site,dest,game,tmp)
+            swap(previous,old,tmp)
+        except BaseException:
+            if current.resolve()==dest:
+                swap(current,old,tmp)
+                print('Restored',old)
+                check(site,old,game,tmp)
+            raise
+        print('OK',site,old.name,'->',dest.name)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('game',choices=['hm','psr','all'])
+    parser.add_argument('action',choices=['check','update','rollback'],nargs='?',default='update')
+    args=parser.parse_args()
+    os.umask(0o022)
+    with open('/run/wip-update.lock','a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        failed=False
+        for game in GAMES if args.game=='all' else [args.game]:
+            try:
+                run(game,args.action)
+            except Exception as error:
+                print(game,'FAILED:',error,file=sys.stderr)
+                failed=True
+        sys.exit(int(failed))
