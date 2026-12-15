@@ -43,6 +43,25 @@ async function test(){
  assert.equal((await q.flush()).state,'login');
  assert.equal(q.pending().profile.xp,21);
  assert.equal((await desktop(save)).status,200);
+ const recovered=queue(desktop);
+ const shown={local:recovered.pending().profile,remote:await recovered.latest()};
+ assert.equal((await recovered.resolve('local',shown)).revision,4);
+ assert.equal((await recovered.latest()).profile.xp,21);
+ const lost=queue(async(...args)=>{await desktop(...args);throw Error('lost reply')});
+ lost.stage(4,{...p,xp:25});
+ for(let xp=26;xp<=125;xp++)lost.append(4,{...p,xp});
+ assert.equal((await lost.flush()).state,'retry');
+ assert.equal((await recovered.flush()).revision,6);
+ assert.equal((await recovered.latest()).profile.xp,125);
+ recovered.stage(5,p);
+ const old={local:p,remote:await recovered.latest()};
+ await write(6,{...p,xp:130});
+ await assert.rejects(recovered.resolve('remote',old,()=>true),/remote_changed/);
+ const fresh={local:p,remote:await recovered.latest()};
+ await assert.rejects(recovered.resolve('remote',fresh,()=>false),/apply_failed/);
+ assert.deepEqual(recovered.pending().profile,p);
+ assert.equal((await recovered.resolve('remote',fresh,value=>value.xp===130)).revision,7);
+ assert.equal(recovered.pending(),null);
  console.log(game,'API and offline queue OK');
  }finally{server.close()}
 }
