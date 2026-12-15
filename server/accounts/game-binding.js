@@ -83,8 +83,26 @@ function installGameSync(game) {
     function check(p){
       if(p?.battle||p?.ticket||p?.activeBattle||!equal(read(),p))throw Error('busy');
     }
+    function apply(v,p){
+      check(p);
+      if(!identity(v)||v.battle||v.ticket||v.activeBattle)throw Error('invalid');
+      if(p)store.setItem(key+':before-cloud',JSON.stringify(p));
+      return arena?window.PSRProgressStore.importSave(JSON.stringify({format:'first-among-equals-hunt',version:1,profile:v}),true)
+          :Profile.importSave(JSON.stringify(v),true);
+    }
     installCabinet({game,read,api,level:xp=>Hero.levelOf(xp),pending,linked:id=>id===link?.account,
       disconnect:unlink,
+      backup:()=>JSON.parse(store.getItem(key+':before-cloud')||'null'),
+      conflict:id=>id===link?.account?structuredClone(conflict):null,
+      async resolve(choice,shown,p){
+        check(p);
+        if(!agent||!equal(conflict,shown)||store.getItem(linkKey)!==JSON.stringify(link))throw Error('changed');
+        const active=agent;
+        const result=await active.resolve(choice,shown,v=>active===agent&&apply(v,p));
+        if(active!==agent||result.state!=='saved')throw Error('changed');
+        if(choice==='remote'){unlink();location.reload()}
+        else if(!equal(p,shown.local))capture(game,read());
+      },
       activate(id,rev,p){check(p);return bind(id,rev,identity(p))},
       async restore(id,revision,p){
         const data=await api('history/'+revision),v=data.save?.profile;
@@ -92,15 +110,16 @@ function installGameSync(game) {
         if(data.account!==id||data.save?.revision!==revision||!identity(v)||pending(id)||
            v.battle||v.activeBattle||v.ticket||link&&link.account!==id||
            store.getItem(linkKey)!==(link?JSON.stringify(link):null))throw Error('changed');
-        if(p)store.setItem(key+':before-cloud',JSON.stringify(p));
+        const old=link;
         unlink();
-        const ok=arena?window.PSRProgressStore.importSave(JSON.stringify({format:'first-among-equals-hunt',version:1,profile:v}),true)
-          :Profile.importSave(JSON.stringify(v),true);
+        const ok=apply(v,p);
+        if(!ok&&old){store.setItem(linkKey,JSON.stringify(old));start(old)}
         if(!ok)throw Error('invalid');
         location.reload();
       },
-      download(){
-        const data=arena?window.PSRProgressStore.exportSave():Profile.exportSave();
+      download(previous=false){
+        const profile=previous&&JSON.parse(store.getItem(key+':before-cloud'));
+        const data=profile?JSON.stringify(arena?{format:'first-among-equals-hunt',version:1,profile}:profile):arena?window.PSRProgressStore.exportSave():Profile.exportSave();
         if(!data||read()?.battle)throw Error('busy');
         const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));

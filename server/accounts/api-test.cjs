@@ -27,6 +27,8 @@ async function test(){
  assert.equal((await queue(desktop).flush()).revision,1);
  assert.equal(data.size,0);
  assert.equal((await (await phone(save)).json()).save.profile.xp,10);
+ assert.equal((await (await phone('/api/v1/history/1')).json()).save.profile.xp,10);
+ assert.equal((await client(2)('/api/v1/history/1')).status,404);
  assert.equal((await (await client(2)(save)).json()).save,null);
  assert.equal((await desktop(save,{method:'PUT',headers:{origin:'https://example.invalid'}})).status,403);
  assert.equal((await desktop(save,{method:'PUT',headers:{'Content-Type':'application/json'},body:'{'})).status,400);

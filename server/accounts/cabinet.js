@@ -1,5 +1,5 @@
 // One native modal per game. Only static markup goes through innerHTML.
-function installCabinet({game,read,level,api,linked,pending,activate,disconnect,restore,download,asset=x=>x,demo=false}){
+function installCabinet({game,read,level,api,linked,pending,activate,disconnect,restore,download,backup=()=>null,conflict=()=>null,resolve,asset=x=>x,demo=false}){
  const arena=game==='psr',title=arena?'Первый среди равных':'Хрупкий мир';
  const host=document.createElement('div');
  host.id='wip-cabinet';
@@ -83,6 +83,7 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
    if(i===1&&p)row(1,'На этом устройстве',info(p),'Скачать копию',()=>{
      try{download()}catch{out.textContent='Сначала завершите бой или создайте героя.'}
    });
+   if(i===1&&backup())row(1,'До восстановления',info(backup()),'Скачать резервную копию',()=>download(true));
    const note=el(panel,'p','Проверяем соединение…');
    try{
      const data=await api(i===1?'history':'devices');
@@ -110,7 +111,15 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
        const last=data.history[0]?.revision||0;
        el(panel,'h2','Облако');
        if(!last)el(panel,'p','Здесь появится история сохранений этой игры.');
-       if(pending(id))el(panel,'p','Есть неотправленный прогресс. Восстановление приостановлено до синхронизации.');
+       const clash=conflict(id);
+       if(clash?.remote){
+         el(panel,'p','Версии различаются. Выберите, какой прогресс оставить.');
+         row(1,'Этот герой',info(p),'Оставить местную',()=>confirmAction('Сохранить местную версию','В облаке появится новая версия.',()=>resolve('local',clash,p)));
+         row(1,'На сервере',info(clash.remote.profile),'Оставить облачную',()=>confirmAction('Принять облачную версию','Игра перезапустится. Местная копия останется в резерве.',()=>resolve('remote',clash,p)));
+       }else if(pending(id)){
+         el(panel,'p','Есть неотправленный прогресс. Восстановление приостановлено до синхронизации.');
+         button(panel,'Обновить историю',()=>show(1));
+       }
        if(p&&!linked(id))button(panel,'Подключить автосохранение',()=>confirmAction('Подключить автосохранение',last?'Локальный герой станет новой облачной версией. Предыдущая версия останется в истории.':'Прогресс героя будет отправляться в эту учётную запись.',()=>activate(id,last,p)),'primary');
        if(linked(id))button(panel,'Отключить автосохранение',()=>confirmAction('Отключить автосохранение','Новые изменения останутся только на устройстве.',disconnect));
        for(const v of data.history){
@@ -120,6 +129,7 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
      }
    }catch(e){
      if(n!==stamp)return;
+     panel.append(note);
      note.textContent=e.message==='login'?'Гостевой режим. Для облачных сохранений и управления устройствами нужен вход.':'Облако недоступно. Локальный прогресс остаётся на устройстве.';
      if(i!==1)button(panel,'Локальные сохранения',()=>show(1));
      button(panel,'Обновить',()=>show(i));
@@ -131,6 +141,9 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
  dialog.onclose=()=>stamp++;
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  if(!demo){
+   window.addEventListener('wip-sync',e=>{
+     if(dialog.open&&!busy&&tab===1&&!panel.querySelector('.actions')&&['conflict','saved'].includes(e.detail.state))show(1);
+   });
    document.addEventListener('click',e=>{if(e.target.closest?.('#wip-account')){e.stopPropagation();open()}},true);
    if(!arena){
      const entry=document.querySelector('[data-mdo="m-legend"]');
