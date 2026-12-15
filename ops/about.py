@@ -40,7 +40,7 @@ article p{margin-bottom:0}footer{justify-content:center;border-top:1px solid #36
 <h1>Первый<br>среди равных</h1>
 <p>Собирай ряды камней, применяй заклинания и решай, когда пустить в ход эликсир. Один удачный ход может перевернуть поединок.</p>
 <a class="play" href="/">Играть бесплатно</a>
-<p style="margin-top:16px">В браузере на телефоне и компьютере</p></section>
+<p style="margin-top:16px">В браузере на телефоне и компьютере</p><a href="https://zaymozay-sys.github.io/world-in-pieces/transfer.html#psr">Играли на GitHub Pages? Перенести героя →</a></section>
 <section class="modes" aria-label="Режимы игры">
 <article><img src="arena-heroes.webp" alt=""><div><small>Поединки</small><h2>Арена героев</h2><p>Выбери героя и испытай тактику в отдельном бою. Собрать длинную линию сейчас или разрушить комбинацию соперника?</p></div></article>
 <article><img src="arena-monsters.webp" alt=""><div><small>Развитие героя</small><h2>Путь охотника</h2><p>Создай героя и выбери первого монстра на карте. За победы получай опыт, развивай таланты и подбирай снаряжение для следующей охоты.</p></div></article>
