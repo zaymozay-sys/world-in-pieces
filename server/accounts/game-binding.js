@@ -106,8 +106,8 @@ function installGameSync(game) {
         else if(!equal(p,shown.local))capture(game,read());
       },
       activate(id,rev,p){check(p);return bind(id,rev,identity(p))},
-      async restore(id,revision,p){
-        const data=await api('history/'+revision),v=data.save?.profile;
+      async restore(id,revision,p,follow=false){
+        const data=await api(follow?'save':'history/'+revision),v=data.save?.profile;
         check(p);
         if(data.account!==id||data.save?.revision!==revision||!identity(v)||pending(id)||
            v.battle||v.activeBattle||v.ticket||link&&link.account!==id||
@@ -117,6 +117,10 @@ function installGameSync(game) {
         const ok=apply(v,p);
         if(!ok&&old){store.setItem(linkKey,JSON.stringify(old));start(old)}
         if(!ok)throw Error('invalid');
+        if(follow){
+          const next={account:id,revision,hero:identity(v)};
+          store.setItem(linkKey,JSON.stringify(next));
+        }
         location.reload();
       },
       download(previous=false){

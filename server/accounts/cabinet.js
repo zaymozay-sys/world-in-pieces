@@ -162,7 +162,13 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
          el(panel,'p','Есть неотправленный прогресс. Восстановление приостановлено до синхронизации.');
          button(panel,'Обновить историю',()=>show(1));
        }
-       if(p&&!linked(id))button(panel,'Подключить автосохранение',()=>confirmAction('Подключить автосохранение',last?'Локальный герой станет новой облачной версией. Предыдущая версия останется в истории.':'Прогресс героя будет отправляться в эту учётную запись.',()=>activate(id,last,p)),'primary');
+       if(last&&!pending(id)){
+         const latest=data.history[0];
+         button(panel,'Продолжить из облака',()=>confirmAction('Загрузить героя и подключить синхронизацию',
+           (latest.name||'Герой')+' · '+info(latest)+'. Игра перезапустится. Текущий прогресс останется в резервной копии на устройстве.',
+           ()=>restore(id,last,p,true)),'primary');
+       }
+       if(p&&!linked(id))button(panel,'Подключить автосохранение',()=>confirmAction('Подключить автосохранение',last?'Локальный герой станет новой облачной версией. Предыдущая версия останется в истории.':'Прогресс героя будет отправляться в эту учётную запись.',()=>activate(id,last,p)),last?'':'primary');
        if(linked(id))button(panel,'Отключить автосохранение',()=>confirmAction('Отключить автосохранение','Новые изменения останутся только на устройстве.',disconnect));
        for(const v of data.history){
          row(1,(v.name||'Герой')+' · №'+v.revision+(last===v.revision?' · Последняя':''),date(v.savedAt)+' · '+info(v),
