@@ -7,9 +7,17 @@ const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
   const page=await browser.newPage({serviceWorkers:'block',locale:'ru-RU'});
   page.setDefaultTimeout(15000);
   let save=null,requests=0,offline=false;
+  let devices=[{game,current:true,device:'Windows',createdAt:Date.now()},{game,id:'second',device:'Android',createdAt:Date.now()}];
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==domain)return route.abort();
+    const reply=data=>route.fulfill({json:{account:'test',...data}});
+    if(url.pathname==='/api/v1/devices')return reply({devices,email:'hero@example.invalid'});
+    if(url.pathname==='/api/v1/revoke'){
+      assert.equal(req.postDataJSON().target,'second');devices=devices.slice(0,1);return reply({revoked:1});
+    }
+    if(url.pathname==='/api/v1/history')return reply({history:[{...save.profile,revision:save.revision,savedAt:Date.now()}]});
+    if(url.pathname==='/api/v1/history/'+save?.revision)return reply({save});
     if(url.pathname==='/api/v1/save'){
       requests++;
       if(offline)return route.abort();
@@ -69,6 +77,29 @@ const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
       setTimeout(poll,100);
     }poll();
   });
+  if(arena)await page.locator('#psr-nav-settings').evaluate(b=>b.click());
+  await page.locator('#wip-account').evaluate(b=>b.click());
+  const modal=page.locator('#wip-cabinet dialog');
+  const click=label=>modal.getByRole('button',{name:label,exact:true}).click();
+  await modal.getByText('hero@example.invalid').waitFor();
+  for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]]){
+    await page.setViewportSize({width,height});
+    for(const name of ['Устройства','Сохранения','Профиль']){
+      await modal.locator('nav').getByText(name,{exact:true}).click();
+      await modal.locator('.row').first().waitFor();
+      assert(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.offsetWidth<=innerWidth&&d.offsetHeight<=innerHeight),name+' '+width);
+    }
+  }
+  await click('Устройства');await click('Завершить');await click('Отмена');
+  assert.equal(devices.length,2);
+  await click('Завершить');await click('Подтвердить');
+  await modal.getByText('Готово').waitFor();assert.equal(devices.length,1);
+  await modal.locator('nav').getByText('Сохранения').click();
+  await click('Загрузить');await click('Отмена');
+  await click('Загрузить');
+  await Promise.all([page.waitForEvent('load'),click('Подтвердить')]);
+  assert.equal(await page.evaluate(arena=>arena?PSRProgressStore.read().id:Profile.data.pid,arena),hero);
+  console.log(game,'cabinet / viewports / devices / restore OK');
   await page.evaluate(()=>WipCloud.unlink());
   console.log(game,'guest / battle / offline / restart / sync OK');
  }finally{await browser.close()}

@@ -39,7 +39,9 @@ module.exports=function login(pool,key,deliver) {
     }
     return id;
   }
-  async function verify(id,game,code){
+  async function verify(id,game,code,userAgent=''){
+    const ua=String(userAgent).slice(0,512);
+    const device=['iPhone','iPad','Android','Windows','Macintosh','Linux'].find(d=>ua.includes(d))||null;
     if(!validGame(game)||typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)
         ||typeof code!=='string'||!/^\d{6}$/.test(code))return null;
     return tx(async c=>{
@@ -54,8 +56,8 @@ module.exports=function login(pool,key,deliver) {
       const {rows:[account]}=await c.query(`INSERT INTO identity_v1.accounts(email) VALUES($1)
         ON CONFLICT(lower(email)) DO UPDATE SET verified_at=now() RETURNING id`,[row.email]);
       const token=randomBytes(32).toString('hex');
-      await c.query(`INSERT INTO identity_v1.sessions(token_hash,account_id,game,expires_at)
-        VALUES($1,$2,$3,now()+interval '30 days')`,[hash(token),account.id,game]);
+      await c.query(`INSERT INTO identity_v1.sessions(token_hash,account_id,game,expires_at,device)
+        VALUES($1,$2,$3,now()+interval '30 days',$4)`,[hash(token),account.id,game,device]);
       return token;
     });
   }
@@ -69,5 +71,26 @@ module.exports=function login(pool,key,deliver) {
     if(validToken(token)&&validGame(game))await pool.query(
       'UPDATE identity_v1.sessions SET revoked_at=now() WHERE token_hash=$1 AND game=$2',[hash(token),game]);
   }
-  return {request,verify,identify,logout};
+  // Expose an opaque session reference, never the cookie or the stored verifier.
+  const ref="encode(sha256(s.token_hash),'hex')";
+  async function devices(token,game,account){
+    const {rows}=await pool.query(`SELECT a.email,${ref} AS id,s.device,s.game,s.created_at AS "createdAt",
+        s.token_hash=$1 AS "current"
+      FROM identity_v1.sessions s JOIN identity_v1.accounts a ON a.id=s.account_id
+      WHERE s.account_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now()
+      ORDER BY "current" DESC,s.created_at DESC`,[hash(token),account]);
+    if(!rows[0]?.current||rows[0].game!==game)throw Error('unauthorized');
+    return {email:rows[0].email,devices:rows.map(({email,...s})=>s)};
+  }
+  async function revoke(token,game,account,target){
+    if(!['current','others'].includes(target)&&!validToken(target))throw Error('invalid_target');
+    const {rowCount}=await pool.query(`UPDATE identity_v1.sessions s SET revoked_at=now()
+      WHERE s.account_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now()
+      AND EXISTS(SELECT 1 FROM identity_v1.sessions me WHERE me.token_hash=$1 AND me.account_id=$2
+        AND me.game=$3 AND me.revoked_at IS NULL AND me.expires_at>now())
+      AND CASE WHEN $4='current' THEN s.token_hash=$1
+        ELSE s.token_hash<>$1 AND ($4='others' OR ${ref}=$4) END`,[hash(token),account,game,target]);
+    return rowCount;
+  }
+  return {request,verify,identify,logout,devices,revoke};
 };

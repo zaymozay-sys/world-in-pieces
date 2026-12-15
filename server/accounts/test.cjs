@@ -21,6 +21,14 @@ async function test(pool){
   assert.equal(await a.identify(arena,'psr'),uid);
   await a.logout(first,'hm');assert.equal(await a.identify(first,'hm'),null);
   assert.equal(await a.identify(second,'hm'),uid);
+  const list=await a.devices(second,'hm',uid);
+  assert.equal(list.devices.length,2);assert(list.devices[0].current);
+  assert.equal(await a.revoke(second,'hm',uid,list.devices[0].id),0);
+  assert.equal(await a.revoke(second,'hm',uid,list.devices[1].id),1);
+  assert.equal(await a.identify(arena,'psr'),null);
+  assert.equal(await a.revoke(second,'hm',uid,'others'),0);
+  assert.equal(await a.revoke(second,'hm',uid,'current'),1);
+  assert.equal(await a.identify(second,'hm'),null);
   const blocked=await a.request(email(),'hm');
   for(let i=0;i<5;i++)assert.equal(await a.verify(blocked,'hm',code==='123456'?'123457':'123456'),null);
   assert.equal(await a.verify(blocked,'hm',code),null);

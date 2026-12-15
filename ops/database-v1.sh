@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS sessions(
  created_at timestamptz NOT NULL DEFAULT now(),
  expires_at timestamptz NOT NULL, revoked_at timestamptz
 );
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text;
 CREATE INDEX IF NOT EXISTS session_owner ON sessions(account_id);
 COMMIT;
 SQL

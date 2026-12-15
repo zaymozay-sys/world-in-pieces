@@ -47,11 +47,12 @@ module.exports = async function cloud(pool, game, identify) {
     return r?{revision:Number(r.revision),savedAt:r.saved_at,profile:r.payload}:null;
   }
   return {
+    async version(token,n){return read(await owner(token),revision(n))},
     async latest(token){return read(await owner(token),null)},
     async save(token,expected,data){return write(await owner(token),expected,data)},
     async history(token){
-      const {rows}=await pool.query('SELECT revision,saved_at FROM cloud_v1.saves WHERE account_id=$1 ORDER BY revision DESC',[await owner(token)]);
-      return rows.map(r=>({revision:Number(r.revision),savedAt:r.saved_at}));
+      const {rows}=await pool.query(`SELECT revision,saved_at,payload->>'name' AS name,payload->>'xp' AS xp,payload->>'wins' AS wins FROM cloud_v1.saves WHERE account_id=$1 ORDER BY revision DESC`,[await owner(token)]);
+      return rows.map(r=>({revision:Number(r.revision),savedAt:r.saved_at,name:r.name,xp:Number(r.xp),wins:Number(r.wins)}));
     },
     async restore(token,expected,source){
       const uid=await owner(token);

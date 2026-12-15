@@ -70,4 +70,44 @@ function installGameSync(game) {
   window.addEventListener('pagehide',()=>agent?.send());
   const prior=JSON.parse(store.getItem(linkKey)||'null');
   if(prior?.account&&prior.hero&&prior.hero===identity(read())&&Number.isSafeInteger(prior.revision))start(prior);
+  function mount(){
+    async function api(path,input){
+      const r=await fetcher('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),
+        ...input&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}});
+      if(!r.ok)throw Error(r.status===401?'login':'unavailable');
+      const result=await r.json();
+      if(!result.account||input&&result.account!==input.account)throw Error('account_changed');
+      return result;
+    }
+    const pending=account=>!!sync({game,account,storage:store}).pending();
+    function check(p){
+      if(p?.battle||p?.ticket||p?.activeBattle||!equal(read(),p))throw Error('busy');
+    }
+    installCabinet({game,read,api,level:xp=>Hero.levelOf(xp),pending,linked:id=>id===link?.account,
+      disconnect:unlink,
+      activate(id,rev,p){check(p);return bind(id,rev,identity(p))},
+      async restore(id,revision,p){
+        const data=await api('history/'+revision),v=data.save?.profile;
+        check(p);
+        if(data.account!==id||data.save?.revision!==revision||!identity(v)||pending(id)||
+           v.battle||v.activeBattle||v.ticket||link&&link.account!==id||
+           store.getItem(linkKey)!==(link?JSON.stringify(link):null))throw Error('changed');
+        if(p)store.setItem(key+':before-cloud',JSON.stringify(p));
+        unlink();
+        const ok=arena?window.PSRProgressStore.importSave(JSON.stringify({format:'first-among-equals-hunt',version:1,profile:v}),true)
+          :Profile.importSave(JSON.stringify(v),true);
+        if(!ok)throw Error('invalid');
+        location.reload();
+      },
+      download(){
+        const data=arena?window.PSRProgressStore.exportSave():Profile.exportSave();
+        if(!data||read()?.battle)throw Error('busy');
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+        a.download=game+'-'+new Date().toISOString().slice(0,10)+'.json';
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      }});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
+  else mount();
 }
