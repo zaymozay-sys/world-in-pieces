@@ -30,3 +30,8 @@ jobs:
           cp -r server/accounts "$tmp/"
           sudo chown -R wip_auth "$tmp"
           sudo -u wip_auth env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/test.cjs"
+          sudo chown -R root:root "$tmp"
+          sudo chmod -R a+rX "$tmp"
+          for game in hm psr; do
+            sudo -u "wip_$game" env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/cloud-test.cjs" "$game"
+          done
