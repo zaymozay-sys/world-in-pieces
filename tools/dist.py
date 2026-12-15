@@ -67,6 +67,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return;
   if (u.pathname.includes('/api/')) return;
+  if (u.pathname === '/about' || u.pathname.startsWith('/about/')) return;
   if (u.pathname.endsWith('/version.json') || u.pathname.endsWith('/promo.html')) return; // обновление и перенаправление не кешируют оболочку игры
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
     e.respondWith(caches.open('wip-art').then((c) => c.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) c.put(r, x.clone()); return x; }))));

@@ -41,4 +41,5 @@ jobs:
           npm install --ignore-scripts --prefix server/accounts playwright-core@1.56.1
           node server/accounts/sync-browser.cjs
           python3 tools/dist.py
+          node server/accounts/invite-test.cjs
           node server/accounts/game-test.cjs hm dist
