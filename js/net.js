@@ -84,19 +84,27 @@ const Net = (() => {
       })();
       try { return await authing; } finally { authing = null; }
     };
+    // Очередь нужна даже при одинаковом времени двух сохранений: версия выделяется после ответа на предыдущую запись.
+    let writes = Promise.resolve();
     return {
       get enabled() { return !!base && !off; },
       get lastVersion() { return lastVer; },
       auth,
       // отправка: версия = время, всегда больше предыдущей
-      async push(snapshot) {
-        if (!(await auth())) return false;
-        const version = Math.max(now(), lastVer + 1);
-        let r = await call('PUT', '/snapshot', { version, snapshot });
-        if (r.code === 401) { token = null; if (!(await auth())) return false; r = await call('PUT', '/snapshot', { version, snapshot }); }
-        if (r.code === 200) { lastVer = version; if (env.saveVersion) env.saveVersion(version); return true; }
-        if (r.code === 409 && r.json && r.json.serverVersion) lastVer = Number(r.json.serverVersion) || lastVer;
-        return false;
+      push(snapshot) {
+        const send = async () => {
+          if (!(await auth())) return false;
+          const version = Math.max(now(), lastVer + 1);
+          let r = await call('PUT', '/snapshot', { version, snapshot });
+          if (r.code === 401) { token = null; if (!(await auth())) return false; r = await call('PUT', '/snapshot', { version, snapshot }); }
+          if (r.code === 200) { lastVer = Math.max(lastVer, version); if (env.saveVersion) env.saveVersion(lastVer); return true; }
+          if (r.code === 409 && r.json && r.json.serverVersion) lastVer = Math.max(lastVer, Number(r.json.serverVersion) || 0);
+          return false;
+        };
+        const result = writes.then(send);
+        // Ошибка сети одной записи не должна блокировать следующие.
+        writes = result.catch(() => {});
+        return result;
       },
       // есть ли на сервере снимок новее нашего последнего отправленного
       async newer() {
