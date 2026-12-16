@@ -7,7 +7,7 @@ const age=()=>execFileSync('sudo',['-u','wip_auth','psql','-X','-d','wip_auth','
   let common, lastLoginAt=0;
   for(const arena of [false,true]){
     const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
-    let hero;
+    let hero, expected;
     for(const mobile of [false,true]){
       // Nginx shares a 10 requests/minute login bucket across both hosts.
       // Each login consumes two requests; pace the CI browser sessions without bypassing production protection.
@@ -49,17 +49,47 @@ const age=()=>execFileSync('sudo',['-u','wip_auth','psql','-X','-d','wip_auth','
         await page.evaluate(()=>WipCloud.flush());
         const v=(await cloud()).save;
         assert(v?.revision);
-        await page.evaluate(a=>a?PSRProgressStore.setTitle(PSRProgressStore.read().id,''):Profile.addCoins(4),arena);
-        if(!arena){
-          const until=Date.now()+7000;
-          while((await cloud()).save.revision===v.revision&&Date.now()<until)await new Promise(r=>setTimeout(r,200));
-          assert.equal((await cloud()).save.profile.coins,v.profile.coins+4);
+        await page.evaluate(a=>{
+          if(a){
+            const issued=PSRProgressStore.issue('monster',{id:'rat',level:1});
+            const claim=PSRProgressStore.claim(issued);
+            if(!claim)throw Error('test battle claim');
+            const {hero:h,ticket:t}=claim;
+            if(!PSRProgressStore.award(h.id,h.xp,h.wins,10,Hero.totalFor(Hero.MAX_LEVEL),t.id))throw Error('test battle award');
+            PSRProgressStore.closeStockBattle(h.id,t.id);
+            PSRProgressStore.setTitle(h.id,'');
+          }else{
+            Profile.addCoins(4);
+            Profile.noteBrew(2);
+            Profile.addConsumable('potion',2);
+          }
+        },arena);
+        const until=Date.now()+10000;
+        let latest;
+        do{
+          await page.evaluate(()=>WipCloud.flush());
+          latest=(await cloud()).save;
+          if(latest.revision>v.revision && (arena?latest.profile.wins===v.profile.wins+1:latest.profile.coins===v.profile.coins+4&&latest.profile.brewMade===(v.profile.brewMade||0)+2))break;
+          await new Promise(r=>setTimeout(r,200));
+        }while(Date.now()<until);
+        assert(latest.revision>v.revision,'progress produced a new cloud revision');
+        if(arena)assert.equal(latest.profile.wins,v.profile.wins+1);
+        else{
+          assert.equal(latest.profile.coins,v.profile.coins+4);
+          assert.equal(latest.profile.brewMade,(v.profile.brewMade||0)+2);
         }
+        expected=latest;
       }else{
         assert(initial.save?.revision);
+        assert.equal(initial.save.revision,expected.revision,'second browser received latest revision');
+        assert.deepEqual(initial.save.profile,expected.profile,'second browser sees exactly the uploaded snapshot');
         await click('Продолжить из облака');
         await Promise.all([page.waitForEvent('load'),click('Подтвердить')]);
         assert.equal(await page.evaluate(a=>a?PSRProgressStore.read()?.id:Profile.data.pid,arena),hero);
+        const local=await page.evaluate(a=>a?PSRProgressStore.read():JSON.parse(Profile.exportSave()),arena);
+        // Compare durable gameplay fields; import may refresh timestamps and transient UI state.
+        const keys=arena?['id','name','faction','gender','xp','wins','items','equipment','inventory','stock','coins']:['pid','faction','xp','wins','coins','items','loadout','resources','brewMade','consumables'];
+        for(const key of keys)if(Object.hasOwn(expected.profile,key))assert.deepEqual(local[key],expected.profile[key],'restored '+key);
         assert.equal((await cloud()).account,common);
       }
       await page.close();
