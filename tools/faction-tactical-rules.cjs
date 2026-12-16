@@ -38,7 +38,8 @@ function runeSeal(board,indices,owner,power,targetMax,cfg=config){
  if(indices.some(i=>!int(i)||i>=36||board[i]?.type!==3||board[i]?.rune))return null;
  if(board.some(t=>t?.rune?.owner===owner))return null;
  const cap=Math.floor(targetMax*cfg.runeCap);
- const amount=Math.min(Math.floor(power*cfg.runePower),Math.floor(cap/indices.length));
+ const amount=Math.min(Math.max(1,Math.floor(power*cfg.runePower)),Math.floor(cap/indices.length));
+ if(amount<1)return null;
  const result=board.slice();
  for(const i of indices)result[i]={...board[i],rune:{owner,amount,turns:cfg.runeTurns}};
  return result;
