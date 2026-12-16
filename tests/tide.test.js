@@ -10,7 +10,7 @@ const grid=Array.from({length:6},(_,r)=>Array.from({length:6},(_,c)=>{
  return createTile({ti,type:names[ti],value:(r*6+c)%10===0?5:1});
 }));
 const player={counts:{sapphire:8,ruby:8,emerald:8,onyx:0},soloPreparation:true,prepUsed:{},buffs:[]};
-const ctx={grid,Engine,Combat,createTile,N:6,ONYX:3,MAGIC_TYPES:names.slice(0,3),GEM_TYPES:names,GEM_NAMES:{},
+const ctx={qaEnabled:()=>false,grid,Engine,Combat,createTile,N:6,ONYX:3,MAGIC_TYPES:names.slice(0,3),GEM_TYPES:names,GEM_NAMES:{},
  fighters:{left:player,right:{}},typOf:()=>grid.flat().map(t=>t?.ti??-1),valOf:()=>grid.flat().map(t=>t?.value??0),
  spendMagic:()=>{for(const t of names.slice(0,3))player.counts[t]-=4;},turnStats:{},
  SND:{match:noop,transmute:noop},RULES:{timing:{}},_t:noop,_nn:noop,logEvent:noop,note:noop,clearSelection:noop,sleep:noop,
