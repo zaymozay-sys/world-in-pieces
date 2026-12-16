@@ -28,7 +28,7 @@ jobs:
           path: upstream
           ref: f0856afb33fdc06596e7a9174c5725818c4c2168
       - name: Cloud synchronization unit tests
-        run: node --test server/accounts/sync.test.mjs
+        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs
       - name: Prepare disposable game hosts
         run: |
           sudo apt-get update -qq
