@@ -1,0 +1,31 @@
+name: QA faction mastery joint stage 5
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-mastery-joint.js'
+      - 'tools/sim.js'
+      - '.github/workflows/qa-faction-mastery-joint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  joint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independent four-faction battles
+        run: |
+          set -o pipefail
+          node tools/faction-mastery-joint.js ${{ matrix.tier }} 160 | tee joint-${{ matrix.tier }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mastery-joint-${{ matrix.tier }}
+          path: joint-${{ matrix.tier }}.json
