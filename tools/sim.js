@@ -150,7 +150,7 @@ function Battle(hero, mon, player) {
   const adjustDamage=(att,tgt,damage)=>{
     let n=damage;
     if(att===hero&&hero.qaVow){const x=Tactical.strikeVow(hero.qaVow,n);hero.qaVow=x.vow;n=x.damage;S.stats.qaCounter=(S.stats.qaCounter||0)+x.bonus;}
-    if(att===hero&&hero.qaRuneBonus){n+=hero.qaRuneBonus;S.stats.qaRuneDamage=(S.stats.qaRuneDamage||0)+hero.qaRuneBonus;}
+    if(att===hero&&hero.qaRuneBonus){n+=hero.qaRuneBonus;S.stats.qaRuneDamage=(S.stats.qaRuneDamage||0)+hero.qaRuneBonus;S.stats.qaResonanceDamage=(S.stats.qaResonanceDamage||0)+(hero.qaResonanceBonus||0);}
     if(tgt===hero&&hero.qaVow){const x=Tactical.guardVow(hero.qaVow,n,cfg);hero.qaVow=x.vow;n=x.damage;S.stats.qaPrevented=(S.stats.qaPrevented||0)+x.prevented;}
     return n;
   };
@@ -244,10 +244,10 @@ function Battle(hero, mon, player) {
       if (side === 'right') { let got = 0; for (let i = 0; i < 36; i++) if (bon[i]) got += S.val[i] * bon[i]; Combat.addSpores(f, got); }   // споры гриба
       if(cfg&&marks.some(m=>m?.rune)){
         const r=Tactical.runeWave(board(),bon,side,t=>side==='left'&&S.f.right.ability==='wisp'&&t.value<3);saveRunes(r.board);
-        if(side==='left')hero.qaRuneBonus=r.bonus;
+        if(side==='left'){hero.qaRuneBonus=r.bonus;hero.qaResonanceBonus=r.resonanceBonus;if(r.resonated)S.stats.qaResonanceWaves=(S.stats.qaResonanceWaves||0)+1;}
       }
       const dealt = hit(side, dmg, false, waveMultiplier(cascadeMult, S.typ) * (f.magic ? stormMultiplier(f) : 1) * (TUNE && TUNE.decay ? Math.pow(TUNE.decay, pass - 1) : 1));
-      hero.qaRuneBonus=0;
+      hero.qaRuneBonus=0;hero.qaResonanceBonus=0;
       if (impact) { impact.waves++; if (dealt.kind === 'hit') impact.cascadeDamage += dealt.amount;
         const length = AreaExperiment.longestObsidian(S.typ); if (length) impact['line'+length] = (impact['line'+length] || 0) + 1;
       }
@@ -1263,7 +1263,7 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
   let petBoardWins=0;
   let duoKills = 0, strictWins = 0, wins = 0, draws = 0, actions = 0, rounds = 0, hpLeft = 0, spells = 0, heroDmg = 0, monDmg = 0, monActs = 0, abil = 0;
   const actWin = [];
-  const tacticalEffects={qaCounter:0,qaRuneDamage:0,qaPrevented:0};
+  const tacticalEffects={qaCounter:0,qaRuneDamage:0,qaPrevented:0,qaResonanceWaves:0,qaResonanceDamage:0};
   // Своё зерно для каждого сочетания (фракция, уровень, существо, цвет, номер боя): выборки независимы.
   const key = `${elite ? 'E' : ''}${zone ? 'Z' + zone : ''}${seedBase}|${pairedFactions ? 'paired' : faction}|${level}|${monster}|${tier}|${typeof player === 'string' ? player : 'p'}`;
   let h = 2166136261;

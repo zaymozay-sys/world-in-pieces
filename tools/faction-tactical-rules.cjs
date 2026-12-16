@@ -41,19 +41,26 @@ function runeSeal(board,indices,owner,power,targetMax,cfg=config){
  const amount=Math.min(Math.max(1,Math.floor(power*cfg.runePower)),Math.floor(cap/indices.length));
  if(amount<1)return null;
  const result=board.slice();
- for(const i of indices)result[i]={...board[i],rune:{owner,amount,turns:cfg.runeTurns}};
+ // Only a two-stone cast can resonate. The full cap applies once to
+ // the activation, including any split-wave collection of its runes.
+ const resonanceTotal=indices.length===2&&Number.isFinite(cfg.runeResonance)
+   ?Math.max(2*amount,Math.min(cap,Math.floor(power*cfg.runeResonance))):0;
+ for(const i of indices)result[i]={...board[i],rune:{owner,amount,turns:cfg.runeTurns,...(resonanceTotal?{resonanceTotal}:{})}};
  return result;
 }
 function runeWave(board,bon,side,isBlocked=()=>false){
  let bonus=0,triggered=0,defused=0;
+ const resonance=[];
  const next=board.slice();
  for(let i=0;i<36;i++)if(bon[i]&&board[i]?.rune){
    const t=board[i];
-   if(t.rune.owner===side&&!isBlocked(t,i)){bonus+=t.rune.amount;triggered++;}
+   if(t.rune.owner===side&&!isBlocked(t,i)){bonus+=t.rune.amount;triggered++;resonance.push(t.rune.resonanceTotal||0);}
    else defused++;
    next[i]={id:t.id,type:t.type,value:t.value};
  }
- return {board:next,bonus,triggered,defused};
+ const resonated=triggered===2&&resonance[0]>0&&resonance[0]===resonance[1];
+ const resonanceBonus=resonated?Math.max(0,resonance[0]-bonus):0;
+ return {board:next,bonus:bonus+resonanceBonus,triggered,defused,resonated,resonanceBonus};
 }
 function tickRunes(board,owner){return board.map(t=>{if(t?.rune?.owner!==owner)return t;if(t.rune.turns>1)return {...t,rune:{...t.rune,turns:t.rune.turns-1}};return {id:t.id,type:t.type,value:t.value};});}
 function compact(board,engine,axis){
