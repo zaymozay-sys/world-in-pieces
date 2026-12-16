@@ -1,0 +1,27 @@
+name: QA tactical faction prototypes
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-tactical-rules.cjs'
+      - 'tools/faction-tactical-test.cjs'
+      - '.github/workflows/qa-faction-tactical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tactical rules and board screen
+        run: |
+          set -o pipefail
+          node tools/faction-tactical-test.cjs 10000 | tee tactical-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-results
+          path: tactical-results.json
