@@ -70,7 +70,7 @@ function fixture() {
     for(let i=0;i<length;i++) grid[0][i]={type:'onyx',ti:3,value:1,el:{classList:{add:noop},remove:noop}};
     const E=require('../js/engine.js'), bon=Array(36).fill(0);for(let i=0;i<length;i++)bon[i]=E.bonusFor(length);
     let first=true;
-    const ctx={N:6,ONYX:3,MAGIC_TYPES:['sapphire','ruby','emerald'],fighters:{left:f,right:{}},grid,
+    const ctx={qaEnabled:()=>false,N:6,ONYX:3,MAGIC_TYPES:['sapphire','ruby','emerald'],fighters:{left:f,right:{}},grid,
       other:()=> 'right',typOf:()=>grid.flat().map(t=>t?t.ti:-1),valOf:()=>[],
       Engine:{matchWave:()=>{if(first){first=false;return bon;}return null;},cascadeMultiplier:E.cascadeMultiplier},
       facOn:()=>false,wispBlocks:()=>false,turnStats:{stones:0,dmg:0,bonus:1},SND:{match:noop},
