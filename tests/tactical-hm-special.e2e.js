@@ -66,12 +66,18 @@ const server=http.createServer((req,res)=>{
       const marks=grid.flat().filter(t=>t?.qaRune);check(marks.length===2,'missing marks');
       const allowed=marks[1].qaRune.amount;
       E.max=Math.max(E.max,10000);E.hp=E.max;
-      const before=E.hp;turnStats={stones:0,dmg:0,bonus:1};await resolveBoard('left');
+      H.counts.onyx=0;const before=E.hp;turnStats={stones:0,dmg:0,bonus:1};await resolveBoard('left');
       check(!grid.flat().some(t=>t?.qaRune)&&H.qaRuneBonus===undefined,'stale rune');
       // Only x3 obsidian counts; the x1 rune is consumed without resonance.
       check(H.counts.onyx===3,'wisp allowed x1 stone');
-      check(before-E.hp>0&&allowed>0,'no allowed rune damage');
-      return {wisp:true,allowedRune:allowed,damage:before-E.hp,cleared:true};
+      const enhanced=before-E.hp;
+      for(const t of grid.flat())t?.el.remove();
+      grid=Array.from({length:6},()=>Array(6).fill(null));
+      for(let i=0;i<3;i++)grid[5][i]=createTile({type:'onyx',ti:3,value:i===1?3:1},5,i);
+      E.hp=E.max;H.counts.onyx=0;turnStats={stones:0,dmg:0,bonus:1};await resolveBoard('left');
+      const ordinary=E.max-E.hp;
+      check(enhanced-ordinary===allowed&&allowed>0,'blocked rune incorrectly resonated');
+      return {wisp:true,allowedRune:allowed,ordinary,enhanced,cleared:true};
      }
      E.ward=1000000;await useFactionAbility();const poison=E.poison;check(poison?.layers?.length===1,'poison missing');
      const before=E.hp,ward=E.ward,dmg=Combat.tickPoison(poison);dealDamage('right',dmg,true,false);
