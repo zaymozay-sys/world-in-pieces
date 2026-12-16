@@ -173,7 +173,7 @@ const Combat = (() => {
     const m=(f.tripleNext?rule.sacrifice.mult:1)*(f.doubleNext?rule.fury.mult:1);
     return f.tripleNext&&f.doubleNext?Math.min(m,rule.comboCap??Infinity):m;
   }
-  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1, prepCeiling = preparationRules(attacker).prepHitCeiling) {
+  function hit(attacker, target, amount, raw = false, rand = battleRand, mult = 1, prepCeiling = preparationRules(attacker).prepHitCeiling, qaAdjustDamage = null) {
     const out = { kind: 'hit', amount: 0, charged: false, crit: false, pierce: false, pierceBlock: false, shred: 0, heal: 0, revived: false, attackerRevived: false };
     if (amount <= 0) return out;
     if (raw) {
@@ -251,6 +251,8 @@ const Combat = (() => {
       out.absorbed = take; out.amount = amount;
       if (amount <= 0) return out;
     }
+    // Explicit opt-in hook used only by the isolated tactical simulation.
+    if(qaAdjustDamage){amount=qaAdjustDamage(attacker,target,amount);out.amount=amount;}
     const hpBefore = target.hp;
     out.revived = loseHp(target, amount);
     // 2.0.9: Отрава (бонус комплекта): с шансом venom% удар отравляет цель — в начале каждого из её ходов она теряет урон яда
