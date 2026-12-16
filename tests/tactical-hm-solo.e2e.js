@@ -15,10 +15,15 @@ const server=http.createServer((req,res)=>{
   b=await launch();fs.mkdirSync('test-results/tactical-hm-solo',{recursive:true});
   for(const [faction,monster,level,width] of [['human','wolf',11,1280],['dwarf','golem',31,390],['elf','wraith',51,390],['lizard','crab',91,1280]]){
    const ctx=await b.newContext({viewport:{width,height:844},locale:'ru-RU',reducedMotion:'reduce'});
+   const errors=[];
    try{
-    const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     await p.goto(url+'?qaTactical=2#dev-fight-wolf-1-solo');
-    await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
+    // The first move is randomly assigned; don't require a particular side at boot.
+    try{await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&grid.flat().filter(Boolean).length>10);}
+    catch(e){console.error('SOLO_BOOT',JSON.stringify({errors,state:await p.evaluate(()=>({sandbox:typeof Profile!=='undefined'&&Profile.isSandbox(),inBattle:typeof inBattle!=='undefined'&&inBattle,busy:typeof busy!=='undefined'&&busy,turn:typeof turnSide==='undefined'?null:turnSide,tiles:typeof grid==='undefined'?0:grid.flat().filter(Boolean).length}))}));throw e;}
+    await p.evaluate(()=>stopTurnTimer());
+    await p.waitForFunction(()=>!busy||over);
     await p.evaluate(async ({faction,monster,level})=>{
      window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(level);
      Profile.data.testX10=false;Profile.data.petStay=true;Profile.data.testAllSpells=false;
@@ -77,7 +82,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(final.mult,1);assert.equal(final.sandbox,true);
     assert.deepEqual(errors,[]);await p.screenshot({path:'test-results/tactical-hm-solo/'+faction+'-after.png',fullPage:true});
     console.log('TACTICAL_HM_SOLO '+JSON.stringify({faction,monster,level,width,actions,enemyTurn,initial,final}));
-   }finally{await ctx.close();}
+   }catch(e){console.error('SOLO_FAILURE',JSON.stringify({faction,monster,level,errors}));throw e;}finally{await ctx.close();}
   }
  }finally{if(b)await b.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
