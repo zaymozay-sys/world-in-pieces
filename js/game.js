@@ -1380,7 +1380,7 @@ function renderEnemyColumn() {
 const CHARGE = Balance.faction.charge;
 // This flag is intentionally restricted to local non-tutorial training.
 const qaRequested=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('qaTactical')==='1';
-const qaEnabled=()=>qaRequested&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&!TUT()&&isTraining()&&!isArena()&&!isChallenge();
+const qaEnabled=()=>qaRequested&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&isTraining()&&!isArena()&&!isChallenge();
 const qaConfig=Object.freeze({vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true});
 const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
 const qaDesc={banner:'Поглощает 60% обычных ударов до 20% здоровья. Контратака ×2, до 30% здоровья.',hammer:'Выберите до двух обсидианов. Вместе до 400% Силы, предел 35% здоровья цели.',growth:'Поворот квадрата 2×2. Линия 4+ даёт бонусное действие, заряд не начисляется.'};
