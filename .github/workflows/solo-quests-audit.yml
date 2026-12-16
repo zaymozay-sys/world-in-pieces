@@ -18,6 +18,7 @@ on:
       - 'js/inventory.js'
       - 'tests/solo-quests-reward.e2e.js'
       - 'tests/solo-medal-relics.e2e.js'
+      - 'tests/file-storage-probe.e2e.js'
       - 'tests/solo-medal-migration.test.js'
       - '.github/workflows/solo-quests-audit.yml'
   workflow_dispatch:
@@ -38,7 +39,10 @@ jobs:
       - run: node tests/solo-daily-audit.test.js
       - run: node tests/solo-story-claims.test.js
       - run: npx playwright install --with-deps chromium
+      - name: Independent file storage probe
+        run: node tests/file-storage-probe.e2e.js
       - name: Quest persistence on file origin
+        if: always()
         run: node tests/solo-quests-reward.e2e.js
       - name: Quest persistence on HTTP origin
         if: always()
@@ -49,8 +53,11 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
           WIP_URL=http://127.0.0.1:8765/index.html node tests/solo-quests-reward.e2e.js
       - run: node tests/medals.test.js
+        if: always()
       - run: node tests/solo-medal-migration.test.js
+        if: always()
       - name: Relic persistence on file origin
+        if: always()
         run: node tests/solo-medal-relics.e2e.js
       - name: Relic persistence on HTTP origin
         if: always()
