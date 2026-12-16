@@ -1,0 +1,25 @@
+name: QA tactical HM progression
+on:
+  pull_request:
+    paths:
+      - 'js/game.js'
+      - 'js/tactical-qa.js'
+      - 'tests/tactical-progression.test.js'
+      - 'tests/tactical-hm-progression.e2e.js'
+      - '.github/workflows/qa-tactical-hm-progression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  progression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node tests/tactical-progression.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tactical-hm-progression.e2e.js
