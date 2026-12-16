@@ -1,0 +1,31 @@
+name: QA novel faction abilities
+on:
+  pull_request:
+    paths:
+      - 'tools/faction-novel-rules.cjs'
+      - 'tools/faction-novel-battles.js'
+      - '.github/workflows/qa-faction-novel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  novel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare candidate abilities
+        run: |
+          set -o pipefail
+          node tools/faction-novel-battles.js ${{ matrix.tier }} 120 | tee novel-${{ matrix.tier }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: novel-abilities-${{ matrix.tier }}
+          path: novel-${{ matrix.tier }}.json
