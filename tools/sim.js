@@ -149,9 +149,9 @@ function Battle(hero, mon, player) {
   const cfg=TACTICAL?{...Tactical.config,...TACTICAL}:null;
   const adjustDamage=(att,tgt,damage)=>{
     let n=damage;
-    if(att===hero&&hero.qaVow){const x=Tactical.strikeVow(hero.qaVow,n);hero.qaVow=x.vow;n=x.damage;}
-    if(att===hero&&hero.qaRuneBonus)n+=hero.qaRuneBonus;
-    if(tgt===hero&&hero.qaVow){const x=Tactical.guardVow(hero.qaVow,n,cfg);hero.qaVow=x.vow;n=x.damage;}
+    if(att===hero&&hero.qaVow){const x=Tactical.strikeVow(hero.qaVow,n);hero.qaVow=x.vow;n=x.damage;S.stats.qaCounter=(S.stats.qaCounter||0)+x.bonus;}
+    if(att===hero&&hero.qaRuneBonus){n+=hero.qaRuneBonus;S.stats.qaRuneDamage=(S.stats.qaRuneDamage||0)+hero.qaRuneBonus;}
+    if(tgt===hero&&hero.qaVow){const x=Tactical.guardVow(hero.qaVow,n,cfg);hero.qaVow=x.vow;n=x.damage;S.stats.qaPrevented=(S.stats.qaPrevented||0)+x.prevented;}
     return n;
   };
   fill();
@@ -701,7 +701,7 @@ function Battle(hero, mon, player) {
       let obs=0;
       for(let i=row.r*6;i<row.r*6+6;i++)if(S.typ[i]>=0){if(!(S.f.right.ability==='wisp'&&S.val[i]<3)){h.counts[TYPES[S.typ[i]]]+=S.val[i];if(S.typ[i]===ONYX)obs+=S.val[i];}clear(i);}
       hit('left',K.clawDamage.fixed+obs,false,K.clawDamage.mult);
-      Engine.gravity(S.typ,S.val);Engine.shiftRight(S.typ,S.val);
+      compact('down');compact('right');
     }
     return checkEnd()?1:after('left');
   }
@@ -776,7 +776,9 @@ function Battle(hero, mon, player) {
         h.charge=0;h.qaUsedTurn=h.turnNo;S.stats.abilities++;
         const before=marks.slice();
         for(let i=0;i<36;i++){S.typ[i]=best[i]?.type??-1;S.val[i]=best[i]?.value??0;marks[i]=best[i]?before[best[i].id]:null;}
+        const initialCharge=h.charge,initialFive=S.stats.fiveWaves||0;
         resolve('left',1,null,null,true);
+        if(h.charge!==initialCharge||(S.stats.fiveWaves||0)!==initialFive)throw Error('Wind reward invariant');
         if(!checkEnd())refillIfNeeded();
         return;
       }
@@ -1247,6 +1249,7 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
   let petBoardWins=0;
   let duoKills = 0, strictWins = 0, wins = 0, draws = 0, actions = 0, rounds = 0, hpLeft = 0, spells = 0, heroDmg = 0, monDmg = 0, monActs = 0, abil = 0;
   const actWin = [];
+  const tacticalEffects={qaCounter:0,qaRuneDamage:0,qaPrevented:0};
   // Своё зерно для каждого сочетания (фракция, уровень, существо, цвет, номер боя): выборки независимы.
   const key = `${elite ? 'E' : ''}${zone ? 'Z' + zone : ''}${seedBase}|${pairedFactions ? 'paired' : faction}|${level}|${monster}|${tier}|${typeof player === 'string' ? player : 'p'}`;
   let h = 2166136261;
@@ -1281,12 +1284,13 @@ function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, t
     burst.maxShare=Math.max(burst.maxShare,S.stats.burst.maxShare);
     burst.prepMax=Math.max(burst.prepMax,S.stats.burst.prepMax);
     for(const k of ['halfHits','fullHits','totalHits','prepHits','prepHalf','prepFull'])burst[k]+=S.stats.burst[k];
+    for(const k of Object.keys(tacticalEffects))tacticalEffects[k]+=S.stats[k]||0;
     actions += S.stats.heroActions; rounds += S.stats.rounds; spells += S.stats.spells; abil += S.stats.abilities;
     heroDmg += S.stats.heroDmg; monDmg += S.stats.monDmg; monActs += S.stats.monActions;
   }
   actWin.sort((a, b) => a - b);
   return {
-    bySpell, ammoUsed, itemsUsed, elixirsUsed, petBoardSpells, petBoardWin:duo?petBoardWins/n:0, areaImpact, burst, win: wins / n, strictWin: strictWins / n, killsPerBattle: duo ? duoKills / n : wins / n, draws: draws / n, actions: actions / n, rounds: rounds / n, spells: spells / n, abilities: abil / n,
+    tacticalEffects, bySpell, ammoUsed, itemsUsed, elixirsUsed, petBoardSpells, petBoardWin:duo?petBoardWins/n:0, areaImpact, burst, win: wins / n, strictWin: strictWins / n, killsPerBattle: duo ? duoKills / n : wins / n, draws: draws / n, actions: actions / n, rounds: rounds / n, spells: spells / n, abilities: abil / n,
     hpLeft: wins ? hpLeft / wins : 0, heroDmgPerAct: heroDmg / Math.max(1, actions), monDmgPerAct: monDmg / Math.max(1, monActs),
     medianActionsWin: actWin.length ? actWin[Math.floor(actWin.length / 2)] : 0,
   };
