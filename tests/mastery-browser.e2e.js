@@ -35,7 +35,28 @@ async function serve(){
      console.error('MASTERY_START_DIAGNOSTIC',JSON.stringify({faction,width,locale,state,errors}));throw e;
     }
     const r=await p.evaluate(async faction=>{
-     window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);
+     window.GEM_FAST=true;stopTurnTimer();
+     // Verify real DOM and turn-start integration, not only Engine.restrictionRepair.
+     const boardBefore=typOf().slice(),valuesBefore=valOf().slice(),tiles=grid.flat();
+     const verifyVisible=(side,hidden)=>{
+       const visible=tiles.map((tile,i)=>hidden.has(tile)?-1:boardBefore[i]);
+       const legal=Engine.legalMoves(visible).some(({a,b})=>!(locks.forSide===side&&(locks.cols.has(a%N)||locks.cols.has(b%N))));
+       if(!legal)throw Error(side+' no visible legal exchange after repair');
+       if(JSON.stringify(typOf())!==JSON.stringify(boardBefore)||JSON.stringify(valOf())!==JSON.stringify(valuesBefore))throw Error(side+' repair changed gems');
+       if(tiles.some(tile=>tile&&tile.el.classList.contains('veiled')!==hidden.has(tile)))throw Error(side+' fog DOM mismatch');
+       if(hidden.size===0)throw Error(side+' fog unnecessarily removed');
+     };
+     // Saturated synthetic restrictions stress the fallback when every move is locked.
+     clearLocks();clearVeils();
+     for(const tile of tiles.filter(Boolean)){veiled.add(tile);tile.el.classList.add('veiled');}
+     locks={cols:new Set(Array.from({length:N},(_,i)=>i)),forSide:'left'};renderLocks();
+     startTurnTimer();stopTurnTimer();
+     verifyVisible('left',veiled);
+     if(locks.cols.size!==0||boardEl.querySelectorAll('.lock-col').length!==0)throw Error('lock overlay not cleared');
+     clearVeils();
+     for(const tile of tiles.filter(Boolean)){foeVeiled.add(tile);tile.el.classList.add('veiled');}
+     protectRestrictedTurn('right');verifyVisible('right',foeVeiled);clearLocks();
+     Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);
      const f=fighters.left;f.charge=Factions.CHARGE;f.buffs=[];renderFactionButton();
      const tip=document.querySelector('button.fac').title,before=typOf().slice();
      BattleRand.seed(20261215);
