@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Одновременные запросы облачного сохранения теперь отправляются последовательно.": "Concurrent cloud save requests are now sent sequentially.",
+  "Сбой одного запроса сохранения не блокирует отправку следующего.": "A failed save request no longer blocks the next request.",
   "Умения четырёх народов развиваются при смене цвета героя.": "The four peoples' abilities evolve as the hero reaches each new colour.",
   "Знамя сохраняет длительность при дополнительных действиях с 51-го уровня.": "Banner retains its duration on extra actions from level 51.",
   "Рунный молот улучшает номиналы обсидиана и выбирает область с 51-го уровня.": "Rune Hammer improves obsidian values and prioritises a cluster from level 51.",
