@@ -5142,6 +5142,7 @@ if (host.main) {
   leaveBattle: { get: () => leaveBattle, enumerable: true, configurable: true },
   loadSettings: { get: () => loadSettings, enumerable: true, configurable: true },
   lockedCells: { get: () => lockedCells, enumerable: true, configurable: true },
+  protectRestrictedTurn: { get: () => protectRestrictedTurn, enumerable: true, configurable: true },
   locks: { get: () => locks, set: (v) => { locks = v; }, enumerable: true, configurable: true },
   logEvent: { get: () => logEvent, enumerable: true, configurable: true },
   logTurn: { get: () => logTurn, enumerable: true, configurable: true },
