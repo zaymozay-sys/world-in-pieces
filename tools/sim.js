@@ -38,6 +38,7 @@ let Hero = null;
 try { Hero = require(J('hero.js')); global.Hero = Hero; } catch (e) { /* уровни героя ещё не подключены */ }
 const AI = require(J('ai.js'));
 const AreaExperiment = require('./area-cascade-experiment.js');
+const NovelFaction = require('./faction-novel-rules.cjs');
 
 // Подмена чисел для экспериментов: BAL_OVERRIDE=файл.json — { monsters: { id: {...} }, balance: {...}, factions: { id: {...} } }.
 if (process.env.BAL_OVERRIDE) {
@@ -182,6 +183,7 @@ function Battle(hero, mon, player) {
       if (BOOST.strike && tgt.hp < tgt.max * 0.3) mult *= 1.25;
     }
     const r = Combat.hit(att, tgt, amount, raw, rand, mult, TUNE?.prepCeiling);
+    if(side==='left'&&!raw&&amount>0)NovelFaction.consumeBanner(att);
     if (TUNE && TUNE.delay && r.kind === 'hit' && tgt.max) {      // удар сверх порога достаётся цели не сразу, а долями в её ходы
       const ex = r.amount - Math.round(TUNE.delay.thr * tgt.max);
       if (ex > 0) { tgt.hp = Math.min(tgt.max, tgt.hp + ex); tgt.pend = (tgt.pend || 0) + ex; tgt.pendN = TUNE.delay.ticks; r.amount -= ex; }
@@ -474,6 +476,7 @@ function Battle(hero, mon, player) {
       const dmg=Combat.tickPoison(f.poison);
       // QA: first-tick-only bonus expires independently on each surviving layer.
       if(FACTION_MASTERY.startsWith('hybrid')&&f.poison.layers){for(const l of f.poison.layers){if(l.firstBonus){l.dmg-=l.firstBonus;l.firstBonus=0;}}f.poison.dmg=f.poison.layers.reduce((n,l)=>n+l.dmg,0);}
+      NovelFaction.advanceVenom(f.poison);
       Combat.hit(h, f, dmg, true, rand);
       S.stats.heroDmg += dmg;
       if (checkEnd()) return;
@@ -780,8 +783,14 @@ function Battle(hero, mon, player) {
       if (!S.over && !Engine.hasMoves(S.typ)) fill();
       return;
     } else if (id === 'banner') {
-      h.buffs.push({ kind: 'banner', pct: F.banner.pct+(mode==='numeric'?2*tier:hybrid?tier:0), turns: F.banner.turns });
+      if(mode==='banner-one'||mode==='banner-two')NovelFaction.applyBanner(h,mode,F.banner.turns);
+      else h.buffs.push({ kind: 'banner', pct: F.banner.pct+(mode==='numeric'?2*tier:hybrid?tier:0), turns: F.banner.turns });
     } else if (id === 'venom') {
+      if(mode==='venom-fast'||mode==='venom-slow'){
+        const d=Combat.venomTick(Combat.power(h),h.dmg);
+        NovelFaction.applyVenom(Combat,S.f.right,d,mode);
+        h.charge=0;return;
+      }
       const d=mode==='legacy'?Combat.venomTick(Combat.power(h),h.dmg):Math.ceil((F.venom.base+tier*(mode==='numeric'?0.1:0.05))*h.dmg+0.25*Combat.power(h));
       const first=hybrid?Math.ceil(d*(tier>=9?0.5:tier>=5?0.25:0)):0;
       const p=Combat.addVenomLayer(S.f.right,d+first,F.venom.turns);
@@ -1238,7 +1247,7 @@ const PLAYERS = {
 
 /* ---------- серия боёв ---------- */
 function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit, factionMastery = 'legacy' } = {}) {
-  if (!['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region','hybrid-10-region','hybrid-12-region','hybrid-gate-region','hybrid-gate-global'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
+  if (!['legacy','numeric','hybrid','hybrid-5-global','hybrid-8-global','hybrid-5-region','hybrid-8-region','hybrid-10-region','hybrid-12-region','hybrid-gate-region','hybrid-gate-global','banner-one','banner-two','venom-fast','venom-slow'].includes(factionMastery)) throw Error('Unknown faction mastery profile');
   FACTION_MASTERY = factionMastery;
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
