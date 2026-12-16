@@ -1,0 +1,30 @@
+name: QA tactical HM special
+on:
+  pull_request:
+    paths:
+      - 'js/game.js'
+      - 'js/tactical-qa.js'
+      - 'tests/tactical-hm-special.e2e.js'
+      - '.github/workflows/qa-tactical-hm-special.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  special:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check js/game.js && node --check tests/tactical-hm-special.e2e.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tactical-hm-special.e2e.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-hm-special-screenshots
+          path: test-results/tactical-hm-special/
+          if-no-files-found: warn
