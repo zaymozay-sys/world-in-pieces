@@ -48,7 +48,7 @@ function installGameSync(game) {
     agent.capture(profile);
   }
   // Called only after the player confirms the account, hero and displayed server revision.
-  async function bind(account,revision,hero){
+  async function bind(account,revision,hero,shown){
     const stamp=++generation;
     if(!account||!hero||!Number.isSafeInteger(revision)||revision<0)throw Error('binding');
     const r=await fetcher('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -56,6 +56,10 @@ function installGameSync(game) {
     const data=await r.json(),profile=read();
     if(stamp!==generation||data.account!==account||identity(profile)!==hero||
        (data.save?.revision??0)!==revision)throw Error('binding_changed');
+    if(profile.battle||profile.ticket||profile.activeBattle)throw Error('busy');
+    // When replacing an existing cloud profile, the exact local version
+    // confirmed by the player must still be current after the network read.
+    if(revision!==0&&shown!==undefined&&!equal(profile,shown))throw Error('binding_changed');
     const item=sync({game,account,storage:store}).pending();
     if(item&&(identity(item.profile)!==hero||item.tail&&identity(item.tail)!==hero))throw Error('pending_hero');
     const binding={account,revision,hero};
@@ -105,7 +109,17 @@ function installGameSync(game) {
         if(choice==='remote'){unlink();location.reload()}
         else if(!equal(p,shown.local))capture(game,read());
       },
-      activate(id,rev,p){check(p);return bind(id,rev,identity(p))},
+      activate(id,rev,p){
+        if(rev!==0)check(p);
+        else{
+          // First upload to an empty account cannot overwrite a cloud hero.
+          // Allow normal progress on the same local hero while the dialog is open.
+          const current=read();
+          if(!identity(p)||identity(current)!==identity(p)||p.battle||p.ticket||p.activeBattle||
+             current.battle||current.ticket||current.activeBattle)throw Error('busy');
+        }
+        return bind(id,rev,identity(p),p);
+      },
       async restore(id,revision,p,follow=false){
         const data=await api(follow?'save':'history/'+revision),v=data.save?.profile;
         check(p);

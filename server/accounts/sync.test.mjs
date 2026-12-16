@@ -47,3 +47,34 @@ for(const game of ['hm','psr']){
    assert.equal(sync({...opts,account:'other'}).pending(),null);
  });
 }
+
+for(const game of ['hm','psr']){
+ for(const choice of ['local','remote']){
+  test(game+' refresh conflict before '+choice+' confirmation',async()=>{
+   const {opts,state}=fixture(game);
+   const seen=[];
+   const a=autosave({...opts,onState:r=>seen.push(r)});
+   try{
+    state.remote={revision:1,profile:{xp:20}};
+    assert(a.capture({xp:10}));
+    const first=await a.send();
+    assert.equal(first.state,'conflict');
+    const shown={local:{xp:10},remote:first.remote};
+    state.remote={revision:2,profile:{xp:30}};
+    let applied=0;
+    const apply=p=>{applied++;assert.deepEqual(p,{xp:30});return true};
+    const refreshed=await a.resolve(choice,shown,apply);
+    assert.deepEqual(refreshed,{state:'conflict',remote:state.remote});
+    assert.deepEqual(seen.at(-1),refreshed);
+    assert.equal(applied,0,'no stale choice applied');
+    assert.deepEqual(a.pending().profile,{xp:10},'local candidate retained');
+    assert.deepEqual(state.remote,{revision:2,profile:{xp:30}},'latest server version retained');
+    const confirmed=await a.resolve(choice,{local:{xp:10},remote:refreshed.remote},apply);
+    assert.equal(confirmed.state,'saved');
+    assert.equal(a.pending(),null);
+    assert.equal(applied,choice==='remote'?1:0);
+    assert.deepEqual(state.remote,choice==='remote'?{revision:2,profile:{xp:30}}:{revision:3,profile:{xp:10}});
+   }finally{a.stop()}
+  });
+ }
+}

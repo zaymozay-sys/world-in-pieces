@@ -4,11 +4,14 @@ const age=()=>execFileSync('sudo',['-u','wip_auth','psql','-X','-d','wip_auth','
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});
  try{
-  let common;
+  let common, lastLoginAt=0;
   for(const arena of [false,true]){
     const domain=arena?'https://wiparena.ru':'https://wipgame.ru';
     let hero;
     for(const mobile of [false,true]){
+      // Nginx shares a 10 requests/minute login bucket across both hosts.
+      // Each login consumes two requests; pace the CI browser sessions without bypassing production protection.
+      if(lastLoginAt)await new Promise(resolve=>setTimeout(resolve,Math.max(0,lastLoginAt+12500-Date.now())));
       age();
       const page=await browser.newPage({ignoreHTTPSErrors:true,locale:'ru-RU',viewport:mobile?{width:360,height:780}:{width:1280,height:800}});
       page.setDefaultTimeout(15000);
@@ -24,11 +27,14 @@ const age=()=>execFileSync('sudo',['-u','wip_auth','psql','-X','-d','wip_auth','
       const panel=page.locator('#wip-cabinet dialog');
       const click=name=>panel.getByRole('button',{name,exact:true}).click();
       await panel.locator('input').fill('player@example.invalid');
-      await click('Получить код');
+      const [requested]=await Promise.all([page.waitForResponse(r=>r.url()===domain+'/api/v1/request'&&r.request().method()==='POST'),click('Получить код')]);
+      assert.equal(requested.status(),202,'request code HTTP status');
       await panel.locator('input[autocomplete="one-time-code"]').waitFor();
       const code=execFileSync('sudo',['cat','/run/wip-ci-mail/last'],{encoding:'utf8'});
       await panel.locator('input').fill(code);
-      await click('Войти');
+      const [verified]=await Promise.all([page.waitForResponse(r=>r.url()===domain+'/api/v1/verify'&&r.request().method()==='POST'),click('Войти')]);
+      assert.equal(verified.status(),200,'verify code HTTP status');
+      lastLoginAt=Date.now();
       await panel.getByText('player@example.invalid',{exact:true}).waitFor();
       const cloud=async()=>await (await page.request.get(domain+'/api/v1/save')).json();
       const initial=await cloud();
