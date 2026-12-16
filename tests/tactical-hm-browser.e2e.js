@@ -59,6 +59,63 @@ const server=http.createServer((req,res)=>{
      else assert.equal(await p.evaluate(()=>turnSide),'left');
     }
     await p.evaluate(()=>stopTurnTimer());assert.deepEqual(errors,[]);await p.screenshot({path:'test-results/tactical-hm/'+faction+'-'+width+'.png',fullPage:true});
+    // Real dealDamage / resolveBoard, not just activation and CSS. Isolate
+    // random combat procs and use large target HP to avoid accidental end.
+    if(faction==='human'||faction==='dwarf'){
+     const results=await p.evaluate(async faction=>{
+      const H=fighters.left,E=fighters.right;
+      for(const f of [H,E]){
+       f.stats={...f.stats,block:0,ricochet:0,fury:0,venom:0,leech:0,cunning:0,defense:0};
+       Object.assign(f,{buffs:[],shield:0,ward:0,mirrorReady:false,tripleNext:false,doubleNext:false,weaponPerk:null,magic:false,ability:null,critExtra:0});
+      }
+      E.max=100000;E.hp=E.max;H.hp=H.max;
+      BattleRand.seed(20261217);
+      try{
+       if(faction==='human'){
+        const v=H.qaVow,cap=v.cap;
+        H.qaVow=null;const before=H.hp,base=dealDamage('left',Math.max(1,Math.floor(H.max*.1)),false);
+        if(base<=0||before-H.hp!==base)throw Error('invalid baseline');
+        H.hp=before;H.qaVow=v;
+        let absorbed=0;
+        for(let k=0;k<3;k++){
+         const bank=H.qaVow.bank,hp=H.hp;
+         const n=dealDamage('left',Math.max(1,Math.floor(H.max*.1)),false);
+         const expected=Math.min(cap-bank,Math.floor(base*.6));
+         if(H.qaVow.bank!==bank+expected||n!==base-expected||hp-H.hp!==n)throw Error('real guard mismatch');
+         absorbed+=expected;
+        }
+        if(!absorbed)throw Error('guard never triggered');
+        const stored=H.qaVow,oldHp=H.hp;dealDamage('left',1,true);
+        if(H.qaVow!==stored||H.hp!==oldHp-1)throw Error('raw consumed Vow');
+        H.qaVow=null;const old=E.hp,ordinary=dealDamage('right',1,false,false);
+        E.hp=old;H.qaVow=stored;const counter=dealDamage('right',1,false,false);
+        const bonus=Math.min(stored.counterCap,2*stored.bank);
+        if(counter!==ordinary+bonus||H.qaVow!==null||old-E.hp!==counter)throw Error('real counter mismatch');
+        return {absorbed,counterBonus:bonus,rawBypass:true};
+       }
+       const marks=grid.flat().filter(t=>t?.qaRune);
+       if(marks.length!==2)throw Error('need two rune marks');
+       const expected=marks[0].qaRune.resonanceTotal;
+       const saved=marks.map(t=>({...t.qaRune}));
+       // Keep identity of both marked stones. Build a three-obsidian row,
+       // then run the actual match resolver with and without the marks.
+       const install=(runes)=>{
+        for(const t of grid.flat())if(t&&!marks.includes(t))t.el.remove();
+        grid=Array.from({length:6},()=>Array(6).fill(null));
+        for(let i=0;i<2;i++){const t=marks[i];t.qaRune=runes?saved[i]:null;t.el.classList.toggle('qa-rune',runes);grid[5][i]=t;if(!t.el.isConnected)document.getElementById('board').appendChild(t.el);setPos(t,5,i);}
+        grid[5][2]=createTile({type:'onyx',ti:3,value:1},5,2);
+       };
+       const collect=async(runes)=>{
+        install(runes);E.hp=E.max;H.counts={sapphire:0,ruby:0,emerald:0,onyx:0};H.charge=0;
+        turnStats={stones:0,dmg:0,bonus:1};await resolveBoard('left');return E.max-E.hp;
+       };
+       const ordinary=await collect(false),enhanced=await collect(true);
+       if(enhanced-ordinary!==expected||grid.flat().some(t=>t?.qaRune)||H.qaRuneBonus!==undefined)throw Error('real resonance mismatch');
+       return {ordinary,enhanced,resonanceBonus:expected,cleared:true};
+      }finally{BattleRand.unseed();stopTurnTimer();}
+     },faction);
+     console.log('TACTICAL_HM_DAMAGE '+JSON.stringify({faction,...results}));
+    }
     console.log('TACTICAL_HM '+JSON.stringify({faction,width,tip,flag}));
    }finally{await ctx.close();}
   }
