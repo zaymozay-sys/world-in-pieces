@@ -1382,7 +1382,8 @@ const CHARGE = Balance.faction.charge;
 // This flag is intentionally restricted to local non-tutorial training.
 const qaMode=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)?new URLSearchParams(location.search).get('qaTactical'):null;
 const qaSolo=()=>{const s=selNow();return qaMode==='2'&&s.dev===1&&Profile.data.petStay===true&&!!Bestiary.MONSTERS[s.id]&&!s.boss&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
-const qaEnabled=()=>['1','2'].includes(qaMode)&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&!isArena()&&!isChallenge()&&(isTraining()||qaSolo());
+const qaGuardian=()=>{const s=selNow(),ch=Story.BY_ID[s.boss];return qaMode==='3'&&s.dev===1&&Profile.data.petStay===true&&!!ch&&ch.species===s.id&&ch.tier===s.tier&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
+const qaEnabled=()=>['1','2','3'].includes(qaMode)&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&!isArena()&&!isChallenge()&&((qaMode!=='3'&&isTraining())||qaSolo()||qaGuardian());
 const qaConfig=Object.freeze({vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true});
 const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
 const qaDesc={banner:'Поглощает 60% обычных ударов до 20% здоровья. Контратака ×2, до 30% здоровья.',hammer:'Выберите до двух обсидианов. Вместе до 400% Силы, предел 35% здоровья цели.',growth:'Поворот квадрата 2×2. Линия 4+ даёт бонусное действие, заряд не начисляется.'};
