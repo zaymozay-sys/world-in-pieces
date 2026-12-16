@@ -751,15 +751,25 @@ function Battle(hero, mon, player) {
       }else if(id==='hammer'){
         if(marks.some(m=>m?.rune))return;
         const blocked=new Set([...(lockedCells('left')||[]),...S.veiled]);
-        const b=board(),score=new Map();
+        const b=board(),score=new Map();let bestPair=[],bestPairScore=-1;
         for(const {a,b:j} of Engine.legalMoves(S.typ.slice())){
           if(blocked.has(a)||blocked.has(j))continue;
           const t=S.typ.slice(),v=S.val.slice(),ii=b.slice();
           [t[a],t[j]]=[t[j],t[a]];[v[a],v[j]]=[v[j],v[a]];[ii[a],ii[j]]=[ii[j],ii[a]];
           const bon=Engine.matchWave(t,v,ONYX);
-          if(bon)for(let i=0;i<36;i++)if(bon[i]&&ii[i]?.type===ONYX&&!blocked.has(ii[i].id)&&!(S.f.right.ability==='wisp'&&ii[i].value<3))score.set(ii[i].id,Math.max(score.get(ii[i].id)||0,v[i]*bon[i]));
+          if(bon){
+            const hits=[];
+            for(let i=0;i<36;i++)if(bon[i]&&ii[i]?.type===ONYX&&!blocked.has(ii[i].id)&&!(S.f.right.ability==='wisp'&&ii[i].value<3)){
+              score.set(ii[i].id,Math.max(score.get(ii[i].id)||0,v[i]*bon[i]));
+              hits.push({id:ii[i].id,weight:v[i]*bon[i]});
+            }
+            hits.sort((a,b)=>b.weight-a.weight||a.id-b.id);
+            const p=hits.slice(0,cfg.runeCount),value=p.length*100+p.reduce((n,x)=>n+x.weight,0);
+            if(value>bestPairScore){bestPairScore=value;bestPair=p.map(x=>x.id);}
+          }
         }
-        const picks=b.filter(t=>t?.type===ONYX&&!blocked.has(t.id)).sort((a,b)=>(score.get(b.id)||0)-(score.get(a.id)||0)||b.value-a.value||a.id-b.id).slice(0,cfg.runeCount).map(t=>t.id);
+        const ranked=b.filter(t=>t?.type===ONYX&&!blocked.has(t.id)).sort((a,b)=>(score.get(b.id)||0)-(score.get(a.id)||0)||b.value-a.value||a.id-b.id).map(t=>t.id);
+        const picks=(cfg.runePair?[...new Set([...bestPair,...ranked])]:ranked).slice(0,cfg.runeCount);
         const next=Tactical.runeSeal(b,picks,'left',Combat.power(h),S.f.right.max,cfg);if(!next)return;saveRunes(next);
       }else if(id==='growth'){
         const blocked=new Set([...(lockedCells('left')||[]),...S.veiled]);
@@ -768,7 +778,11 @@ function Battle(hero, mon, player) {
           const w=Tactical.wind(b,r*6+c,dir,blocked);if(!w)continue;
           const t=w.map(x=>x?.type??-1),v=w.map(x=>x?.value??0);
           if(!Engine.bonusMap(t))continue;
-          const g=Engine.resolve(t,v,[0,0,0,0],ONYX);
+          let g;
+          if(cfg.windFirstWave){
+            g=[0,0,0,0];const bon=Engine.matchWave(t,v,ONYX);
+            for(let i=0;i<36;i++)if(bon[i])g[t[i]]+=v[i]*bon[i];
+          }else g=Engine.resolve(t,v,[0,0,0,0],ONYX);
           const value=g[ONYX]*(cfg.windDamageWeight??2)+(g[0]+g[1]+g[2])*(cfg.windManaWeight??1);
           if(value>bestScore){bestScore=value;best=w;}
         }
