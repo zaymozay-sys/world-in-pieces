@@ -70,8 +70,11 @@ export function sync({game,account,storage,request=fetch}){
     const local=item.tail??item.profile;
     if(item.account!==account||!equal(shown.local,local))throw Error('local_changed');
     const remote=await latest();
-    if(!remote||!equal(remote,shown.remote))throw Error('remote_changed');
     if(storage.getItem(key)!==raw)throw Error('local_changed');
+    if(!remote)throw Error('remote_changed');
+    // A second device may save while the conflict dialog is open. Refresh the
+    // conflict without applying either choice; require another confirmation.
+    if(!equal(remote,shown.remote))return {state:'conflict',remote};
     if(choice==='local'){
       put({account,expected:remote.revision,profile:local});
       return flush();
