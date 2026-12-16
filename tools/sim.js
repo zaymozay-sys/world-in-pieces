@@ -38,6 +38,8 @@ let Hero = null;
 try { Hero = require(J('hero.js')); global.Hero = Hero; } catch (e) { /* уровни героя ещё не подключены */ }
 const AI = require(J('ai.js'));
 const AreaExperiment = require('./area-cascade-experiment.js');
+const Tactical = require('./faction-tactical-rules.cjs');
+let TACTICAL = null;
 
 // Подмена чисел для экспериментов: BAL_OVERRIDE=файл.json — { monsters: { id: {...} }, balance: {...}, factions: { id: {...} } }.
 if (process.env.BAL_OVERRIDE) {
@@ -137,7 +139,21 @@ function Battle(hero, mon, player) {
     locks: { cols: new Set(), forSide: null }, veiled: new Set(),
     stats: { bySpell: {}, ammoUsed: {}, areaImpact: {}, enemyTurnAbilities: {}, burst: {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0}, heroActions: 0, monActions: 0, heroDmg: 0, monDmg: 0, spells: 0, abilities: 0, rounds: 0 },
   };
-  const fill = () => Engine.fillEmpty(S.typ, S.val, rand, B.board.multiplierChance);
+  const marks=Array(36).fill(null);
+  const clear=i=>{S.typ[i]=-1;S.val[i]=0;marks[i]=null;};
+  const compact=axis=>{for(const [from,to] of Engine.compactMoves(S.typ,axis)){S.typ[to]=S.typ[from];S.val[to]=S.val[from];marks[to]=marks[from];clear(from);}};
+  const swap=(a,b)=>{[S.typ[a],S.typ[b]]=[S.typ[b],S.typ[a]];[S.val[a],S.val[b]]=[S.val[b],S.val[a]];[marks[a],marks[b]]=[marks[b],marks[a]];};
+  const fill=()=>{const r=Engine.fillEmpty(S.typ,S.val,rand,B.board.multiplierChance);for(const i of r.cells)marks[i]=null;return r;};
+  const board=()=>S.typ.map((type,i)=>type<0?null:{id:i,type,value:S.val[i],...(marks[i]?.rune?{rune:marks[i].rune}:{})});
+  const saveRunes=b=>{for(let i=0;i<36;i++){if(b[i]?.rune)marks[i]={...marks[i],rune:b[i].rune};else if(marks[i]?.rune){delete marks[i].rune;if(!marks[i].tide)marks[i]=null;}}};
+  const cfg=TACTICAL?{...Tactical.config,...TACTICAL}:null;
+  const adjustDamage=(att,tgt,damage)=>{
+    let n=damage;
+    if(att===hero&&hero.qaVow){const x=Tactical.strikeVow(hero.qaVow,n);hero.qaVow=x.vow;n=x.damage;}
+    if(att===hero&&hero.qaRuneBonus)n+=hero.qaRuneBonus;
+    if(tgt===hero&&hero.qaVow){const x=Tactical.guardVow(hero.qaVow,n,cfg);hero.qaVow=x.vow;n=x.damage;}
+    return n;
+  };
   fill();
 
   const checkEnd = () => {
@@ -180,7 +196,7 @@ function Battle(hero, mon, player) {
       if (BOOST.familyPct) mult *= 1 + BOOST.familyPct / 100;
       if (BOOST.strike && tgt.hp < tgt.max * 0.3) mult *= 1.25;
     }
-    const r = Combat.hit(att, tgt, amount, raw, rand, mult, TUNE?.prepCeiling);
+    const r = Combat.hit(att, tgt, amount, raw, rand, mult, TUNE?.prepCeiling, cfg?adjustDamage:undefined);
     if (TUNE && TUNE.delay && r.kind === 'hit' && tgt.max) {      // удар сверх порога достаётся цели не сразу, а долями в её ходы
       const ex = r.amount - Math.round(TUNE.delay.thr * tgt.max);
       if (ex > 0) { tgt.hp = Math.min(tgt.max, tgt.hp + ex); tgt.pend = (tgt.pend || 0) + ex; tgt.pendN = TUNE.delay.ticks; r.amount -= ex; }
@@ -201,7 +217,7 @@ function Battle(hero, mon, player) {
   const refillIfNeeded = () => { if (empty() || !Engine.hasMoves(S.typ)) fill(); };
 
   // Собирает совпадения, начисляет камни и урон, падение и сдвиг, каскады. Возвращает, была ли линия 4+.
-  function resolve(side, cascadeMult = 1, impact = null, collectTide = null) {
+  function resolve(side, cascadeMult = 1, impact = null, collectTide = null, wind = false) {
     const f = S.f[side], tgt = S.f[other(side)];
     const home = side === 'left' ? TYPES.indexOf(hero.fac.gem) : -1;
     // как в игре: собранный обсидиан x5 убирает соседей в радиусе 1 (Engine.obsidianBurst)
@@ -211,8 +227,8 @@ function Battle(hero, mon, player) {
     let pass = 0;
     while (bon) {
       pass++;
-      if(side==='left'&&bon.some(n=>n>=3))S.stats.fiveWaves=(S.stats.fiveWaves||0)+1;
-      const tide=collectTide?.(S.typ,S.val,bon,ONYX,side==='left'&&S.f.right.ability==='wisp');
+      if(side==='left'&&!wind&&!collectTide&&bon.some(n=>n>=3))S.stats.fiveWaves=(S.stats.fiveWaves||0)+1;
+      const tide=collectTide?.(S.typ,S.val,Array.from(bon,(b,i)=>marks[i]?.tide?0:b),ONYX,side==='left'&&S.f.right.ability==='wisp');
       let dmg = 0, charge = 0;
       for (let i = 0; i < 36; i++) {
         if (!bon[i]) continue;
@@ -220,20 +236,25 @@ function Battle(hero, mon, player) {
         if (side === 'left' && S.f.right.ability === 'wisp' && S.val[i] < 3) continue;   // Блуждающий огонь: x1 не засчитываются
         f.counts[TYPES[S.typ[i]]] += amount;
         if (S.typ[i] !== ONYX) gained[TYPES[S.typ[i]]] = (gained[TYPES[S.typ[i]]] || 0) + amount;
-        if (S.typ[i] === home) charge += S.val[i]*bon[i];
+        if (S.typ[i] === home && !wind) charge += amount;
         if (S.typ[i] === ONYX || f.magic) dmg += S.val[i] * bon[i];
         if (bon[i] > 1) extra = true;
       }
       if (charge) addCharge(charge);
       if (side === 'right') { let got = 0; for (let i = 0; i < 36; i++) if (bon[i]) got += S.val[i] * bon[i]; Combat.addSpores(f, got); }   // споры гриба
+      if(cfg&&marks.some(m=>m?.rune)){
+        const r=Tactical.runeWave(board(),bon,side,t=>side==='left'&&S.f.right.ability==='wisp'&&t.value<3);saveRunes(r.board);
+        if(side==='left')hero.qaRuneBonus=r.bonus;
+      }
       const dealt = hit(side, dmg, false, waveMultiplier(cascadeMult, S.typ) * (f.magic ? stormMultiplier(f) : 1) * (TUNE && TUNE.decay ? Math.pow(TUNE.decay, pass - 1) : 1));
+      hero.qaRuneBonus=0;
       if (impact) { impact.waves++; if (dealt.kind === 'hit') impact.cascadeDamage += dealt.amount;
         const length = AreaExperiment.longestObsidian(S.typ); if (length) impact['line'+length] = (impact['line'+length] || 0) + 1;
       }
-      for (let i = 0; i < 36; i++) if (bon[i]) { S.typ[i] = -1; S.val[i] = 0; }
+      for (let i = 0; i < 36; i++) if (bon[i]) clear(i);
       if ((side === 'left' ? Combat.enemyDefeated(S.f.right) : tgt.hp <= 0) || f.hp <= 0) return extra;
-      Engine.gravity(S.typ, S.val);
-      Engine.shiftRight(S.typ, S.val);
+      compact('down');
+      compact('right');
       bon = burst();
     }
     Combat.cunningSteal(tgt, f, gained, rand);        // без Хитрости шанс 0 — ГСЧ не трогается
@@ -251,11 +272,9 @@ function Battle(hero, mon, player) {
   }
 
   function doMove(side, a, b) {
-    [S.typ[a], S.typ[b]] = [S.typ[b], S.typ[a]];
-    [S.val[a], S.val[b]] = [S.val[b], S.val[a]];
+    swap(a,b);
     if (!Engine.bonusMap(S.typ)) {                 // неверный ход — обмен возвращается
-      [S.typ[a], S.typ[b]] = [S.typ[b], S.typ[a]];
-      [S.val[a], S.val[b]] = [S.val[b], S.val[a]];
+      swap(a,b);
       return 0;
     }
     const extra = resolve(side);
@@ -309,10 +328,10 @@ function Battle(hero, mon, player) {
       if (impact.waves) aggregate.withCascade++;
       if (impact.extra) aggregate.withExtra++;
     };
-    for (const i of cells) { S.typ[i] = -1; S.val[i] = 0; }
+    for (const i of cells) clear(i);
     if (S.f.left.hp <= 0 || Combat.enemyDefeated(S.f.right)) { recordImpact(); checkEnd(); return 1; }
-    Engine.gravity(S.typ, S.val);
-    Engine.shiftRight(S.typ, S.val);
+    compact('down');
+    compact('right');
     // Бонус только в каскадах этого Захвата, никогда не переносится на следующий ход.
     const cascadeMult = areaCascade(kind, shape === 'square' && !free && TUNE?.squareCascade != null ? TUNE.squareCascade : Combat.areaSpellRules(shape, free).cascadeMult, free || shape === 'row');
     const result = after(side, !free, false, cascadeMult, impact);
@@ -325,7 +344,7 @@ function Battle(hero, mon, player) {
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
       const r = r0 + dr, c = c0 + dc;
       if (r < 0 || c < 0 || r >= N || c >= N) continue;
-      if (S.typ[r * N + c] === ct) S.typ[r * N + c] = ONYX;
+      if (S.typ[r * N + c] === ct && ct!==ONYX) {S.typ[r * N + c] = ONYX;marks[r*N+c]=null;}
     }
     return after(side);
   }
@@ -342,9 +361,9 @@ function Battle(hero, mon, player) {
   function chaos(side, idx) {
     if (side === 'left') {
       const chosen = Number.isInteger(idx) ? idx : 14;
-      const cells = zoneCells(chosen).filter(i=>S.typ[i]>=0), tiles=cells.map(i=>[S.typ[i],S.val[i]]);
+      const cells = zoneCells(chosen).filter(i=>S.typ[i]>=0), tiles=cells.map(i=>[S.typ[i],S.val[i],marks[i]]);
       if(tiles.length<2)return 0;
-      const place=p=>cells.forEach((i,j)=>{S.typ[i]=p[j][0];S.val[i]=p[j][1];});
+      const place=p=>cells.forEach((i,j)=>{S.typ[i]=p[j][0];S.val[i]=p[j][1];marks[i]=p[j][2];});
       const value=p=>{place(p);return AI.layoutValue(S.typ,S.val);};
       let best=tiles.slice(), bestV=value(best), cur=best, curV=bestV;
       for(let k=0;k<120;k++) {
@@ -367,16 +386,16 @@ function Battle(hero, mon, player) {
     { const e = S.typ.filter((x) => x < 0).length * (CHAOS_DMG || B.magic.chaos.perEmpty); if (e > 0) hit(side, e); }   // Хаос бьёт за каждую пустую клетку (Balance.magic.chaos.perEmpty)
     const cells = [];
     for (let i = 0; i < 36; i++) if (S.typ[i] >= 0) cells.push(i);
-    const tiles = cells.map((i) => [S.typ[i], S.val[i]]);
+    const tiles = cells.map((i) => [S.typ[i], S.val[i],marks[i]]);
     let fallback = null;
     for (let k = 0; k < 200; k++) {
       const perm = tiles.slice();
       for (let i = perm.length - 1; i > 0; i--) { const j = ri(i + 1); [perm[i], perm[j]] = [perm[j], perm[i]]; }
-      cells.forEach((c, i) => { S.typ[c] = perm[i][0]; S.val[c] = perm[i][1]; });
+      cells.forEach((c, i) => { S.typ[c] = perm[i][0]; S.val[c] = perm[i][1]; marks[c]=perm[i][2]; });
       fallback = fallback || perm;
       if (!Engine.bonusMap(S.typ) && Engine.hasMoves(S.typ)) { fallback = null; break; }
     }
-    if (fallback) cells.forEach((c, i) => { S.typ[c] = fallback[i][0]; S.val[c] = fallback[i][1]; });
+    if (fallback) cells.forEach((c, i) => { S.typ[c] = fallback[i][0]; S.val[c] = fallback[i][1]; marks[c]=fallback[i][2]; });
     return after(side);
   }
   // Расширенная модель героя для аудита магии (tune.fullSpells). Эффекты повторяют game.js.
@@ -399,8 +418,8 @@ function Battle(hero, mon, player) {
         f.counts[TYPES[S.typ[i]]] += S.val[i];
         if (side === 'left' && TYPES[S.typ[i]] === hero.fac.gem) addCharge(S.val[i]);
       }
-      S.typ[i] = -1; S.val[i] = 0;
-      Engine.gravity(S.typ, S.val); Engine.shiftRight(S.typ, S.val);
+      clear(i);
+      compact('down'); compact('right');
       after(side, false);
       return S.over ? 1 : 2;
     }
@@ -420,12 +439,13 @@ function Battle(hero, mon, player) {
         const chosenTo=(mode==='target'||mode==='both')&&MAGIC_T.includes(act.to)?act.to:null;
         const availableFrom=chosenTo===null?present:present.filter(t=>t!==chosenTo);
         const from=(mode==='source'||mode==='both')&&availableFrom.includes(act.from)?act.from:availableFrom[ri(availableFrom.length)], rest = MAGIC_T.filter(t => t !== from), to = chosenTo!==null&&rest.includes(chosenTo)?chosenTo:rest[ri(rest.length)];
-        for (let i = 0; i < 36; i++) if (S.typ[i] === from) S.typ[i] = to;
+        for (let i = 0; i < 36; i++) if (S.typ[i] === from) {S.typ[i] = to;marks[i]={tide:true};}
       }
     }
     if(checkEnd()) return 1;
     if(freeUtility(side,kind) && (kind==='fury'||kind==='sacrifice'||kind==='mirror')) { f.prepUsed[kind]=true; return 2; }
-    return kind==='tide'?after(side,true,false,1,null,Combat.tideCollector()):after(side);
+    if(kind==='tide'){try{return after(side,true,false,1,null,Combat.tideCollector());}finally{for(let i=0;i<36;i++)if(marks[i]?.tide)marks[i]=null;}}
+    return after(side);
   }
   function prankSwap() {
     const cells = [];
@@ -433,9 +453,9 @@ function Battle(hero, mon, player) {
     for (let k = 0; k < 40 && cells.length > 1; k++) {
       const a = cells[ri(cells.length)], b = cells[ri(cells.length)];
       if (S.typ[a] === S.typ[b]) continue;
-      [S.typ[a], S.typ[b]] = [S.typ[b], S.typ[a]]; [S.val[a], S.val[b]] = [S.val[b], S.val[a]];
+      swap(a,b);
       if (!Engine.bonusMap(S.typ) && Engine.hasMoves(S.typ)) return true;
-      [S.typ[a], S.typ[b]] = [S.typ[b], S.typ[a]]; [S.val[a], S.val[b]] = [S.val[b], S.val[a]];
+      swap(a,b);
     }
     return false;
   }
@@ -679,7 +699,7 @@ function Battle(hero, mon, player) {
     }
     else if(kind==='claw'){
       let obs=0;
-      for(let i=row.r*6;i<row.r*6+6;i++)if(S.typ[i]>=0){if(!(S.f.right.ability==='wisp'&&S.val[i]<3)){h.counts[TYPES[S.typ[i]]]+=S.val[i];if(S.typ[i]===ONYX)obs+=S.val[i];}S.typ[i]=-1;S.val[i]=0;}
+      for(let i=row.r*6;i<row.r*6+6;i++)if(S.typ[i]>=0){if(!(S.f.right.ability==='wisp'&&S.val[i]<3)){h.counts[TYPES[S.typ[i]]]+=S.val[i];if(S.typ[i]===ONYX)obs+=S.val[i];}clear(i);}
       hit('left',K.clawDamage.fixed+obs,false,K.clawDamage.mult);
       Engine.gravity(S.typ,S.val);Engine.shiftRight(S.typ,S.val);
     }
@@ -724,6 +744,44 @@ function Battle(hero, mon, player) {
 
   function useFaction() {
     const h = S.f.left, id = h.fac.ability.id, F = B.faction, rules=Combat.factionMastery(h.heroLevel);
+    if(cfg&&id!=='venom'){
+      if(h.qaUsedTurn===h.turnNo)return;
+      if(id==='banner'){
+        const v=Tactical.armVow(h.qaVow,h.max,cfg);if(!v)return;h.qaVow=v;
+      }else if(id==='hammer'){
+        if(marks.some(m=>m?.rune))return;
+        const blocked=new Set([...(lockedCells('left')||[]),...S.veiled]);
+        const b=board(),score=new Map();
+        for(const {a,b:j} of Engine.legalMoves(S.typ.slice())){
+          if(blocked.has(a)||blocked.has(j))continue;
+          const t=S.typ.slice(),v=S.val.slice(),ii=b.slice();
+          [t[a],t[j]]=[t[j],t[a]];[v[a],v[j]]=[v[j],v[a]];[ii[a],ii[j]]=[ii[j],ii[a]];
+          const bon=Engine.matchWave(t,v,ONYX);
+          if(bon)for(let i=0;i<36;i++)if(bon[i]&&ii[i]?.type===ONYX&&!blocked.has(ii[i].id)&&!(S.f.right.ability==='wisp'&&ii[i].value<3))score.set(ii[i].id,Math.max(score.get(ii[i].id)||0,v[i]*bon[i]));
+        }
+        const picks=b.filter(t=>t?.type===ONYX&&!blocked.has(t.id)).sort((a,b)=>(score.get(b.id)||0)-(score.get(a.id)||0)||b.value-a.value||a.id-b.id).slice(0,cfg.runeCount).map(t=>t.id);
+        const next=Tactical.runeSeal(b,picks,'left',Combat.power(h),S.f.right.max,cfg);if(!next)return;saveRunes(next);
+      }else if(id==='growth'){
+        const blocked=new Set([...(lockedCells('left')||[]),...S.veiled]);
+        const b=board();let best=null,bestScore=-Infinity;
+        for(let r=0;r<5;r++)for(let c=0;c<5;c++)for(const dir of [-1,1]){
+          const w=Tactical.wind(b,r*6+c,dir,blocked);if(!w)continue;
+          const t=w.map(x=>x?.type??-1),v=w.map(x=>x?.value??0);
+          if(!Engine.bonusMap(t))continue;
+          const g=Engine.resolve(t,v,[0,0,0,0],ONYX);
+          const value=g[ONYX]*(cfg.windDamageWeight??2)+(g[0]+g[1]+g[2])*(cfg.windManaWeight??1);
+          if(value>bestScore){bestScore=value;best=w;}
+        }
+        if(!best)return;
+        h.charge=0;h.qaUsedTurn=h.turnNo;S.stats.abilities++;
+        const before=marks.slice();
+        for(let i=0;i<36;i++){S.typ[i]=best[i]?.type??-1;S.val[i]=best[i]?.value??0;marks[i]=best[i]?before[best[i].id]:null;}
+        resolve('left',1,null,null,true);
+        if(!checkEnd())refillIfNeeded();
+        return;
+      }
+      h.charge=0;h.qaUsedTurn=h.turnNo;S.stats.abilities++;return;
+    }
     S.stats.abilities++;
     if (id === 'growth') {                      // Дикий рост: центр — где больше родных изумрудов рядом; линии собираются сразу
       const gi = TYPES.indexOf(h.fac.gem), value=rules.growthValue;
@@ -738,7 +796,7 @@ function Battle(hero, mon, player) {
       if(best<0)return;
       const picks=Combat.masteryGrowthPicks(S.typ,S.val,best,gi,ONYX,rules,Engine.resolve,rand);
       h.masteryGrowthUsed=true;
-      for (const i of picks) { S.typ[i] = gi; S.val[i] = value; }
+      for (const i of picks) { S.typ[i] = gi; S.val[i] = value;marks[i]=null; }
       h.charge = 0;
       if (Engine.bonusMap(S.typ)) { resolve('left'); if(checkEnd())return; }
       if (!S.over && !Engine.hasMoves(S.typ)) fill();
@@ -748,7 +806,7 @@ function Battle(hero, mon, player) {
     } else if (id === 'venom') {
       Combat.masteryVenom(S.f.right,Combat.power(h),h.dmg,rules);
     } else if (id === 'hammer') {
-      for(const p of Combat.masteryHammer(S.typ,ONYX,rules,Engine.makesLine,rand)){S.typ[p.i]=ONYX;S.val[p.i]=p.value;}
+      for(const p of Combat.masteryHammer(S.typ,ONYX,rules,Engine.makesLine,rand)){S.typ[p.i]=ONYX;S.val[p.i]=p.value;marks[p.i]=null;}
       if (!Engine.hasMoves(S.typ)) fill();
     }
     h.charge = 0;
@@ -761,6 +819,7 @@ function Battle(hero, mon, player) {
     while (!S.over && S.stats.rounds < maxRounds) {
       if (side === 'left') { heroTurn(); elxEndTurn(); petTurn(); } else { monsterTurn(); S.stats.rounds++; }
       // как в игре (setTurn): при передаче хода гаснут баффы «до конца хода» и Шаровая молния
+      if(cfg&&side==='left'){hero.qaVow=Tactical.tickVow(hero.qaVow);saveRunes(Tactical.tickRunes(board(),'left'));}
       Combat.masteryGrowthEndTurn(S.f[side]);Combat.clearTurnEndBuffs(S.f[side]); S.f[side].magic = false; S.f[side].stormMult=0; S.f[side].magicFree=false;
       side = other(side);
     }
@@ -1180,7 +1239,8 @@ const PLAYERS = {
 };
 
 /* ---------- серия боёв ---------- */
-function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit } = {}) {
+function simulate({ mlvl, faction = 'dwarf', level = 1, gear, baseHp, monster, tier, n = 200, player = 'avg', seedBase = 1, pairedFactions = false, aiLevel, extra, chaosDmg, bag, ammo, bless, swarm, elixirs, elxExtra, elxFx, elite, zone, depth, trait, boss, cycle, shadow, affixes, boost, tune, pet, duo, startHpFraction, startMagic, powerAudit, tactical = null } = {}) {
+  TACTICAL=tactical;
   CHAOS_DMG = chaosDmg || 0;
   BOOST = boost || null; TUNE = tune || null;
   const bySpell = {}, ammoUsed = {}, itemsUsed = {}, elixirsUsed = {}, petBoardSpells = {}, areaImpact = {}, burst = {maxShare:0,halfHits:0,fullHits:0,totalHits:0,prepHits:0,prepHalf:0,prepFull:0,prepMax:0};
