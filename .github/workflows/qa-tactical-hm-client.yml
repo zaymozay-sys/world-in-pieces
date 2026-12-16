@@ -1,0 +1,33 @@
+name: QA tactical HM client
+on:
+  pull_request:
+    paths:
+      - 'js/tactical-qa.js'
+      - 'js/game.js'
+      - 'js/combat.js'
+      - 'css/tactical-qa.css'
+      - 'tests/tactical-hm-browser.e2e.js'
+      - '.github/workflows/qa-tactical-hm-client.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check js/game.js && node --check js/combat.js && node --check js/tactical-qa.js
+      - run: node tests/combat.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tactical-hm-browser.e2e.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-hm-client-screenshots
+          path: test-results/tactical-hm/
+          if-no-files-found: warn
