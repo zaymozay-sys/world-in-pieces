@@ -91,7 +91,10 @@ const server=http.createServer((req,res)=>{
         E.hp=old;H.qaVow=stored;const counter=dealDamage('right',1,false,false);
         const bonus=Math.min(stored.counterCap,2*stored.bank);
         if(counter!==ordinary+bonus||H.qaVow!==null||old-E.hp!==counter)throw Error('real counter mismatch');
-        return {absorbed,counterBonus:bonus,rawBypass:true};
+        H.qaVow=TacticalQA.armVow(null,H.max,{...TacticalQA.config,vowReduce:.6,vowCap:.2});H.qaUsed=true;
+        for(let i=0;i<3;i++){setTurn('right');setTurn('left');}
+        if(H.qaVow!==null||H.qaUsed)throw Error('Vow expiration / turn gate');
+        return {absorbed,counterBonus:bonus,rawBypass:true,expired:true};
        }
        const marks=grid.flat().filter(t=>t?.qaRune);
        if(marks.length!==2)throw Error('need two rune marks');
@@ -111,7 +114,10 @@ const server=http.createServer((req,res)=>{
        };
        const ordinary=await collect(false),enhanced=await collect(true);
        if(enhanced-ordinary!==expected||grid.flat().some(t=>t?.qaRune)||H.qaRuneBonus!==undefined)throw Error('real resonance mismatch');
-       return {ordinary,enhanced,resonanceBonus:expected,cleared:true};
+       install(true);H.qaUsed=true;
+       for(let i=0;i<3;i++){setTurn('right');setTurn('left');}
+       if(grid.flat().some(t=>t?.qaRune)||H.qaUsed)throw Error('Rune expiration / turn gate');
+       return {ordinary,enhanced,resonanceBonus:expected,cleared:true,expired:true};
       }finally{BattleRand.unseed();stopTurnTimer();}
      },faction);
      console.log('TACTICAL_HM_DAMAGE '+JSON.stringify({faction,...results}));
