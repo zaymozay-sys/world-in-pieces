@@ -1186,7 +1186,8 @@ function battleEffects(f, side) {
     add(n > 1 ? _t("Яд") + ' ×' + n : _t("Яд"), _nn(f.poison.turns, 'ход', 'хода', 'ходов'), 'bad');
   }
   if (f.ward > 0) add(_t("Щит {0}", [f.ward]), '', 'good');
-  if (f.haste) add(_t("Спешка"), '', 'magic');
+  if (f.haste) add(f.haste==='qa-wind'?'Лесной ветер':_t("Спешка"), '', 'magic');
+  if(f.qaVow&&qaEnabled())add((f.qaVow.phase==='guard'?'Клятва: защита':'Клятва: контратака')+' · '+f.qaVow.bank+' ХП',_nn(f.qaVow.turns,'ход','хода','ходов'),'good');
   if (side === 'right' && f.ability === 'clone' && (f.clonesMade || 0) < Balance.abilities.clone.max) add(_t("Споры {0}/{1}", [f.spores || 0, Balance.abilities.clone.charge]), '', 'neutral');
   return effects;
 }
@@ -1379,8 +1380,9 @@ function renderEnemyColumn() {
 /* ---------- приём фракции ---------- */
 const CHARGE = Balance.faction.charge;
 // This flag is intentionally restricted to local non-tutorial training.
-const qaRequested=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('qaTactical')==='1';
-const qaEnabled=()=>qaRequested&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&isTraining()&&!isArena()&&!isChallenge();
+const qaMode=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)?new URLSearchParams(location.search).get('qaTactical'):null;
+const qaSolo=()=>{const s=selNow();return qaMode==='2'&&s.dev===1&&Profile.data.petStay===true&&!!Bestiary.MONSTERS[s.id]&&Bestiary.MONSTERS[s.id].ability!=='clone'&&!s.boss&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
+const qaEnabled=()=>['1','2'].includes(qaMode)&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&!isArena()&&!isChallenge()&&(isTraining()||qaSolo());
 const qaConfig=Object.freeze({vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true});
 const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
 const qaDesc={banner:'Поглощает 60% обычных ударов до 20% здоровья. Контратака ×2, до 30% здоровья.',hammer:'Выберите до двух обсидианов. Вместе до 400% Силы, предел 35% здоровья цели.',growth:'Поворот квадрата 2×2. Линия 4+ даёт бонусное действие, заряд не начисляется.'};
@@ -1395,7 +1397,7 @@ function qaControls(){
  box.hidden=!qaEnabled()||!qaAiming();
  for(const b of box.querySelectorAll('button')){const id=b.dataset.qaAction;b.hidden=id==='seal'?aimKind!=='qa-runes':id==='cw'||id==='ccw'?aimKind!=='qa-wind':false;b.disabled=id!=='cancel'&&!qaSelected.length;}
 }
-const qaReady=(f,id)=>!f.qaUsed&&(id!=='banner'||!f.qaVow);
+const qaReady=(f,id)=>!f.qaUsed&&(id!=='banner'||!f.qaVow)&&(id!=='hammer'||!grid.flat().some(t=>t?.qaRune?.owner==='left'));
 function qaAim(kind){clearSelection();qaClearSelection();aiming=true;aimKind=kind;boardEl.classList.add('aiming');note(kind==='qa-runes'?'Выберите один или два камня обсидиана':'Выберите квадрат 2×2 и направление');renderMagic();}
 function qaBlocked(i){const r=Math.floor(i/N),c=i%N,t=grid[r]?.[c];return !t||isLocked('left',{r,c})||veiled.has(t);}
 function qaPick(cell){
@@ -1423,7 +1425,7 @@ async function qaTarget(dir){
  try{
   for(let i=0;i<N*N;i++){const t=next[i]?tiles[next[i].id]:null;grid[Math.floor(i/N)][i%N]=t;if(t)setPos(t,Math.floor(i/N),i%N);}
   spellFeedback('left','heal');showFloat('left','Лесной ветер!','buff');await sleep(250);
-  if(hasMatches()){turnStats={stones:0,dmg:0,bonus:1};const extra=await resolveBoard('left',1,null,true);if(extra&&!f.haste)f.haste=true;logTurn('left');if(flushTurnDamage())await sleep(500);if(checkEnd())return;}
+  if(hasMatches()){turnStats={stones:0,dmg:0,bonus:1};const extra=await resolveBoard('left',1,null,true);if(extra&&!f.haste)f.haste='qa-wind';logTurn('left');if(flushTurnDamage())await sleep(500);if(checkEnd())return;}
   if(isEmptyBoard()||!Engine.hasMoves(typOf()))await refillBoard();
  }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer();}}
 }
@@ -1446,7 +1448,7 @@ function addCharge(n, side = 'left') {
   if (tourneyFight()) return;       // в турнире приёмов народов нет: заряд не копится ни у кого (иначе у зеркальных сторон он разойдётся)
   const f = fighters[side], was = f.charge || 0, fac = factionOf(side);
   f.charge = Math.min(CHARGE, was + n);
-  if (side === 'left' && fac && was < CHARGE && f.charge >= CHARGE) note(_t("{0} готов!", [fac.ability.name]));
+  if (side === 'left' && fac && was < CHARGE && f.charge >= CHARGE) note(_t("{0} готов!", [qaEnabled()&&qaNames[fac.ability.id]?qaNames[fac.ability.id]:fac.ability.name]));
   if (side === 'left') renderFactionButton();
 }
 
@@ -2104,6 +2106,7 @@ let turnSide = 'left';
 function setTurn(side) {
   const prevTurn = turnSide;
   if (side !== turnSide) {
+    if(qaAiming())stopAim();
     if (turnSide === 'left') elxTurnEnd();           // 1.6.0: сроки эликсиров героя
     Combat.masteryGrowthEndTurn(fighters[turnSide]);
     if(qaEnabled()){const f=fighters[turnSide];f.qaVow=TacticalQA.tickVow(f.qaVow);f.qaUsed=false;qaSaveRunes(TacticalQA.tickRunes(qaBoard(),turnSide));}
@@ -2750,6 +2753,7 @@ function announceNewSpells() {
 function startGame() {
   battleStartXp = host.main ? Number(Profile.data.xp || 0) : null;
   closeTidePicker();
+  qaSelected=[];
   aiming = false;
   battleNo = host.main && !TUT() ? BattleLog.next() : 0;     // 2.0.7: порядковый номер боя (журнал хранится, см. battlelog.js)
   aimCell = null;
@@ -3710,7 +3714,7 @@ async function castFire(side, cell, opts = {}) {
 // Конец действия стороны: баффы теряют по ходу, Свиток спешки даёт дополнительный ход.
 function finishAction(side, extra) {
   const f = fighters[side];
-  const hasteName = f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
+  const hasteName = f.haste === 'qa-wind' ? "Лесной ветер" : f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
   const r = Combat.finishAction(f, extra);
   if (r.haste) {
     logEvent(side, _t("{0}: {1} — дополнительный ход", [f.name, hasteName]), 'extra');
