@@ -4238,6 +4238,8 @@
  "Зеркала маяка": "Lighthouse Mirrors",
  "Канаты": "Ropes",
  "Прилив": "Tide",
+  "Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.": "Transforms stones of one colour into another, except obsidian. Transformed stones participate in combinations but do not replenish mana. The spell's cascades do not grant elixirs or scrolls.",
+  "Прилив: на поле нет камней, которые можно преобразовать": "Tide: no stones on the board can be transformed",
  "Кладоискатель": "Treasure Hunter",
  "клетка {0}": "cell {0}",
  "Распутать всё": "Untangle all",
