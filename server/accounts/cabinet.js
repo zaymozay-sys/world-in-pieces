@@ -72,7 +72,14 @@ function installCabinet({game,read,level,api,linked,pending,activate,disconnect,
      if(busy)return;
      busy=true;panel.inert=true;out.textContent='Выполняем…';
      try{await fn();show(tab,'Готово')}
-     catch{show(tab,'Действие не завершено. Проверьте связь, состояние боя и версии сохранений.')}
+     catch(e){
+       const messages={busy:'Герой изменился или идёт бой. Завершите бой, обновите сведения и подтвердите действие снова.',
+         binding_changed:'Герой или облачная версия изменились. Проверьте обновлённые сведения и подтвердите снова.',
+         changed:'Версия сохранения изменилась. Проверьте обновлённые сведения.',
+         pending_hero:'Есть неотправленное сохранение другого героя. Сначала сохраните его отдельно.',
+         login:'Сеанс завершён. Войдите снова.'};
+       show(tab,messages[e?.message]||'Действие не завершено. Проверьте связь, состояние боя и версии сохранений.');
+     }
      finally{busy=false;panel.inert=false}
    },'primary');
  }
