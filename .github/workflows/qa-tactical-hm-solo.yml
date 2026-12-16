@@ -1,0 +1,31 @@
+name: QA tactical HM solo
+on:
+  pull_request:
+    paths:
+      - 'js/tactical-qa.js'
+      - 'js/game.js'
+      - 'js/combat.js'
+      - 'tests/tactical-hm-solo.e2e.js'
+      - '.github/workflows/qa-tactical-hm-solo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  solo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --check js/game.js && node --check tests/tactical-hm-solo.e2e.js
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tactical-hm-solo.e2e.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-hm-solo-screenshots
+          path: test-results/tactical-hm-solo/
+          if-no-files-found: warn
