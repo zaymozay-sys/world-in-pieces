@@ -83,6 +83,44 @@ d.pid = 'мусор'; assert.ok(Net.validPid(n.pidFor(d)), 'битый номе�
   const rn4 = Net.create({ serverUrl: url, fetch: cf, guest: 'y'.repeat(40), getPid: () => 'p-yyyyyyyy-yyyyyyyy-yyyyyyyy', getCard: () => ({ nick: 'Я', faction: 'dwarf', gender: 'm', level: 4, rank: 0, gear: {} }) }, { delay: 1, setTimeout: (f) => f(), clearTimeout: () => {} });
   await rn4.init(); rn4.mirror('{"a":1,"xp":1500}'); await new Promise((r) => setTimeout(r, 100)); rn4.mirror('{"a":2,"xp":1500}'); await new Promise((r) => setTimeout(r, 100));
   assert.strictEqual(cardPuts, 1, 'карточка не меняется — второй раз не отправляем');
+  // Два сохранения в одну миллисекунду, пока первое ещё не подтверждено.
+  // Используем управляемый транспорт: тест не зависит от скорости сети.
+  let currentVersion = 0, currentSnapshot = '', failNext = false;
+  const versions = [], acknowledged = [];
+  let releaseFirst;
+  const firstGate = new Promise(resolve => { releaseFirst = resolve; });
+  const mockFetch = async (u, o) => {
+    const reply = (status, body) => ({ status, json: async () => body });
+    if (u.endsWith('/auth')) return reply(200, { token: 'test-token' });
+    assert.ok(u.endsWith('/snapshot') && o.method === 'PUT');
+    const b = JSON.parse(o.body);
+    versions.push(b.version);
+    if (versions.length === 1) await firstGate;
+    if (failNext) { failNext = false; throw new Error('offline'); }
+    if (b.version <= currentVersion) return reply(409, { serverVersion: currentVersion });
+    currentVersion = b.version; currentSnapshot = b.snapshot;
+    return reply(200, { version: currentVersion });
+  };
+  const concurrent = Net.create({ serverUrl: 'https://game.test', fetch: mockFetch, guest: 'c'.repeat(40), getPid: () => pidX, saveVersion: v => acknowledged.push(v) }, { now: () => 1000 });
+  await concurrent.init();
+  const first = concurrent.remote.push('{"step":1}');
+  const second = concurrent.remote.push('{"step":2}');
+  await new Promise(resolve => setImmediate(resolve));
+  const beforeRelease = versions.slice();
+  releaseFirst();
+  assert.deepStrictEqual(await Promise.all([first, second]), [true, true], 'обе записи приняты');
+  assert.deepStrictEqual(beforeRelease, [1000], 'вторая ждёт подтверждения первой');
+  assert.deepStrictEqual(versions, [1000, 1001]);
+  assert.deepStrictEqual(acknowledged, [1000, 1001]);
+  assert.strictEqual(currentSnapshot, '{"step":2}');
+  failNext = true;
+  const failed = concurrent.remote.push('{"step":3}');
+  const recovered = concurrent.remote.push('{"step":4}');
+  await assert.rejects(failed, /offline/);
+  assert.strictEqual(await recovered, true, 'ошибка не блокирует очередь');
+  assert.strictEqual(currentSnapshot, '{"step":4}');
+  assert.strictEqual(concurrent.remote.lastVersion, 1002);
+
   // без адреса сервера — как раньше
   const off = Net.create({}); assert.strictEqual(off.remote, null);
   // сервер недоступен — игра не страдает
