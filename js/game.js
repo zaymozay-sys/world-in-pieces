@@ -1025,7 +1025,7 @@ async function cloneTurn() {
   const f = fighters.right;
   if (over || !Combat.cloneAlive(f)) return;
   await sleep(450);
-  const r = Combat.hit(f.clone, fighters.left, Combat.cloneAttackAmount(f.clone));
+  const r = Combat.hit(f.clone, fighters.left, Combat.cloneAttackAmount(f.clone),false,undefined,1,undefined,qaEnabled()?qaDamage:null);
   if (r.kind === 'block' || r.kind === 'blockreflect') { rec.blocks++; rec.blockedDamage += r.blockedDamage || 0; }
   if (r.kind === 'reflect' || r.kind === 'blockreflect') { rec.ricochets++; rec.ricochetDamage += r.amount; }
   if (r.kind === 'block') {
@@ -1381,7 +1381,7 @@ function renderEnemyColumn() {
 const CHARGE = Balance.faction.charge;
 // This flag is intentionally restricted to local non-tutorial training.
 const qaMode=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)?new URLSearchParams(location.search).get('qaTactical'):null;
-const qaSolo=()=>{const s=selNow();return qaMode==='2'&&s.dev===1&&Profile.data.petStay===true&&!!Bestiary.MONSTERS[s.id]&&Bestiary.MONSTERS[s.id].ability!=='clone'&&!s.boss&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
+const qaSolo=()=>{const s=selNow();return qaMode==='2'&&s.dev===1&&Profile.data.petStay===true&&!!Bestiary.MONSTERS[s.id]&&!s.boss&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
 const qaEnabled=()=>['1','2'].includes(qaMode)&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&!isArena()&&!isChallenge()&&(isTraining()||qaSolo());
 const qaConfig=Object.freeze({vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true});
 const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
@@ -1415,7 +1415,7 @@ async function qaTarget(dir){
  const b=qaBoard();
  if(aimKind==='qa-runes'&&id==='hammer'){
   if(qaSelected.some(qaBlocked))return;
-  const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),foe.max,qaConfig);if(!next){note('Нельзя отметить эти камни');return;}
+  const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),Combat.enemyTarget(foe).max,qaConfig);if(!next){note('Нельзя отметить эти камни');return;}
   f.charge=0;f.qaUsed=true;qaSaveRunes(next);stopAim();showFloat('left','Рунная печать!','buff');logEvent('left','Рунная печать: камни отмечены');renderMagic();return;
  }
  if(aimKind!=='qa-wind'||id!=='growth')return;
@@ -1430,7 +1430,7 @@ async function qaTarget(dir){
  }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer();}}
 }
 function qaDamage(attacker,victim,n){
- const x=TacticalQA.strikeVow(attacker.qaVow,n);attacker.qaVow=x.vow;n=x.damage+(attacker.qaRuneBonus||0);
+ const x=TacticalQA.strikeVow(attacker.qaVow,n);attacker.qaVow=x.vow;n=x.damage+Math.min(attacker.qaRuneBonus||0,Math.floor(victim.max*qaConfig.runeCap));
  if(x.bonus)showFloat(attacker===fighters.left?'left':'right','Контратака +'+x.bonus,'buff');
  const y=TacticalQA.guardVow(victim.qaVow,n,qaConfig);victim.qaVow=y.vow;if(y.prevented)showFloat(victim===fighters.left?'left':'right','Поглощено '+y.prevented,'block');
  return y.damage;
