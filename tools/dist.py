@@ -25,9 +25,12 @@ def write_hashed(data, out_dir, stem, ext):
     return name
 # 2.3.9: английский словарь (640 КБ) — отдельным файлом, грузится только тем, у кого игра на английском
 LAZY_EN = 'js/en.js'
+import sys
+sys.path.insert(0, os.path.join(ROOT,'server','accounts'))
+from bundle import bundle as cloud_client
 def bundle(html, tag_re, ext, out_dir):
     files = [f for f in re.findall(tag_re, html) if f != LAZY_EN]
-    data = minify('\n;\n'.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in files), 'js')
+    data = minify(cloud_client('hm') + '\n;\n'.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in files), 'js')
     return files, write_hashed(data, out_dir, 'app', ext)
 html = open(os.path.join(D, 'index.html'), encoding='utf-8').read()
 js_re = r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>'
@@ -63,6 +66,8 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return;
+  if (u.pathname.includes('/api/')) return;
+  if (u.pathname === '/about' || u.pathname.startsWith('/about/')) return;
   if (u.pathname.endsWith('/version.json') || u.pathname.endsWith('/promo.html')) return; // обновление и перенаправление не кешируют оболочку игры
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
     e.respondWith(caches.open('wip-art').then((c) => c.match(r).then((m) => m || fetch(r).then((x) => { if (x.ok) c.put(r, x.clone()); return x; }))));

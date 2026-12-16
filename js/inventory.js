@@ -292,6 +292,9 @@ const Profile = (() => {
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(KEY, json);
+      if (!data.battle) {
+        try { window.WipCloud?.capture('hm', data); } catch {} // Local writes must survive cloud failures.
+      }
       if (!storageOk) {
         storageOk = true;
         try { window.dispatchEvent(new Event('profile-save-recovered')); } catch (e) { /* headless */ }

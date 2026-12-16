@@ -1,0 +1,45 @@
+name: PostgreSQL migration test
+on:
+  pull_request:
+    paths: ['server/accounts/**','ops/database-v1.sh','.github/workflows/wip-db-test.yml']
+  push:
+    branches: [ops/games-runtime-24]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          sudo systemctl start postgresql
+          for db in wip_auth wip_hm wip_psr; do
+            sudo useradd --system "$db"
+            sudo -u postgres createuser "$db"
+            sudo -u postgres createdb -O "$db" "$db"
+          done
+          sudo bash "$PWD/ops/database-v1.sh" install
+          sudo bash "$PWD/ops/database-v1.sh" install
+      - run: |
+          node --test server/accounts/sync.test.mjs server/accounts/mail.test.cjs
+          npm install --ignore-scripts --prefix server/accounts pg@8.13.1
+          tmp=$(mktemp -d)
+          cp -r server/accounts "$tmp/"
+          sudo chown -R wip_auth "$tmp"
+          sudo -u wip_auth env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/test.cjs"
+          sudo chown -R root:root "$tmp"
+          sudo chmod -R a+rX "$tmp"
+          for game in hm psr; do
+            sudo -u "wip_$game" env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/cloud-test.cjs" "$game"
+            sudo -u "wip_$game" env WIP_TEST_DATABASE=disposable "$(command -v node)" "$tmp/accounts/api-test.cjs" "$game"
+          done
+      - run: |
+          npm install --ignore-scripts --prefix server/accounts playwright-core@1.56.1
+          node server/accounts/sync-browser.cjs
+          python3 tools/dist.py
+          node server/accounts/invite-test.cjs
+          node server/accounts/game-test.cjs hm dist
