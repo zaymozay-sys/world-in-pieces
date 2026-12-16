@@ -1,0 +1,6 @@
+.qa-tactical-controls[hidden],.qa-tactical-controls button[hidden]{display:none!important}
+.qa-tactical-controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;position:relative;z-index:8}
+.qa-tactical-controls button{border:1px solid #d3af6b;border-radius:5px;background:#32281d;color:#f8e4b9;font:inherit;padding:6px 9px;cursor:pointer}
+.qa-tactical-controls button:disabled{opacity:.4;cursor:default}
+.tile.qa-picked .gem{filter:drop-shadow(0 0 5px #fff5c0);outline:2px solid #ffe7a2;outline-offset:-2px}
+.tile.qa-rune .gem::after{content:'ᚱ';position:absolute;right:10%;bottom:12%;color:#ffdf87;font-weight:bold;text-shadow:0 0 7px #e8ab45,0 0 2px #000;pointer-events:none}
