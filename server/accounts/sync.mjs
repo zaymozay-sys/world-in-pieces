@@ -74,7 +74,7 @@ export function sync({game,account,storage,request=fetch}){
     if(!remote)throw Error('remote_changed');
     // A second device may save while the conflict dialog is open. Refresh the
     // conflict without applying either choice; require another confirmation.
-    if(!equal(remote,shown.remote))return {state:'conflict',remote};
+    if(!equal(remote,shown.remote))throw Object.assign(Error('remote_changed'),{remote});
     if(choice==='local'){
       put({account,expected:remote.revision,profile:local});
       return flush();
@@ -125,7 +125,15 @@ export function autosave({revision,events=window,onState=()=>{},...options}){
   if(q.pending())schedule(0);
   async function resolve(choice,shown,apply){
     if(!paused||stopped)throw Error('not_paused');
-    const result=await q.resolve(choice,shown,apply);
+    let result;
+    try{
+      result=await q.resolve(choice,shown,apply);
+    }catch(e){
+      // The low-level queue still rejects a stale decision. Only the UI adapter
+      // converts that rejection into a new, explicitly confirmable conflict.
+      if(e.message!=='remote_changed'||!e.remote||stopped)throw e;
+      result={state:'conflict',remote:e.remote};
+    }
     if(result.state==='saved'){revision=result.revision;paused=false}
     if(result.state==='retry'){paused=false;schedule(delay)}
     onState(result);
