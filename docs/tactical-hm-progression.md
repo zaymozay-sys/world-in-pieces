@@ -1,0 +1,8 @@
+# Optional color progression, HM sandbox
+Parent guardian Actions 49911900485 passed all five guardians: four losses and one six-action cutoff, no page errors. This proves functional compatibility only.
+The existing flat candidate remains default. Add &qaProgress=1 to an already enabled local sandbox mode (qaTactical=1/2/3). No public or multiplayer activation. At tier t=floor((level-1)/10), p=t/9:
+- Vow: absorption unchanged 60%, common cap 20% max HP. Counter multiplier round3(1.5+0.5p), counter cap round3(0.25+0.05p) own max HP.
+- Rune: single rune unchanged 100% Power, total cap 35% target HP. Same-wave resonance round3(3+p) times Power.
+- Wind: same rotation and no native charge, no extra consumable/medal credit. Bonus action requires line 5+ before level 51, 4+ thereafter. No charge refund, unlike previous PSR progression screen. This is a new unvalidated sensitivity candidate, not a claim of final balance; existing flat Wind remains 4+ throughout.
+- Existing HM Venom mastery unchanged.
+The flat and progression profiles are equal at 91–100. Numeric changes at color transitions; Wind has one discrete upgrade, other scaling from hero stats. All 100 levels tested for monotonicity and caps; six real-client cases cover tooltip and Vow activation including flat control. This does not test Wind bonus threshold end-to-end or prove balance; next validate it, then independently compare flat vs progression in PvE and pairwise PvP before selecting. Separate approved Tide PR still pending integration. No production merge/deployment.
