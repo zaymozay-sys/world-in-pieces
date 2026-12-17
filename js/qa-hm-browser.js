@@ -53,6 +53,22 @@
   }
   notice.dataset.motionTracks=String(tracks);
  }
+ // Local aiming only changes selection affordances, not the server-owned board
+ // or the focused input element. A new revision still replaces the whole view.
+ function updateSelection(){
+  const v=client?.view();if(!v)return;const enabled=can();
+  for(const b of board.querySelectorAll('.qa-cell')){
+   const i=Number(b.dataset.cell),t=v.board.typ[i];
+   const marked=aim?.kind==='runes'&&aim.cells.includes(i),wind=aim?.kind==='wind'&&selection!==null&&windCells(selection).includes(i);
+   b.setAttribute('aria-pressed',String(selection===i||marked||wind));b.classList.toggle('qa-target',!!(marked||wind));
+   b.disabled=!enabled||(aim?.kind==='runes'&&(t!==3||!!v.board.runes?.[i]))||(aim?.kind==='wind'&&!windValid(v,i));
+  }
+  for(const tile of board.querySelectorAll('.tile[data-index]'))tile.classList.toggle('selected',Number(tile.dataset.index)===selection);
+  const controls=$('qa-tactical-targets');controls.hidden=!tactical(v)||!['runes','wind'].includes(aim?.kind);
+  $('qa-rune-confirm').hidden=aim?.kind!=='runes';$('qa-rune-confirm').disabled=!enabled||!aim?.cells?.length;
+  for(const id of ['qa-wind-cw','qa-wind-ccw']){$(id).hidden=aim?.kind!=='wind';$(id).disabled=!enabled||selection===null;}
+  $('qa-cancel').disabled=!enabled||(!aim&&selection===null);
+ }
  function draw(transition=null){
   const v=client?.view(); if(!v)return;
   const mine=v.fighters[v.you], enabled=can();
@@ -68,7 +84,7 @@
    if(t!==-1){
     const tile=document.createElement('div');tile.className='tile no-anim'+(t===null?' veiled':'')+(selection===i?' selected':'');
     if((x===0||x===5)&&(y===0||y===5))tile.classList.add('corner-'+(y===0?'t':'b')+(x===0?'l':'r'));
-    tile.style.transform='translate('+x*100+'%,'+y*100+'%)';
+    tile.dataset.index=i;tile.style.transform='translate('+x*100+'%,'+y*100+'%)';
     if(transition&&t!==null&&transition.board.typ[i]!==null&&(transition.board.typ[i]!==t||transition.board.val[i]!==val))tile.classList.add('qa-gem-change');
     const gem=document.createElement('div');gem.className='gem';
     if(t!==null){gemArt(gem,GEM_TYPES[t]);if(val>1){const mult=document.createElement('span');mult.className='mult x'+val;mult.textContent='x'+val;gem.append(mult);}}
@@ -99,14 +115,11 @@
    el.querySelector('.qa-effects').textContent='Заряд: '+(f.charge??0)+(f.poison?' · Яд: '+f.poison.turns+' ход.':'')+(f.ward?' · Щит: '+f.ward:'')+(f.vow?' · Клятва: '+f.vow.bank+'/'+f.vow.cap+' · '+f.vow.turns+' ход.':'')+(f.poison?.layers?' · слоёв: '+f.poison.layers.length:'')+(tactical(v)&&f.haste?' · Доп. ход':'');
   }
   bar.replaceChildren();
-  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;const artIcon=artImage('spells/'+k);if(artIcon){artIcon.className='magic-icon';b.append(artIcon);}else b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);draw();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
+  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;const artIcon=artImage('spells/'+k);if(artIcon){artIcon.className='magic-icon';b.append(artIcon);}else b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);updateSelection();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
   if(transition){showEffects(v);board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
   const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
   if(tactical(v)){f.textContent=tacticalNames[mine.faction]||'Умение народа';f.disabled=!enabled||mine.charge<15||mine.factionUsed||(mine.faction==='human'&&!!mine.vow)||(mine.faction==='dwarf'&&v.board.runes.some(x=>x?.owner===v.you));}
-  const controls=$('qa-tactical-targets');controls.hidden=!tactical(v)||!['runes','wind'].includes(aim?.kind);
-  $('qa-rune-confirm').hidden=aim?.kind!=='runes';$('qa-rune-confirm').disabled=!enabled||!aim?.cells?.length;
-  for(const id of ['qa-wind-cw','qa-wind-ccw']){$(id).hidden=aim?.kind!=='wind';$(id).disabled=!enabled||selection===null;}
-  $('qa-cancel').disabled=!enabled||(!aim&&selection===null);
+  updateSelection();
  }
  // Swipe/drag only emits an ordinary server swap, never changes local state.
  board.addEventListener('pointerdown',e=>{
@@ -136,12 +149,12 @@
  board.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
  function pick(i){
   if(!can())return;const v=client.view();
-  if(aim?.kind==='runes'){if(v.board.typ[i]!==3||v.board.runes[i])return;const k=aim.cells.indexOf(i);if(k>=0)aim.cells.splice(k,1);else if(aim.cells.length<2)aim.cells.push(i);msg('Выбрано рун: '+aim.cells.length+'/2. Подтвердите выбор.');draw();return;}
-  if(aim?.kind==='wind'){if(!windValid(v,i))return;selection=i;msg('Выберите направление поворота');draw();return;}
+  if(aim?.kind==='runes'){if(v.board.typ[i]!==3||v.board.runes[i])return;const k=aim.cells.indexOf(i);if(k>=0)aim.cells.splice(k,1);else if(aim.cells.length<2)aim.cells.push(i);msg('Выбрано рун: '+aim.cells.length+'/2. Подтвердите выбор.');updateSelection();return;}
+  if(aim?.kind==='wind'){if(!windValid(v,i))return;selection=i;msg('Выберите направление поворота');updateSelection();return;}
   if(aim){const a=aim;aim=null;selection=null;return send(a.kind,a.kind==='cast'?{spell:a.spell,cell:i}:{cell:i});}
-  if(selection===i){selection=null;draw();return;}
+  if(selection===i){selection=null;updateSelection();return;}
   if(selection!==null&&Math.abs(Math.floor(selection/6)-Math.floor(i/6))+Math.abs(selection%6-i%6)===1){const a=selection;selection=null;send('swap',{a,b:i});return;}
-  selection=v.board.typ[i]===-1?null:i;draw();
+  selection=v.board.typ[i]===-1?null:i;updateSelection();
  }
  function accept(v){
   const out=client.receive(v);if(!out.ok)throw Error(out.reason);
@@ -196,7 +209,9 @@
    if(action){lobbyAction=null;$('qa-lobby-error').textContent='Ответ на запрос потерян. Проверяем состояние; при необходимости повторите действие.';}
    msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave','qa-rematch','qa-history'])$(id).disabled=true;}
    if(err.message==='HTTP 401'){$('qa-history-panel').hidden=true;$('qa-history-list').replaceChildren();$('qa-history-totals').textContent='';token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
-  finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
+  finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry()){
+    if(!transition&&wasConnected===connected&&wasRevision===lastRevision&&client?.retry()&&board.dataset.ready==='false')updateSelection();else draw(transition);
+   }}}
  }
  function queueAction(kind,payload={}){if(!lobbyMode||!connected||lobbyAction||client?.retry())return;$('qa-lobby-error').textContent='';lobbyAction={kind,payload};void sync();}
  $('qa-queue').onclick=()=>queueAction('queue');$('qa-invite').onclick=()=>queueAction('invite');$('qa-leave').onclick=()=>queueAction('leave');
@@ -217,11 +232,11 @@
  function send(kind,payload){if(!can())return;const cmd=client.command(kind,payload);if(!cmd)return;msg('Отправка команды…');draw();void sync();}
  $('qa-connect').onsubmit=e=>{e.preventDefault();if(running||client)return;token=$('qa-token').value.trim();if(!token)return;$('qa-token').value='';$('qa-connect').hidden=true;$('qa-sync').disabled=false;void sync();};
  $('qa-sync').onclick=()=>void sync();
- $('qa-cancel').onclick=()=>{selection=null;aim=null;msg('Выбор отменён');draw();};
+ $('qa-cancel').onclick=()=>{selection=null;aim=null;msg('Выбор отменён');updateSelection();};
  function confirmTarget(payload){if(!can())return;aim=null;selection=null;send('faction',payload);}
  $('qa-rune-confirm').onclick=()=>{if(aim?.kind==='runes'&&aim.cells.length)confirmTarget({cells:[...aim.cells]});};
  for(const [id,dir] of [['qa-wind-cw',1],['qa-wind-ccw',-1]])$(id).onclick=()=>{if(aim?.kind==='wind'&&selection!==null&&windValid(client.view(),selection))confirmTarget({cell:selection,dir});};
- $('qa-faction').onclick=()=>{if(!can())return;selection=null;const v=client.view(),f=v.fighters[v.you];if(tactical(v)&&f.faction==='dwarf'){aim={kind:'runes',cells:[]};msg('Выберите один или два обсидиана');draw();}else if(tactical(v)&&f.faction==='elf'){aim={kind:'wind'};msg('Выберите верхнюю левую клетку участка 2×2');draw();}else if(f.faction==='elf'){aim={kind:'faction'};msg('Выберите клетку для Дикого роста');draw();}else{aim=null;send('faction',{});}};
+ $('qa-faction').onclick=()=>{if(!can())return;selection=null;const v=client.view(),f=v.fighters[v.you];if(tactical(v)&&f.faction==='dwarf'){aim={kind:'runes',cells:[]};msg('Выберите один или два обсидиана');updateSelection();}else if(tactical(v)&&f.faction==='elf'){aim={kind:'wind'};msg('Выберите верхнюю левую клетку участка 2×2');updateSelection();}else if(f.faction==='elf'){aim={kind:'faction'};msg('Выберите клетку для Дикого роста');updateSelection();}else{aim=null;send('faction',{});}};
  setInterval(()=>void sync(),500);
  setInterval(()=>{const v=client?.view();$('turn-timer').textContent=v&&!v.result&&Number.isFinite(v.deadlineMs)?'До конца хода: '+Math.max(0,Math.ceil((v.deadlineMs-Date.now())/1000))+' с':'';},200);
 })();

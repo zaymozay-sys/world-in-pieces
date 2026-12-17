@@ -27,7 +27,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    for(let step=0;step<60;step++){
     const v=(await get(x)).view;if(v.result)break;
     const id=v.turn===v.you?x:y,p=pages[id],f=v.fighters[v.turn],rev=v.revision;
-    await p.waitForFunction(()=>document.querySelector('#board').dataset.ready==='true');
+    await p.waitForFunction(n=>{const b=document.querySelector('#board');return b.dataset.ready==='true'&&b.dataset.revision===String(n);},rev);
     if(f.charge>=15&&!f.factionUsed&&!(f.faction==='human'&&f.vow)&&!(f.faction==='dwarf'&&v.board.runes.some(r=>r?.owner===v.turn))){
      let cell=-1,cells=[];
      if(f.faction==='dwarf')cells=v.board.typ.flatMap((t,i)=>t===3&&!v.board.runes[i]?[i]:[]).slice(0,2);
@@ -43,7 +43,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     const ranked=moves.map(m=>{const t=v.board.typ.slice(),val=v.board.val.slice();[t[m.a],t[m.b]]=[t[m.b],t[m.a]];[val[m.a],val[m.b]]=[val[m.b],val[m.a]];const w=E.matchWave(t,val,3);return {m,score:w?Array.from(w).reduce((n,b,i)=>n+b*val[i]*(t[i]===home?5:1),0):0};}).sort((a,b)=>b.score-a.score);
     const m=ranked[0].m;await ready(p,rev);
     // Keyboard activation isolates the lobby protocol from pointer capture; pointer/touch has its own e2e.
-    await p.locator('.qa-cell[data-cell="'+m.a+'"]').press('Enter');await p.locator('.qa-cell[data-cell="'+m.b+'"]').press('Enter');
+    const firstCell=p.locator('.qa-cell[data-cell="'+m.a+'"]'),secondCell=p.locator('.qa-cell[data-cell="'+m.b+'"]');
+    const firstNode=await firstCell.elementHandle();await firstCell.press('Enter');
+    assert.equal(await firstCell.getAttribute('aria-pressed'),'true','first input must select before submitting');
+    assert.equal(await firstNode.evaluate(el=>el.isConnected),true,'aiming must preserve focusable board node');
+    await secondCell.press('Enter');
     await Promise.all([ready(pages[x],rev+1),ready(pages[y],rev+1)]);commands++;
     assert.deepEqual((await get(x)).view.board,(await get(y)).view.board);
     if(step>=15&&abilities>0)break;

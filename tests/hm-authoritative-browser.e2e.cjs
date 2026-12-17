@@ -21,7 +21,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    if(i===1){
     const a=await p.locator('[data-cell="'+mv.a+'"]').boundingBox(),b=await p.locator('[data-cell="'+mv.b+'"]').boundingBox();
     await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});await p.mouse.up();
-   }else{await p.locator('[data-cell="'+mv.a+'"]').click();await p.locator('[data-cell="'+mv.b+'"]').click();}
+   }else{
+    const first=p.locator('[data-cell="'+mv.a+'"]'),node=await first.elementHandle();await first.click();
+    assert.equal(await first.getAttribute('aria-pressed'),'true');assert.equal(await node.evaluate(el=>el.isConnected),true);
+    await p.locator('[data-cell="'+mv.b+'"]').click();
+   }
    for(const x of [p,q])await x.waitForFunction(rev=>document.querySelector('#board').dataset.revision===String(rev),v.revision+1);
    const after=await get(id);assert.equal(after.revision,v.revision+1);assert.equal(after.effects.revision,after.revision);assert.ok(after.effects.events.some(e=>e.kind==='wave'));assert.ok(after.effects.events.some(e=>e.kind==='swap'&&e.moves.length));assert.deepEqual(after.effects,(await get(opp)).effects);
    assert.deepEqual(await p.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))),await q.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))));

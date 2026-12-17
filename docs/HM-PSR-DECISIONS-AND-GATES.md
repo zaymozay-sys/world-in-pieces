@@ -53,3 +53,6 @@ Run 50119740652 all nine successful, 21600 natural finishes, 682456 actions. Win
 
 ## Restricted tactical stage candidate
 Explicit HM_QA_TACTICAL_PROFILE=progress or flat selects matching dedicated row schema. Stage remains loopback-bound, HTTPS CLI origin required, operator keys, no production auth/rewards. Matchmaking accepts restricted HTTPS stage only with branded matching store. New test covers proxy contract, invite, third-account exclusion, restart/retry, autonomous timer; not actual TLS or two devices. Previous browser CI 50120964322 still failed ordinary swap at line45, new diagnostic/keyboard run 50122541534 queued at check. Crash result pending. No deployment until these gates pass.
+
+## Browser input stability gate
+CI 50123194703 browser/adapter/PostgreSQL passed (32 lobby commands, 3 abilities; crash exact record, stage proxy contract). Earlier diagnostic showed revision 16 unchanged and only second cell selected; exact root cause not established. Separate local selection rendering from full authoritative board rebuild to preserve focus/DOM identity; first selection assertions in browser pointer/keyboard tests. No mechanical changes, no coefficient changes. Repeated balance workflows are not independent new samples. Await latest browser checks before any deployment.
