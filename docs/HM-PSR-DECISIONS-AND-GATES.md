@@ -1,0 +1,25 @@
+# HM / PSR — reconciliation and implementation gates (2026-12-17)
+
+## Binding decisions (concepts, not final coefficients)
+- Human: Клятва возмездия / Vow of Retribution (sapphire). Absorb ordinary post-mitigation damage and return stored damage on ordinary attack; raw damage, poison, block/ward interactions preserve their separate rules.
+- Dwarf: Резонанс рун / Rune Resonance (onyx). Mark one or two existing obsidian stones; marks follow stone identity across motion, opponent can defuse, same-wave resonance. No copied marks after replacement/refill.
+- Elf: Лесной ветер / Forest Wind (emerald). Rotate existing 2x2 by 90 degrees in either direction. Free activation, no repeated activation before actual opposing turn, no consumable drops; reject hidden/locked/empty or unchanged selection.
+- Lizard: Ядовитый укус / Venom (ruby). Keep native HM three independent poison layers and mastery formula until comparative evidence supports a change.
+- Shared charge 15, free faction action does not extend timer; use existing timer visual in eventual native UI.
+- Approved Tide wording: «Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.» Preserve maximum x2 line bonus and no repeated Tide before opponent turn; verify help/tooltips/promo in both games; lighthouse minigame unaffected.
+- Friendship and QA matches remain unrated and unrewarded. No production rating activation or client-owned result/profile.
+
+## Pinned sources to reconcile before further balance work
+- HM PR #132, 656ff455332ca35e6bf55c223fc8db3b882bf340: docs/tactical-hm-client.md, tactical-hm-progression.md, tactical-hm-solo.md, tactical-hm-special.md, tactical-hm-guardians.md, js/tactical-qa.js. Sandbox tactical client and optional color progression. Flat candidate remains default. Progression not finally approved: Vow 60%/20% cap, return x1.5–2 with 25–30% cap; rune single 100% Power, resonance 300–400%, cap 35%; Wind 5+ before 51, 4+ after, no refund. Verify flat vs progressive; no numeric choice assumed.
+- PSR PR #33, 9565fb0fa693ff1e9737bae4cd79eb60c0394d00: docs/tactical-faction-network.md, tactical-faction-progression.md, tactical-faction-hm-venom.md, tactical-staging-handoff.md; latest staging implementation. Flat tactical rules already implemented in PSR network QA. PSR progression/poison candidates are not identical to HM; preserve game-specific mechanics and verify against pinned sources. No assumption that staging deployed or CI passed.
+- HM PR #133 parent 55693888c4ba320b379a25ff3b2ca2a73f8fec5f: authoritativeness, persistence, replay, queue, invitations, animations and history are useful. Its combat candidate still uses old Banner/Hammer/Growth + native Venom. All 14400 simulations in CI 50115121488 are LEGACY CONTROL only; do not tune old abilities or claim these are new tactical balance results. No new balance coefficient changes in this correction.
+
+## Ordered gates
+1. Compare #132 and #33 actual tactical implementation and existing results, including broader spell/gear policies; select a versioned common tactical contract without conflating candidate coefficients with approval.
+2. Port to opt-in separate HM rule ID, preserve old baseline and public game; implement exact target shapes (human/lizard no target, dwarf one/two unique cells, elf top-left+direction); state serialization/redaction, stable stone identity, clock and replay checks.
+3. Validate both clients, actual initiative, diverse gear and spell policies; compare old/flat/progression, pairwise PvP and PvE (including specials and guardians). No balance claim from unit/integration checks alone.
+4. Reconcile approved Tide branch with tactical branch and verify both games' visible text; no lighthouse change.
+5. Keep auth/rooms/storage/sync common where suitable, preserve independent economy, gear, progression, rewards, consumables and mode rules. PSR Arena of Equals must not start with consumables; Champion's Path remains separate.
+6. Actual two-computer test on isolated VPS, real authentication, then separate release decision. No automatic merge, production deployment or rating activation.
+
+This is a corrective record, not a new implementation or an assertion of complete audit of all historical decisions.
