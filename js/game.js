@@ -1393,7 +1393,8 @@ function qaDescription(id){
  if(id==='hammer')return 'Выберите до двух обсидианов. Вместе до '+qaPct(c.runeResonance)+'% Силы, предел 35% здоровья цели';
  return 'Поворот квадрата 2×2. Линия '+(c.windMinBonus===3?'5+':'4+')+' даёт бонусное действие, заряд не начисляется';
 }
-const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
+const qaCatalog={"banner":{"id":"vow","name":"Клятва возмездия","en":"Vow of Retribution","desc":"Поглощает часть урона от обычных ударов после защиты. Следующий обычный удар героя возвращает накопленный урон с усилением. Яд и прямой урон не накапливаются.","enDesc":"Absorbs part of the damage from ordinary attacks after mitigation. The hero's next ordinary attack returns the stored damage with a bonus. Poison and direct damage are not stored."},"hammer":{"id":"resonance","name":"Резонанс рун","en":"Rune Resonance","desc":"Отмечает один или два существующих обсидиана. Руны перемещаются вместе с камнями. Соберите отмеченные камни, чтобы нанести дополнительный урон; два в одном каскадном шаге дают резонанс. Соперник может обезвредить руны.","enDesc":"Marks one or two existing obsidian gems. Runes move with their gems. Collect marked gems for bonus damage; collecting both in the same cascade step creates resonance. Your opponent can defuse them."},"growth":{"id":"wind","name":"Лесной ветер","en":"Forest Wind","desc":"Поворачивает выбранный квадрат 2×2 на 90° в любую сторону. Длинная комбинация может дать одно дополнительное действие. Применяется один раз до передачи хода сопернику; не приносит эликсиров и свитков.","enDesc":"Rotates a selected 2×2 square by 90° in either direction. A long match can grant one extra action. Usable once before the opponent's turn; grants no potions or scrolls."}};
+const qaNames=Object.fromEntries(Object.entries(qaCatalog).map(([id,a])=>[id,a.name]));
 
 let qaSelected=[];
 const qaAiming=()=>aiming&&['qa-runes','qa-wind'].includes(aimKind);
@@ -1480,11 +1481,11 @@ function renderFactionButton() {
     if(id==='growth')desc=_t("До {0} камней становятся изумрудами x{1}. Готовые линии собираются сразу.",[rules.tier>=2?4:3,rules.growthValue])+' '+(rules.growthGate?_t("Один раз до передачи хода."):_t("Возвращает до {0} единиц заряда.",[rules.growthCap]));
     if(id==='venom')desc=_t("Яд: урон в начале каждого из 3 ходов противника. До 3 независимых слоёв.")+' '+_t("Урон нового слоя: {0}; первый тик: +{1}%.",[Math.ceil(rules.venomBase*f.dmg+0.25*Combat.power(f)),Math.round(rules.venomFirst*100)]);
   }
-  if(qa)desc=qaDescription(fac.ability.id);
+  if(qa)desc=qaCatalog[fac.ability.id].desc+' '+qaDescription(fac.ability.id);
   const name=qa?qaNames[fac.ability.id]:fac.ability.name;
   btn.title = on ? _t("{0} — Выберите камень", [name])
     : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [name, desc, GEM_NAMES[fac.gem], charge, CHARGE]);
-  btn.innerHTML = `${spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
+  btn.innerHTML = `${qa?`<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="art/spells/ability-${qaCatalog[fac.ability.id].id}.svg" x="4" y="4" width="92" height="92" preserveAspectRatio="xMidYMid meet"/></svg>`:spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
     <i class="charge"><b style="width:${Math.round(charge / CHARGE * 100)}%"></b></i>`;
   if(rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
   btn.disabled = !on && (busy || over || !ready || (aiming && aimKind !== 'growth')||(qa&&turnSide!=='left'));
