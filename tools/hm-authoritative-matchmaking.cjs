@@ -7,8 +7,9 @@ const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(id);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const fail=(status,reason)=>({status,body:{reason}});
 const ok=body=>({status:200,body});
-function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null,tacticalProfile=null}={}){
- if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||(storage&&!require('./hm-authoritative-pg-rows.cjs').tacticalStoreMatches(storage,tacticalProfile))||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)))throw Error('Tactical matchmaking requires loopback and matching isolated QA storage');
+function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null,tacticalProfile=null,restrictedStage=false}={}){
+ const stageOrigin=restrictedStage===true&&storage&&typeof origin==='string'&&/^https:\/\/[^/]+$/.test(origin);
+ if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||(storage&&!require('./hm-authoritative-pg-rows.cjs').tacticalStoreMatches(storage,tacticalProfile))||(!stageOrigin&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))))throw Error('Tactical matchmaking requires loopback or restricted HTTPS stage and matching isolated QA storage');
  const candidate=load=>tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(load,tacticalProfile):createHMCoreCandidate(load);
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
  const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map(),history=new Map();

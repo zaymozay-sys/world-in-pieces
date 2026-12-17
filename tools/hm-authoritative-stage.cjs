@@ -8,7 +8,8 @@ const {createMatchmakingQA}=require('./hm-authoritative-matchmaking.cjs');
 const {assembleCard}=require('./hm-authoritative-card.cjs');
 const {openMatchPGQA}=require('./hm-authoritative-pg-store.cjs');
 const digest=t=>createHash('sha256').update(t).digest();
-async function startStageQA({pool,origin,accounts,port=0,clock=Date.now,tickMs=1000}){
+async function startStageQA({pool,origin,accounts,port=0,clock=Date.now,tickMs=1000,tacticalProfile=null}){
+ if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Invalid stage rule profile');
  const base=new URL(origin);
  if(base.origin!==origin||!(base.protocol==='https:'||base.protocol==='http:'&&base.hostname==='127.0.0.1'))throw Error('Invalid QA origin');
  if(!Array.isArray(accounts)||accounts.length<2||accounts.length>32)throw Error('Invalid QA accounts');
@@ -28,14 +29,14 @@ async function startStageQA({pool,origin,accounts,port=0,clock=Date.now,tickMs=1
   if(available<1){buckets.set(actor,{tokens:available,at});return false;}
   buckets.set(actor,{tokens:available-1,at});return true;
  }
- const storage=await openMatchPGQA(pool);
- const service=createMatchmakingQA({origin,clock,storage,identify:async token=>identifyToken(token),loadTrustedProfile:async id=>entries.find(a=>a.id===id)?.profile});
+ const storage=tacticalProfile?await require('./hm-authoritative-pg-rows.cjs').openMatchRowsQA(pool,{tacticalProfile}):await openMatchPGQA(pool);
+ const service=createMatchmakingQA({origin,clock,storage,tacticalProfile,restrictedStage:true,identify:async token=>identifyToken(token),loadTrustedProfile:async id=>entries.find(a=>a.id===id)?.profile});
  const http=createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192},async(req,res)=>{
   const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
   const send=(status,body)=>{res.writeHead(status,{...headers,'content-type':'application/json'});res.end(JSON.stringify(body));};
   try{
    if(req.headers.host!==base.host)return send(403,{reason:'host'});
-   if(req.method==='GET'&&req.url==='/qa/health')return send(200,{mode:'qa-unrated'});
+   if(req.method==='GET'&&req.url==='/qa/health')return send(200,{mode:'qa-unrated',...(tacticalProfile?{ruleId:'hm-tactical-offline-'+tacticalProfile+'-1'}:{})});
    if(req.method==='GET'&&Object.hasOwn(browserFiles,req.url)&&req.url!=='/qa/browser'){
     const [file,mime]=browserFiles[req.url];
     const data=fs.readFileSync(path.join(__dirname,'..',file));
@@ -70,7 +71,8 @@ async function main(){
  const {Pool}=require('../server/node_modules/pg'),pool=new Pool({connectionString:process.env.HM_QA_DATABASE_URL,max:3,connectionTimeoutMillis:3000});
  pool.on('error',()=>console.error('HM QA database connection lost'));
  try{
-  const stage=await startStageQA({pool,origin,port,accounts});
+  const tacticalProfile=process.env.HM_QA_TACTICAL_PROFILE||null;
+  const stage=await startStageQA({pool,origin,port,accounts,tacticalProfile});
   console.log('HM restricted QA stage listening on loopback');
   let stopping=false;const stop=async()=>{if(stopping)return;stopping=true;try{await stage.stop();}finally{await pool.end();}};
   process.on('SIGTERM',()=>void stop().catch(()=>{process.exitCode=1;}));process.on('SIGINT',()=>void stop().catch(()=>{process.exitCode=1;}));
