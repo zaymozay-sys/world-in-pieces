@@ -29,9 +29,25 @@
   notice.dataset.kinds=events.map(e=>e.kind).join(',');
   if(effectTimer)clearTimeout(effectTimer);
   effectTimer=setTimeout(()=>{notice.textContent='';},1600);
-  for(const [i,w] of waves.slice(0,4).entries())for(const cell of w.cells||[]){
-   const mark=document.createElement('i');mark.className='qa-wave-flash';mark.style.left=(cell%6)*100/6+'%';mark.style.top=Math.floor(cell/6)*100/6+'%';mark.style.animationDelay=i*130+'ms';board.append(mark);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let delay=0,tracks=0;
+  function moveGhost(m,at){
+   if(reduce||tracks>=144)return;
+   const ghost=document.createElement('div');ghost.className='qa-moving-gem';ghost.setAttribute('aria-hidden','true');ghost.style.left=m.from%6*100/6+'%';ghost.style.top=Math.floor(m.from/6)*100/6+'%';
+   ghost.style.setProperty('--dx',(m.to%6-m.from%6)*100+'%');ghost.style.setProperty('--dy',(Math.floor(m.to/6)-Math.floor(m.from/6))*100+'%');ghost.style.animationDelay=at+'ms';
+   gemArt(ghost,GEM_TYPES[m.type]);if(m.value>1){const mult=document.createElement('span');mult.className='mult x'+m.value;mult.textContent='x'+m.value;ghost.append(mult);}
+   board.append(ghost);tracks++;ghost.addEventListener('animationend',()=>ghost.remove(),{once:true});
   }
+  const swap=events.find(e=>e.kind==='swap');
+  if(swap?.moves?.length){for(const m of swap.moves)moveGhost(m,0);delay+=170;}
+  for(const w of waves.slice(0,4)){
+   if(!reduce)for(const cell of w.cells||[]){
+    const mark=document.createElement('i');mark.className='qa-wave-flash';mark.style.left=(cell%6)*100/6+'%';mark.style.top=Math.floor(cell/6)*100/6+'%';mark.style.animationDelay=delay+'ms';board.append(mark);mark.addEventListener('animationend',()=>mark.remove(),{once:true});
+   }
+   delay+=110;
+   for(const axis of ['down','right'])if(w[axis]?.length){for(const m of w[axis])moveGhost(m,delay);delay+=170;}
+  }
+  notice.dataset.motionTracks=String(tracks);
  }
  function draw(transition=null){
   const v=client?.view(); if(!v)return;

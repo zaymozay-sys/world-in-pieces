@@ -69,7 +69,17 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
     let extra=false,step=0;const gained={};
     const collectTide=isTide?c.tideCollector():null;
-    const compactMarked=axis=>{for(const [a,b] of Engine.compactMoves(typ,axis)){typ[b]=typ[a];val[b]=val[a];recolored[b]=recolored[a];typ[a]=-1;val[a]=0;recolored[a]=false;}};
+    // Capture the actual engine moves, in their original order. No RNG or rule change.
+    const compactWave=axis=>{
+      const moves=[];
+      for(const [a,b] of Engine.compactMoves(typ,axis)){
+        moves.push({from:a,to:b,type:typ[a],value:val[a]});
+        typ[b]=typ[a];val[b]=val[a];
+        if(recolored){recolored[b]=recolored[a];recolored[a]=false;}
+        typ[a]=-1;val[a]=0;
+      }
+      return moves;
+    };
     for(let bon=Engine.matchWave(typ,val,3);bon;bon=Engine.matchWave(typ,val,3)){
       const tide=collectTide?.(typ,val,recolored?Array.from(bon,(b,i)=>recolored[i]?0:b):bon,3,side==='left'&&target.ability==='wisp');
       step++;let dmg=0,maxBonus=1,charge=0;const cells=[],home=f.faction&&Object.hasOwn(F,f.faction)?F[f.faction].gem:null;
@@ -87,11 +97,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       }
       if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
-      events.push({kind:'wave',side,step,cells,maxBonus,damageStones:dmg});
+      const waveEvent={kind:'wave',side,step,cells,maxBonus,damageStones:dmg};events.push(waveEvent);
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
       for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(recolored)recolored[cell.index]=false;}
-      if(recolored){compactMarked('down');compactMarked('right');}else{Engine.gravity(typ,val);Engine.shiftRight(typ,val);}
+      waveEvent.down=compactWave('down');waveEvent.right=compactWave('right');
       if(finish(state,events)||monstersEnabled&&side==='right'&&f.hp<=0)return extra;
     }
     const stolen=c.cunningSteal(target,f,gained);if(stolen)events.push({kind:'steal',side:other(side),...stolen});
@@ -110,7 +120,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     if(!validBoard(state.board))throw new TypeError('Corrupt board');
     const t=state.board.typ;
     if(!Engine.legalMoves(t.slice()).some(m=>(m.a===a&&m.b===b)||(m.a===b&&m.b===a))){if(penaltiesEnabled&&t[a]!==t[b])return invalidSwap(state,side,a,b);return reject('no-match');}
-    const next=copy(state),rng=restoreBattleRng(next.rng),c=combat(rng),events=[{kind:'swap',side,a,b}];
+    const next=copy(state),rng=restoreBattleRng(next.rng),c=combat(rng),events=[{kind:'swap',side,a,b,moves:[{from:a,to:b,type:state.board.typ[a],value:state.board.val[a]},{from:b,to:a,type:state.board.typ[b],value:state.board.val[b]}].filter(m=>m.type>=0)}];
     const {typ,val}=next.board;
     [typ[a],typ[b]]=[typ[b],typ[a]];[val[a],val[b]]=[val[b],val[a]];
     next.moves++;next.revision++;if(next.streaks){next.streaks[side].invalid=0;next.streaks[side].skips=0;}if(side==='left')clearHeroEffects(next);

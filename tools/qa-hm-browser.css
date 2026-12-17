@@ -29,3 +29,8 @@ body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fi
 #board .qa-wave-flash{position:absolute;width:16.6667%;height:16.6667%;z-index:4;pointer-events:none;border-radius:12%;background:radial-gradient(circle,#fff5c9a0,transparent 70%);opacity:0;animation:qa-wave-flash .28s ease-out both}
 @keyframes qa-wave-flash{0%{opacity:0;transform:scale(.6)}40%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#board .qa-wave-flash{display:none}}
+
+#board .qa-moving-gem{position:absolute;width:16.6667%;height:16.6667%;z-index:6;pointer-events:none;opacity:0;display:grid;place-items:center;animation:qa-motion-track .17s ease-out both}
+#board .qa-moving-gem img,#board .qa-moving-gem svg{width:100%;height:100%;object-fit:contain;pointer-events:none}
+@keyframes qa-motion-track{0%{opacity:.85;transform:translate(0,0)}85%{opacity:.9;transform:translate(var(--dx),var(--dy))}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@media(prefers-reduced-motion:reduce){#board .qa-moving-gem{display:none}}

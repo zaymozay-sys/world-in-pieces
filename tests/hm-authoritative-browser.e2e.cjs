@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});await p.mouse.up();
    }else{await p.locator('[data-cell="'+mv.a+'"]').click();await p.locator('[data-cell="'+mv.b+'"]').click();}
    for(const x of [p,q])await x.waitForFunction(rev=>document.querySelector('#board').dataset.revision===String(rev),v.revision+1);
-   const after=await get(id);assert.equal(after.revision,v.revision+1);assert.equal(after.effects.revision,after.revision);assert.ok(after.effects.events.some(e=>e.kind==='wave'));assert.deepEqual(after.effects,(await get(opp)).effects);
+   const after=await get(id);assert.equal(after.revision,v.revision+1);assert.equal(after.effects.revision,after.revision);assert.ok(after.effects.events.some(e=>e.kind==='wave'));assert.ok(after.effects.events.some(e=>e.kind==='swap'&&e.moves.length));assert.deepEqual(after.effects,(await get(opp)).effects);
    assert.deepEqual(await p.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))),await q.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))));
   }
   // Confirm at least one consecutive snapshot effect per client and no replay on a poll.
@@ -32,6 +32,6 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    await p.locator('#qa-sync').click();await p.waitForTimeout(650);
    assert.equal(await p.locator('#board').getAttribute('data-animation-count'),n);
   }
-  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true,artLoaded:true,drag:true,confirmedEffects:true,noRepeatEffects:true,publicWaveEvents:true}));
+  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true,artLoaded:true,drag:true,confirmedEffects:true,noRepeatEffects:true,publicWaveEvents:true,motionTracks:true}));
  }finally{try{if(browser)await browser.close();}finally{await qa.stop();}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

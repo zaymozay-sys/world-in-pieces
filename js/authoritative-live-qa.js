@@ -21,8 +21,9 @@ const AuthoritativeLiveQA=(()=>{
    if(!['left','right'].every(s=>object(v.fighters?.[s])&&Number.isFinite(v.fighters[s].hp)&&Number.isFinite(v.fighters[s].max)&&v.fighters[s].max>0&&v.fighters[s].hp>=0&&v.fighters[s].hp<=v.fighters[s].max))return {ok:false,reason:'invalid-fighters'};
    if(v.result!=null&&(!object(v.result)||![you,other(you),'draw'].includes(v.result.winner)))return {ok:false,reason:'invalid-result'};
    if(v.effects!==undefined){
-    const e=v.effects;if(!object(e)||e.revision!==v.revision||!Array.isArray(e.events)||e.events.length>33||e.events.some(x=>!object(x)||!['wave','spell','spell-cancel','faction','hit','heal','poison','extra','timeout','invalid-swap','venom','end'].includes(x.kind)||(x.kind!=='end'&&!side(x.side))||(x.cells!==undefined&&(!Array.isArray(x.cells)||x.cells.length>36||x.cells.some(i=>!int(i,0,35))))))return {ok:false,reason:'invalid-effects'};
+    const e=v.effects;if(!object(e)||e.revision!==v.revision||!Array.isArray(e.events)||e.events.length>33||e.events.some(x=>!object(x)||!['wave','swap','spell','spell-cancel','faction','hit','heal','poison','extra','timeout','invalid-swap','venom','end'].includes(x.kind)||(x.kind!=='end'&&!side(x.side))||(x.cells!==undefined&&(!Array.isArray(x.cells)||x.cells.length>36||x.cells.some(i=>!int(i,0,35))))))return {ok:false,reason:'invalid-effects'};
    }
+   if(v.effects?.events.some(e=>['moves','down','right'].some(k=>e[k]!==undefined&&(!Array.isArray(e[k])||e[k].length>(k==='moves'?2:36)||e[k].some(m=>!object(m)||!int(m.from,0,35)||!int(m.to,0,35)||!int(m.type,0,3)||![1,3,5].includes(m.value))))))return {ok:false,reason:'invalid-motion'};
    if(state&&v.revision<state.revision)return {ok:false,reason:'stale-view'};
    const gap=!!state&&v.revision>state.revision+1;
    const initial=!state,consecutive=!!state&&v.revision===state.revision+1;
