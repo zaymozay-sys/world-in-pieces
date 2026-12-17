@@ -121,27 +121,31 @@
   if(tactical(v)){f.textContent=tacticalNames[mine.faction]||'Умение народа';f.disabled=!enabled||mine.charge<15||mine.factionUsed||(mine.faction==='human'&&!!mine.vow)||(mine.faction==='dwarf'&&v.board.runes.some(x=>x?.owner===v.you));}
   updateSelection();
  }
- // Swipe/drag only emits an ordinary server swap, never changes local state.
+ // Native button clicks handle taps and keyboard activation. Capture only
+ // after a real drag has started; do not synthesize clicks on pointerup.
  board.addEventListener('pointerdown',e=>{
-  suppressClick=false;
-  if(!can()||aim||e.button!==0)return;
+  suppressClick=false;drag=null;
+  if(!can()||aim||e.button!==0||!e.isPrimary)return;
   const cell=e.target.closest('.qa-cell');if(!cell)return;
   const i=Number(cell.dataset.cell);if(client.view().board.typ[i]===-1)return;
-  drag={id:e.pointerId,i,x:e.clientX,y:e.clientY,revision:client.view().revision};
-  board.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,i,x:e.clientX,y:e.clientY,revision:client.view().revision,moved:false};
+ });
+ board.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||drag.moved)return;
+  if(Math.max(Math.abs(e.clientX-drag.x),Math.abs(e.clientY-drag.y))<board.getBoundingClientRect().width/6*.35)return;
+  if(!can()||client.view().revision!==drag.revision){drag=null;return;}
+  drag.moved=true;board.setPointerCapture(e.pointerId);
  });
  board.addEventListener('pointercancel',()=>{drag=null;suppressClick=false;});
+ board.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null;});
  board.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const d=drag;drag=null;
-  if(board.hasPointerCapture(e.pointerId))board.releasePointerCapture(e.pointerId);
   const dx=e.clientX-d.x,dy=e.clientY-d.y;
-  if(Math.max(Math.abs(dx),Math.abs(dy))<board.getBoundingClientRect().width/6*.35){
-   // Capture retargets click to board; perform the original tap exactly once.
-   suppressClick=true;if(can()&&client.view().revision===d.revision)pick(d.i);return;
-  }
+  if(!d.moved)return; // the native click selects exactly once
   suppressClick=true;
-  if(!can()||client.view().revision!==d.revision)return;
+  if(board.hasPointerCapture(e.pointerId))board.releasePointerCapture(e.pointerId);
+  if(!can()||client.view().revision!==d.revision||Math.max(Math.abs(dx),Math.abs(dy))<board.getBoundingClientRect().width/6*.35)return;
   const x=d.i%6+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0),y=Math.floor(d.i/6)+(Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy));
   if(x<0||x>=6||y<0||y>=6)return;
   selection=null;send('swap',{a:d.i,b:y*6+x});

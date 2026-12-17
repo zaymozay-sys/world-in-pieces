@@ -56,3 +56,6 @@ Explicit HM_QA_TACTICAL_PROFILE=progress or flat selects matching dedicated row 
 
 ## Browser input stability gate
 CI 50123194703 browser/adapter/PostgreSQL passed (32 lobby commands, 3 abilities; crash exact record, stage proxy contract). Earlier diagnostic showed revision 16 unchanged and only second cell selected; exact root cause not established. Separate local selection rendering from full authoritative board rebuild to preserve focus/DOM identity; first selection assertions in browser pointer/keyboard tests. No mechanical changes, no coefficient changes. Repeated balance workflows are not independent new samples. Await latest browser checks before any deployment.
+
+## Input stability follow-up
+CI 50124283982 failed browser at first selection assertion, all eight other jobs passed. Prior CI 50123194703 succeeded. New input handler uses native button click for taps and keyboard, only captures after drag threshold, avoids synthesizing tap on pointerup; selection DOM preservation retained. Test explicitly focuses active player window, alternates pointer and keyboard, logs last input events on missing first selection; no retries or bypass. Three independent lobby runs required. Exact root cause still unproven. No stage deployment until browser acceptance succeeds. No rule or balance changes.

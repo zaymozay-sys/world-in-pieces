@@ -92,7 +92,11 @@ jobs:
       - run: node tests/hm-authoritative-network.e2e.cjs
       - run: node tests/hm-authoritative-rematch.e2e.cjs
       - run: node tests/hm-tactical-browser.e2e.cjs
-      - run: node tests/hm-tactical-lobby.e2e.cjs
+      - run: |
+          for attempt in 1 2 3; do
+            echo "Tactical lobby acceptance $attempt/3"
+            node tests/hm-tactical-lobby.e2e.cjs || exit 1
+          done
       - run: node tests/hm-authoritative-native-entry.e2e.cjs
 
   postgres:

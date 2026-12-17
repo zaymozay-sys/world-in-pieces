@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
   const get=async id=>(await (await fetch(qa.url+'/qa/view',{headers:{Authorization:'Bearer '+qa.tokens[id]}})).json()).view;
   for(let i=0;i<4;i++){
    const v=await get('qa-left'),id='qa-'+v.turn,opp=id==='qa-left'?'qa-right':'qa-left',p=pages[id],q=pages[opp];
-   const mv=E.legalMoves(v.board.typ)[0];assert.ok(mv);await p.waitForFunction(()=>document.querySelector('#board').dataset.ready==='true');
+   await p.bringToFront();const mv=E.legalMoves(v.board.typ)[0];assert.ok(mv);await p.waitForFunction(()=>document.querySelector('#board').dataset.ready==='true');
    assert.equal(await q.locator('#board .qa-cell:enabled').count(),0);
    if(i===0){let lost=false;await p.route('**/qa/command',async route=>{if(!lost){lost=true;await route.fetch();await route.abort();}else await route.continue();});}
    if(i===1){
