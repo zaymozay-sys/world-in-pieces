@@ -8,7 +8,7 @@ const id=v=>typeof v==='string'&&ID.test(v);
 const spellTargets=Object.freeze({fire:['cell'],square:['cell'],transmute:['cell'],pierce:['cell'],temper:['cell'],chaos:['cell'],tide:['from','to'],lightning:[],heal:[],strike:[],mirror:[],sacrifice:[],fury:[]});
 const keys=(o,allowed)=>Object.keys(o).every(k=>allowed.includes(k));
 const plain=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype;
-function decode(raw){
+function decode(raw,tactical=false){
   if(typeof raw!=='string'||Buffer.byteLength(raw,'utf8')>MAX_BYTES)return null;
   let x;try{x=JSON.parse(raw);}catch{return null;}
   if(!plain(x)||x.v!==PROTOCOL||!id(x.matchId)||!id(x.requestId)||!integer(x.revision,0,Number.MAX_SAFE_INTEGER))return null;
@@ -25,8 +25,19 @@ function decode(raw){
     if(targets.includes('cell')){if(!integer(x.cell,0,35))return null;payload.cell=x.cell;}
     if(targets.includes('from')&&(x.from!==undefined||x.to!==undefined)){if(!integer(x.from,0,2)||!integer(x.to,0,2)||x.from===x.to)return null;payload.from=x.from;payload.to=x.to;}
   }else if(x.kind==='faction'){
-    if(!keys(x,[...common,'cell'])||x.cell!==undefined&&!integer(x.cell,0,35))return null;
-    if(x.cell!==undefined)payload.cell=x.cell;
+    if(tactical){
+      if(!keys(x,[...common,'cell','dir','cells']))return null;
+      if(x.cells!==undefined){
+        if(x.cell!==undefined||x.dir!==undefined||!Array.isArray(x.cells)||x.cells.length<1||x.cells.length>2||x.cells.some(i=>!integer(i,0,35))||new Set(x.cells).size!==x.cells.length)return null;
+        payload.cells=[...x.cells].sort((a,b)=>a-b);
+      }else if(x.cell!==undefined||x.dir!==undefined){
+        if(!integer(x.cell,0,29)||x.cell%6===5||![-1,1].includes(x.dir))return null;
+        payload.cell=x.cell;payload.dir=x.dir;
+      }
+    }else{
+      if(!keys(x,[...common,'cell'])||x.cell!==undefined&&!integer(x.cell,0,35))return null;
+      if(x.cell!==undefined)payload.cell=x.cell;
+    }
   }else if(x.kind==='item'){
     if(!keys(x,[...common,'key'])||typeof x.key!=='string'||! /^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(x.key))return null;
     payload.key=x.key;
@@ -36,11 +47,16 @@ function decode(raw){
 const statKeys=['health','power','defense','initiative','block','ricochet','fury','cunning','venom','leech','leechPower'];
 const scalar=(v)=>Number.isFinite(v)?v:0;
 function safeNumbers(o,allowed){return Object.fromEntries(allowed.filter(k=>Number.isFinite(o?.[k])).map(k=>[k,o[k]]));}
-function viewFighter(f,own){
+function viewFighter(f,own,tactical=false){
   const r={hp:scalar(f.hp),max:scalar(f.max),level:scalar(f.level),tier:scalar(f.tier),charge:scalar(f.charge),ward:scalar(f.ward),magic:!!f.magic,haste:!!f.haste,
     stats:safeNumbers(f.stats,statKeys),counts:safeNumbers(f.counts,['ruby','sapphire','emerald','onyx'])};
   for(const k of ['faction','monsterId','ability'])if(id(f[k]))r[k]=f[k];
   if(f.poison)r.poison=safeNumbers(f.poison,['turns','dmg']);
+  if(tactical){
+    if(f.poison&&Array.isArray(f.poison.layers))r.poison.layers=f.poison.layers.slice(0,3).map(x=>safeNumbers(x,['turns','dmg','firstBonus']));
+    if(f.qaVow)r.vow={phase:f.qaVow.phase==='guard'?'guard':'counter',...safeNumbers(f.qaVow,['bank','cap','turns','counterMult','counterCap'])};
+    r.factionUsed=!!f.qaUsed;
+  }
   if(f.clone&&f.clone.hp>0)r.clone={hp:scalar(f.clone.hp),max:scalar(f.clone.max)};
   if(own){r.bag=Object.fromEntries(Object.entries(f.bag||{}).filter(([k,v])=>/^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(k)&&integer(v,0,Number.MAX_SAFE_INTEGER)));r.cooldowns=safeNumbers(f.elxCds,['health','stones','swap']);r.spells=Array.isArray(f.spells)?f.spells.filter(k=>Object.hasOwn(spellTargets,k)):null;}
   r.elixirs=Object.fromEntries(Object.entries(f.elx||{}).filter(([k,v])=>/^[a-z]{1,24}$/.test(k)&&v&&v.left>0).map(([k,v])=>[k,safeNumbers(v,['tier','left'])]));
@@ -56,18 +72,19 @@ function canonicalState(s){
 }
 function createProtocol(rules){
   if(!rules||typeof rules.ruleId!=='string')throw new TypeError('Rules required');
+  const tactical=/^hm-tactical-offline-(flat|progress)-1$/.test(rules.ruleId);
   const sideOf=(record,actor)=>typeof actor==='string'?(actor===record.players.left?'left':actor===record.players.right?'right':null):null;
   function createMatch({matchId,leftId,rightId,state}={}){
     if(!id(matchId)||!id(leftId)||!id(rightId)||leftId===rightId||state?.ruleId!==rules.ruleId||state?.revision!==0)throw new TypeError('Invalid match');
     return {matchId,players:{left:leftId,right:rightId},state:canonicalState(state),receipts:[]};
   }
   function view(record,actor){
-    const side=sideOf(record,actor);if(!side)return null;
+    const side=sideOf(record,actor);if(!side||record.state?.ruleId!==rules.ruleId)return null;
     const s=record.state,hidden=new Set(side==='left'?s.veiled||[]:[]);
     return {v:PROTOCOL,matchId:record.matchId,ruleId:s.ruleId,you:side,revision:s.revision,turn:s.turn,
-      board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v)},veiled:[...hidden],
+      board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),...(tactical?{runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})}:{})},veiled:[...hidden],
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
-      fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
+      fighters:{left:viewFighter(s.fighters.left,side==='left',tactical),right:viewFighter(s.fighters.right,side==='right',tactical)},
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
       ...(record.effects?.revision===s.revision?{effects:record.effects}:{}),
       streaks:s.streaks?{left:safeNumbers(s.streaks.left,['invalid','skips']),right:safeNumbers(s.streaks.right,['invalid','skips'])}:null};
@@ -75,8 +92,14 @@ function createProtocol(rules){
   function apply(record,actor,raw,nowMs){
     const fail=reason=>({ok:false,reason,record});
     const side=sideOf(record,actor);if(!side)return fail('not-participant');
-    const cmd=decode(raw);if(!cmd)return fail('invalid-command');
+    if(record.state?.ruleId!==rules.ruleId)return fail('wrong-rule');
+    const cmd=decode(raw,tactical);if(!cmd)return fail('invalid-command');
     if(cmd.matchId!==record.matchId)return fail('wrong-match');
+    if(tactical&&cmd.kind==='cast'&&cmd.payload.spell==='tide'&&('from' in cmd.payload||'to' in cmd.payload))return fail('invalid-command');
+    if(tactical&&cmd.kind==='faction'){
+      const f=record.state.fighters[side].faction,p=cmd.payload;
+      if(f==='dwarf'?!p.cells:f==='elf'?p.cell===undefined:Object.keys(p).length!==0)return fail('invalid-target-shape');
+    }
     const fingerprint=JSON.stringify(cmd);
     const receipt=record.receipts.find(r=>r.side===side&&r.id===cmd.requestId);
     if(receipt){

@@ -1,7 +1,7 @@
 'use strict';
 // Public animation descriptors only, never raw engine events or RNG.
 // Coordinates are suppressed completely if either snapshot contains concealed tiles.
-const sides=new Set(['left','right']),spells=new Set(['fire','square','transmute','pierce','temper','chaos','tide','lightning','heal','strike','mirror','sacrifice','fury']),abilities=new Set(['banner','hammer','growth','venom']);
+const sides=new Set(['left','right']),spells=new Set(['fire','square','transmute','pierce','temper','chaos','tide','lightning','heal','strike','mirror','sacrifice','fury']),abilities=new Set(['banner','hammer','growth','venom','vow','resonance','wind']);
 const cell=i=>Number.isInteger(i)&&i>=0&&i<36;
 function moves(raw,axis){
  if(!Array.isArray(raw))return undefined;
@@ -23,7 +23,7 @@ function publicEffects(previous,next,events){
    if(!hidden){const m=moves(e.moves,'swap');if(m)fx.moves=m.slice(0,2);}
   }else if(e.kind==='spell'||e.kind==='spell-cancel'){if(!spells.has(e.spell))continue;fx.spell=e.spell;}
   else if(e.kind==='faction'){if(!abilities.has(e.ability))continue;fx.ability=e.ability;}
-  else if(!['hit','heal','poison','extra','timeout','invalid-swap','venom'].includes(e.kind))continue;
+  else if(!['hit','heal','poison','extra','timeout','invalid-swap','venom','rune-wave','wind-haste'].includes(e.kind))continue;
   out.push(fx);
  }
  if(next.result&&!previous.result)out.push({kind:'end'});

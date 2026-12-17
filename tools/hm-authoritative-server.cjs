@@ -4,8 +4,9 @@
 const {assembleCard}=require('./hm-authoritative-card.cjs');
 const ID=/^[A-Za-z0-9_-]{1,80}$/;
 const valid=x=>typeof x==='string'&&ID.test(x);
-function createServerAdapter({rules,protocol,loadProfile}={}){
- if(!rules||!valid(rules.ruleId)||!rules.ruleId.startsWith('hm-authoritative-qa-')||!protocol||typeof loadProfile!=='function')throw Error('HM QA rules required');
+function createServerAdapter({rules,protocol,loadProfile,tacticalQA=false}={}){
+ const tactical=tacticalQA===true&&/^hm-tactical-offline-(flat|progress)-1$/.test(rules?.ruleId||'');
+ if(!rules||!valid(rules.ruleId)||!(rules.ruleId.startsWith('hm-authoritative-qa-')||tactical)||!protocol||typeof loadProfile!=='function')throw Error('HM QA rules required');
  const clone=x=>JSON.parse(JSON.stringify(x));
  async function create({matchId,leftId,rightId,seed,nowMs}){
   if(![matchId,leftId,rightId].every(valid)||leftId===rightId)throw Error('Invalid match');
@@ -23,7 +24,7 @@ function createServerAdapter({rules,protocol,loadProfile}={}){
   if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail('invalid-command');
   let cmd;try{cmd=JSON.parse(raw);}catch{return fail('invalid-command');}
   if(!cmd||Object.getPrototypeOf(cmd)!==Object.prototype||typeof cmd.kind!=='string'||cmd.v!==2||cmd.matchId!==record.matchId||!valid(cmd.requestId)||!Number.isSafeInteger(cmd.revision)||cmd.revision<0)return fail('invalid-command');
-  const fields={swap:['a','b'],cast:['spell','cell','from','to'],faction:['cell'],item:['key']};
+  const fields={swap:['a','b'],cast:['spell','cell','from','to'],faction:tactical?['cell','dir','cells']:['cell'],item:['key']};
   const allowed=Object.hasOwn(fields,cmd.kind)?fields[cmd.kind]:null;
   if(!Array.isArray(allowed)||Object.keys(cmd).some(k=>!['v','matchId','requestId','revision','kind',...allowed].includes(k)))return fail('invalid-command');
   // Protocol v1 decoder from shared core is an injected QA dependency;

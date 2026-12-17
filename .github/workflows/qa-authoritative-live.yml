@@ -23,6 +23,7 @@ on:
       - 'tests/hm-authoritative-core.test.cjs'
       - 'tools/hm-tactical-*.cjs'
       - 'tests/hm-tactical-offline.test.cjs'
+      - 'tests/hm-tactical-protocol.test.cjs'
       - 'tests/hm-tactical-interactions.test.cjs'
       - 'tests/hm-authoritative-level-balance.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
@@ -60,6 +61,7 @@ jobs:
       - run: node tests/hm-authoritative-core.test.cjs
       - run: node tests/hm-tactical-offline.test.cjs
       - run: node tests/hm-tactical-interactions.test.cjs
+      - run: node tests/hm-tactical-protocol.test.cjs
       - run: node tests/hm-combat-parity.test.cjs
       - run: node tests/hm-native-venom.test.cjs
       - run: node tests/hm-native-factions-tide.test.cjs
