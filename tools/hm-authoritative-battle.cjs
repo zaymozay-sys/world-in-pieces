@@ -116,7 +116,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       }
       if(charge&&!wind)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
-      const waveEvent={kind:'wave',side,step,cells,maxBonus,damageStones:dmg};events.push(waveEvent);
+      const waveEvent={kind:'wave',side,step,cells,maxBonus,damageStones:dmg,...(wind?{longest:Math.max(...[0,1,2,3].map(k=>Engine.longestLine(typ,k)))}:{})};events.push(waveEvent);
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
       if(tactical)runeDamage(state.board,bon,side,f,events);
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
@@ -428,7 +428,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
           f.charge=0;f.qaUsed=true;next.revision++;events[0].ability='wind';
           if(Engine.bonusMap(next.board.typ)){if(f.magic)f.magicCommitted=true;wave(next,side,c,events,1,false,null,true);}
           const threshold=tactical==='progress'&&f.level<51?5:4;
-          if(!next.result&&events.some(e=>e.kind==='wave'&&e.cells.some(c=>c.bonus>=threshold-2))&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
+          if(!next.result&&events.some(e=>e.kind==='wave'&&e.longest>=threshold)&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
           completeAction(next,side,c,rng,events,false,false);next.rng=rng.snapshot();return {ok:true,state:next,events};
         }
         f.charge=0;f.qaUsed=true;next.revision++;next.rng=rng.snapshot();return {ok:true,state:next,events};
