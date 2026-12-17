@@ -4,10 +4,10 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..','js');
 const ctx=vm.createContext({_t:s=>s,console});
-for(const file of ['tiers','balance','hero','items','factions','stones','runes']){
+for(const file of ['tiers','balance','hero','items','factions','stones','runes','elixirs','combat']){
  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx,{filename:file+'.js',timeout:5000});
 }
-const {Hero,Gear,Factions,Runes,Balance}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance})',ctx);
+const {Hero,Gear,Factions,Runes,Balance,Combat}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance,Combat})',ctx);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const allowed=['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos'];
 function assembleCard(profile){
@@ -26,4 +26,4 @@ function assembleCard(profile){
 }
 // QA explicitly excludes the current browser's unlockAll debug flag.
 const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
-module.exports={assembleCard,coreConfig};
+module.exports={assembleCard,coreConfig,nativeCombat:Combat};
