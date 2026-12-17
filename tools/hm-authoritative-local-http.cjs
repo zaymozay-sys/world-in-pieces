@@ -8,6 +8,7 @@ const artFiles=["art/gems/board.webp","art/gems/emerald.webp","art/gems/onyx.web
 const browserFiles=Object.freeze({
  ...Object.fromEntries(artFiles.map(file=>['/'+file,[file,'image/webp']])) ,
  '/qa/browser':['tools/qa-hm-browser.html','text/html'],
+ '/qa/lobby':['tools/qa-hm-browser.html','text/html'],
  '/qa/browser.css':['tools/qa-hm-browser.css','text/css'],
  '/qa/browser.js':['js/qa-hm-browser.js','text/javascript'],
  '/css/style.css':['css/style.css','text/css'],
@@ -66,4 +67,33 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
  try{await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(0,'127.0.0.1',resolve);});}catch(e){store?.close();throw e;}
  return Object.freeze({url:'http://127.0.0.1:'+http.address().port,tokens,matchId:record.matchId,ruleId:rules.ruleId,stop:()=>new Promise((resolve,reject)=>http.close(err=>{try{store?.close();}catch(e){return reject(e);}if(err)reject(err);else resolve();}))});
 }
-module.exports={startLocalQA};
+// Separate loopback lobby fixture; no public cookies or real login.
+async function startLobbyQA({profiles,clock=Date.now}){
+ const {createMatchmakingQA}=require('./hm-authoritative-matchmaking.cjs');
+ const tokens=Object.fromEntries(Object.keys(profiles).map(id=>[id,randomBytes(32).toString('hex')]));
+ let origin,service;
+ const http=createServer(async(req,res)=>{
+  function send(status,body){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));}
+  try{
+   const pathname=new URL(req.url,origin).pathname;
+   if(req.method==='GET'&&Object.hasOwn(browserFiles,pathname)&&pathname!=='/qa/browser'&&(req.url===pathname||pathname==='/qa/lobby')){
+    const [file,mime]=browserFiles[pathname];
+    res.writeHead(200,{'content-type':mime.startsWith('image/')?mime:mime+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"});
+    return res.end(fs.readFileSync(path.join(__dirname,'..',file)));
+   }
+   if(!req.url.startsWith('/qa/hm/'))return send(404,{reason:'route'});
+   const auth=req.headers.authorization||'',key=auth.startsWith('Bearer ')?auth.slice(7):'';
+   // Only synthetic fixture keys are mapped to the existing cookie-shaped boundary.
+   if(!Object.values(tokens).includes(key))return send(401,{reason:'unauthorized'});
+   const chunks=[];let size=0;
+   for await(const chunk of req){size+=chunk.length;if(size>2048)return send(413,{reason:'size'});chunks.push(chunk);}
+   const out=await service.request({method:req.method,path:req.url,headers:{cookie:'__Host-wip='+key,origin:req.headers.origin,'content-type':req.headers['content-type']},raw:Buffer.concat(chunks).toString('utf8')});
+   send(out.status,out.body);
+  }catch{send(500,{reason:'internal'});}
+ });
+ await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(0,'127.0.0.1',resolve);});
+ origin='http://127.0.0.1:'+http.address().port;
+ service=createMatchmakingQA({origin,clock,identify:async t=>Object.keys(tokens).find(id=>tokens[id]===t),loadTrustedProfile:async id=>profiles[id]});
+ return Object.freeze({url:origin,tokens,stop:()=>new Promise(resolve=>http.close(resolve))});
+}
+module.exports={startLocalQA,startLobbyQA};

@@ -2,6 +2,9 @@
 // QA only: existing HM CSS/SVG; authoritative snapshots, no local combat or profile mutation.
 (()=>{
  const $=id=>document.getElementById(id), board=$('board'), status=$('status'), bar=$('spellbar');
+ const lobbyMode=location.pathname==='/qa/lobby';
+ const lobby=$('qa-lobby'),arena=document.querySelector('.arena');
+ if(lobbyMode){arena.hidden=true;lobby.hidden=false;}
  const names={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'};
  const spells={strike:['Удар',strikeIcon],fire:['Огненный крест',fireIcon],lightning:['Шаровая молния',magicIcon],heal:['Целебный дождь',healIcon],tide:['Прилив',tideIcon],square:['Захват',squareIcon],transmute:['Превращение',transmuteIcon],pierce:['Выпад',pierceIcon],mirror:['Зеркало',mirrorIcon],sacrifice:['Жертва',sacrificeIcon],temper:['Закалка',furyIcon],fury:['Кулак ярости',furyIcon],chaos:['Хаос',chaosIcon]};
  const targets=new Set(['fire','square','transmute','pierce','temper','chaos']);
@@ -98,23 +101,47 @@
   return out;
  }
  async function request(path,command){
-  const res=await fetch('/qa/'+path,{signal:AbortSignal.timeout(5000),headers:{Authorization:'Bearer '+token,...(command?{'Content-Type':'application/json'}:{})},...(command?{method:'POST',body:JSON.stringify(command)}:{})});
-  if(![200,409].includes(res.status))throw Error('HTTP '+res.status);
+  const res=await fetch('/qa/'+(lobbyMode?'hm/':'')+path,{signal:AbortSignal.timeout(5000),headers:{Authorization:'Bearer '+token,...(command?{'Content-Type':'application/json'}:{})},...(command?{method:'POST',body:JSON.stringify(command)}:{})});
+  if(![200,400,403,409].includes(res.status))throw Error('HTTP '+res.status);
   return res.json();
  }
+ function lobbyState(data){
+  if(!lobbyMode)return;
+  const state=data.state;
+  lobby.dataset.state=state||'error';
+  $('qa-lobby-status').textContent=({idle:'Выберите способ поиска соперника',queued:'Поиск соперника…',invited:'Приглашение готово',matched:'Соперник найден',finished:'Бой завершён'})[state]||('Ошибка: '+(data.reason||'нет ответа'));
+  const link=$('qa-invite-link');link.value=state==='invited'?location.origin+'/qa/lobby#invite='+data.code:'';link.hidden=state!=='invited';
+  for(const id of ['qa-queue','qa-invite','qa-accept'])$(id).disabled=!connected||state==='matched'||state==='finished';
+  $('qa-leave').disabled=!connected||state==='matched'||state==='idle';
+  lobby.hidden=state==='matched';arena.hidden=!(state==='matched'||state==='finished');
+ }
+ let lobbyAction=null;
  async function sync(){
   if(running||!token)return;const e=epoch,wasConnected=connected,wasRevision=lastRevision,wasPending=!!client?.retry(),before=client?.view();let transition=null;running=true;
   try{
-   const pending=client?.retry(),data=await request(pending?'command':'view',pending);
+   const pending=client?.retry(),action=lobbyAction;
+   const data=await request(pending?'command':action?action.kind:lobbyMode?'status':'view',pending||action?.payload);
+   if(action)lobbyAction=null;
    if(e!==epoch)return;
+   if(lobbyMode&&!pending){
+    connected=true;
+    if(data.state)lobbyState(data);else if(data.reason){$('qa-lobby-error').textContent='Ошибка: '+data.reason;return;}
+    if(!data.view){if(client){client=null;lastRevision=-1;selection=null;aim=null;board.replaceChildren();delete board.dataset.revision;}return;}
+   }
    if(!client){const v=data.view;client=AuthoritativeLiveQA.create({matchId:v.matchId,ruleId:v.ruleId,you:v.you,newRequestId:()=>crypto.randomUUID()});}
    const update=accept(data.view);
    if(pending){if(!client.receipt(data.receipt))throw Error('receipt');msg(data.receipt.ok?'Команда подтверждена':'Команда отклонена: '+data.receipt.reason);}
    connected=true;
+   if(lobbyMode&&data.view?.result)lobbyState({state:'finished'});
    if(wasConnected&&update.animate&&before)transition=before;
-  }catch(err){connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(!client&&err.message==='HTTP 401'){token='';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный тестовый ключ.');}}
+  }catch(err){connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave'])$(id).disabled=true;}
+   if(!client&&err.message==='HTTP 401'){token='';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный тестовый ключ.');}}
   finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
  }
+ function queueAction(kind,payload={}){if(!lobbyMode||!connected||lobbyAction||client?.retry())return;$('qa-lobby-error').textContent='';lobbyAction={kind,payload};void sync();}
+ $('qa-queue').onclick=()=>queueAction('queue');$('qa-invite').onclick=()=>queueAction('invite');$('qa-leave').onclick=()=>queueAction('leave');
+ $('qa-accept').onclick=()=>queueAction('accept',{code:$('qa-invite-code').value.trim()});
+ if(lobbyMode){const code=new URLSearchParams(location.hash.slice(1)).get('invite');if(code&&/^[a-f0-9]{32}$/.test(code))$('qa-invite-code').value=code;}
  function send(kind,payload){if(!can())return;const cmd=client.command(kind,payload);if(!cmd)return;msg('Отправка команды…');draw();void sync();}
  $('qa-connect').onsubmit=e=>{e.preventDefault();if(running||client)return;token=$('qa-token').value.trim();if(!token)return;$('qa-token').value='';$('qa-connect').hidden=true;$('qa-sync').disabled=false;void sync();};
  $('qa-sync').onclick=()=>void sync();

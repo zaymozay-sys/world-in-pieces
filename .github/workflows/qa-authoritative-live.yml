@@ -19,6 +19,7 @@ on:
       - 'tools/qa-hm-browser.*'
       - 'js/qa-hm-browser.js'
       - 'tests/hm-authoritative-browser.e2e.cjs'
+      - 'tests/hm-authoritative-lobby.e2e.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -54,3 +55,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/hm-authoritative-browser.e2e.cjs
+      - run: node tests/hm-authoritative-lobby.e2e.cjs

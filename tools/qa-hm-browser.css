@@ -22,3 +22,5 @@ body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fi
 .qa-damage{color:#ff9696}.qa-heal{color:#8feaab}
 @keyframes qa-delta{from{transform:translateY(4px);opacity:.45}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#board .qa-gem-change .gem,.qa-hp-delta,.fighter .counter.bump b{animation:none!important}}
+
+#qa-lobby{max-width:640px;margin:1rem auto;padding:1rem;text-align:center;background:#201c19;border:1px solid #74603b;border-radius:12px} #qa-lobby button,#qa-lobby input{margin:5px;max-width:95%} #qa-invite-link{width:95%} #qa-lobby label{display:block} #qa-lobby-error{color:#ff9696} .arena[hidden],#qa-lobby[hidden],#qa-invite-link[hidden]{display:none!important}

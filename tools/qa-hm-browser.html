@@ -7,6 +7,15 @@
 <body class="mode-battle"><main class="game">
 <h1>Хрупкий мир · сетевой бой QA</h1>
 <form id="qa-connect"><label>Тестовый ключ <input id="qa-token" type="password" autocomplete="off" required></label> <button type="submit">Подключиться</button></form>
+<section id="qa-lobby" hidden aria-label="Поиск соперника">
+<p id="qa-lobby-status" role="status">Подключитесь к тестовому аккаунту</p><p id="qa-lobby-error" role="alert"></p>
+<button id="qa-queue" type="button" disabled>Найти соперника</button>
+<button id="qa-invite" type="button" disabled>Пригласить друга</button>
+<input id="qa-invite-link" aria-label="Ссылка приглашения" readonly hidden>
+<label>Код приглашения <input id="qa-invite-code" maxlength="32" autocomplete="off"></label>
+<button id="qa-accept" type="button" disabled>Принять приглашение</button>
+<button id="qa-leave" type="button" disabled>Отменить / выйти</button>
+<p>Тестовый режим без рейтинга и наград.</p></section>
 <div class="arena"><aside class="fighter left" id="fighter-left"></aside><section class="center">
 <div class="status" id="status" role="status">Подключитесь к испытательному бою</div>
 <div class="turn-timer" id="turn-timer"></div>
