@@ -114,6 +114,7 @@
   for(const id of ['qa-queue','qa-invite','qa-accept'])$(id).disabled=!connected||state==='matched'||state==='finished';
   $('qa-leave').disabled=!connected||state==='matched'||state==='idle';
   const rematch=$('qa-rematch');rematch.hidden=state!=='finished'||!data.rematchAvailable;rematch.disabled=!connected||!!data.rematch?.mine;rematch.textContent=data.rematch?.mine?'Ожидаем согласия…':data.rematch?.opponent?'Принять реванш':'Предложить реванш';
+  $('qa-history').disabled=!connected||state==='matched';if(state==='matched')$('qa-history-panel').hidden=true;
   lobby.hidden=state==='matched';arena.hidden=!(state==='matched'||state==='finished');
  }
  let lobbyAction=null;
@@ -124,6 +125,9 @@
    const data=await request(pending?'command':action?action.kind:lobbyMode?'status':'view',pending||action?.payload);
    if(action)lobbyAction=null;
    if(e!==epoch)return;
+   if(lobbyMode&&action?.kind==='history'&&!pending){
+    if(data.totals&&Array.isArray(data.items)){renderHistory(data);connected=true;}else $('qa-lobby-error').textContent='Не удалось получить историю';return;
+   }
    if(lobbyMode&&!pending){
     connected=true;
     if(data.state)lobbyState(data);else if(data.reason){$('qa-lobby-error').textContent='Ошибка: '+data.reason;return;}
@@ -142,12 +146,23 @@
    // An uncertain lobby mutation is reconciled by GET status, never silently repeated.
    // Battle commands have durable request IDs and retain their pending retry.
    if(action){lobbyAction=null;$('qa-lobby-error').textContent='Ответ на запрос потерян. Проверяем состояние; при необходимости повторите действие.';}
-   msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave','qa-rematch'])$(id).disabled=true;}
-   if(err.message==='HTTP 401'){token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
+   msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave','qa-rematch','qa-history'])$(id).disabled=true;}
+   if(err.message==='HTTP 401'){$('qa-history-panel').hidden=true;$('qa-history-list').replaceChildren();$('qa-history-totals').textContent='';token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
   finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
  }
  function queueAction(kind,payload={}){if(!lobbyMode||!connected||lobbyAction||client?.retry())return;$('qa-lobby-error').textContent='';lobbyAction={kind,payload};void sync();}
  $('qa-queue').onclick=()=>queueAction('queue');$('qa-invite').onclick=()=>queueAction('invite');$('qa-leave').onclick=()=>queueAction('leave');
+ function renderHistory(data){
+  const t=data.totals;$('qa-history-totals').textContent='Боёв: '+t.battles+' · Побед: '+t.wins+' · Поражений: '+t.losses+' · Ничьих: '+t.draws;
+  const list=$('qa-history-list');list.replaceChildren();
+  for(const x of data.items){
+   const li=document.createElement('li');li.textContent=({win:'Победа',loss:'Поражение',draw:'Ничья'})[x.result]+' · '+(names[x.opponent.faction]||'Соперник')+' · уровень '+x.opponent.level+' · '+new Date(x.endedAt).toLocaleString('ru-RU');list.append(li);
+  }
+  if(!data.items.length){const li=document.createElement('li');li.textContent='Завершённых боёв пока нет';list.append(li);}
+  $('qa-history-panel').hidden=false;
+ }
+ $('qa-history').onclick=()=>{if(!connected||lobbyAction||client?.retry())return;lobbyAction={kind:'history'};void sync();};
+ $('qa-history-close').onclick=()=>$('qa-history-panel').hidden=true;
  $('qa-rematch').onclick=()=>{const v=client?.view();if(v?.result)queueAction('rematch',{matchId:v.matchId});};
  $('qa-accept').onclick=()=>queueAction('accept',{code:$('qa-invite-code').value.trim()});
  if(lobbyMode){const code=new URLSearchParams(location.hash.slice(1)).get('invite');if(code&&/^[a-f0-9]{32}$/.test(code))$('qa-invite-code').value=code;}

@@ -26,7 +26,7 @@ async function openMatchRowsQA(pool){
   const {rows:[lobby]}=await c.query('SELECT waiting FROM hm_match_rows_qa.lobby WHERE id=1 FOR UPDATE');
   const {rows}=await c.query('SELECT id,record,revision FROM hm_match_rows_qa.rooms ORDER BY id FOR UPDATE');
   const {rows:members}=await c.query('SELECT actor,room FROM hm_match_rows_qa.members ORDER BY actor');
-  const snapshot={version:1,queue:lobby.waiting.queue,invites:lobby.waiting.invites,rooms:rows.map(r=>[r.id,r.record]),byAccount:members.map(m=>[m.actor,m.room])};
+  const snapshot={version:1,queue:lobby.waiting.queue,invites:lobby.waiting.invites,rooms:rows.map(r=>[r.id,r.record]),byAccount:members.map(m=>[m.actor,m.room]),history:lobby.waiting.history||[]};
   const before=copy(snapshot),originalRows=new Map(rows.map(r=>[r.id,{...r,record:copy(r.record)}]));
   const out=await fn(snapshot),next=out.snapshot;
   const oldMembers=new Map(before.byAccount),newMembers=new Map(next.byAccount),newRooms=new Map(next.rooms);
@@ -37,8 +37,8 @@ async function openMatchRowsQA(pool){
    else await c.query('INSERT INTO hm_match_rows_qa.rooms(id,record) VALUES($1,$2::jsonb)',[id,JSON.stringify(record)]);
   }
   for(const [actor,room] of newMembers)if(oldMembers.get(actor)!==room)await c.query('INSERT INTO hm_match_rows_qa.members(actor,room) VALUES($1,$2)',[actor,room]);
-  const waiting={queue:next.queue,invites:next.invites};
-  if(!eq(waiting,{queue:before.queue,invites:before.invites}))await c.query('UPDATE hm_match_rows_qa.lobby SET waiting=$1::jsonb WHERE id=1',[JSON.stringify(waiting)]);
+  const waiting={queue:next.queue,invites:next.invites,history:next.history||[]};
+  if(!eq(waiting,{queue:before.queue,invites:before.invites,history:before.history||[]}))await c.query('UPDATE hm_match_rows_qa.lobby SET waiting=$1::jsonb WHERE id=1',[JSON.stringify(waiting)]);
   return out.response;
  }
  async function transact(fn,scope={}){
@@ -56,7 +56,7 @@ async function openMatchRowsQA(pool){
     const bindings=members.map(m=>[m.actor,m.room]);
     const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:bindings});
     const next=out.snapshot;
-    if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length)throw Error('Invalid scoped mutation');
+    if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length||next.history?.length)throw Error('Invalid scoped mutation');
     await updateRoom(c,{...row,record:before},next.rooms[0][1]);
     return {found:true,response:out.response};
    });

@@ -9,13 +9,15 @@ const fail=(status,reason)=>({status,body:{reason}});
 const ok=body=>({status:200,body});
 function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null}={}){
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
- const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map();
+ const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map(),history=new Map();
  if(storage&&typeof storage.transact!=='function')throw Error('Invalid QA storage');
  const restored=createHMCoreCandidate(async()=>{throw Error('No profile reload');});
- function snapshot(){return {version:1,queue:[...queue],invites:[...invites],rooms:[...rooms].map(([id,r])=>[id,r.record]),byAccount:[...byAccount]};}
+ function snapshot(){return {version:1,queue:[...queue],invites:[...invites],rooms:[...rooms].map(([id,r])=>[id,r.record]),byAccount:[...byAccount],history:[...history]};}
  function restore(s){
   if(!s||s.version!==1||!['queue','invites','rooms','byAccount'].every(k=>Array.isArray(s[k])))throw Error('Invalid QA snapshot');
-  for(const m of [queue,invites,rooms,byAccount])m.clear();
+  for(const m of [queue,invites,rooms,byAccount,history])m.clear();
+  if(s.history!==undefined&&!Array.isArray(s.history))throw Error('Invalid history');
+  for(const [id,v] of s.history||[])history.set(id,v);
   for(const [id,r] of s.rooms){if(r.matchId!==id||r.state?.ruleId!==restored.rules.ruleId)throw Error('QA rule mismatch');rooms.set(id,{...restored,record:r});}
   for(const [id,v] of s.queue)queue.set(id,v);
   for(const [id,v] of s.invites)invites.set(id,v);
@@ -39,6 +41,31 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(state.result||now<state.clock.deadlineMs)return;
   const out=room.rules.expireTurn(state,{side:state.turn,revision:state.revision},now);
   if(out.ok)room.record={...room.record,state:clone(out.state)};
+ }
+ // Retain only compact completed summaries. No raw combat state, tokens or rating.
+ function summary(record){
+  const s=record.state;if(!s.result)return null;
+  return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,
+   fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction}]))};
+ }
+ function archive(record){
+  if(history.has(record.matchId))return;
+  const entry=summary(record);if(!entry)return;
+  history.set(entry.id,entry);
+  if(history.size>1000){const oldest=[...history.values()].sort((a,b)=>a.endedAt-b.endedAt||a.id.localeCompare(b.id));for(const x of oldest.slice(0,history.size-1000))history.delete(x.id);}
+ }
+ function personalHistory(actor){
+  const completed=new Map(history);
+  for(const r of rooms.values()){const e=summary(r.record);if(e)completed.set(e.id,e);}
+  const entries=[...completed.values()].filter(e=>Object.values(e.players).includes(actor)).sort((a,b)=>b.endedAt-a.endedAt||b.id.localeCompare(a.id));
+  const totals={battles:0,wins:0,losses:0,draws:0};
+  const items=entries.map(e=>{
+   const side=e.players.left===actor?'left':'right',other=side==='left'?'right':'left';
+   const result=e.winner==='draw'?'draw':e.winner===side?'win':'loss';
+   totals.battles++;totals[result==='win'?'wins':result==='loss'?'losses':'draws']++;
+   return {matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,hero:e.fighters[side],opponent:e.fighters[other]};
+  });
+  return {mode:'qa-unrated',totals,items:items.slice(0,50),archiveLimit:1000,displayLimit:50};
  }
  function roomFor(actor){return rooms.get(byAccount.get(actor));}
  function describe(actor,now){
@@ -71,6 +98,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const now=clock();clean(now);
   const room=roomFor(actor);if(room)expire(room,now);
   if(route==='GET /qa/hm/status')return ok(describe(actor,now));
+  if(route==='GET /qa/hm/history')return ok(personalHistory(actor));
   if(route==='POST /qa/hm/command'){
    if(!room)return fail(409,'no-match');
    const out=room.server.apply(room.record,actor,JSON.stringify(input),now);
@@ -105,14 +133,14 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    // Reverse the previous sides rather than giving the proposer a fixed side.
    const leftId=room.record.players.right,rightId=room.record.players.left;
    const record=await server.create({matchId,leftId,rightId,seed,nowMs:clock()});
-   rooms.delete(previous);rooms.set(matchId,{rules,server,record});
+   archive(room.record);rooms.delete(previous);rooms.set(matchId,{rules,server,record});
    byAccount.set(leftId,matchId);byAccount.set(rightId,matchId);
    removeWaiting(leftId);removeWaiting(rightId);
    return ok(describe(actor,clock()));
   }
   if(route==='POST /qa/hm/leave'){
    if(room&&!room.record.state.result)return fail(409,'active-match');
-   if(room){const id=byAccount.get(actor);byAccount.delete(actor);if(!Object.values(room.record.players).some(a=>byAccount.get(a)===id))rooms.delete(id);}
+   if(room){archive(room.record);const id=byAccount.get(actor);byAccount.delete(actor);if(!Object.values(room.record.players).some(a=>byAccount.get(a)===id))rooms.delete(id);}
    removeWaiting(actor);return ok({state:'idle'});
   }
   if(room)return fail(409,'active-match');
@@ -143,7 +171,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   }
   return fail(404,'route');
  }
- const routes=new Set(['GET /qa/hm/status','POST /qa/hm/queue','POST /qa/hm/invite','POST /qa/hm/accept','POST /qa/hm/leave','POST /qa/hm/command','POST /qa/hm/rematch']);
+ const routes=new Set(['GET /qa/hm/status','GET /qa/hm/history','POST /qa/hm/queue','POST /qa/hm/invite','POST /qa/hm/accept','POST /qa/hm/leave','POST /qa/hm/command','POST /qa/hm/rematch']);
  // Called by a future trusted HTTP router; cookies and origin come from request headers.
  async function request({method,path,headers={},raw=''}={}){
   const route=method+' '+path;if(!routes.has(route))return fail(404,'route');
