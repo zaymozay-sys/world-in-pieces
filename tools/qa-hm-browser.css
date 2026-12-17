@@ -14,3 +14,11 @@ body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fi
 #board .gem img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .fighter .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 #spellbar img.magic-icon{object-fit:contain}
+
+/* Effects are view-only: no state mutation, guessed cascade, or delayed input. */
+#board .qa-gem-change .gem{animation:qa-gem-confirm .3s ease-out}
+@keyframes qa-gem-confirm{0%{opacity:.48;transform:scale(.84)}65%{filter:brightness(1.25)}100%{opacity:1;transform:scale(1)}}
+.qa-hp-delta{display:inline-block;margin-left:5px;font-weight:700;animation:qa-delta .7s ease-out}
+.qa-damage{color:#ff9696}.qa-heal{color:#8feaab}
+@keyframes qa-delta{from{transform:translateY(4px);opacity:.45}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){#board .qa-gem-change .gem,.qa-hp-delta,.fighter .counter.bump b{animation:none!important}}

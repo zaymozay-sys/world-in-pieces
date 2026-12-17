@@ -26,6 +26,12 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    const after=await get(id);assert.equal(after.revision,v.revision+1);
    assert.deepEqual(await p.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))),await q.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))));
   }
-  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true,artLoaded:true,drag:true}));
+  // Confirm at least one consecutive snapshot effect per client and no replay on a poll.
+  for(const p of Object.values(pages)){
+   const n=await p.locator('#board').getAttribute('data-animation-count');assert.ok(Number(n)>=1);
+   await p.locator('#qa-sync').click();await p.waitForTimeout(650);
+   assert.equal(await p.locator('#board').getAttribute('data-animation-count'),n);
+  }
+  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true,artLoaded:true,drag:true,confirmedEffects:true,noRepeatEffects:true}));
  }finally{try{if(browser)await browser.close();}finally{await qa.stop();}}
 })().catch(e=>{console.error(e);process.exitCode=1;});
