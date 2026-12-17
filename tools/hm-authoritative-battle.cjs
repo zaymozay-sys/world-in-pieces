@@ -25,7 +25,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  if(tactical&&(!['flat','progress'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
+  if(tactical&&(!['flat','progress','wind4','wind8'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
   const round=n=>Math.round(n*1000)/1000;
   const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
   const adjust=(a,t,n)=>{
@@ -85,7 +85,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   }
   function wave(state,side,c,events,cascadeMult=1,isTide=false,recolored=null,wind=false){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
-    let extra=false,step=0;const gained={};
+    let extra=false,step=0,windRefund=0;const gained={};
     const collectTide=isTide?c.tideCollector():null;
     // Capture the actual engine moves, in their original order. No RNG or rule change.
     const compactWave=axis=>{
@@ -114,7 +114,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         if(typ[k]===3||f.magic)dmg+=amount;
         maxBonus=Math.max(maxBonus,bon[k]);
       }
-      if(charge&&!wind)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
+      if(wind){
+        const limit=tactical==='wind4'?4:tactical==='wind8'?8:0;
+        charge=Math.min(charge,Math.max(0,limit-windRefund));windRefund+=charge;
+      }
+      if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
       const waveEvent={kind:'wave',side,step,cells,maxBonus,damageStones:dmg,...(wind?{longest:Math.max(...[0,1,2,3].map(k=>Engine.longestLine(typ,k)))}:{})};events.push(waveEvent);
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
@@ -427,7 +431,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
           next.board.typ=b.map(t=>t?.type??-1);next.board.val=b.map(t=>t?.value??0);saveRunes(next.board,b);
           f.charge=0;f.qaUsed=true;next.revision++;events[0].ability='wind';
           if(Engine.bonusMap(next.board.typ)){if(f.magic)f.magicCommitted=true;wave(next,side,c,events,1,false,null,true);}
-          const threshold=tactical==='progress'&&f.level<51?5:4;
+          const threshold=tactical!=='flat'&&f.level<51?5:4;
           if(!next.result&&events.some(e=>e.kind==='wave'&&e.longest>=threshold)&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
           completeAction(next,side,c,rng,events,false,false);next.rng=rng.snapshot();return {ok:true,state:next,events};
         }

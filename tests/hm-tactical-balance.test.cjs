@@ -7,10 +7,10 @@ const {assembleCard,nativeHero,coreConfig,nativeGear:G,nativeRunes:U}=require('.
 const E=require('../tools/vendor/hm-core/engine.cjs');
 const F=['human','dwarf','elf','lizard'], {balance:B}=coreConfig();
 const profile=process.argv[2]||'legacy',gearMode=process.argv[3]||'none';
-assert.ok(['legacy','flat','progress'].includes(profile)&&['none','fixture','alternate'].includes(gearMode));
+assert.ok(['legacy','flat','progress','wind4','wind8'].includes(profile)&&['none','fixture','alternate'].includes(gearMode));
 const tactical=profile!=='legacy',rules=tactical?createTacticalHM(profile):createHMCoreCandidate(async()=>null).rules;
 const scenario=profile+'-'+gearMode,equipped=gearMode!=='none',natural=true;
-const cards=new Map();
+const cards=new Map(),gearAudit={};
 function getCard(level,faction,spells){
  const key=level+':'+faction+':'+spells.join(',');
  if(!cards.has(key)){
@@ -27,7 +27,10 @@ function getCard(level,faction,spells){
    }
    assert.ok(Object.values(gear).some(Boolean));
   }
-  cards.set(key,assembleCard({level,faction,gear,spells}));
+  const card=assembleCard({level,faction,gear,spells});
+  cards.set(key,card);
+  if([1,11,31,51,71,91,100].includes(level))gearAudit[level+':'+faction]={level,faction,gear:Object.fromEntries(Object.entries(gear).filter(([,v])=>v).map(([k,v])=>[k,{id:v.id,tier:v.tier,plus:v.plus,cut:v.cut??0}])),max:card.max,dmg:card.dmg,stats:card.stats,innate:card.innate,weaponPerk:card.weaponPerk};
+
  }
  return JSON.parse(JSON.stringify(cards.get(key)));
 }
@@ -145,11 +148,11 @@ function battle(level,left,right,seed,policy){
 }
 for(let level=1;level<=100;level++){
  for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++)for(const [pi,policy] of ['random','greedy'].entries()){
-  const seed=(Math.imul(817000+level*100+i*8+j+pi*10000,2654435761)>>>0)||1;
+  const seed=(Math.imul((process.env.HM_WIND_STUDY==='1'?917000:817000)+level*100+i*8+j+pi*10000,2654435761)>>>0)||1;
   battle(level,F[i],F[j],seed,policy);battle(level,F[j],F[i],seed,policy);
  }
 }
 assert.equal(battles,2400);assert.equal(completed+capped,battles);
 assert.equal(levels.length,100);assert.ok(levels.every(l=>F.every(f=>l[f].games===12)));
 console.log('HM_TACTICAL_BALANCE_QA '+JSON.stringify({battles,completed,capped,actions,policies:2,levels:100,factions:4,seeded:true,mirrored:true,scenario,profile,gear:gearMode,naturalFirst:natural,groups,pairs}));
-require('node:fs').writeFileSync('hm-tactical-balance-qa.json',JSON.stringify({scenario,profile,gearMode,battles,completed,capped,actions,groups,pairs,levels},null,2));
+require('node:fs').writeFileSync('hm-tactical-balance-qa.json',JSON.stringify({scenario,profile,gearMode,battles,completed,capped,actions,groups,pairs,levels,gearAudit},null,2));

@@ -1,0 +1,33 @@
+name: QA HM Wind sensitivity
+on:
+  pull_request:
+    paths:
+      - 'tests/hm-wind-refund.test.cjs'
+      - 'tests/hm-tactical-balance.test.cjs'
+      - 'tools/hm-tactical-offline.cjs'
+      - '.github/workflows/qa-hm-wind-sensitivity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [progress, wind4, wind8]
+        gear: [none, fixture, alternate]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-wind-refund.test.cjs
+      - run: node tests/hm-tactical-balance.test.cjs ${{ matrix.profile }} ${{ matrix.gear }}
+        env:
+          HM_WIND_STUDY: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-wind-${{ matrix.profile }}-${{ matrix.gear }}
+          path: hm-tactical-balance-qa.json
