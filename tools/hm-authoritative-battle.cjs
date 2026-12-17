@@ -388,14 +388,14 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     if(id==='venom'){const poison=Native.masteryVenom(foe,Native.power(f),f.dmg,Native.factionMastery(f.level));events.push({kind:'venom',side,target:other(side),damage:poison.dmg,poison:copy(poison)});}
     if(id==='hammer'){
       if(monstersEnabled&&side==='left')next.veiled=[];
-      const picks=Native.masteryHammer(typ,3,mastery,Engine.makesLine,rng.next);
+      const picks=Array.from(Native.masteryHammer(typ,3,mastery,Engine.makesLine,rng.next),p=>({i:p.i,value:p.value}));
       for(const p of picks){typ[p.i]=3;val[p.i]=p.value;}
       events.push({kind:'transform',side,cells:picks.map(p=>p.i),type:3,values:picks.map(p=>p.value)});
       completeAction(next,side,c,rng,events,false,false);
     }
     if(id==='growth'){
       if(monstersEnabled&&side==='left')next.veiled=[];
-      const value=mastery.growthValue,picks=Native.masteryGrowthPicks(typ,val,cell,2,3,mastery,Engine.resolve,rng.next);
+      const value=mastery.growthValue,picks=Array.from(Native.masteryGrowthPicks(typ,val,cell,2,3,mastery,Engine.resolve,rng.next));
       if(mastery.growthGate)f.masteryGrowthUsed=true;
       for(const k of picks){typ[k]=2;val[k]=value;}
       events.push({kind:'transform',side,cells:picks,type:2,value});
