@@ -21,6 +21,7 @@ on:
       - 'tests/hm-authoritative-load.test.cjs'
       - 'tools/vendor/hm-core/**'
       - 'tests/hm-authoritative-core.test.cjs'
+      - 'tests/hm-authoritative-level-balance.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
       - 'tests/hm-native-venom.test.cjs'
       - 'tests/hm-native-factions-tide.test.cjs'
@@ -111,3 +112,17 @@ jobs:
       - run: node tests/hm-authoritative-pg-rows.test.cjs
       - run: node tests/hm-authoritative-load.test.cjs --rows
       - run: node tests/hm-authoritative-rematch.test.cjs --postgres
+
+  level-balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-authoritative-level-balance.test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-level-balance-qa
+          path: hm-level-balance-qa.json
