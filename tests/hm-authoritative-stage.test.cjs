@@ -33,11 +33,16 @@ const {startStageQA}=require('../tools/hm-authoritative-stage.cjs'),{openMatchPG
   const applied=await req(id,'command',cmd);assert.equal(applied.status,200);
   const rev=async()=>Number((await pool.query('SELECT revision FROM hm_match_qa.state WHERE id=1')).rows[0].revision);
   const before=await rev();for(let i=0;i<5;i++)assert.equal((await req('a','status')).status,200);assert.equal(await rev(),before,'read-only polls must not rewrite state');
+  // Rate limits are per known account; no accepted request mutates a battle here.
+  let limited=0;for(let i=0;i<32;i++){const x=await req('a','status');assert.ok([200,429].includes(x.status));if(x.status===429){limited++;assert.equal(x.reason,'rate-limit');}}
+  assert.ok(limited>0);assert.equal((await req('b','status')).status,200);
+  now+=1000;assert.equal((await req('a','status')).status,200);assert.equal(await rev(),before);
+  now=1000; // keep deterministic original test clock for exact restart comparison
   await qa.stop();qa=null;qa=await start();
   assert.deepEqual(await req(id,'command',cmd),applied);
   now=applied.view.deadlineMs;
   let updated=false;for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,50));const {rows:[row]}=await pool.query('SELECT snapshot FROM hm_match_qa.state WHERE id=1');if(row.snapshot.rooms[0][1].state.revision===applied.view.revision+1){updated=true;break;}}
   assert.ok(updated,'timer without browser request');
-  console.log('HM_STAGE_QA '+JSON.stringify({hostGuard:true,originGuard:true,hashedKeys:true,html:true,match:true,restart:true,autonomousTimer:true}));
+  console.log('HM_STAGE_QA '+JSON.stringify({hostGuard:true,originGuard:true,hashedKeys:true,html:true,match:true,restart:true,autonomousTimer:true,perAccountRateLimit:true,rateRecovery:true}));
  }finally{if(qa)await qa.stop();await pool.end();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

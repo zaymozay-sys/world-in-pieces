@@ -5,6 +5,7 @@ on:
       - 'js/authoritative-live-qa.js'
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
+      - 'tests/hm-authoritative-security.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
       - 'tools/hm-authoritative-pg-qa.sql'
       - 'tests/hm-authoritative-postgres.test.cjs'
@@ -40,6 +41,7 @@ jobs:
           node-version: '22'
       - run: node tests/authoritative-live-qa.test.js
       - run: node tests/hm-authoritative-server.test.cjs
+      - run: node tests/hm-authoritative-security.test.cjs
       - run: node tests/hm-authoritative-core.test.cjs
       - run: node tests/hm-combat-parity.test.cjs
       - run: node tests/hm-native-venom.test.cjs

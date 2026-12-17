@@ -18,10 +18,18 @@ async function startStageQA({pool,origin,accounts,port=0,clock=Date.now,tickMs=1
   ids.add(a.id);hashes.add(a.tokenHash);assembleCard(a.profile);
   return {id:a.id,hash:Buffer.from(a.tokenHash,'hex'),profile:JSON.parse(JSON.stringify(a.profile))};
  });
+ // Per-account token bucket is bounded by the configured QA identities.
+ // Unknown tokens never enter the matchmaking/DB queue. Reverse proxy limits still required.
+ const identifyToken=token=>{const candidate=digest(token);return entries.find(a=>timingSafeEqual(a.hash,candidate))?.id;};
+ const buckets=new Map();
+ function admit(actor){
+  const now=clock(),old=buckets.get(actor)||{tokens:24,at:now};
+  const at=Math.max(now,old.at),available=Math.min(24,old.tokens+(at-old.at)*8/1000);
+  if(available<1){buckets.set(actor,{tokens:available,at});return false;}
+  buckets.set(actor,{tokens:available-1,at});return true;
+ }
  const storage=await openMatchPGQA(pool);
- const service=createMatchmakingQA({origin,clock,storage,identify:async token=>{
-  const candidate=digest(token);return entries.find(a=>timingSafeEqual(a.hash,candidate))?.id;
- },loadTrustedProfile:async id=>entries.find(a=>a.id===id)?.profile});
+ const service=createMatchmakingQA({origin,clock,storage,identify:async token=>identifyToken(token),loadTrustedProfile:async id=>entries.find(a=>a.id===id)?.profile});
  const http=createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:8192},async(req,res)=>{
   const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY'};
   const send=(status,body)=>{res.writeHead(status,{...headers,'content-type':'application/json'});res.end(JSON.stringify(body));};
@@ -37,6 +45,9 @@ async function startStageQA({pool,origin,accounts,port=0,clock=Date.now,tickMs=1
    if(!req.url.startsWith('/qa/hm/'))return send(404,{reason:'route'});
    const auth=req.headers.authorization;
    if(typeof auth!=='string'||!/^Bearer [a-f0-9]{64}$/.test(auth))return send(401,{reason:'unauthorized'});
+   const actor=identifyToken(auth.slice(7));
+   if(!actor)return send(401,{reason:'unauthorized'});
+   if(!admit(actor)){res.setHeader('Retry-After','1');return send(429,{reason:'rate-limit'});}
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>2048)return send(413,{reason:'size'});chunks.push(chunk);}
    const out=await service.request({method:req.method,path:req.url,headers:{cookie:'__Host-wip='+auth.slice(7),origin:req.headers.origin,'content-type':req.headers['content-type']},raw:Buffer.concat(chunks).toString('utf8')});
