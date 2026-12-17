@@ -9,6 +9,7 @@ on:
       - 'tools/hm-authoritative-pg-qa.sql'
       - 'tests/hm-authoritative-postgres.test.cjs'
       - 'tests/hm-authoritative-stage.test.cjs'
+      - 'tests/hm-authoritative-load.test.cjs'
       - 'tools/vendor/hm-core/**'
       - 'tests/hm-authoritative-core.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
@@ -47,6 +48,7 @@ jobs:
       - run: node tests/hm-authoritative-persistence.test.cjs
       - run: node tests/hm-authoritative-crash.test.cjs
       - run: node tests/hm-authoritative-matchmaking.test.cjs
+      - run: node tests/hm-authoritative-load.test.cjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -87,3 +89,4 @@ jobs:
       - run: npm ci --prefix server
       - run: node tests/hm-authoritative-postgres.test.cjs
       - run: node tests/hm-authoritative-stage.test.cjs
+      - run: node tests/hm-authoritative-load.test.cjs --postgres
