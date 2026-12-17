@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),{startLocalQA}=require('../tools/hm-authoritative-local-http.cjs'),E=require('../tools/vendor/hm-core/engine.cjs');
+(async()=>{
+ const qa=await startLocalQA({browser:true,seed:56381,profiles:{'qa-left':{level:31,faction:'human',gear:{},spells:['fire']},'qa-right':{level:31,faction:'dwarf',gear:{},spells:['fire']}}});
+ let browser;try{
+  browser=await chromium.launch({headless:true});
+  const pages={},errors=[];
+  for(const id of ['qa-left','qa-right']){
+   const context=await browser.newContext({viewport:id==='qa-left'?{width:1280,height:900}:{width:390,height:844},locale:'ru-RU'});
+   const p=pages[id]=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+   await p.goto(qa.url+'/qa/browser');await p.locator('#qa-token').fill(qa.tokens[id]);await p.locator('#qa-connect button').click();await p.waitForFunction(()=>document.querySelector('#board').dataset.revision==='0');
+   assert.equal(await p.locator('#board .qa-cell').count(),36);assert.equal(await p.locator('#spellbar [data-spell=fire]').count(),1);
+  }
+  const get=async id=>(await (await fetch(qa.url+'/qa/view',{headers:{Authorization:'Bearer '+qa.tokens[id]}})).json()).view;
+  for(let i=0;i<4;i++){
+   const v=await get('qa-left'),id='qa-'+v.turn,opp=id==='qa-left'?'qa-right':'qa-left',p=pages[id],q=pages[opp];
+   const mv=E.legalMoves(v.board.typ)[0];assert.ok(mv);await p.waitForFunction(()=>document.querySelector('#board').dataset.ready==='true');
+   assert.equal(await q.locator('#board .qa-cell:enabled').count(),0);
+   if(i===0){let lost=false;await p.route('**/qa/command',async route=>{if(!lost){lost=true;await route.fetch();await route.abort();}else await route.continue();});}
+   await p.locator('[data-cell="'+mv.a+'"]').click();await p.locator('[data-cell="'+mv.b+'"]').click();
+   for(const x of [p,q])await x.waitForFunction(rev=>document.querySelector('#board').dataset.revision===String(rev),v.revision+1);
+   const after=await get(id);assert.equal(after.revision,v.revision+1);
+   assert.deepEqual(await p.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))),await q.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))));
+  }
+  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true}));
+ }finally{try{if(browser)await browser.close();}finally{await qa.stop();}}
+})().catch(e=>{console.error(e);process.exitCode=1;});

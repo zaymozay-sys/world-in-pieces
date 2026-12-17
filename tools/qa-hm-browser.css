@@ -1,0 +1,9 @@
+#qa-connect {text-align:center;margin:8px auto 16px} #qa-connect input{max-width:16rem}
+#board .qa-cell{position:absolute;width:16.666667%;height:16.666667%;z-index:5;background:transparent;border:0;padding:0;min-height:0;box-shadow:none;cursor:pointer}
+#board .qa-cell:disabled{cursor:default;opacity:1}
+#board .qa-cell:focus-visible{outline:2px solid gold;outline-offset:-3px}
+#board .qa-cell[aria-pressed=true]{outline:2px solid gold;outline-offset:-4px}
+#board .tile{pointer-events:none}
+#qa-message{min-height:1.5em;text-align:center}
+#qa-faction{margin-top:8px} #spellbar button{min-width:0;overflow-wrap:anywhere}
+#turn-timer{display:block;text-align:center;min-height:1.3em}

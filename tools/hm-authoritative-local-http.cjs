@@ -3,7 +3,18 @@
 // One pre-created match, synthetic bearer tokens, in-memory record.
 const {createServer}=require('node:http'),{randomBytes}=require('node:crypto');
 const {createHMCoreCandidate}=require('./hm-authoritative-core.cjs');
-async function startLocalQA({profiles,seed=1,clock=Date.now}){
+const fs=require('node:fs'),path=require('node:path');
+const browserFiles=Object.freeze({
+ '/qa/browser':['tools/qa-hm-browser.html','text/html'],
+ '/qa/browser.css':['tools/qa-hm-browser.css','text/css'],
+ '/qa/browser.js':['js/qa-hm-browser.js','text/javascript'],
+ '/css/style.css':['css/style.css','text/css'],
+ '/css/battle-dock.css':['css/battle-dock.css','text/css'],
+ '/js/i18n.js':['js/i18n.js','text/javascript'],
+ '/js/gems.js':['js/gems.js','text/javascript'],
+ '/js/authoritative-live-qa.js':['js/authoritative-live-qa.js','text/javascript']
+});
+async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false}){
  const {rules,server:adapter}=createHMCoreCandidate(async id=>profiles[id]);
  let record=await adapter.create({matchId:'local-hm-qa',leftId:'qa-left',rightId:'qa-right',seed,nowMs:clock()});
  const tokens=Object.fromEntries(['qa-left','qa-right'].map(id=>[id,randomBytes(32).toString('hex')]));
@@ -15,6 +26,12 @@ async function startLocalQA({profiles,seed=1,clock=Date.now}){
  }
  const http=createServer(async(req,res)=>{
   try{
+   if(browser&&req.method==='GET'&&Object.hasOwn(browserFiles,req.url)){
+    const [file,mime]=browserFiles[req.url];
+    const data=fs.readFileSync(path.join(__dirname,'..',file));
+    res.writeHead(200,{'content-type':mime+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"});
+    return res.end(data);
+   }
    const auth=req.headers.authorization,actor=Object.keys(tokens).find(id=>auth==='Bearer '+tokens[id]);
    if(!actor)return send(res,401,{error:'unauthorized'});
    if(req.method==='GET'&&req.url==='/qa/view'){expiry(clock());return send(res,200,{view:adapter.view(record,actor)});}

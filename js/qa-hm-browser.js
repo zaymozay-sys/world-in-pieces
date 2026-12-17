@@ -1,0 +1,86 @@
+'use strict';
+// QA only: existing HM CSS/SVG; authoritative snapshots, no local combat or profile mutation.
+(()=>{
+ const $=id=>document.getElementById(id), board=$('board'), status=$('status'), bar=$('spellbar');
+ const names={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'};
+ const spells={strike:['Удар',strikeIcon],fire:['Огненный крест',fireIcon],lightning:['Шаровая молния',magicIcon],heal:['Целебный дождь',healIcon],tide:['Прилив',tideIcon],square:['Захват',squareIcon],transmute:['Превращение',transmuteIcon],pierce:['Выпад',pierceIcon],mirror:['Зеркало',mirrorIcon],sacrifice:['Жертва',sacrificeIcon],temper:['Закалка',furyIcon],fury:['Кулак ярости',furyIcon],chaos:['Хаос',chaosIcon]};
+ const targets=new Set(['fire','square','transmute','pierce','temper','chaos']);
+ let client=null,token='',running=false,connected=false,selection=null,aim=null,lastRevision=-1,epoch=0;
+ const other=s=>s==='left'?'right':'left';
+ const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry()&&!running);};
+ const msg=s=>{$('qa-message').textContent=s;};
+ function draw(){
+  const v=client?.view(); if(!v)return;
+  const mine=v.fighters[v.you], enabled=can();
+  board.dataset.revision=String(v.revision);board.dataset.ready=String(enabled);
+  board.classList.toggle('enemy-turn',!enabled);
+  status.textContent=v.result?(v.result.winner==='draw'?'Ничья':v.result.winner===v.you?'Победа':'Поражение'):!connected?'Нет связи — ввод заблокирован':client.retry()?'Подтверждение команды…':v.turn===v.you?'Ваш ход':'Ход соперника';
+  $('moves').textContent=v.revision;
+  const bg=document.createElement('div');bg.className='cell-bg';
+  for(let i=0;i<36;i++)bg.append(document.createElement('i'));
+  board.replaceChildren(bg);
+  for(let i=0;i<36;i++){
+   const t=v.board.typ[i],val=v.board.val[i],x=i%6,y=Math.floor(i/6);
+   if(t!==-1){
+    const tile=document.createElement('div');tile.className='tile no-anim'+(t===null?' veiled':'')+(selection===i?' selected':'');
+    if((x===0||x===5)&&(y===0||y===5))tile.classList.add('corner-'+(y===0?'t':'b')+(x===0?'l':'r'));
+    tile.style.transform='translate('+x*100+'%,'+y*100+'%)';
+    const gem=document.createElement('div');gem.className='gem';
+    if(t!==null)gem.innerHTML=GEM_SVG[GEM_TYPES[t]]+(val>1?'<span class="mult x'+val+'">x'+val+'</span>':'');
+    tile.append(gem);board.append(tile);
+   }
+   const b=document.createElement('button');b.type='button';b.className='qa-cell';b.dataset.cell=i;b.style.left=x*100/6+'%';b.style.top=y*100/6+'%';
+   b.setAttribute('aria-label','Клетка '+(y+1)+', '+(x+1)+': '+(t===null?'туман':t===-1?'пусто':GEM_NAMES[GEM_TYPES[t]]+' ×'+val));
+   b.setAttribute('aria-pressed',String(selection===i));b.disabled=!enabled;b.onclick=()=>pick(i);board.append(b);
+  }
+  for(const side of ['left','right']){
+   const actual=side==='left'?v.you:other(v.you),f=v.fighters[actual],el=$('fighter-'+side);
+   el.classList.toggle('active',v.turn===actual&&!v.result);el.classList.toggle('dead',f.hp===0);
+   el.innerHTML='<div class="name"></div><div class="badge"></div><div class="hpbar"><i></i></div><div class="hptext"></div><div class="counters"></div><p class="qa-effects"></p>';
+   el.querySelector('.name').textContent=side==='left'?'Вы':'Соперник';
+   el.querySelector('.badge').textContent=(names[f.faction]||'Герой')+' · уровень '+f.level;
+   el.querySelector('.hpbar i').style.width=100*f.hp/f.max+'%';
+   el.querySelector('.hptext').textContent=f.hp+' / '+f.max;
+   for(const k of GEM_TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=k;d.innerHTML=GEM_SVG[k]+'<b></b>';d.querySelector('b').textContent=f.counts?.[k]??0;el.querySelector('.counters').append(d);}
+   el.querySelector('.qa-effects').textContent='Заряд: '+(f.charge??0)+(f.poison?' · Яд: '+f.poison.turns+' ход.':'')+(f.ward?' · Щит: '+f.ward:'');
+  }
+  bar.replaceChildren();
+  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);draw();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
+  const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
+  $('qa-cancel').disabled=!enabled||(!aim&&selection===null);
+ }
+ function pick(i){
+  if(!can())return;const v=client.view();
+  if(aim){const a=aim;aim=null;selection=null;return send(a.kind,a.kind==='cast'?{spell:a.spell,cell:i}:{cell:i});}
+  if(selection===i){selection=null;draw();return;}
+  if(selection!==null&&Math.abs(Math.floor(selection/6)-Math.floor(i/6))+Math.abs(selection%6-i%6)===1){const a=selection;selection=null;send('swap',{a,b:i});return;}
+  selection=v.board.typ[i]===-1?null:i;draw();
+ }
+ function accept(v){
+  const out=client.receive(v);if(!out.ok)throw Error(out.reason);
+  if(v.revision!==lastRevision){selection=null;aim=null;lastRevision=v.revision;}
+ }
+ async function request(path,command){
+  const res=await fetch('/qa/'+path,{headers:{Authorization:'Bearer '+token,...(command?{'Content-Type':'application/json'}:{})},...(command?{method:'POST',body:JSON.stringify(command)}:{})});
+  if(![200,409].includes(res.status))throw Error('HTTP '+res.status);
+  return res.json();
+ }
+ async function sync(){
+  if(running||!token)return;const e=epoch;running=true;
+  try{
+   const pending=client?.retry(),data=await request(pending?'command':'view',pending);
+   if(e!==epoch)return;
+   if(!client){const v=data.view;client=AuthoritativeLiveQA.create({matchId:v.matchId,ruleId:v.ruleId,you:v.you,newRequestId:()=>crypto.randomUUID()});}
+   if(pending){if(!client.receipt(data.receipt))throw Error('receipt');msg(data.receipt.ok?'Команда подтверждена':'Команда отклонена: '+data.receipt.reason);}
+   accept(data.view);connected=true;
+  }catch{connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');}
+  finally{if(e===epoch){running=false;draw();}}
+ }
+ function send(kind,payload){if(!can())return;const cmd=client.command(kind,payload);if(!cmd)return;msg('Отправка команды…');draw();void sync();}
+ $('qa-connect').onsubmit=e=>{e.preventDefault();if(running||client)return;token=$('qa-token').value.trim();if(!token)return;$('qa-token').value='';$('qa-connect').hidden=true;$('qa-sync').disabled=false;void sync();};
+ $('qa-sync').onclick=()=>void sync();
+ $('qa-cancel').onclick=()=>{selection=null;aim=null;msg('Выбор отменён');draw();};
+ $('qa-faction').onclick=()=>{if(!can())return;selection=null;const f=client.view().fighters[client.view().you];if(f.faction==='elf'){aim={kind:'faction'};msg('Выберите клетку для Дикого роста');draw();}else{aim=null;send('faction',{});}};
+ setInterval(()=>void sync(),500);
+ setInterval(()=>{const v=client?.view();$('turn-timer').textContent=v&&!v.result&&Number.isFinite(v.deadlineMs)?'До конца хода: '+Math.max(0,Math.ceil((v.deadlineMs-Date.now())/1000))+' с':'';},200);
+})();
