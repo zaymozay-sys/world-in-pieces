@@ -38,10 +38,27 @@ const clone=x=>JSON.parse(JSON.stringify(x));
   hero.charge=0;for(const f of Object.values(s.fighters)){f.stats.cunning=0;f.stats.venom=0;}
   const before=clone(s),cmd={side,revision:0,spell:'tide'},out=rules.cast(s,cmd,1001);assert.ok(out.ok,out.reason);
   const cost=N.spellCost(hero,'tide'),t=out.events.find(e=>e.kind==='tide');assert.ok(t.from!==t.to&&t.from!==3&&t.to!==3);
-  let raw=0;for(const e of out.events.filter(e=>e.kind==='wave')){
+  // Independent identity model: carry whole tile objects rather than the
+  // production resolver's parallel marker array.
+  const board=before.board.typ.map((type,i)=>type<0?null:{type:type===t.from?t.to:type,value:before.board.val[i],changed:type===t.from});
+  const expected={sapphire:0,ruby:0,emerald:0,onyx:0},names=['sapphire','ruby','emerald','onyx'];
+  const collect=N.tideCollector();let raw=0;for(const e of out.events.filter(e=>e.kind==='wave')){
+   const typ=board.map(x=>x?.type??-1),val=board.map(x=>x?.value??0),bon=Engine.matchWave(typ,val,3);
+   assert.ok(bon);
+   const grant=collect(typ,val,Array.from(bon,(x,i)=>board[i]?.changed?0:x),3,false);
+   const cells=Array.from(bon,(x,i)=>x?i:-1).filter(i=>i>=0);
+   assert.deepEqual(e.cells.map(c=>c.index),cells);
+   for(const c of e.cells){
+    const tile=board[c.index];assert.equal(c.recolored,tile.changed);assert.equal(c.type,names[tile.type]);assert.equal(c.value,tile.value);
+    expected[c.type]+=tile.type===3?tile.value*bon[c.index]:grant[c.index];
+    board[c.index]=null;
+   }
+   for(let col=0;col<6;col++){const tiles=[];for(let row=0;row<6;row++)if(board[row*6+col])tiles.push(board[row*6+col]);for(let row=5;row>=0;row--)board[row*6+col]=tiles.pop()||null;}
+   for(let row=0;row<6;row++){const tiles=board.slice(row*6,row*6+6).filter(Boolean);for(let col=5;col>=0;col--)board[row*6+col]=tiles.pop()||null;}
    for(const c of e.cells)if(c.type!=='onyx'&&!c.recolored&&!c.blocked)raw+=c.value*Math.min(2,c.bonus);
    waves++;
   }
+  for(const k of names)assert.equal(out.state.fighters[side].counts[k]-hero.counts[k]+(k==='onyx'?0:cost),expected[k],'actual mana must match independent identity oracle');
   const sum=f=>['ruby','sapphire','emerald'].reduce((n,k)=>n+f.counts[k],0),earned=sum(out.state.fighters[side])-sum(hero)+3*cost;
   assert.ok(earned>=0&&earned<=Math.min(40,Math.min(raw,24)+Math.floor(Math.max(0,raw-24)/2)));
   assert.deepEqual(s,before);assert.deepEqual(out.state.fighters[side].bag,{});
