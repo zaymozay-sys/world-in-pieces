@@ -71,7 +71,8 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
  return Object.freeze({url:'http://127.0.0.1:'+http.address().port,tokens,matchId:record.matchId,ruleId:rules.ruleId,stop:()=>new Promise((resolve,reject)=>http.close(err=>{try{store?.close();}catch(e){return reject(e);}if(err)reject(err);else resolve();}))});
 }
 // Separate loopback lobby fixture; no public cookies or real login.
-async function startLobbyQA({profiles,clock=Date.now}){
+async function startLobbyQA({profiles,clock=Date.now,tacticalProfile=null}){
+ if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Invalid tactical profile');
  const {createMatchmakingQA}=require('./hm-authoritative-matchmaking.cjs');
  const tokens=Object.fromEntries(Object.keys(profiles).map(id=>[id,randomBytes(32).toString('hex')]));
  let origin,service;
@@ -96,7 +97,7 @@ async function startLobbyQA({profiles,clock=Date.now}){
  });
  await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(0,'127.0.0.1',resolve);});
  origin='http://127.0.0.1:'+http.address().port;
- service=createMatchmakingQA({origin,clock,identify:async t=>Object.keys(tokens).find(id=>tokens[id]===t),loadTrustedProfile:async id=>profiles[id]});
+ service=createMatchmakingQA({origin,clock,tacticalProfile,identify:async t=>Object.keys(tokens).find(id=>tokens[id]===t),loadTrustedProfile:async id=>profiles[id]});
  return Object.freeze({url:origin,tokens,stop:()=>new Promise(resolve=>http.close(resolve))});
 }
 module.exports={startLocalQA,startLobbyQA,browserFiles};

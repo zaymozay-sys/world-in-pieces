@@ -7,11 +7,13 @@ const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(id);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const fail=(status,reason)=>({status,body:{reason}});
 const ok=body=>({status:200,body});
-function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null}={}){
+function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null,tacticalProfile=null}={}){
+ if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||storage||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)))throw Error('Tactical matchmaking is loopback memory QA only');
+ const candidate=load=>tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(load,tacticalProfile):createHMCoreCandidate(load);
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
  const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map(),history=new Map();
  if(storage&&typeof storage.transact!=='function')throw Error('Invalid QA storage');
- const restored=createHMCoreCandidate(async()=>{throw Error('No profile reload');});
+ const restored=candidate(async()=>{throw Error('No profile reload');});
  function snapshot(){return {version:1,queue:[...queue],invites:[...invites],rooms:[...rooms].map(([id,r])=>[id,r.record]),byAccount:[...byAccount],history:[...history]};}
  function restore(s){
   if(!s||s.version!==1||!['queue','invites','rooms','byAccount'].every(k=>Array.isArray(s[k])))throw Error('Invalid QA snapshot');
@@ -88,7 +90,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(a===b||byAccount.has(a)||byAccount.has(b)||rooms.size>=128)return false;
   // Pin both server-owned loadouts for this match. No client card or level.
   const profiles=new Map([[a,pa],[b,pb]]);
-  const {rules,server}=createHMCoreCandidate(async id=>profiles.get(id));
+  const {rules,server}=candidate(async id=>profiles.get(id));
   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
   rooms.set(matchId,{rules,server,record});byAccount.set(a,matchId);byAccount.set(b,matchId);
@@ -128,7 +130,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    const previous=room.record.matchId;
    // Build the fresh room before dropping the old binding; failure leaves old match intact.
    const profiles=new Map([[other,pa],[actor,pb]]);
-   const {rules,server}=createHMCoreCandidate(async id=>profiles.get(id));
+   const {rules,server}=candidate(async id=>profiles.get(id));
    const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
    // Reverse the previous sides rather than giving the proposer a fixed side.
    const leftId=room.record.players.right,rightId=room.record.players.left;
