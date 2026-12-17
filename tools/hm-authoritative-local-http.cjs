@@ -14,7 +14,7 @@ const browserFiles=Object.freeze({
  '/js/gems.js':['js/gems.js','text/javascript'],
  '/js/authoritative-live-qa.js':['js/authoritative-live-qa.js','text/javascript']
 });
-async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,database=null}){
+async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,database=null,testCommitHook=null}){
  const {rules,server:adapter}=createHMCoreCandidate(async id=>profiles[id]);
  const store=database?require('./hm-authoritative-qa-store.cjs').openQAStore(database):null;
  let record,tokens=null,hashes=null;
@@ -28,7 +28,9 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
   }
  }catch(e){store?.close();throw e;}
  function commit(next){
+  if(testCommitHook)testCommitHook('before',next.state.revision);
   if(store)store.commit(record.state.revision,next);
+  if(testCommitHook)testCommitHook('after',next.state.revision);
   record=next;
  }
  function send(res,status,data){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(data));}
