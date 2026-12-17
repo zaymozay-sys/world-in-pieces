@@ -11,6 +11,7 @@ on:
       - 'tests/hm-combat-parity.test.cjs'
       - 'tests/hm-native-venom.test.cjs'
       - 'tests/hm-native-factions-tide.test.cjs'
+      - 'tests/hm-equipped-spells.test.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -30,3 +31,4 @@ jobs:
       - run: node tests/hm-combat-parity.test.cjs
       - run: node tests/hm-native-venom.test.cjs
       - run: node tests/hm-native-factions-tide.test.cjs
+      - run: node tests/hm-equipped-spells.test.cjs
