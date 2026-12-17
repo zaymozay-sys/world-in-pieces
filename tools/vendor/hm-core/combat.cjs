@@ -1,7 +1,7 @@
 'use strict';
 const {createElixirs}=require('./elixirs.cjs');
 // Extracted from WIP combat.js; explicit per-match dependencies.
-function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elixirs = createElixirs(), tierFor } = {}) {
+function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elixirs = createElixirs(), tierFor, qaAdjustDamage = null } = {}) {
   if (!balance || typeof random !== 'function') throw new TypeError('balance and random are required');
   const fields = ["abilities","abilityStones","mobEarlyCost","mobCostMul","mobStones","mobStartStones","damage","magic","weaponPerks","faction","initiative","petMagic","enemyBag","mobHold","mobEffectTurns","mobWantBonus","mobIntelMin","mobIntelMax","invalid","danger","consumables","hero"];
   const deepFreeze = value => {
@@ -258,6 +258,7 @@ function createCombat({ balance, random, caps = { block: 50, cunning: 30 }, elix
       out.absorbed = take; out.amount = amount;
       if (amount <= 0) return out;
     }
+    if(qaAdjustDamage){amount=qaAdjustDamage(attacker,target,amount);out.amount=amount;}
     const hpBefore = target.hp;
     out.revived = loseHp(target, amount);
     // 2.0.9: Отрава (бонус комплекта): с шансом venom% удар отравляет цель — в начале каждого из её ходов она теряет урон яда

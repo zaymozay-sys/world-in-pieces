@@ -23,3 +23,6 @@
 6. Actual two-computer test on isolated VPS, real authentication, then separate release decision. No automatic merge, production deployment or rating activation.
 
 This is a corrective record, not a new implementation or an assertion of complete audit of all historical decisions.
+
+## First offline integration candidate
+Pinned PSR tactical primitives copied to HM QA, with a guarded separate offline rule ID, flat and HM color progression configurations. Existing HM combat RNG, native poison and Tide are retained, default core unchanged. Optional ordinary-hit adjustment in QA vendor combat; rune identity carried in swap, compaction, Chaos and Wind, direct removal defuses, no extra reward. Initial 800 activation fixtures at all levels verify targets, free timer, determinism and native poison. CI pending. No HTTP/protocol/UI exposure. Wind threshold, rune expiry/damage and real battle balance require further dedicated tests; do not treat candidate numbers as approved. No production changes.

@@ -1,5 +1,6 @@
 'use strict';
 // HM QA fork of pinned ef89f8b battle controller. Native HM mastery and approved Tide are retained.
+const Tactical=require('./hm-tactical-rules.cjs');
 const {nativeCombat:Native}=require('./hm-authoritative-card.cjs');
 const Engine=require('./vendor/hm-core/engine.cjs');
 const {createBattleRng,restoreBattleRng}=require('./vendor/hm-core/rng.cjs');
@@ -17,16 +18,32 @@ function validBoard(b){
   return b&&Array.isArray(b.typ)&&Array.isArray(b.val)&&b.typ.length===36&&b.val.length===36&&b.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?b.val[i]===0:[1,3,5].includes(b.val[i])));
 }
 function adjacent(a,b){return integer(a,0,35)&&integer(b,0,35)&&Math.abs(Math.floor(a/6)-Math.floor(b/6))+Math.abs(a%6-b%6)===1;}
-function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false}={}){
+function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false,tactical=null}={}){
   if(!balance||!balance.board||!balance.magic||!balance.faction)throw new TypeError('Missing battle rules');
   const B=copy(balance),F=copy(factions),ch=B.board.multiplierChance;
   if(!ch||![ch.x3,ch.x5].every(x=>Number.isFinite(x)&&x>=0)||ch.x3+ch.x5>1)throw new TypeError('Invalid board chances');
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  const combat=rng=>({...createCombat({balance:B,random:rng.next,caps}),tickPoison:Native.tickPoison,finishAction:Native.finishAction});
+  if(tactical&&(!['flat','progress'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
+  const round=n=>Math.round(n*1000)/1000;
+  const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
+  const adjust=(a,t,n)=>{
+    if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;}
+    n+=a.qaRuneBonus||0;
+    if(t.qaVow){const x=Tactical.guardVow(t.qaVow,n,cfg(t));t.qaVow=x.vow;n=x.damage;}
+    return n;
+  };
+  const combat=rng=>({...createCombat({balance:B,random:rng.next,caps,qaAdjustDamage:tactical?adjust:null}),tickPoison:Native.tickPoison,finishAction:Native.finishAction});
+  const runeView=b=>b.typ.map((type,i)=>type<0?null:{id:i,type,value:b.val[i],...(b.runes?.[i]?{rune:b.runes[i]}:{})});
+  const saveRunes=(b,x)=>{b.runes=x.map(t=>t?.rune??null);};
+  const compactRunes=(b,axis)=>{for(const [a,z] of Engine.compactMoves(b.typ,axis)){b.typ[z]=b.typ[a];b.val[z]=b.val[a];b.typ[a]=-1;b.val[a]=0;b.runes[z]=b.runes[a];b.runes[a]=null;}};
+  function runeDamage(b,bon,side,f,events){
+    const x=Tactical.runeWave(runeView(b),bon,side);saveRunes(b,x.board);f.qaRuneBonus=x.bonus;
+    if(x.triggered||x.defused)events.push({kind:'rune-wave',side,triggered:x.triggered,defused:x.defused,bonus:x.bonus,resonated:x.resonated});
+  }
   function fill(board,rng){
-    board.typ.fill(-1);board.val.fill(0);
+    board.typ.fill(-1);board.val.fill(0);if(tactical)board.runes=Array(36).fill(null);
     Engine.fillEmpty(board.typ,board.val,rng.next,ch,TYPES.length);
     if(Engine.bonusMap(board.typ)||!Engine.hasMoves(board.typ)||board.typ.includes(-1))throw new Error('Board generation failed');
   }
@@ -48,6 +65,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const b=board?copy(board):{typ:Array(36).fill(-1),val:Array(36).fill(0)};
     if(!validBoard(b))throw new TypeError('Invalid board');
     if(board){if(Engine.bonusMap(b.typ)||!Engine.hasMoves(b.typ))throw new TypeError('Initial board must be settled and playable');}else fill(b,rng);
+    if(tactical)b.runes=Array(36).fill(null);
     const state={version:VERSION,ruleId,board:b,fighters,turn,revision:0,moves:0,result:null,rng:rng.snapshot()};
     if(monstersEnabled){state.lockCol=null;state.veiled=[];const events=[];if(turn==='right'){startMonster(state,c,rng,events);if(!state.result&&fighters.right.hp<=0)advanceMonsterMode(state,'right',c,rng,events);}state.initialEvents=events;state.rng=rng.snapshot();}
     if(penaltiesEnabled||timerEnabled)state.streaks={left:{invalid:0,skips:0},right:{invalid:0,skips:0}};
@@ -65,7 +83,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const winner=(monstersEnabled?cDefeated(state.fighters.right):state.fighters.right.hp<=0)?'left':state.fighters.left.hp<=0?'right':null;
     if(winner){state.result={winner,reason:'hp'};events.push({kind:'end',...state.result});return true;}return false;
   }
-  function wave(state,side,c,events,cascadeMult=1,isTide=false,recolored=null){
+  function wave(state,side,c,events,cascadeMult=1,isTide=false,recolored=null,wind=false){
     const {typ,val}=state.board,f=state.fighters[side],target=state.fighters[other(side)];
     let extra=false,step=0;const gained={};
     const collectTide=isTide?c.tideCollector():null;
@@ -75,6 +93,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       for(const [a,b] of Engine.compactMoves(typ,axis)){
         moves.push({from:a,to:b,type:typ[a],value:val[a]});
         typ[b]=typ[a];val[b]=val[a];
+        if(tactical){state.board.runes[b]=state.board.runes[a];state.board.runes[a]=null;}
         if(recolored){recolored[b]=recolored[a];recolored[a]=false;}
         typ[a]=-1;val[a]=0;
       }
@@ -95,12 +114,14 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
         if(typ[k]===3||f.magic)dmg+=amount;
         maxBonus=Math.max(maxBonus,bon[k]);
       }
-      if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
+      if(charge&&!wind)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(maxBonus>1)extra=true;
       const waveEvent={kind:'wave',side,step,cells,maxBonus,damageStones:dmg};events.push(waveEvent);
       if(monstersEnabled&&side==='right'&&f.ability==='clone')c.addSpores(f,cells.reduce((sum,k)=>sum+k.value*k.bonus,0));
+      if(tactical)runeDamage(state.board,bon,side,f,events);
       if(dmg>0){const hit=hitWithItems(c,f,victim(state,side,c),dmg,false,undefined,Engine.cascadeMultiplier(typ,3,cascadeMult)*(f.magic?(f.stormMult||B.magic.lightning.mult):1));events.push({kind:'hit',side,target:other(side),hit});}
-      for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(recolored)recolored[cell.index]=false;}
+      if(tactical)delete f.qaRuneBonus;
+      for(const cell of cells){typ[cell.index]=-1;val[cell.index]=0;if(tactical)state.board.runes[cell.index]=null;if(recolored)recolored[cell.index]=false;}
       waveEvent.down=compactWave('down');waveEvent.right=compactWave('right');
       if(finish(state,events)||monstersEnabled&&side==='right'&&f.hp<=0)return extra;
     }
@@ -123,6 +144,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const next=copy(state),rng=restoreBattleRng(next.rng),c=combat(rng),events=[{kind:'swap',side,a,b,moves:[{from:a,to:b,type:state.board.typ[a],value:state.board.val[a]},{from:b,to:a,type:state.board.typ[b],value:state.board.val[b]}].filter(m=>m.type>=0)}];
     const {typ,val}=next.board;
     [typ[a],typ[b]]=[typ[b],typ[a]];[val[a],val[b]]=[val[b],val[a]];
+    if(tactical)[next.board.runes[a],next.board.runes[b]]=[next.board.runes[b],next.board.runes[a]];
     next.moves++;next.revision++;if(next.streaks){next.streaks[side].invalid=0;next.streaks[side].skips=0;}if(side==='left')clearHeroEffects(next);
     const extra=wave(next,side,c,events),f=next.fighters[side];
     if(spellsEnabled&&f.magic)f.magicCommitted=true;
@@ -139,6 +161,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       const end=c.finishAction(f,extra);
       if(end.extra&&!(monstersEnabled&&side==='right'&&f.hp<=0))events.push({kind:'extra',side,haste:end.haste});
       else {
+        if(tactical){f.qaVow=Tactical.tickVow(f.qaVow);f.qaUsed=false;saveRunes(next.board,Tactical.tickRunes(runeView(next.board),side));}
         c.clearTurnEndBuffs(f);if(items)items.endTurn(f);f.magic=false;f.magicPaid=0;f.magicFree=false;f.stormMult=0;if(spellsEnabled){f.magicCommitted=false;f.prepUsed={};}Native.masteryGrowthEndTurn(f);
         if(monstersEnabled){advanceMonsterMode(next,side,c,rng,events);return;}
         next.turn=other(side);const incoming=next.fighters[next.turn];if(items)items.beginTurn(incoming);incoming.turnNo=(incoming.turnNo||0)+1;
@@ -325,8 +348,8 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     let cascadeMult=1,recolored=null;
     if(spell==='chaos'){
       const indices=enemyChaos?typ.flatMap((k,i)=>k>=0?[i]:[]):picks;
-      const tiles=indices.map(i=>[typ[i],val[i]]);
-      const place=perm=>indices.forEach((i,n)=>{[typ[i],val[i]]=perm[n];});
+      const tiles=indices.map(i=>[typ[i],val[i],...(tactical?[next.board.runes[i]]:[])]);
+      const place=perm=>indices.forEach((i,n)=>{[typ[i],val[i]]=perm[n];if(tactical)next.board.runes[i]=perm[n][2];});
       const shuffle=arr=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng.next()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;};
       let best;
       if(enemyChaos){
@@ -367,9 +390,10 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       for(const k of picks){const type=TYPES[typ[k]],value=val[k];if(side==='left'&&target.ability==='wisp'&&value<3)continue;if(typ[k]===3)obs+=value;if(area.collect){f.counts[type]+=value;if(type===home)charge+=value;}}
       if(charge)f.charge=Math.min(B.faction.charge,(f.charge||0)+charge);
       if(shape!=='point'){const hit=hitWithItems(c,f,victim(next,side,c),damageRule.fixed+obs,false,undefined,damageRule.mult);events.push({kind:'hit',side,target:other(side),hit});}
-      for(const k of picks){typ[k]=-1;val[k]=0;}
+      // Direct destruction defuses marks; resonance requires a collected wave.
+      for(const k of picks){typ[k]=-1;val[k]=0;if(tactical)next.board.runes[k]=null;}
       events.push({kind:'area',side,shape,cells:picks,collect:area.collect});
-      if(!finish(next,events)){Engine.gravity(typ,val);Engine.shiftRight(typ,val);}
+      if(!finish(next,events)){if(tactical){compactRunes(next.board,'down');compactRunes(next.board,'right');}else{Engine.gravity(typ,val);Engine.shiftRight(typ,val);}}
       cascadeMult=area.cascadeMult;
     }
     if(monstersEnabled&&side==='left'&&(!free||['chaos','pierce'].includes(spell))){if(!free)clearHeroEffects(next);else next.veiled=[];}
@@ -378,7 +402,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     next.rng=rng.snapshot();
     return {ok:true,state:next,events};
   }
-  function factionAbility(state,{side,revision,cell}={}){
+  function factionAbility(state,{side,revision,cell,dir,cells}={}){
     const reject=reason=>({ok:false,reason,state,events:[]});
     if(!state||state.version!==VERSION||state.ruleId!==ruleId)throw new TypeError('Unsupported battle state');
     if(state.result)return reject('battle-ended');
@@ -389,9 +413,27 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const old=state.fighters[side],fac=Object.hasOwn(F,old.faction)?F[old.faction]:null,id=fac?.ability?.id;
     if(!['banner','venom','hammer','growth'].includes(id))return reject('no-faction-ability');
     if(!Number.isFinite(old.charge)||old.charge<B.faction.charge)return reject('insufficient-charge');
-    if(id==='growth'&&!Native.masteryGrowthReady(old,Native.factionMastery(old.level)))return reject('growth-already-used');
-    if(id==='growth'&&(!integer(cell,0,35)||state.board.typ[cell]<0))return reject('invalid-cell');
+    if(!tactical&&id==='growth'&&!Native.masteryGrowthReady(old,Native.factionMastery(old.level)))return reject('growth-already-used');
+    if(!tactical&&id==='growth'&&(!integer(cell,0,35)||state.board.typ[cell]<0))return reject('invalid-cell');
     const next=copy(state),f=next.fighters[side],foe=next.fighters[other(side)],rng=restoreBattleRng(next.rng),c=combat(rng),{typ,val}=next.board,events=[{kind:'faction',side,ability:id}];
+    if(tactical){
+      if(id==='hammer'?(!Array.isArray(cells)||cell!==undefined||dir!==undefined):id==='growth'?(cells!==undefined||!integer(cell,0,35)||![-1,1].includes(dir)):(cell!==undefined||dir!==undefined||cells!==undefined))return reject('invalid-target-shape');
+      if(id!=='venom'){
+        if(f.qaUsed)return reject('faction-used');
+        if(id==='banner'){const vow=Tactical.armVow(f.qaVow,f.max,cfg(f));if(!vow)return reject('vow-active');f.qaVow=vow;events[0].ability='vow';}
+        if(id==='hammer'){const b=Tactical.runeSeal(runeView(next.board),cells,side,c.power(f),foe.max,cfg(f));if(!b)return reject('invalid-runes');saveRunes(next.board,b);events[0].ability='resonance';}
+        if(id==='growth'){
+          const b=Tactical.wind(runeView(next.board),cell,dir);if(!b)return reject('invalid-wind');
+          next.board.typ=b.map(t=>t?.type??-1);next.board.val=b.map(t=>t?.value??0);saveRunes(next.board,b);
+          f.charge=0;f.qaUsed=true;next.revision++;events[0].ability='wind';
+          if(Engine.bonusMap(next.board.typ)){if(f.magic)f.magicCommitted=true;wave(next,side,c,events,1,false,null,true);}
+          const threshold=tactical==='progress'&&f.level<51?5:4;
+          if(!next.result&&events.some(e=>e.kind==='wave'&&e.cells.some(c=>c.bonus>=threshold-2))&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
+          completeAction(next,side,c,rng,events,false,false);next.rng=rng.snapshot();return {ok:true,state:next,events};
+        }
+        f.charge=0;f.qaUsed=true;next.revision++;next.rng=rng.snapshot();return {ok:true,state:next,events};
+      }
+    }
     f.charge=0;next.revision++;
     const mastery=Native.factionMastery(f.level,{hammerRegion:true,growthCap:15,growthGate:true});
     if(id==='banner')f.buffs.push({kind:'banner',pct:mastery.bannerPct,turns:B.faction.banner.turns,masteryRetain:!!mastery.bannerRetainExtra});
