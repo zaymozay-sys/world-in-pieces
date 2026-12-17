@@ -59,3 +59,6 @@ CI 50123194703 browser/adapter/PostgreSQL passed (32 lobby commands, 3 abilities
 
 ## Input stability follow-up
 CI 50124283982 failed browser at first selection assertion, all eight other jobs passed. Prior CI 50123194703 succeeded. New input handler uses native button click for taps and keyboard, only captures after drag threshold, avoids synthesizing tap on pointerup; selection DOM preservation retained. Test explicitly focuses active player window, alternates pointer and keyboard, logs last input events on missing first selection; no retries or bypass. Three independent lobby runs required. Exact root cause still unproven. No stage deployment until browser acceptance succeeds. No rule or balance changes.
+
+## Empty-cell swap mismatch
+Latest browser run 50125820126 failed first lobby pass despite actual focused click delivery. Inspection identified concrete mismatch: vendor Engine.legalMoves includes swaps with exactly one empty endpoint; QA UI discarded empty initial selection. Removed the empty restriction, kept hidden cell restriction, added deterministic reachable empty-first regression with cancellation and keyboard confirmation. Previous traces lacked cell type, so not claiming every past failure has same cause. No combat rule change. Await CI.

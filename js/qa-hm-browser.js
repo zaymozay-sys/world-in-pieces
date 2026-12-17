@@ -127,7 +127,7 @@
   suppressClick=false;drag=null;
   if(!can()||aim||e.button!==0||!e.isPrimary)return;
   const cell=e.target.closest('.qa-cell');if(!cell)return;
-  const i=Number(cell.dataset.cell);if(client.view().board.typ[i]===-1)return;
+  const i=Number(cell.dataset.cell);if(client.view().board.typ[i]===null)return;
   drag={id:e.pointerId,i,x:e.clientX,y:e.clientY,revision:client.view().revision,moved:false};
  });
  board.addEventListener('pointermove',e=>{
@@ -158,7 +158,8 @@
   if(aim){const a=aim;aim=null;selection=null;return send(a.kind,a.kind==='cast'?{spell:a.spell,cell:i}:{cell:i});}
   if(selection===i){selection=null;updateSelection();return;}
   if(selection!==null&&Math.abs(Math.floor(selection/6)-Math.floor(i/6))+Math.abs(selection%6-i%6)===1){const a=selection;selection=null;send('swap',{a,b:i});return;}
-  selection=v.board.typ[i]===-1?null:i;updateSelection();
+  // Empty cells are legal swap endpoints in HM. Allow either order.
+  selection=v.board.typ[i]===null?null:i;updateSelection();
  }
  function accept(v){
   const out=client.receive(v);if(!out.ok)throw Error(out.reason);

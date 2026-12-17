@@ -26,6 +26,7 @@ on:
       - 'tests/hm-tactical-protocol.test.cjs'
       - 'tests/hm-tactical-browser.e2e.cjs'
       - 'tests/hm-tactical-lobby.e2e.cjs'
+      - 'tests/hm-empty-swap.e2e.cjs'
       - 'tests/hm-tactical-postgres.test.cjs'
       - 'tests/hm-tactical-crash.test.cjs'
       - 'tests/hm-tactical-stage.test.cjs'
@@ -92,6 +93,7 @@ jobs:
       - run: node tests/hm-authoritative-network.e2e.cjs
       - run: node tests/hm-authoritative-rematch.e2e.cjs
       - run: node tests/hm-tactical-browser.e2e.cjs
+      - run: node tests/hm-empty-swap.e2e.cjs
       - run: |
           for attempt in 1 2 3; do
             echo "Tactical lobby acceptance $attempt/3"

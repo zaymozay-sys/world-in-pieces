@@ -47,7 +47,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     const keyboard=step%2===0;
     const firstCell=p.locator('.qa-cell[data-cell="'+m.a+'"]'),secondCell=p.locator('.qa-cell[data-cell="'+m.b+'"]');
     const firstNode=await firstCell.elementHandle();if(keyboard){await firstCell.focus();await firstCell.press('Enter');}else await firstCell.click();
-    try{await p.waitForFunction(i=>document.querySelector('.qa-cell[data-cell="'+i+'"]').getAttribute('aria-pressed')==='true',m.a,{timeout:1500});}catch(e){console.error('TACTICAL_INPUT_TRACE',JSON.stringify(await p.evaluate(()=>({trace:window.qaInputTrace,active:document.activeElement?.dataset?.cell,selected:[...document.querySelectorAll('.qa-cell[aria-pressed=true]')].map(x=>x.dataset.cell),focused:document.hasFocus(),revision:document.querySelector('#board').dataset.revision}))));throw e;}
+    try{await p.waitForFunction(i=>document.querySelector('.qa-cell[data-cell="'+i+'"]').getAttribute('aria-pressed')==='true',m.a,{timeout:1500});}catch(e){console.error('TACTICAL_INPUT_TRACE',JSON.stringify(await p.evaluate(()=>({trace:window.qaInputTrace,active:document.activeElement?.dataset?.cell,cellLabel:document.activeElement?.getAttribute('aria-label'),selected:[...document.querySelectorAll('.qa-cell[aria-pressed=true]')].map(x=>x.dataset.cell),focused:document.hasFocus(),revision:document.querySelector('#board').dataset.revision}))));throw e;}
     assert.equal(await firstNode.evaluate(el=>el.isConnected),true,'aiming must preserve focusable board node');
     if(keyboard){await secondCell.focus();await secondCell.press('Enter');}else await secondCell.click();
     await Promise.all([ready(pages[x],rev+1),ready(pages[y],rev+1)]);commands++;
