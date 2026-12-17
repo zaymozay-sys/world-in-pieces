@@ -7,3 +7,10 @@
 #qa-message{min-height:1.5em;text-align:center}
 #qa-faction{margin-top:8px} #spellbar button{min-width:0;overflow-wrap:anywhere}
 #turn-timer{display:block;text-align:center;min-height:1.3em}
+
+body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fixed no-repeat}
+#board{background-image:url('/art/gems/board.webp');background-size:cover;background-position:center;touch-action:none}
+#board .cell-bg i{background:rgba(10,11,14,.34);border-color:rgba(230,220,200,.1)}
+#board .gem img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.fighter .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#spellbar img.magic-icon{object-fit:contain}

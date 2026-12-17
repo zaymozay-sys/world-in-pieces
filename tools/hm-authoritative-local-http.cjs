@@ -4,7 +4,9 @@
 const {createServer}=require('node:http'),{randomBytes}=require('node:crypto');
 const {createHMCoreCandidate}=require('./hm-authoritative-core.cjs');
 const fs=require('node:fs'),path=require('node:path');
+const artFiles=["art/gems/board.webp","art/gems/emerald.webp","art/gems/onyx.webp","art/gems/ruby.webp","art/gems/sapphire.webp","art/heroes/dwarf-m-portrait.webp","art/heroes/elf-m-portrait.webp","art/heroes/human-m-portrait.webp","art/heroes/lizard-m-portrait.webp","art/spells/chaos.webp","art/spells/fire.webp","art/spells/fury.webp","art/spells/heal.webp","art/spells/lightning.webp","art/spells/mirror.webp","art/spells/pierce.webp","art/spells/sacrifice.webp","art/spells/square.webp","art/spells/strike.webp","art/spells/temper.webp","art/spells/tide.webp","art/spells/transmute.webp","art/ui/bg-arena.webp"];
 const browserFiles=Object.freeze({
+ ...Object.fromEntries(artFiles.map(file=>['/'+file,[file,'image/webp']])) ,
  '/qa/browser':['tools/qa-hm-browser.html','text/html'],
  '/qa/browser.css':['tools/qa-hm-browser.css','text/css'],
  '/qa/browser.js':['js/qa-hm-browser.js','text/javascript'],
@@ -44,7 +46,7 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
    if(browser&&req.method==='GET'&&Object.hasOwn(browserFiles,req.url)){
     const [file,mime]=browserFiles[req.url];
     const data=fs.readFileSync(path.join(__dirname,'..',file));
-    res.writeHead(200,{'content-type':mime+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"});
+    res.writeHead(200,{'content-type':mime.startsWith('image/')?mime:mime+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"});
     return res.end(data);
    }
    const auth=req.headers.authorization,actor=store?store.actor(auth,hashes):Object.keys(tokens).find(id=>auth==='Bearer '+tokens[id]);

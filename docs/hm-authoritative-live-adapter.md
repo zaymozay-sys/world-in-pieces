@@ -26,3 +26,6 @@ CI 50094484272 passed both the browser and eight adapter suites. Optional loopba
 
 ## Persistence acceptance and crash candidate
 CI 50095639538 passed all persistence checks (12 graceful restarts, 10 commands/retries/conflicts) and browser regression. New subprocess test terminates with SIGKILL immediately before SQLite commit and immediately after commit but before HTTP response. Compares both resumed player views and retry receipt with uninterrupted reference, then continues play. Internal QA-only commit hook is injected by test, never from HTTP. CI pending. Does not model power loss or production deployment.
+
+## Native art and pointer input candidate
+Existing WebP assets for board, gems, faction portraits, arena background and available spells are served via exact loopback allowlist; no new illustrations. Synthetic QA portraits use a fixed male faction illustration, not a real profile's gender. Drag/swipe sends one server swap; clicks and keyboard buttons remain; revision changes cancel stale gesture. Browser test now checks image decoding and drag command alongside previous scenarios. No production game.js hookup, full animations, or gear portrait integration. CI pending.

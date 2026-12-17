@@ -5,7 +5,10 @@
  const names={human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'};
  const spells={strike:['Удар',strikeIcon],fire:['Огненный крест',fireIcon],lightning:['Шаровая молния',magicIcon],heal:['Целебный дождь',healIcon],tide:['Прилив',tideIcon],square:['Захват',squareIcon],transmute:['Превращение',transmuteIcon],pierce:['Выпад',pierceIcon],mirror:['Зеркало',mirrorIcon],sacrifice:['Жертва',sacrificeIcon],temper:['Закалка',furyIcon],fury:['Кулак ярости',furyIcon],chaos:['Хаос',chaosIcon]};
  const targets=new Set(['fire','square','transmute','pierce','temper','chaos']);
- let client=null,token='',running=false,connected=false,selection=null,aim=null,lastRevision=-1,epoch=0;
+ let client=null,token='',running=false,connected=false,selection=null,aim=null,lastRevision=-1,epoch=0,drag=null,suppressClick=false;
+ const art=new Set(["art/gems/board.webp","art/gems/emerald.webp","art/gems/onyx.webp","art/gems/ruby.webp","art/gems/sapphire.webp","art/heroes/dwarf-m-portrait.webp","art/heroes/elf-m-portrait.webp","art/heroes/human-m-portrait.webp","art/heroes/lizard-m-portrait.webp","art/spells/chaos.webp","art/spells/fire.webp","art/spells/fury.webp","art/spells/heal.webp","art/spells/lightning.webp","art/spells/mirror.webp","art/spells/pierce.webp","art/spells/sacrifice.webp","art/spells/square.webp","art/spells/strike.webp","art/spells/temper.webp","art/spells/tide.webp","art/spells/transmute.webp","art/ui/bg-arena.webp"]);
+ function artImage(key,alt=''){const path='art/'+key+'.webp';if(!art.has(path))return null;const img=document.createElement('img');img.src='/'+path;img.alt=alt;img.draggable=false;return img;}
+ function gemArt(gem,type){const img=artImage('gems/'+type);if(img)gem.append(img);else gem.innerHTML=GEM_SVG[type];}
  const other=s=>s==='left'?'right':'left';
  const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry());};
  const msg=s=>{$('qa-message').textContent=s;};
@@ -26,7 +29,7 @@
     if((x===0||x===5)&&(y===0||y===5))tile.classList.add('corner-'+(y===0?'t':'b')+(x===0?'l':'r'));
     tile.style.transform='translate('+x*100+'%,'+y*100+'%)';
     const gem=document.createElement('div');gem.className='gem';
-    if(t!==null)gem.innerHTML=GEM_SVG[GEM_TYPES[t]]+(val>1?'<span class="mult x'+val+'">x'+val+'</span>':'');
+    if(t!==null){gemArt(gem,GEM_TYPES[t]);if(val>1){const mult=document.createElement('span');mult.className='mult x'+val;mult.textContent='x'+val;gem.append(mult);}}
     tile.append(gem);board.append(tile);
    }
    const b=document.createElement('button');b.type='button';b.className='qa-cell';b.dataset.cell=i;b.style.left=x*100/6+'%';b.style.top=y*100/6+'%';
@@ -36,7 +39,8 @@
   for(const side of ['left','right']){
    const actual=side==='left'?v.you:other(v.you),f=v.fighters[actual],el=$('fighter-'+side);
    el.classList.toggle('active',v.turn===actual&&!v.result);el.classList.toggle('dead',f.hp===0);
-   el.innerHTML='<div class="name"></div><div class="badge"></div><div class="hpbar"><i></i></div><div class="hptext"></div><div class="counters"></div><p class="qa-effects"></p>';
+   el.innerHTML='<div class="avatar"></div><div class="name"></div><div class="badge"></div><div class="hpbar"><i></i></div><div class="hptext"></div><div class="counters"></div><p class="qa-effects"></p>';
+   const portrait=artImage('heroes/'+f.faction+'-m-portrait',names[f.faction]||'Герой');if(portrait)el.querySelector('.avatar').append(portrait);
    el.querySelector('.name').textContent=side==='left'?'Вы':'Соперник';
    el.querySelector('.badge').textContent=(names[f.faction]||'Герой')+' · уровень '+f.level;
    el.querySelector('.hpbar i').style.width=100*f.hp/f.max+'%';
@@ -45,10 +49,36 @@
    el.querySelector('.qa-effects').textContent='Заряд: '+(f.charge??0)+(f.poison?' · Яд: '+f.poison.turns+' ход.':'')+(f.ward?' · Щит: '+f.ward:'');
   }
   bar.replaceChildren();
-  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);draw();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
+  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;const artIcon=artImage('spells/'+k);if(artIcon){artIcon.className='magic-icon';b.append(artIcon);}else b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);draw();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
   const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
   $('qa-cancel').disabled=!enabled||(!aim&&selection===null);
  }
+ // Swipe/drag only emits an ordinary server swap, never changes local state.
+ board.addEventListener('pointerdown',e=>{
+  suppressClick=false;
+  if(!can()||aim||e.button!==0)return;
+  const cell=e.target.closest('.qa-cell');if(!cell)return;
+  const i=Number(cell.dataset.cell);if(client.view().board.typ[i]===-1)return;
+  drag={id:e.pointerId,i,x:e.clientX,y:e.clientY,revision:client.view().revision};
+  board.setPointerCapture(e.pointerId);
+ });
+ board.addEventListener('pointercancel',()=>{drag=null;suppressClick=false;});
+ board.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const d=drag;drag=null;
+  if(board.hasPointerCapture(e.pointerId))board.releasePointerCapture(e.pointerId);
+  const dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<board.getBoundingClientRect().width/6*.35){
+   // Capture retargets click to board; perform the original tap exactly once.
+   suppressClick=true;if(can()&&client.view().revision===d.revision)pick(d.i);return;
+  }
+  suppressClick=true;
+  if(!can()||client.view().revision!==d.revision)return;
+  const x=d.i%6+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0),y=Math.floor(d.i/6)+(Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy));
+  if(x<0||x>=6||y<0||y>=6)return;
+  selection=null;send('swap',{a:d.i,b:y*6+x});
+ });
+ board.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
  function pick(i){
   if(!can())return;const v=client.view();
   if(aim){const a=aim;aim=null;selection=null;return send(a.kind,a.kind==='cast'?{spell:a.spell,cell:i}:{cell:i});}

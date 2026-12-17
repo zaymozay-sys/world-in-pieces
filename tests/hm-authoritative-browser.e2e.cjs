@@ -10,6 +10,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    const p=pages[id]=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
    await p.goto(qa.url+'/qa/browser');await p.locator('#qa-token').fill(qa.tokens[id]);await p.locator('#qa-connect button').click();await p.waitForFunction(()=>document.querySelector('#board').dataset.revision==='0');
    assert.equal(await p.locator('#board .qa-cell').count(),36);assert.equal(await p.locator('#spellbar [data-spell=fire]').count(),1);
+   await p.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.avatar img,#board .gem img,#spellbar img')];return imgs.length>2&&imgs.every(i=>i.complete&&i.naturalWidth>0);});
   }
   const get=async id=>(await (await fetch(qa.url+'/qa/view',{headers:{Authorization:'Bearer '+qa.tokens[id]}})).json()).view;
   for(let i=0;i<4;i++){
@@ -17,11 +18,14 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    const mv=E.legalMoves(v.board.typ)[0];assert.ok(mv);await p.waitForFunction(()=>document.querySelector('#board').dataset.ready==='true');
    assert.equal(await q.locator('#board .qa-cell:enabled').count(),0);
    if(i===0){let lost=false;await p.route('**/qa/command',async route=>{if(!lost){lost=true;await route.fetch();await route.abort();}else await route.continue();});}
-   await p.locator('[data-cell="'+mv.a+'"]').click();await p.locator('[data-cell="'+mv.b+'"]').click();
+   if(i===1){
+    const a=await p.locator('[data-cell="'+mv.a+'"]').boundingBox(),b=await p.locator('[data-cell="'+mv.b+'"]').boundingBox();
+    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});await p.mouse.up();
+   }else{await p.locator('[data-cell="'+mv.a+'"]').click();await p.locator('[data-cell="'+mv.b+'"]').click();}
    for(const x of [p,q])await x.waitForFunction(rev=>document.querySelector('#board').dataset.revision===String(rev),v.revision+1);
    const after=await get(id);assert.equal(after.revision,v.revision+1);
    assert.deepEqual(await p.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))),await q.locator('#board .qa-cell').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label'))));
   }
-  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true}));
+  assert.deepEqual(errors,[]);console.log('HM_BROWSER_QA '+JSON.stringify({twoContexts:true,mobile:true,commands:4,droppedResponse:true,serverSnapshots:true,legacyGameUntouched:true,artLoaded:true,drag:true}));
  }finally{try{if(browser)await browser.close();}finally{await qa.stop();}}
 })().catch(e=>{console.error(e);process.exitCode=1;});
