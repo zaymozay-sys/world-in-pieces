@@ -30,6 +30,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    await Promise.all([ready(pages[x],1),ready(pages[y],1)]);
    assert.deepEqual((await get(x)).board,(await get(y)).board);
   }
-  assert.deepEqual(errors,[]);console.log('HM_LOBBY_BROWSER_QA '+JSON.stringify({contexts:4,queue:true,inviteLink:true,matches:2,commands:2}));
+  // Refresh without retaining bearer keys in persistent browser storage.
+  const before=await get('a');await a.reload();await a.locator('#qa-token').fill(qa.tokens.a);await a.locator('#qa-connect button').click();await ready(a,before.revision);
+  assert.deepEqual(await get('a'),before);
+  assert.equal(await a.locator('#board').getAttribute('data-animation-count'),null);
+  assert.deepEqual(await a.locator('#board .qa-cell').evaluateAll(x=>x.map(y=>y.getAttribute('aria-label'))),await b.locator('#board .qa-cell').evaluateAll(x=>x.map(y=>y.getAttribute('aria-label'))));
+  assert.deepEqual(errors,[]);console.log('HM_LOBBY_BROWSER_QA '+JSON.stringify({contexts:4,queue:true,inviteLink:true,matches:2,commands:2,refreshResume:true}));
  }finally{try{if(browser)await browser.close();}finally{await qa.stop();}}
 })().catch(e=>{console.error(e);process.exitCode=1;});

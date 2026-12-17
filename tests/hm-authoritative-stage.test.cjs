@@ -6,20 +6,33 @@ const {startStageQA}=require('../tools/hm-authoritative-stage.cjs'),{openMatchPG
  const origin='https://qa.example.test',tokens={a:'a'.repeat(64),b:'b'.repeat(64)};
  const accounts=Object.entries(tokens).map(([id,t])=>({id,tokenHash:createHash('sha256').update(t).digest('hex'),profile:{level:31,faction:id==='a'?'human':'dwarf',gear:{}}}));
  const start=()=>startStageQA({pool,origin,accounts,clock:()=>now,tickMs:50});
+ // Node fetch normalizes Host to URL authority; use raw HTTP to model proxy forwarding.
+ function raw(route,headers={},input){
+  return new Promise((resolve,reject)=>{
+   const request=require('node:http').request(qa.url+route,{method:input===undefined?'GET':'POST',headers:{Host:'qa.example.test',...headers},timeout:5000},res=>{
+    let body='';res.setEncoding('utf8');res.on('data',chunk=>body+=chunk);res.on('error',reject);res.on('end',()=>resolve({status:res.statusCode,body}));
+   });
+   request.on('error',reject);request.on('timeout',()=>request.destroy(Error('timeout')));
+   request.end(input===undefined?undefined:JSON.stringify(input));
+  });
+ }
  async function req(id,route,input,extra={}){
-  const res=await fetch(qa.url+'/qa/hm/'+route,{method:input===undefined?'GET':'POST',headers:{Host:'qa.example.test',Authorization:'Bearer '+tokens[id],...(input===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...extra},...(input===undefined?{}:{body:JSON.stringify(input)})});return {status:res.status,...await res.json()};
+  const res=await raw('/qa/hm/'+route,{Authorization:'Bearer '+tokens[id],...(input===undefined?{}:{Origin:origin,'Content-Type':'application/json'}),...extra},input);
+  return {status:res.status,...JSON.parse(res.body)};
  }
  try{
   await openMatchPGQA(pool);await pool.query('UPDATE hm_match_qa.state SET revision=0,snapshot=$1::jsonb WHERE id=1',[JSON.stringify({version:1,queue:[],invites:[],rooms:[],byAccount:[]})]);
   qa=await start();
-  assert.equal((await req('a','status',undefined,{Host:'bad.test'})).status,403);
-  assert.equal((await req('a','status',undefined,{Authorization:'Bearer '+'0'.repeat(64)})).status,401);
-  assert.equal((await req('a','queue',{}, {Origin:'https://bad.test'})).status,403);
-  const html=await fetch(qa.url+'/qa/lobby',{headers:{Host:'qa.example.test'}});assert.equal(html.status,200);assert.match(await html.text(),/Найти соперника/);
+  assert.deepEqual(await req('a','status',undefined,{Host:'bad.test'}),{status:403,reason:'host'});
+  assert.deepEqual(await req('a','status',undefined,{Authorization:'Bearer '+'0'.repeat(64)}),{status:401,reason:'unauthorized'});
+  assert.deepEqual(await req('a','queue',{}, {Origin:'https://bad.test'}),{status:403,reason:'origin'});
+  const html=await raw('/qa/lobby');assert.equal(html.status,200);assert.match(html.body,/Найти соперника/);
   assert.equal((await req('a','queue',{})).state,'queued');assert.equal((await req('b','queue',{})).state,'matched');
   const {view:v}=await req('a','status'),id=v.turn===v.you?'a':'b',m=E.legalMoves(v.board.typ)[0];assert.ok(m);
   const cmd={v:2,matchId:v.matchId,revision:v.revision,requestId:'stage-1',kind:'swap',a:m.a,b:m.b};
   const applied=await req(id,'command',cmd);assert.equal(applied.status,200);
+  const rev=async()=>Number((await pool.query('SELECT revision FROM hm_match_qa.state WHERE id=1')).rows[0].revision);
+  const before=await rev();for(let i=0;i<5;i++)assert.equal((await req('a','status')).status,200);assert.equal(await rev(),before,'read-only polls must not rewrite state');
   await qa.stop();qa=null;qa=await start();
   assert.deepEqual(await req(id,'command',cmd),applied);
   now=applied.view.deadlineMs;

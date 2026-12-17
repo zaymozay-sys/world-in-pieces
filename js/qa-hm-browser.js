@@ -126,7 +126,7 @@
    if(lobbyMode&&!pending){
     connected=true;
     if(data.state)lobbyState(data);else if(data.reason){$('qa-lobby-error').textContent='Ошибка: '+data.reason;return;}
-    if(!data.view){if(client){client=null;lastRevision=-1;selection=null;aim=null;board.replaceChildren();delete board.dataset.revision;}return;}
+    if(!data.view){if(client){client=null;lastRevision=-1;selection=null;aim=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';delete board.dataset.animationCount;delete board.dataset.animatedRevision;}return;}
    }
    if(!client){const v=data.view;client=AuthoritativeLiveQA.create({matchId:v.matchId,ruleId:v.ruleId,you:v.you,newRequestId:()=>crypto.randomUUID()});}
    const update=accept(data.view);
@@ -135,7 +135,7 @@
    if(lobbyMode&&data.view?.result)lobbyState({state:'finished'});
    if(wasConnected&&update.animate&&before)transition=before;
   }catch(err){connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave'])$(id).disabled=true;}
-   if(!client&&err.message==='HTTP 401'){token='';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный тестовый ключ.');}}
+   if(err.message==='HTTP 401'){token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
   finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
  }
  function queueAction(kind,payload={}){if(!lobbyMode||!connected||lobbyAction||client?.retry())return;$('qa-lobby-error').textContent='';lobbyAction={kind,payload};void sync();}
