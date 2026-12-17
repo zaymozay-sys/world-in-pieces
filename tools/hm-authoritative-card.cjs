@@ -26,4 +26,4 @@ function assembleCard(profile){
 }
 // QA explicitly excludes the current browser's unlockAll debug flag.
 const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
-module.exports={assembleCard,coreConfig,nativeCombat:Combat};
+module.exports={assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes};
