@@ -7,7 +7,7 @@ const ctx=vm.createContext({_t:s=>s,console});
 for(const file of ['tiers','balance','hero','items','factions','stones','runes']){
  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx,{filename:file+'.js',timeout:5000});
 }
-const {Hero,Gear,Factions,Runes}=vm.runInContext('({Hero,Gear,Factions,Runes})',ctx);
+const {Hero,Gear,Factions,Runes,Balance}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance})',ctx);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const allowed=['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos'];
 function assembleCard(profile){
@@ -21,7 +21,9 @@ function assembleCard(profile){
  const stats=Gear.combine(Gear.combine(Gear.stats(gear),innate),Runes.bonusForGear(gear));
  const base=Hero.baseHp(level),max=base+stats.health;
  const spells=profile.spells??[];
- if(!Array.isArray(spells)||new Set(spells).size!==spells.length||spells.length>Hero.spellSlots(level)||spells.some(k=>!allowed.includes(k)||!Hero.isSpellUnlocked(k,level)))throw Error('Invalid spell loadout');
+ if(!Array.isArray(spells)||new Set(spells).size!==spells.length||spells.length>Hero.spellSlots(level)||spells.some(k=>!allowed.includes(k)||level<(Balance.spellUnlock[k]||1)))throw Error('Invalid spell loadout');
  return clone({level,tier:Hero.tierFor(level),faction,gear,innate,stats,base,max,hp:max,dmg:Hero.dmgMult(level),weaponPerk:Gear.weaponPerk(gear)||null,spells:[...new Set(['strike',...spells])],counts:{ruby:0,sapphire:0,emerald:0,onyx:0},bag:{},buffs:[],charge:0,magic:false,haste:false});
 }
-module.exports={assembleCard};
+// QA explicitly excludes the current browser's unlockAll debug flag.
+const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
+module.exports={assembleCard,coreConfig};
