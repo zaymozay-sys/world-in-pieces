@@ -30,10 +30,11 @@ const AuthoritativeLiveQA=(()=>{
    if(!state||state.revision<minRevision||state.result||state.turn!==you||pending||!types.includes(kind)||!object(payload))return null;
    // HM-specific targets require an explicit rule descriptor. No legacy
    // "end", "result", local hash, profile snapshot or client damage allowed.
-   const allowed={swap:['a','b'],cast:['spell','cell','from','to'],faction:['cells','cell','dir'],item:['key']}[kind];
+   const allowed={swap:['a','b'],cast:['spell','cell','from','to'],faction:ruleId.startsWith('hm-authoritative-qa-core')?['cell']:['cells','cell','dir'],item:['key']}[kind];
    if(Object.keys(payload).some(k=>!allowed.includes(k)))return null;
    if(kind==='swap'&&(!int(payload.a,0,35)||!int(payload.b,0,35)||Math.abs(Math.floor(payload.a/6)-Math.floor(payload.b/6))+Math.abs(payload.a%6-payload.b%6)!==1))return null;
    if(kind==='cast'&&!validId(payload.spell))return null;
+   if(ruleId.startsWith('hm-authoritative-qa-core')&&payload.spell==='tide'&&(payload.from!==undefined||payload.to!==undefined))return null;
    if(kind==='item'&&(typeof payload.key!=='string'||! /^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(payload.key)))return null;
    if(payload.cell!==undefined&&!int(payload.cell,0,35))return null;
    if(payload.cells!==undefined&&(!Array.isArray(payload.cells)||payload.cells.length<1||payload.cells.length>2||payload.cells.some(x=>!int(x,0,35))||new Set(payload.cells).size!==payload.cells.length))return null;
@@ -46,7 +47,7 @@ const AuthoritativeLiveQA=(()=>{
   function receipt(r){
    if(!pending||!object(r)||r.matchId!==matchId||r.requestId!==pending.requestId||typeof r.ok!=='boolean')return false;
    if(r.ok&&(!int(r.committedRevision,pending.revision+1,Number.MAX_SAFE_INTEGER)))return false;
-   if(!r.ok&&!['stale-revision','invalid-command','wrong-turn','battle-ended','request-id-conflict','deadline-expired'].includes(r.reason))return false;
+   if(!r.ok&&!['stale-revision','invalid-command','wrong-turn','battle-ended','request-id-conflict','deadline-expired','invalid-cells','locked-cell','no-match','unsupported-spell','spell-not-equipped','spell-locked','lightning-committed','lightning-active','preparation-unavailable','insufficient-stones','invalid-cell','no-target','full-health','wrong-dominant-color','no-faction','invalid-tide','unchanged-layout','factions-disabled','no-faction-ability','insufficient-charge','growth-already-used','items-disabled'].includes(r.reason))return false;
    if(r.ok)minRevision=Math.max(minRevision,r.committedRevision);
    else if(r.reason==='stale-revision')minRevision=Math.max(minRevision,pending.revision+1);
    pending=null;return true;
