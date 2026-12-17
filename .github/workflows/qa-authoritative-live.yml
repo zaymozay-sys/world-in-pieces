@@ -6,6 +6,7 @@ on:
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
       - 'tests/hm-authoritative-security.test.cjs'
+      - 'tests/hm-authoritative-effects.test.cjs'
       - 'tests/hm-authoritative-rating.test.cjs'
       - 'tests/hm-authoritative-rematch.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
@@ -47,6 +48,7 @@ jobs:
       - run: node tests/authoritative-live-qa.test.js
       - run: node tests/hm-authoritative-server.test.cjs
       - run: node tests/hm-authoritative-security.test.cjs
+      - run: node tests/hm-authoritative-effects.test.cjs
       - run: node tests/hm-authoritative-rating.test.cjs
       - run: node tests/hm-authoritative-core.test.cjs
       - run: node tests/hm-combat-parity.test.cjs

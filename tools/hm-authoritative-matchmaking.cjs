@@ -39,8 +39,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  function expire(room,now){
   const state=room.record.state;
   if(state.result||now<state.clock.deadlineMs)return;
-  const out=room.rules.expireTurn(state,{side:state.turn,revision:state.revision},now);
-  if(out.ok)room.record={...room.record,state:clone(out.state)};
+  const out=room.server.expire(room.record,now);
+  if(out.ok)room.record=out.record;
  }
  // Retain only compact completed summaries. No raw combat state, tokens or rating.
  function summary(record){

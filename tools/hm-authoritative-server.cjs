@@ -31,6 +31,6 @@ function createServerAdapter({rules,protocol,loadProfile}={}){
   const out=protocol.apply(record,actor,JSON.stringify({...cmd,v:1}),nowMs);
   return {...out,receipt:{ok:out.ok,matchId:record.matchId,requestId:cmd.requestId,...(out.ok?{committedRevision:out.committedRevision}:{reason:out.reason})},...(out.ok?{view:view(out.record,actor)}:{})};
  }
- return Object.freeze({create,view,apply});
+ return Object.freeze({create,view,apply,expire:(record,now)=>protocol.expire(record,record.state.revision,now)});
 }
 module.exports={createServerAdapter};

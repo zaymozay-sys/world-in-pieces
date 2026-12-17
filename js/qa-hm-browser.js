@@ -15,6 +15,24 @@
  const other=s=>s==='left'?'right':'left';
  const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry());};
  const msg=s=>{$('qa-message').textContent=s;};
+ let effectTimer=null;
+ function showEffects(v){
+  if(v.effects?.revision!==v.revision)return;
+  const events=v.effects.events,notice=$('qa-effect-notice');
+  const label=e=>e.kind==='spell'||e.kind==='spell-cancel'?(spells[e.spell]?.[0]||'Магия')+(e.kind==='spell-cancel'?' — отмена':''):e.kind==='faction'?({banner:'Боевой стяг',hammer:'Рунный молот',growth:'Дикий рост',venom:'Ядовитый укус'})[e.ability]:({extra:'Дополнительный ход',timeout:'Время вышло',poison:'Действие яда',heal:'Исцеление',end:v.result?.winner==='draw'?'Ничья':v.result?.winner===v.you?'Победа':'Поражение', 'invalid-swap':'Ошибка хода'})[e.kind];
+  const waves=events.filter(e=>e.kind==='wave');
+  const titles=events.map(label).filter(Boolean);
+  if(waves.length>1)titles.push('Каскад ×'+waves.length);
+  notice.textContent=[...new Set(titles)].join(' · ');
+  notice.dataset.effectRevision=String(v.revision);
+  notice.dataset.waves=String(waves.length);
+  notice.dataset.kinds=events.map(e=>e.kind).join(',');
+  if(effectTimer)clearTimeout(effectTimer);
+  effectTimer=setTimeout(()=>{notice.textContent='';},1600);
+  for(const [i,w] of waves.slice(0,4).entries())for(const cell of w.cells||[]){
+   const mark=document.createElement('i');mark.className='qa-wave-flash';mark.style.left=(cell%6)*100/6+'%';mark.style.top=Math.floor(cell/6)*100/6+'%';mark.style.animationDelay=i*130+'ms';board.append(mark);
+  }
+ }
  function draw(transition=null){
   const v=client?.view(); if(!v)return;
   const mine=v.fighters[v.you], enabled=can();
@@ -58,7 +76,7 @@
   }
   bar.replaceChildren();
   for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic';b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;const artIcon=artImage('spells/'+k);if(artIcon){artIcon.className='magic-icon';b.append(artIcon);}else b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);draw();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
-  if(transition){board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
+  if(transition){showEffects(v);board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
   const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
   $('qa-cancel').disabled=!enabled||(!aim&&selection===null);
  }

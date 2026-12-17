@@ -1,5 +1,6 @@
 'use strict';
 // Server-side protocol. Client input is only a small JSON command, never a battle snapshot.
+const {publicEffects}=require('../../hm-authoritative-effects.cjs');
 const PROTOCOL=1,MAX_BYTES=2048,MAX_RECEIPTS=256;
 const ID=/^[A-Za-z0-9_-]{1,80}$/;
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -68,6 +69,7 @@ function createProtocol(rules){
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left'),right:viewFighter(s.fighters.right,side==='right')},
       result:s.result?{winner:s.result.winner,reason:s.result.reason}:null,
+      ...(record.effects?.revision===s.revision?{effects:record.effects}:{}),
       streaks:s.streaks?{left:safeNumbers(s.streaks.left,['invalid','skips']),right:safeNumbers(s.streaks.right,['invalid','skips'])}:null};
   }
   function apply(record,actor,raw,nowMs){
@@ -85,14 +87,14 @@ function createProtocol(rules){
     const method={swap:'swap',cast:'cast',faction:'factionAbility',item:'useItem'}[cmd.kind];
     const r=rules[method](record.state,{...cmd.payload,side,revision:cmd.revision},nowMs);
     if(!r.ok)return fail(r.reason);
-    const next={...record,state:canonicalState(r.state),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)};
-    // Events remain on server: arbitrary internal events may reveal concealed tiles or other private data.
+    const next={...record,state:canonicalState(r.state),effects:publicEffects(record.state,r.state,r.events),receipts:[...record.receipts,{side,id:cmd.requestId,fingerprint,revision:r.state.revision}].slice(-MAX_RECEIPTS)};
+    // Raw events remain on server; only the bounded public descriptors are persisted.
     return {ok:true,duplicate:false,expectedRevision:record.state.revision,committedRevision:r.state.revision,record:next,view:view(next,actor)};
   }
   function expire(record,expectedRevision,nowMs){
     const r=rules.expireTurn(record.state,{side:record.state.turn,revision:expectedRevision},nowMs);
     if(!r.ok)return {ok:false,reason:r.reason,record};
-    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state)}};
+    return {ok:true,expectedRevision,committedRevision:r.state.revision,record:{...record,state:canonicalState(r.state),effects:publicEffects(record.state,r.state,r.events)}};
   }
   return Object.freeze({createMatch,view,apply,expire});
 }

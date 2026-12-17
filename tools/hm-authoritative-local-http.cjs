@@ -39,8 +39,8 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
  function send(res,status,data){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(data));}
  function expiry(now){
   if(record.state.result||now<record.state.clock.deadlineMs)return;
-  const r=rules.expireTurn(record.state,{side:record.state.turn,revision:record.state.revision},now);
-  if(r.ok)commit({...record,state:JSON.parse(JSON.stringify(r.state))});
+  const r=adapter.expire(record,now);
+  if(r.ok)commit(r.record);
  }
  const http=createServer(async(req,res)=>{
   try{
