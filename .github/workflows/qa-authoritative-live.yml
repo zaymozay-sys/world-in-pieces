@@ -6,6 +6,8 @@ on:
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
+      - 'tools/vendor/hm-core/**'
+      - 'tests/hm-authoritative-core.test.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -13,7 +15,7 @@ permissions:
 jobs:
   adapter:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +23,4 @@ jobs:
           node-version: '22'
       - run: node tests/authoritative-live-qa.test.js
       - run: node tests/hm-authoritative-server.test.cjs
+      - run: node tests/hm-authoritative-core.test.cjs
