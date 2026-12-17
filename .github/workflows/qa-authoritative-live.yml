@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'js/authoritative-live-qa.js'
+      - 'js/config.js'
+      - 'js/screens.js'
+      - 'tests/hm-authoritative-native-entry.e2e.cjs'
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
       - 'tests/hm-authoritative-security.test.cjs'
@@ -75,6 +78,7 @@ jobs:
       - run: node tests/hm-authoritative-lobby.e2e.cjs
       - run: node tests/hm-authoritative-network.e2e.cjs
       - run: node tests/hm-authoritative-rematch.e2e.cjs
+      - run: node tests/hm-authoritative-native-entry.e2e.cjs
 
   postgres:
     runs-on: ubuntu-latest
