@@ -7,7 +7,7 @@
  const targets=new Set(['fire','square','transmute','pierce','temper','chaos']);
  let client=null,token='',running=false,connected=false,selection=null,aim=null,lastRevision=-1,epoch=0;
  const other=s=>s==='left'?'right':'left';
- const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry()&&!running);};
+ const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry());};
  const msg=s=>{$('qa-message').textContent=s;};
  function draw(){
   const v=client?.view(); if(!v)return;
@@ -61,20 +61,21 @@
   if(v.revision!==lastRevision){selection=null;aim=null;lastRevision=v.revision;}
  }
  async function request(path,command){
-  const res=await fetch('/qa/'+path,{headers:{Authorization:'Bearer '+token,...(command?{'Content-Type':'application/json'}:{})},...(command?{method:'POST',body:JSON.stringify(command)}:{})});
+  const res=await fetch('/qa/'+path,{signal:AbortSignal.timeout(5000),headers:{Authorization:'Bearer '+token,...(command?{'Content-Type':'application/json'}:{})},...(command?{method:'POST',body:JSON.stringify(command)}:{})});
   if(![200,409].includes(res.status))throw Error('HTTP '+res.status);
   return res.json();
  }
  async function sync(){
-  if(running||!token)return;const e=epoch;running=true;
+  if(running||!token)return;const e=epoch,wasConnected=connected,wasRevision=lastRevision,wasPending=!!client?.retry();running=true;
   try{
    const pending=client?.retry(),data=await request(pending?'command':'view',pending);
    if(e!==epoch)return;
    if(!client){const v=data.view;client=AuthoritativeLiveQA.create({matchId:v.matchId,ruleId:v.ruleId,you:v.you,newRequestId:()=>crypto.randomUUID()});}
+   accept(data.view);
    if(pending){if(!client.receipt(data.receipt))throw Error('receipt');msg(data.receipt.ok?'Команда подтверждена':'Команда отклонена: '+data.receipt.reason);}
-   accept(data.view);connected=true;
-  }catch{connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');}
-  finally{if(e===epoch){running=false;draw();}}
+   connected=true;
+  }catch(err){connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(!client&&err.message==='HTTP 401'){token='';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный тестовый ключ.');}}
+  finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw();}}
  }
  function send(kind,payload){if(!can())return;const cmd=client.command(kind,payload);if(!cmd)return;msg('Отправка команды…');draw();void sync();}
  $('qa-connect').onsubmit=e=>{e.preventDefault();if(running||client)return;token=$('qa-token').value.trim();if(!token)return;$('qa-token').value='';$('qa-connect').hidden=true;$('qa-sync').disabled=false;void sync();};
