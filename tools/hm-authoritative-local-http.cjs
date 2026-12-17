@@ -1,6 +1,6 @@
 'use strict';
 // QA-only loopback transport. No external bind, real accounts or deployment.
-// One pre-created match, synthetic bearer tokens, in-memory record.
+// One pre-created match, synthetic bearer tokens, optional QA SQLite record.
 const {createServer}=require('node:http'),{randomBytes}=require('node:crypto');
 const {createHMCoreCandidate}=require('./hm-authoritative-core.cjs');
 const fs=require('node:fs'),path=require('node:path');
@@ -14,15 +14,28 @@ const browserFiles=Object.freeze({
  '/js/gems.js':['js/gems.js','text/javascript'],
  '/js/authoritative-live-qa.js':['js/authoritative-live-qa.js','text/javascript']
 });
-async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false}){
+async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,database=null}){
  const {rules,server:adapter}=createHMCoreCandidate(async id=>profiles[id]);
- let record=await adapter.create({matchId:'local-hm-qa',leftId:'qa-left',rightId:'qa-right',seed,nowMs:clock()});
- const tokens=Object.fromEntries(['qa-left','qa-right'].map(id=>[id,randomBytes(32).toString('hex')]));
+ const store=database?require('./hm-authoritative-qa-store.cjs').openQAStore(database):null;
+ let record,tokens=null,hashes=null;
+ try{
+  const saved=store?.load();
+  if(saved){record=saved.record;hashes=saved.hashes;if(record.state.ruleId!==rules.ruleId)throw Error('QA rule version mismatch');}
+  else{
+   record=await adapter.create({matchId:'local-hm-qa',leftId:'qa-left',rightId:'qa-right',seed,nowMs:clock()});
+   tokens=Object.fromEntries(['qa-left','qa-right'].map(id=>[id,randomBytes(32).toString('hex')]));
+   if(store){store.initialize(record,tokens);hashes=store.load().hashes;}
+  }
+ }catch(e){store?.close();throw e;}
+ function commit(next){
+  if(store)store.commit(record.state.revision,next);
+  record=next;
+ }
  function send(res,status,data){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(data));}
  function expiry(now){
   if(record.state.result||now<record.state.clock.deadlineMs)return;
   const r=rules.expireTurn(record.state,{side:record.state.turn,revision:record.state.revision},now);
-  if(r.ok)record={...record,state:JSON.parse(JSON.stringify(r.state))};
+  if(r.ok)commit({...record,state:JSON.parse(JSON.stringify(r.state))});
  }
  const http=createServer(async(req,res)=>{
   try{
@@ -32,20 +45,21 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false}){
     res.writeHead(200,{'content-type':mime+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"});
     return res.end(data);
    }
-   const auth=req.headers.authorization,actor=Object.keys(tokens).find(id=>auth==='Bearer '+tokens[id]);
+   const auth=req.headers.authorization,actor=store?store.actor(auth,hashes):Object.keys(tokens).find(id=>auth==='Bearer '+tokens[id]);
    if(!actor)return send(res,401,{error:'unauthorized'});
-   if(req.method==='GET'&&req.url==='/qa/view'){expiry(clock());return send(res,200,{view:adapter.view(record,actor)});}
+   if(req.method==='GET'&&req.url==='/qa/view'){if(store)record=store.load().record;expiry(clock());return send(res,200,{view:adapter.view(record,actor)});}
    if(req.method!=='POST'||req.url!=='/qa/command')return send(res,404,{error:'not-found'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>2048)return send(res,413,{error:'too-large'});chunks.push(chunk);}
+   if(store)record=store.load().record;
    const now=clock();expiry(now);
    // No await between record read and commit: same process serializes mutations.
    const out=adapter.apply(record,actor,Buffer.concat(chunks).toString('utf8'),now);
-   if(out.ok)record=out.record;
+   if(out.ok&&!out.duplicate)commit(out.record);
    return send(res,out.ok?200:409,{receipt:out.receipt||null,reason:out.reason||null,view:adapter.view(record,actor)});
   }catch{return send(res,500,{error:'internal'});}
  });
- await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(0,'127.0.0.1',resolve);});
- return Object.freeze({url:'http://127.0.0.1:'+http.address().port,tokens,matchId:record.matchId,ruleId:rules.ruleId,stop:()=>new Promise(resolve=>http.close(resolve))});
+ try{await new Promise((resolve,reject)=>{http.once('error',reject);http.listen(0,'127.0.0.1',resolve);});}catch(e){store?.close();throw e;}
+ return Object.freeze({url:'http://127.0.0.1:'+http.address().port,tokens,matchId:record.matchId,ruleId:rules.ruleId,stop:()=>new Promise((resolve,reject)=>http.close(err=>{try{store?.close();}catch(e){return reject(e);}if(err)reject(err);else resolve();}))});
 }
 module.exports={startLocalQA};
