@@ -15,6 +15,7 @@ on:
       - 'tests/hm-authoritative-local-http.test.cjs'
       - 'tests/hm-authoritative-persistence.test.cjs'
       - 'tests/hm-authoritative-crash.test.cjs'
+      - 'tests/hm-authoritative-matchmaking.test.cjs'
       - 'tools/qa-hm-browser.*'
       - 'js/qa-hm-browser.js'
       - 'tests/hm-authoritative-browser.e2e.cjs'
@@ -41,6 +42,7 @@ jobs:
       - run: node tests/hm-authoritative-local-http.test.cjs
       - run: node tests/hm-authoritative-persistence.test.cjs
       - run: node tests/hm-authoritative-crash.test.cjs
+      - run: node tests/hm-authoritative-matchmaking.test.cjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

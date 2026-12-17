@@ -1,0 +1,38 @@
+'use strict';
+const assert=require('node:assert/strict'),{createMatchmakingQA}=require('../tools/hm-authoritative-matchmaking.cjs'),E=require('../tools/vendor/hm-core/engine.cjs');
+(async()=>{
+ let now=1000,loads=0;
+ const ids=['a','b','c','d','e','f'],tokens=Object.fromEntries(ids.map((id,i)=>[id,(i+1).toString(16).repeat(64)]));
+ const accounts=new Map(Object.entries(tokens).map(([id,t])=>[t,id]));
+ const profiles={a:{level:31,faction:'human'},b:{level:33,faction:'dwarf'},c:{level:80,faction:'elf'},d:{level:81,faction:'lizard'},e:{level:30,faction:'elf'}};
+ const service=createMatchmakingQA({clock:()=>now,identify:async(token,game)=>{assert.equal(game,'hm');return accounts.get(token);},loadTrustedProfile:async id=>{loads++;return profiles[id]?{...profiles[id],gear:{}}:null;}});
+ function req(id,route,input={},overrides={}){const method=route==='status'?'GET':'POST';return service.request({method,path:'/qa/hm/'+route,headers:{cookie:'__Host-wip='+tokens[id],origin:'https://wipgame.ru','content-type':'application/json'},raw:JSON.stringify(input),...overrides});}
+ assert.equal((await req('a','queue',{}, {headers:{}})).status,403);
+ assert.equal((await req('a','status',{}, {headers:{}})).status,401);
+ assert.equal((await req('a','queue',{level:100,gear:{}})).status,400);assert.equal(loads,0);
+ assert.equal((await req('f','queue')).status,403);
+ assert.equal((await req('a','queue')).body.state,'queued');
+ assert.equal((await req('a','queue')).body.state,'queued');
+ assert.equal((await req('c','queue')).body.state,'queued');
+ assert.equal((await req('b','queue')).body.state,'matched');
+ const A=(await req('a','status')).body.view,B=(await req('b','status')).body.view;
+ assert.equal(A.matchId,B.matchId);assert.notEqual(A.you,B.you);assert.deepEqual(A.board,B.board);assert.equal(A.fighters[A.you].level,31);assert.equal(B.fighters[B.you].level,33);
+ assert.equal((await req('c','status')).body.state,'queued');
+ assert.equal((await req('a','invite')).status,409);
+ const id=A.turn===A.you?'a':'b',move=E.legalMoves(A.board.typ)[0];assert.ok(move);
+ const cmd={v:2,matchId:A.matchId,revision:A.revision,requestId:'move-1',kind:'swap',a:move.a,b:move.b};
+ assert.equal((await req('e','command',cmd)).status,409);
+ const results=await Promise.all([req(id,'command',cmd),req(id,'command',cmd)]);
+ assert.ok(results.every(x=>x.status===200));assert.deepEqual(results[0].body.receipt,results[1].body.receipt);assert.equal(results[1].body.view.revision,A.revision+1);
+ const inv=(await req('c','invite')).body;assert.equal(inv.state,'invited');
+ assert.equal((await req('c','accept',{code:inv.code})).status,409);
+ assert.equal((await req('e','accept',{code:inv.code})).body.reason,'level-gap');
+ assert.equal((await req('d','accept',{code:inv.code})).body.state,'matched');
+ assert.equal((await req('e','accept',{code:inv.code})).status,409);
+ assert.notEqual((await req('c','status')).body.view.matchId,A.matchId);
+ assert.equal((await req('a','leave')).status,409);
+ accounts.delete(tokens.a);assert.equal((await req('a','status')).status,401);
+ assert.equal((await req('e','queue')).body.state,'queued');now+=20001;assert.equal((await req('e','status')).body.state,'idle');
+ const invite=(await req('e','invite')).body;now+=300001;assert.equal((await req('e','status')).body.state,'idle');assert.equal((await req('f','accept',{code:invite.code})).status,409);
+ console.log('HM_MATCHMAKING_QA '+JSON.stringify({accounts:6,matches:2,serverProfile:true,levelGap:true,singleActive:true,concurrentRetry:true,inviteSingleUse:true,expiry:true,revocation:true,unrated:true}));
+})().catch(e=>{console.error(e);process.exitCode=1;});
