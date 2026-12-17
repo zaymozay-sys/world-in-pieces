@@ -7,9 +7,20 @@ const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(id);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const fail=(status,reason)=>({status,body:{reason}});
 const ok=body=>({status:200,body});
-function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru'}={}){
+function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null}={}){
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
  const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map();
+ if(storage&&typeof storage.transact!=='function')throw Error('Invalid QA storage');
+ const restored=createHMCoreCandidate(async()=>{throw Error('No profile reload');});
+ function snapshot(){return {version:1,queue:[...queue],invites:[...invites],rooms:[...rooms].map(([id,r])=>[id,r.record]),byAccount:[...byAccount]};}
+ function restore(s){
+  if(!s||s.version!==1||!['queue','invites','rooms','byAccount'].every(k=>Array.isArray(s[k])))throw Error('Invalid QA snapshot');
+  for(const m of [queue,invites,rooms,byAccount])m.clear();
+  for(const [id,r] of s.rooms){if(r.matchId!==id||r.state?.ruleId!==restored.rules.ruleId)throw Error('QA rule mismatch');rooms.set(id,{...restored,record:r});}
+  for(const [id,v] of s.queue)queue.set(id,v);
+  for(const [id,v] of s.invites)invites.set(id,v);
+  for(const [id,v] of s.byAccount){const r=rooms.get(v);if(!r||!Object.values(r.record.players).includes(id))throw Error('Invalid QA account binding');byAccount.set(id,v);}
+ }
  let serial=Promise.resolve();
  const run=fn=>{const p=serial.then(fn);serial=p.catch(()=>{});return p;};
  function clean(now){
@@ -111,7 +122,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   let input={};
   if(method==='POST'){if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail(413,'size');try{input=JSON.parse(raw);}catch{return fail(400,'json');}if(!input||Object.getPrototypeOf(input)!==Object.prototype)return fail(400,'invalid-input');}
   try{
-   return await run(async()=>{const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');return dispatch(actor,route,input);});
+   return await run(async()=>{const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');if(!storage)return dispatch(actor,route,input);
+    return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};});});
   }catch{return fail(503,'unavailable');}
  }
  return Object.freeze({request});

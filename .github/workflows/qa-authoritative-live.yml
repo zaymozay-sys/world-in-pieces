@@ -6,6 +6,8 @@ on:
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
+      - 'tools/hm-authoritative-pg-qa.sql'
+      - 'tests/hm-authoritative-postgres.test.cjs'
       - 'tools/vendor/hm-core/**'
       - 'tests/hm-authoritative-core.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
@@ -56,3 +58,30 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/hm-authoritative-browser.e2e.cjs
       - run: node tests/hm-authoritative-lobby.e2e.cjs
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hm_qa_test
+          POSTGRES_PASSWORD: qa_ci_only
+          POSTGRES_DB: hm_qa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hm_qa_test -d hm_qa_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HM_QA_DATABASE_URL: postgresql://hm_qa_test:qa_ci_only@127.0.0.1:5432/hm_qa_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix server
+      - run: node tests/hm-authoritative-postgres.test.cjs
