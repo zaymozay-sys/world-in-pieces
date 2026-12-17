@@ -13,7 +13,7 @@ const AuthoritativeLiveQA=(()=>{
  const types=['swap','cast','faction','item'];
  function create({matchId,ruleId,you,newRequestId}={}){
   if(!validId(matchId)||!validId(ruleId)||!side(you)||typeof newRequestId!=='function')throw Error('Invalid binding');
-  let state=null,pending=null;
+  let state=null,pending=null,minRevision=0;
   function receive(v){
    if(!object(v)||v.v!==2||v.matchId!==matchId||v.ruleId!==ruleId||v.you!==you||!int(v.revision,0,Number.MAX_SAFE_INTEGER)||!side(v.turn)||!object(v.board)||!Array.isArray(v.board.typ)||!Array.isArray(v.board.val)||v.board.typ.length!==36||v.board.val.length!==36)return {ok:false,reason:'invalid-view'};
    // HM may conceal enemy cells. Do not infer the hidden value.
@@ -22,12 +22,12 @@ const AuthoritativeLiveQA=(()=>{
    if(v.result!=null&&(!object(v.result)||![you,other(you),'draw'].includes(v.result.winner)))return {ok:false,reason:'invalid-result'};
    if(state&&v.revision<state.revision)return {ok:false,reason:'stale-view'};
    const gap=!!state&&v.revision>state.revision+1;
-   const initial=!state;
+   const initial=!state,consecutive=!!state&&v.revision===state.revision+1;
    state=clone(v);
-   return {ok:true,gap,initial,animate:!initial&&!gap};
+   return {ok:true,gap,initial,animate:consecutive};
   }
   function command(kind,payload={}){
-   if(!state||state.result||state.turn!==you||pending||!types.includes(kind)||!object(payload))return null;
+   if(!state||state.revision<minRevision||state.result||state.turn!==you||pending||!types.includes(kind)||!object(payload))return null;
    // HM-specific targets require an explicit rule descriptor. No legacy
    // "end", "result", local hash, profile snapshot or client damage allowed.
    const allowed={swap:['a','b'],cast:['spell','cell','from','to'],faction:['cells','cell','dir'],item:['key']}[kind];
@@ -47,6 +47,8 @@ const AuthoritativeLiveQA=(()=>{
    if(!pending||!object(r)||r.matchId!==matchId||r.requestId!==pending.requestId||typeof r.ok!=='boolean')return false;
    if(r.ok&&(!int(r.committedRevision,pending.revision+1,Number.MAX_SAFE_INTEGER)))return false;
    if(!r.ok&&!['stale-revision','invalid-command','wrong-turn','battle-ended','request-id-conflict','deadline-expired'].includes(r.reason))return false;
+   if(r.ok)minRevision=Math.max(minRevision,r.committedRevision);
+   else if(r.reason==='stale-revision')minRevision=Math.max(minRevision,pending.revision+1);
    pending=null;return true;
   }
   return Object.freeze({receive,command,receipt,retry:()=>pending?clone(pending):null,view:()=>state?clone(state):null});
