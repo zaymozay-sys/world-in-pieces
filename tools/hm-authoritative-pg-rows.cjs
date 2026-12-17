@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=req
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tacticalStores=new WeakMap();
 const tacticalStoreMatches=(store,profile)=>tacticalStores.get(store)===profile;
-async function openMatchRowsQA(pool,{tacticalProfile=null}={}){
+async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null}={}){
+ if(testCommitHook!==null&&(!tacticalProfile||typeof testCommitHook!=='function'))throw Error('Tactical crash fixture only');
  if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Unsupported QA rule profile');
  const schema=tacticalProfile==='flat'?'hm_tactical_flat_qa':tacticalProfile==='progress'?'hm_tactical_progress_qa':'hm_match_rows_qa';
  // The schema comes only from this fixed allowlist, never a request.
@@ -15,11 +16,11 @@ async function openMatchRowsQA(pool,{tacticalProfile=null}={}){
  const init=await pool.connect();
  try{await init.query('BEGIN');await init.query('SELECT pg_advisory_xact_lock(48129,7331)');await init.query(sql(fs.readFileSync(path.join(__dirname,'hm-authoritative-pg-rows.sql'),'utf8')));await init.query('COMMIT');}
  catch(e){await init.query('ROLLBACK');throw e;}finally{init.release();}
- async function transaction(fn){
+ async function transaction(fn,command=false){
   const c=await pool.connect();
   try{
    await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'");await c.query("SET LOCAL statement_timeout='10s'");await c.query("SET LOCAL idle_in_transaction_session_timeout='15s'");
-   const result=await fn(c);await c.query('COMMIT');return result;
+   const result=await fn(c);if(command&&testCommitHook)await testCommitHook('before');await c.query('COMMIT');if(command&&testCommitHook)await testCommitHook('after');return result;
   }catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
  }
  async function updateRoom(c,row,record){
@@ -65,7 +66,7 @@ async function openMatchRowsQA(pool,{tacticalProfile=null}={}){
     if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length||next.history?.length)throw Error('Invalid scoped mutation');
     await updateRoom(c,{...row,record:before},next.rooms[0][1]);
     return {found:true,response:out.response};
-   });
+   },scope.route==='POST /qa/hm/command');
    if(fast.found)return fast.response;
    // Fast transaction is fully released before taking the global lock.
   }

@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    const p=pages[id]=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#qa-token').fill(qa.tokens[id]);await p.locator('#qa-connect button').click();
    await p.waitForFunction(()=>document.querySelector('#qa-lobby').dataset.state==='idle');return p;
   }
-  const ready=(p,n)=>p.waitForFunction(n=>document.querySelector('#board').dataset.revision===String(n),n);
+  const ready=async(p,n)=>{try{await p.waitForFunction(n=>document.querySelector('#board').dataset.revision===String(n),n,{timeout:10000});}catch(e){console.error('TACTICAL_BROWSER_STATE',JSON.stringify(await p.evaluate(()=>({revision:document.querySelector('#board').dataset.revision,ready:document.querySelector('#board').dataset.ready,status:document.querySelector('#status').textContent,message:document.querySelector('#qa-message').textContent,selected:[...document.querySelectorAll('.qa-cell[aria-pressed=true]')].map(x=>x.dataset.cell)}))));throw e;}};
   const a=await connect('a'),b=await connect('b');await a.locator('#qa-queue').click();await a.waitForFunction(()=>document.querySelector('#qa-lobby').dataset.state==='queued');await b.locator('#qa-queue').click();await Promise.all([ready(a,0),ready(b,0)]);
   const c=await connect('c');await c.locator('#qa-invite').click();await c.waitForFunction(()=>document.querySelector('#qa-invite-link').value.includes('#invite='));const d=await connect('d',await c.locator('#qa-invite-link').inputValue());await d.locator('#qa-accept').click();await Promise.all([ready(c,0),ready(d,0)]);
   let commands=0,abilities=0;const exercised=new Set();
@@ -41,7 +41,9 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     }
     const home={human:0,dwarf:3,elf:2,lizard:1}[f.faction],moves=E.legalMoves(v.board.typ.slice());assert.ok(moves.length);
     const ranked=moves.map(m=>{const t=v.board.typ.slice(),val=v.board.val.slice();[t[m.a],t[m.b]]=[t[m.b],t[m.a]];[val[m.a],val[m.b]]=[val[m.b],val[m.a]];const w=E.matchWave(t,val,3);return {m,score:w?Array.from(w).reduce((n,b,i)=>n+b*val[i]*(t[i]===home?5:1),0):0};}).sort((a,b)=>b.score-a.score);
-    const m=ranked[0].m;await p.locator('.qa-cell[data-cell="'+m.a+'"]').click();await p.locator('.qa-cell[data-cell="'+m.b+'"]').click();
+    const m=ranked[0].m;await ready(p,rev);
+    // Keyboard activation isolates the lobby protocol from pointer capture; pointer/touch has its own e2e.
+    await p.locator('.qa-cell[data-cell="'+m.a+'"]').press('Enter');await p.locator('.qa-cell[data-cell="'+m.b+'"]').press('Enter');
     await Promise.all([ready(pages[x],rev+1),ready(pages[y],rev+1)]);commands++;
     assert.deepEqual((await get(x)).view.board,(await get(y)).view.board);
     if(step>=15&&abilities>0)break;
