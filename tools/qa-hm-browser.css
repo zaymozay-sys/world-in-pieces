@@ -34,3 +34,5 @@ body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fi
 #board .qa-moving-gem img,#board .qa-moving-gem svg{width:100%;height:100%;object-fit:contain;pointer-events:none}
 @keyframes qa-motion-track{0%{opacity:.85;transform:translate(0,0)}85%{opacity:.9;transform:translate(var(--dx),var(--dy))}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @media(prefers-reduced-motion:reduce){#board .qa-moving-gem{display:none}}
+
+#qa-tactical-targets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}#qa-tactical-targets[hidden],#qa-tactical-targets button[hidden]{display:none!important}#qa-tactical-targets button{min-height:40px;font-size:.85rem}#board .qa-cell.qa-target{background:rgba(214,180,86,.18);outline:2px solid #e9c576;outline-offset:-4px}#board .qa-rune{position:absolute;z-index:4;top:3%;right:5%;border:1px solid currentColor;border-radius:50%;width:35%;height:35%;display:grid;place-items:center;font-size:clamp(9px,2.7vw,19px);font-weight:bold;background:#15120ee6;color:#eac779;pointer-events:none}#board .qa-rune.enemy{color:#ff9292}

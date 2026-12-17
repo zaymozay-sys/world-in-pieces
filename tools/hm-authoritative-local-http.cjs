@@ -17,8 +17,10 @@ const browserFiles=Object.freeze({
  '/js/gems.js':['js/gems.js','text/javascript'],
  '/js/authoritative-live-qa.js':['js/authoritative-live-qa.js','text/javascript']
 });
-async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,database=null,testCommitHook=null}){
- const {rules,server:adapter}=createHMCoreCandidate(async id=>profiles[id]);
+async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,database=null,testCommitHook=null,tacticalProfile=null,testReady=false}){
+ if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||database))throw Error('Tactical loopback fixture only, no persistent store');
+ if(testReady&&(!tacticalProfile||!browser))throw Error('Ready charge only for tactical browser fixture');
+ const {rules,server:adapter}=tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(async id=>profiles[id],tacticalProfile):createHMCoreCandidate(async id=>profiles[id]);
  const store=database?require('./hm-authoritative-qa-store.cjs').openQAStore(database):null;
  let record,tokens=null,hashes=null;
  try{
@@ -26,6 +28,7 @@ async function startLocalQA({profiles,seed=1,clock=Date.now,browser=false,databa
   if(saved){record=saved.record;hashes=saved.hashes;if(record.state.ruleId!==rules.ruleId)throw Error('QA rule version mismatch');}
   else{
    record=await adapter.create({matchId:'local-hm-qa',leftId:'qa-left',rightId:'qa-right',seed,nowMs:clock()});
+   if(testReady){record.state.turn='left';record.state.fighters.left.charge=15;}
    tokens=Object.fromEntries(['qa-left','qa-right'].map(id=>[id,randomBytes(32).toString('hex')]));
    if(store){store.initialize(record,tokens);hashes=store.load().hashes;}
   }
