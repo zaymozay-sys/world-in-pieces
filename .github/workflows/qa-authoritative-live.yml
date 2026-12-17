@@ -8,6 +8,8 @@ on:
       - 'tools/hm-authoritative-*.cjs'
       - 'tools/vendor/hm-core/**'
       - 'tests/hm-authoritative-core.test.cjs'
+      - 'tests/hm-combat-parity.test.cjs'
+      - 'tests/hm-native-venom.test.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -24,3 +26,5 @@ jobs:
       - run: node tests/authoritative-live-qa.test.js
       - run: node tests/hm-authoritative-server.test.cjs
       - run: node tests/hm-authoritative-core.test.cjs
+      - run: node tests/hm-combat-parity.test.cjs
+      - run: node tests/hm-native-venom.test.cjs
