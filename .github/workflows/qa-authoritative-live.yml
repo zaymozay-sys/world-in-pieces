@@ -24,6 +24,7 @@ on:
       - 'js/qa-hm-browser.js'
       - 'tests/hm-authoritative-browser.e2e.cjs'
       - 'tests/hm-authoritative-lobby.e2e.cjs'
+      - 'tests/hm-authoritative-network.e2e.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -61,6 +62,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/hm-authoritative-browser.e2e.cjs
       - run: node tests/hm-authoritative-lobby.e2e.cjs
+      - run: node tests/hm-authoritative-network.e2e.cjs
 
   postgres:
     runs-on: ubuntu-latest

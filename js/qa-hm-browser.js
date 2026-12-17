@@ -117,9 +117,9 @@
  }
  let lobbyAction=null;
  async function sync(){
-  if(running||!token)return;const e=epoch,wasConnected=connected,wasRevision=lastRevision,wasPending=!!client?.retry(),before=client?.view();let transition=null;running=true;
+  if(running||!token)return;const e=epoch,wasConnected=connected,wasRevision=lastRevision,wasPending=!!client?.retry(),before=client?.view();let transition=null;const action=lobbyAction;running=true;
   try{
-   const pending=client?.retry(),action=lobbyAction;
+   const pending=client?.retry();
    const data=await request(pending?'command':action?action.kind:lobbyMode?'status':'view',pending||action?.payload);
    if(action)lobbyAction=null;
    if(e!==epoch)return;
@@ -134,7 +134,11 @@
    connected=true;
    if(lobbyMode&&data.view?.result)lobbyState({state:'finished'});
    if(wasConnected&&update.animate&&before)transition=before;
-  }catch(err){connected=false;msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave'])$(id).disabled=true;}
+  }catch(err){connected=false;
+   // An uncertain lobby mutation is reconciled by GET status, never silently repeated.
+   // Battle commands have durable request IDs and retain their pending retry.
+   if(action){lobbyAction=null;$('qa-lobby-error').textContent='Ответ на запрос потерян. Проверяем состояние; при необходимости повторите действие.';}
+   msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave'])$(id).disabled=true;}
    if(err.message==='HTTP 401'){token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
   finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
  }
