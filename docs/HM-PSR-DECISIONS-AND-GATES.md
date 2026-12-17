@@ -62,3 +62,6 @@ CI 50124283982 failed browser at first selection assertion, all eight other jobs
 
 ## Empty-cell swap mismatch
 Latest browser run 50125820126 failed first lobby pass despite actual focused click delivery. Inspection identified concrete mismatch: vendor Engine.legalMoves includes swaps with exactly one empty endpoint; QA UI discarded empty initial selection. Removed the empty restriction, kept hidden cell restriction, added deterministic reachable empty-first regression with cancellation and keyboard confirmation. Previous traces lacked cell type, so not claiming every past failure has same cause. No combat rule change. Await CI.
+
+### Shared tactical ability artwork and descriptions
+New separate vector ability assets (vow/resonance/wind) are identical to PSR staging; venom original preserved. HM tactical authoritative client uses them with detailed descriptions, allowlisted static paths and browser assertions. Legacy rule IDs keep legacy labels. Candidate public preview text exists, production help, hero creation, library and native tactical branch still require coordinated migration only with matching rules; no merge/deployment. Tide candidate wording pinned in copy.
