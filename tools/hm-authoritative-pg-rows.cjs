@@ -52,9 +52,11 @@ async function openMatchRowsQA(pool){
     const {rows:[check]}=await c.query('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1',[scope.actor]);
     if(check?.room!==row.id)return {found:false};
     const before=copy(row.record);
-    const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:[[scope.actor,row.id]]});
+    const {rows:members}=await c.query('SELECT actor,room FROM hm_match_rows_qa.members WHERE room=$1 ORDER BY actor',[row.id]);
+    const bindings=members.map(m=>[m.actor,m.room]);
+    const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:bindings});
     const next=out.snapshot;
-    if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,[[scope.actor,row.id]])||next.queue.length||next.invites.length)throw Error('Invalid scoped mutation');
+    if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length)throw Error('Invalid scoped mutation');
     await updateRoom(c,{...row,record:before},next.rooms[0][1]);
     return {found:true,response:out.response};
    });

@@ -113,6 +113,7 @@
   const link=$('qa-invite-link');link.value=state==='invited'?location.origin+'/qa/lobby#invite='+data.code:'';link.hidden=state!=='invited';
   for(const id of ['qa-queue','qa-invite','qa-accept'])$(id).disabled=!connected||state==='matched'||state==='finished';
   $('qa-leave').disabled=!connected||state==='matched'||state==='idle';
+  const rematch=$('qa-rematch');rematch.hidden=state!=='finished'||!data.rematchAvailable;rematch.disabled=!connected||!!data.rematch?.mine;rematch.textContent=data.rematch?.mine?'Ожидаем согласия…':data.rematch?.opponent?'Принять реванш':'Предложить реванш';
   lobby.hidden=state==='matched';arena.hidden=!(state==='matched'||state==='finished');
  }
  let lobbyAction=null;
@@ -128,22 +129,26 @@
     if(data.state)lobbyState(data);else if(data.reason){$('qa-lobby-error').textContent='Ошибка: '+data.reason;return;}
     if(!data.view){if(client){client=null;lastRevision=-1;selection=null;aim=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';delete board.dataset.animationCount;delete board.dataset.animatedRevision;}return;}
    }
+   if(lobbyMode&&!pending&&client&&data.view?.matchId!==client.view()?.matchId){
+    client=null;lastRevision=-1;selection=null;aim=null;drag=null;delete board.dataset.animationCount;delete board.dataset.animatedRevision;
+   }
    if(!client){const v=data.view;client=AuthoritativeLiveQA.create({matchId:v.matchId,ruleId:v.ruleId,you:v.you,newRequestId:()=>crypto.randomUUID()});}
    const update=accept(data.view);
    if(pending){if(!client.receipt(data.receipt))throw Error('receipt');msg(data.receipt.ok?'Команда подтверждена':'Команда отклонена: '+data.receipt.reason);}
    connected=true;
-   if(lobbyMode&&data.view?.result)lobbyState({state:'finished'});
-   if(wasConnected&&update.animate&&before)transition=before;
+   if(lobbyMode&&pending&&data.view?.result)lobbyState({state:'finished'});
+   if(wasConnected&&update.animate&&before&&before.matchId===data.view.matchId)transition=before;
   }catch(err){connected=false;
    // An uncertain lobby mutation is reconciled by GET status, never silently repeated.
    // Battle commands have durable request IDs and retain their pending retry.
    if(action){lobbyAction=null;$('qa-lobby-error').textContent='Ответ на запрос потерян. Проверяем состояние; при необходимости повторите действие.';}
-   msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave'])$(id).disabled=true;}
+   msg('Связь прервана. Повторяем синхронизацию без повторного хода.');if(lobbyMode){$('qa-lobby-status').textContent='Нет связи';for(const id of ['qa-queue','qa-invite','qa-accept','qa-leave','qa-rematch'])$(id).disabled=true;}
    if(err.message==='HTTP 401'){token='';client=null;lastRevision=-1;selection=null;aim=null;lobbyAction=null;drag=null;board.replaceChildren();delete board.dataset.revision;board.dataset.ready='false';$('qa-connect').hidden=false;$('qa-sync').disabled=true;msg('Неверный или отозванный тестовый ключ.');if(lobbyMode){arena.hidden=true;lobby.hidden=false;$('qa-lobby-status').textContent='Войдите снова';}}}
   finally{if(e===epoch){running=false;if(wasConnected!==connected||wasRevision!==lastRevision||wasPending!==!!client?.retry())draw(transition);}}
  }
  function queueAction(kind,payload={}){if(!lobbyMode||!connected||lobbyAction||client?.retry())return;$('qa-lobby-error').textContent='';lobbyAction={kind,payload};void sync();}
  $('qa-queue').onclick=()=>queueAction('queue');$('qa-invite').onclick=()=>queueAction('invite');$('qa-leave').onclick=()=>queueAction('leave');
+ $('qa-rematch').onclick=()=>{const v=client?.view();if(v?.result)queueAction('rematch',{matchId:v.matchId});};
  $('qa-accept').onclick=()=>queueAction('accept',{code:$('qa-invite-code').value.trim()});
  if(lobbyMode){const code=new URLSearchParams(location.hash.slice(1)).get('invite');if(code&&/^[a-f0-9]{32}$/.test(code))$('qa-invite-code').value=code;}
  function send(kind,payload){if(!can())return;const cmd=client.command(kind,payload);if(!cmd)return;msg('Отправка команды…');draw();void sync();}

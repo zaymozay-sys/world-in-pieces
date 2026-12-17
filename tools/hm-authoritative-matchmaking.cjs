@@ -46,7 +46,11 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(!room)return waiting(actor);
   expire(room,now);
   const view=room.server.view(room.record,actor);
-  return {state:view.result?'finished':'matched',mode:'qa-unrated',view};
+  const other=room.record.players[view.you==='left'?'right':'left'];
+  const offer=room.record.rematch;
+  const available=!!view.result&&byAccount.get(other)===room.record.matchId;
+  const rematch=available&&offer&&offer.expires>now?{mine:offer.actor===actor,opponent:offer.actor===other,expiresAt:offer.expires}:null;
+  return {state:view.result?'finished':'matched',mode:'qa-unrated',view,...(view.result?{rematchAvailable:available,rematch}:{})};
  }
  async function profile(actor){
   const p=await loadTrustedProfile(actor);
@@ -74,9 +78,38 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:room.server.view(room.record,actor)}};
   }
   const keys=Object.keys(input);
-  if(route==='POST /qa/hm/accept'){
+  if(route==='POST /qa/hm/rematch'){
+   if(keys.length!==1||!valid(input.matchId))return fail(400,'invalid-input');
+  }else if(route==='POST /qa/hm/accept'){
    if(keys.length!==1||typeof input.code!=='string'||!/^[a-f0-9]{32}$/.test(input.code))return fail(400,'invalid-input');
   }else if(keys.length)return fail(400,'invalid-input');
+  if(route==='POST /qa/hm/rematch'){
+   if(!room||room.record.matchId!==input.matchId||!room.record.state.result)return fail(409,'rematch-unavailable');
+   const other=Object.values(room.record.players).find(id=>id!==actor);
+   if(byAccount.get(other)!==room.record.matchId)return fail(409,'rematch-unavailable');
+   const offer=room.record.rematch;
+   if(!offer||offer.expires<=now){
+    room.record={...room.record,rematch:{actor,expires:now+60000}};
+    return ok(describe(actor,now));
+   }
+   if(offer.actor===actor)return ok(describe(actor,now));
+   // Both must still be eligible; profiles are loaded on the server again.
+   const [pa,pb]=await Promise.all([profile(other),profile(actor)]);
+   if(!pa||!pb||Math.abs(pa.level-pb.level)>5)return fail(409,'rematch-ineligible');
+   if(offer.expires<=clock())return fail(409,'rematch-expired');
+   const previous=room.record.matchId;
+   // Build the fresh room before dropping the old binding; failure leaves old match intact.
+   const profiles=new Map([[other,pa],[actor,pb]]);
+   const {rules,server}=createHMCoreCandidate(async id=>profiles.get(id));
+   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
+   // Reverse the previous sides rather than giving the proposer a fixed side.
+   const leftId=room.record.players.right,rightId=room.record.players.left;
+   const record=await server.create({matchId,leftId,rightId,seed,nowMs:clock()});
+   rooms.delete(previous);rooms.set(matchId,{rules,server,record});
+   byAccount.set(leftId,matchId);byAccount.set(rightId,matchId);
+   removeWaiting(leftId);removeWaiting(rightId);
+   return ok(describe(actor,clock()));
+  }
   if(route==='POST /qa/hm/leave'){
    if(room&&!room.record.state.result)return fail(409,'active-match');
    if(room){const id=byAccount.get(actor);byAccount.delete(actor);if(!Object.values(room.record.players).some(a=>byAccount.get(a)===id))rooms.delete(id);}
@@ -110,7 +143,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   }
   return fail(404,'route');
  }
- const routes=new Set(['GET /qa/hm/status','POST /qa/hm/queue','POST /qa/hm/invite','POST /qa/hm/accept','POST /qa/hm/leave','POST /qa/hm/command']);
+ const routes=new Set(['GET /qa/hm/status','POST /qa/hm/queue','POST /qa/hm/invite','POST /qa/hm/accept','POST /qa/hm/leave','POST /qa/hm/command','POST /qa/hm/rematch']);
  // Called by a future trusted HTTP router; cookies and origin come from request headers.
  async function request({method,path,headers={},raw=''}={}){
   const route=method+' '+path;if(!routes.has(route))return fail(404,'route');

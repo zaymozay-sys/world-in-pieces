@@ -6,6 +6,7 @@ on:
       - 'tests/authoritative-live-qa.test.js'
       - 'tests/hm-authoritative-server.test.cjs'
       - 'tests/hm-authoritative-security.test.cjs'
+      - 'tests/hm-authoritative-rematch.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
       - 'tools/hm-authoritative-pg-qa.sql'
       - 'tools/hm-authoritative-pg-rows.sql'
@@ -53,6 +54,7 @@ jobs:
       - run: node tests/hm-authoritative-persistence.test.cjs
       - run: node tests/hm-authoritative-crash.test.cjs
       - run: node tests/hm-authoritative-matchmaking.test.cjs
+      - run: node tests/hm-authoritative-rematch.test.cjs
       - run: node tests/hm-authoritative-load.test.cjs
   browser:
     runs-on: ubuntu-latest
@@ -98,3 +100,4 @@ jobs:
       - run: node tests/hm-authoritative-load.test.cjs --postgres
       - run: node tests/hm-authoritative-pg-rows.test.cjs
       - run: node tests/hm-authoritative-load.test.cjs --rows
+      - run: node tests/hm-authoritative-rematch.test.cjs --postgres
