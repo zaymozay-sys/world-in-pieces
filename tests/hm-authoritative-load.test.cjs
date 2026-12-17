@@ -7,7 +7,7 @@ async function parallel(items,fn,width=8){
  let next=0;const out=new Array(items.length);
  await Promise.all(Array.from({length:Math.min(width,items.length)},async()=>{while(next<items.length){const i=next++;out[i]=await fn(items[i],i);}}));return out;
 }
-async function trial(n,stores=[]){
+async function trial(n,stores=[],label='postgres'){
  const ids=Array.from({length:n*2},(_,i)=>'load-'+i),tokens=new Map(ids.map((id,i)=>[(i+1).toString(16).padStart(64,'0'),id]));
  const byId=new Map([...tokens].map(([t,id])=>[id,t]));
  const profile=id=>({level:31,faction:Number(id.slice(5))%2?'dwarf':'human',gear:{},spells:['fire']});
@@ -44,16 +44,17 @@ async function trial(n,stores=[]){
   assert.equal(a.body.view.revision,1);assert.equal(b.body.view.revision,1);assert.deepEqual(a.body.view.board,b.body.view.board);
  });
  timings.sort((a,b)=>a-b);const pct=p=>Math.round(timings[Math.ceil(p*timings.length)-1]*10)/10;
- console.log('HM_LOAD_QA '+JSON.stringify({storage:stores.length?'postgres':'memory',rooms:n,accounts:ids.length,requests:calls,elapsedMs:Math.round(performance.now()-start),p50Ms:pct(.5),p95Ms:pct(.95),p99Ms:pct(.99),crossRoomRejected:true,wrongTurnRejected:true,duplicateSafe:true,synchronized:true}));
+ console.log('HM_LOAD_QA '+JSON.stringify({storage:stores.length?label:'memory',rooms:n,accounts:ids.length,requests:calls,elapsedMs:Math.round(performance.now()-start),p50Ms:pct(.5),p95Ms:pct(.95),p99Ms:pct(.99),crossRoomRejected:true,wrongTurnRejected:true,duplicateSafe:true,synchronized:true}));
 }
 (async()=>{
- if(process.argv.includes('--postgres')){
+ if(process.argv.includes('--postgres')||process.argv.includes('--rows')){
+  const rows=process.argv.includes('--rows');
   const {Pool}=require('../server/node_modules/pg'),{openMatchPGQA}=require('../tools/hm-authoritative-pg-store.cjs');
   if(!process.env.HM_QA_DATABASE_URL)throw Error('QA DB required');
   const pools=[new Pool({connectionString:process.env.HM_QA_DATABASE_URL,max:2}),new Pool({connectionString:process.env.HM_QA_DATABASE_URL,max:2})];
   try{
-   const stores=[];for(const p of pools)stores.push(await openMatchPGQA(p));
-   for(const n of [10,50,100]){await pools[0].query('UPDATE hm_match_qa.state SET revision=0,snapshot=$1::jsonb WHERE id=1',[JSON.stringify(empty)]);await trial(n,stores);}
+   const stores=[];for(const p of pools)stores.push(await (rows?require('../tools/hm-authoritative-pg-rows.cjs').openMatchRowsQA:openMatchPGQA)(p));
+   for(const n of [10,50,100]){if(rows){await pools[0].query('DELETE FROM hm_match_rows_qa.members; DELETE FROM hm_match_rows_qa.rooms');await pools[0].query('UPDATE hm_match_rows_qa.lobby SET waiting=$1::jsonb WHERE id=1',[JSON.stringify({queue:[],invites:[]})]);}else await pools[0].query('UPDATE hm_match_qa.state SET revision=0,snapshot=$1::jsonb WHERE id=1',[JSON.stringify(empty)]);await trial(n,stores,rows?'postgres-rows':'postgres');}
   }finally{await Promise.all(pools.map(p=>p.end()));}
  }else for(const n of [10,50,100])await trial(n);
 })().catch(e=>{console.error(e);process.exitCode=1;});

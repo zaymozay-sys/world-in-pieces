@@ -123,7 +123,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(method==='POST'){if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail(413,'size');try{input=JSON.parse(raw);}catch{return fail(400,'json');}if(!input||Object.getPrototypeOf(input)!==Object.prototype)return fail(400,'invalid-input');}
   try{
    return await run(async()=>{const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');if(!storage)return dispatch(actor,route,input);
-    return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};});});
+    return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};},{actor,route});});
   }catch{return fail(503,'unavailable');}
  }
  async function tick(){

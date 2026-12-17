@@ -8,6 +8,8 @@ on:
       - 'tests/hm-authoritative-security.test.cjs'
       - 'tools/hm-authoritative-*.cjs'
       - 'tools/hm-authoritative-pg-qa.sql'
+      - 'tools/hm-authoritative-pg-rows.sql'
+      - 'tests/hm-authoritative-pg-rows.test.cjs'
       - 'tests/hm-authoritative-postgres.test.cjs'
       - 'tests/hm-authoritative-stage.test.cjs'
       - 'tests/hm-authoritative-load.test.cjs'
@@ -94,3 +96,5 @@ jobs:
       - run: node tests/hm-authoritative-postgres.test.cjs
       - run: node tests/hm-authoritative-stage.test.cjs
       - run: node tests/hm-authoritative-load.test.cjs --postgres
+      - run: node tests/hm-authoritative-pg-rows.test.cjs
+      - run: node tests/hm-authoritative-load.test.cjs --rows

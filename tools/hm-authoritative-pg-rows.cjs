@@ -1,0 +1,68 @@
+'use strict';
+// Experimental isolated row-lock store; existing snapshot store remains default.
+const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=require('node:util');
+const copy=x=>JSON.parse(JSON.stringify(x));
+async function openMatchRowsQA(pool){
+ const {rows:[identity]}=await pool.query('SELECT current_database() AS db,current_user AS role');
+ if(identity.db!=='hm_qa_test'||identity.role!=='hm_qa_test')throw Error('Dedicated QA database required');
+ // Serialize schema initialization across processes.
+ const init=await pool.connect();
+ try{await init.query('BEGIN');await init.query('SELECT pg_advisory_xact_lock(48129,7331)');await init.query(fs.readFileSync(path.join(__dirname,'hm-authoritative-pg-rows.sql'),'utf8'));await init.query('COMMIT');}
+ catch(e){await init.query('ROLLBACK');throw e;}finally{init.release();}
+ async function transaction(fn){
+  const c=await pool.connect();
+  try{
+   await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'");await c.query("SET LOCAL statement_timeout='10s'");await c.query("SET LOCAL idle_in_transaction_session_timeout='15s'");
+   const result=await fn(c);await c.query('COMMIT');return result;
+  }catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
+ }
+ async function updateRoom(c,row,record){
+  if(eq(row.record,record))return;
+  const x=await c.query('UPDATE hm_match_rows_qa.rooms SET record=$1::jsonb,revision=revision+1 WHERE id=$2 AND revision=$3',[JSON.stringify(record),row.id,row.revision]);
+  if(x.rowCount!==1)throw Error('Room CAS conflict');
+ }
+ async function global(c,fn){
+  // Lock hierarchy: lobby -> rooms in ID order. Fast path never acquires lobby.
+  const {rows:[lobby]}=await c.query('SELECT waiting FROM hm_match_rows_qa.lobby WHERE id=1 FOR UPDATE');
+  const {rows}=await c.query('SELECT id,record,revision FROM hm_match_rows_qa.rooms ORDER BY id FOR UPDATE');
+  const {rows:members}=await c.query('SELECT actor,room FROM hm_match_rows_qa.members ORDER BY actor');
+  const snapshot={version:1,queue:lobby.waiting.queue,invites:lobby.waiting.invites,rooms:rows.map(r=>[r.id,r.record]),byAccount:members.map(m=>[m.actor,m.room])};
+  const before=copy(snapshot),originalRows=new Map(rows.map(r=>[r.id,{...r,record:copy(r.record)}]));
+  const out=await fn(snapshot),next=out.snapshot;
+  const oldMembers=new Map(before.byAccount),newMembers=new Map(next.byAccount),newRooms=new Map(next.rooms);
+  for(const [actor,room] of oldMembers)if(newMembers.get(actor)!==room)await c.query('DELETE FROM hm_match_rows_qa.members WHERE actor=$1',[actor]);
+  for(const row of originalRows.values())if(!newRooms.has(row.id))await c.query('DELETE FROM hm_match_rows_qa.rooms WHERE id=$1',[row.id]);
+  for(const [id,record] of newRooms){
+   if(originalRows.has(id))await updateRoom(c,originalRows.get(id),record);
+   else await c.query('INSERT INTO hm_match_rows_qa.rooms(id,record) VALUES($1,$2::jsonb)',[id,JSON.stringify(record)]);
+  }
+  for(const [actor,room] of newMembers)if(oldMembers.get(actor)!==room)await c.query('INSERT INTO hm_match_rows_qa.members(actor,room) VALUES($1,$2)',[actor,room]);
+  const waiting={queue:next.queue,invites:next.invites};
+  if(!eq(waiting,{queue:before.queue,invites:before.invites}))await c.query('UPDATE hm_match_rows_qa.lobby SET waiting=$1::jsonb WHERE id=1',[JSON.stringify(waiting)]);
+  return out.response;
+ }
+ async function transact(fn,scope={}){
+  if(scope.actor&&['GET /qa/hm/status','POST /qa/hm/command'].includes(scope.route)){
+   const fast=await transaction(async c=>{
+    const {rows:[binding]}=await c.query('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1',[scope.actor]);
+    if(!binding)return {found:false};
+    const {rows:[row]}=await c.query('SELECT id,record,revision FROM hm_match_rows_qa.rooms WHERE id=$1 FOR UPDATE',[binding.room]);
+    if(!row)return {found:false};
+    // Check membership again after acquiring the row lock (leave/rejoin race).
+    const {rows:[check]}=await c.query('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1',[scope.actor]);
+    if(check?.room!==row.id)return {found:false};
+    const before=copy(row.record);
+    const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:[[scope.actor,row.id]]});
+    const next=out.snapshot;
+    if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,[[scope.actor,row.id]])||next.queue.length||next.invites.length)throw Error('Invalid scoped mutation');
+    await updateRoom(c,{...row,record:before},next.rooms[0][1]);
+    return {found:true,response:out.response};
+   });
+   if(fast.found)return fast.response;
+   // Fast transaction is fully released before taking the global lock.
+  }
+  return transaction(c=>global(c,fn));
+ }
+ return Object.freeze({transact});
+}
+module.exports={openMatchRowsQA};
