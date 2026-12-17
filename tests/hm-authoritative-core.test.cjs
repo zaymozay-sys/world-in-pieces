@@ -33,5 +33,15 @@ const factions=['human','dwarf','elf','lizard'];
   const x=rules.expireTurn(r.state,{side:r.state.turn,revision:r.state.revision},r.state.clock.deadlineMs);assert.ok(x.ok,x.reason);r={...r,state:x.state};
  }
  assert.equal(r.state.result.reason,'timeout-limit');
+ for(const spell of ['fire','lightning','heal']){
+  const x=await server.create({matchId:'spell-'+spell,leftId:'left',rightId:'right',seed:54321,nowMs:1000}),side=x.state.turn,hero=x.state.fighters[side];
+  for(const k of ['ruby','sapphire','emerald'])hero.counts[k]=100;
+  hero.hp=Math.floor(hero.max/2);
+  const cmd={v:2,matchId:x.matchId,requestId:'spell',revision:0,kind:'cast',spell,...(spell==='fire'?{cell:14}:{})};
+  const out=server.apply(x,side,JSON.stringify(cmd),1001);assert.ok(out.ok,spell+': '+out.reason);assert.equal(out.record.state.revision,1);
+  if(spell==='lightning')assert.equal(out.record.state.fighters[side].magic,true);
+  if(spell==='heal')assert.ok(out.record.state.fighters[side].hp>hero.hp);
+  assert.equal(server.apply(x,side,JSON.stringify({...cmd,spell:'tide',from:0,to:1,cell:undefined}),1001).ok,false);
+ }
  console.log('HM_REAL_CORE '+JSON.stringify({games,completed,capped:games-completed,commands,extra,spells,replays,timeout:true,redaction:true,engine:'pinned game-core with HM balance'}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
