@@ -1,5 +1,5 @@
 'use strict';
-// HM QA fork of pinned ef89f8b battle controller. Only native poison mastery is changed.
+// HM QA fork of pinned ef89f8b battle controller. Native HM mastery and approved Tide are retained.
 const {nativeCombat:Native}=require('./hm-authoritative-card.cjs');
 const Engine=require('./vendor/hm-core/engine.cjs');
 const {createBattleRng,restoreBattleRng}=require('./vendor/hm-core/rng.cjs');
@@ -24,7 +24,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  const combat=rng=>({...createCombat({balance:B,random:rng.next,caps}),tickPoison:Native.tickPoison});
+  const combat=rng=>({...createCombat({balance:B,random:rng.next,caps}),tickPoison:Native.tickPoison,finishAction:Native.finishAction});
   function fill(board,rng){
     board.typ.fill(-1);board.val.fill(0);
     Engine.fillEmpty(board.typ,board.val,rng.next,ch,TYPES.length);
@@ -129,7 +129,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       const end=c.finishAction(f,extra);
       if(end.extra&&!(monstersEnabled&&side==='right'&&f.hp<=0))events.push({kind:'extra',side,haste:end.haste});
       else {
-        c.clearTurnEndBuffs(f);if(items)items.endTurn(f);f.magic=false;f.magicPaid=0;f.magicFree=false;f.stormMult=0;if(spellsEnabled){f.magicCommitted=false;f.prepUsed={};}
+        c.clearTurnEndBuffs(f);if(items)items.endTurn(f);f.magic=false;f.magicPaid=0;f.magicFree=false;f.stormMult=0;if(spellsEnabled){f.magicCommitted=false;f.prepUsed={};}Native.masteryGrowthEndTurn(f);
         if(monstersEnabled){advanceMonsterMode(next,side,c,rng,events);return;}
         next.turn=other(side);const incoming=next.fighters[next.turn];if(items)items.beginTurn(incoming);incoming.turnNo=(incoming.turnNo||0)+1;
         events.push({kind:'turn',side:next.turn});
@@ -379,27 +379,28 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     const old=state.fighters[side],fac=Object.hasOwn(F,old.faction)?F[old.faction]:null,id=fac?.ability?.id;
     if(!['banner','venom','hammer','growth'].includes(id))return reject('no-faction-ability');
     if(!Number.isFinite(old.charge)||old.charge<B.faction.charge)return reject('insufficient-charge');
+    if(id==='growth'&&!Native.masteryGrowthReady(old,Native.factionMastery(old.level)))return reject('growth-already-used');
     if(id==='growth'&&(!integer(cell,0,35)||state.board.typ[cell]<0))return reject('invalid-cell');
     const next=copy(state),f=next.fighters[side],foe=next.fighters[other(side)],rng=restoreBattleRng(next.rng),c=combat(rng),{typ,val}=next.board,events=[{kind:'faction',side,ability:id}];
     f.charge=0;next.revision++;
-    if(id==='banner')f.buffs.push({kind:'banner',pct:B.faction.banner.pct,turns:B.faction.banner.turns});
+    const mastery=Native.factionMastery(f.level,{hammerRegion:true,growthCap:15,growthGate:true});
+    if(id==='banner')f.buffs.push({kind:'banner',pct:mastery.bannerPct,turns:B.faction.banner.turns,masteryRetain:!!mastery.bannerRetainExtra});
     if(id==='venom'){const poison=Native.masteryVenom(foe,Native.power(f),f.dmg,Native.factionMastery(f.level));events.push({kind:'venom',side,target:other(side),damage:poison.dmg,poison:copy(poison)});}
     if(id==='hammer'){
       if(monstersEnabled&&side==='left')next.veiled=[];
-      const H=B.faction.hammer,candidates=typ.flatMap((t,i)=>t>=0&&t!==3?[i]:[]),picked=[];
-      while(picked.length<H.stones&&candidates.length){const k=candidates.splice(Math.floor(rng.next()*candidates.length),1)[0];if(Engine.makesLine(typ,k,3))continue;typ[k]=3;val[k]=H.value;picked.push(k);}
-      events.push({kind:'transform',side,cells:picked,type:3,value:H.value});
+      const picks=Native.masteryHammer(typ,3,mastery,Engine.makesLine,rng.next);
+      for(const p of picks){typ[p.i]=3;val[p.i]=p.value;}
+      events.push({kind:'transform',side,cells:picks.map(p=>p.i),type:3,values:picks.map(p=>p.value)});
       completeAction(next,side,c,rng,events,false,false);
     }
     if(id==='growth'){
       if(monstersEnabled&&side==='left')next.veiled=[];
-      const G=B.faction.growth;let value=G.value;
-      for(const [lvl,v] of Object.entries(G.valueFrom))if((f.level||1)>=Number(lvl))value=v;
-      const near=[cell-6,cell+6,cell-1,cell+1].filter(k=>adjacent(cell,k)&&typ[k]>=0),picks=[cell];
-      while(picks.length<G.stones&&near.length)picks.push(near.splice(Math.floor(rng.next()*near.length),1)[0]);
+      const value=mastery.growthValue,picks=Native.masteryGrowthPicks(typ,val,cell,2,3,mastery,Engine.resolve,rng.next);
+      if(mastery.growthGate)f.masteryGrowthUsed=true;
       for(const k of picks){typ[k]=2;val[k]=value;}
       events.push({kind:'transform',side,cells:picks,type:2,value});
       if(Engine.bonusMap(typ)){if(f.magic)f.magicCommitted=true;wave(next,side,c,events);}
+      f.charge=Native.masteryGrowthCharge(f.charge,mastery);
       completeAction(next,side,c,rng,events,false,false);
     }
     next.rng=rng.snapshot();return {ok:true,state:next,events};
