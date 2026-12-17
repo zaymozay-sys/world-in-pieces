@@ -1,0 +1,15 @@
+# Work — HM restricted network battle acceptance
+
+Goal: first real two-computer battle, with explicit unrated QA profiles. Do not merge PR #133, modify production HM/PSR/FotoKot, or use their databases. Existing PSR staging is separate. Use a separate checkout of the PR branch and a dedicated service. Latest accepted baseline: CI 50101218706. Stage candidate must pass its own CI before deployment.
+
+## Preflight
+Inspect actual VPS services, ports, DNS, backups, disk/memory, PostgreSQL roles and Nginx. Choose unused loopback port and separate QA hostname with HTTPS, access restricted to the testers (VPN/IP allowlist or separate gateway authentication that does not overwrite the application's Authorization header). Do not change existing vhosts, DNS, firewall, accounts or production services without verifying scope and obtaining any required approval. No unrestricted exposure.
+
+## Start candidate
+Node 22; npm ci --prefix server. Database and role must both be named hm_qa_test; create only if absent and verify isolation; do not reuse a pre-existing unrelated DB. Runtime enforces these names. Separate private credential files, mode 0600. HM_QA_ORIGIN=https://<dedicated-qa-host>, HM_QA_PORT=<unused-loopback-port>, HM_QA_DATABASE_URL=<dedicated credentials>, HM_QA_ACCOUNTS_FILE=<private JSON path>. Run node tools/hm-authoritative-stage.cjs under dedicated service user. Do not print or commit credentials. Generate two independent 32-byte random tokens and store only lowercase SHA-256 hex verifiers in JSON array, entries {id,tokenHash,profile:{level:31,faction:"human" or "dwarf",gear:{},spells:["fire"]}}. Deliver raw tokens only through a secure channel to authorized testers. No production email or real profile data. Proxy exact /qa/lobby, /qa/hm/* and allowlisted asset paths; preserve Host, Origin and Authorization, disable caching and avoid logging auth. Health /qa/health is minimal, not DB readiness. Test local service before enabling restricted HTTPS. Validate nginx config and rollback independently.
+
+## Acceptance
+Open /qa/lobby on two PCs, enter different test keys; queue, match, perform moves in both directions, verify turn, HP, mana and board equality. Repeat invitation with link fragment. Refresh and re-enter same key, restart service during match, confirm same state and no duplicate move; verify timer, wrong key, third-account exclusion, mobile layout. No rank/reward/profile changes. Record actual URLs, exact commit, test logs, backup/rollback steps; never record keys. If any check fails stop stage or roll back only stage.
+
+## Remaining product work
+Email session integration needs isolated real account identity service and approved profile integrity policy; do not treat uploaded cloud profiles as trusted earned stats. Full original game.js UI, true event/cascade animations, match history, durable reward outbox, per-match locking, load tests, rate limiting and retention policies remain. Current shared-row database is QA only. No production release or merge until explicit review.

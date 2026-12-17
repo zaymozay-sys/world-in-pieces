@@ -8,6 +8,7 @@ on:
       - 'tools/hm-authoritative-*.cjs'
       - 'tools/hm-authoritative-pg-qa.sql'
       - 'tests/hm-authoritative-postgres.test.cjs'
+      - 'tests/hm-authoritative-stage.test.cjs'
       - 'tools/vendor/hm-core/**'
       - 'tests/hm-authoritative-core.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
@@ -85,3 +86,4 @@ jobs:
           node-version: '22'
       - run: npm ci --prefix server
       - run: node tests/hm-authoritative-postgres.test.cjs
+      - run: node tests/hm-authoritative-stage.test.cjs

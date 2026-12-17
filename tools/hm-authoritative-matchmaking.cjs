@@ -126,6 +126,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};});});
   }catch{return fail(503,'unavailable');}
  }
- return Object.freeze({request});
+ async function tick(){
+  return run(async()=>{
+   const advance=()=>{const now=clock();clean(now);for(const room of rooms.values())expire(room,now);};
+   if(!storage){advance();return;}
+   return storage.transact(async saved=>{restore(saved);advance();return {response:null,snapshot:snapshot()};});
+  });
+ }
+ return Object.freeze({request,tick});
 }
 module.exports={createMatchmakingQA};

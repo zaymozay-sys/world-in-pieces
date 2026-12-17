@@ -96,4 +96,4 @@ async function startLobbyQA({profiles,clock=Date.now}){
  service=createMatchmakingQA({origin,clock,identify:async t=>Object.keys(tokens).find(id=>tokens[id]===t),loadTrustedProfile:async id=>profiles[id]});
  return Object.freeze({url:origin,tokens,stop:()=>new Promise(resolve=>http.close(resolve))});
 }
-module.exports={startLocalQA,startLobbyQA};
+module.exports={startLocalQA,startLobbyQA,browserFiles};
