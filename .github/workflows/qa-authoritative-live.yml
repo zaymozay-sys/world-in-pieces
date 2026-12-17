@@ -4,6 +4,8 @@ on:
     paths:
       - 'js/authoritative-live-qa.js'
       - 'tests/authoritative-live-qa.test.js'
+      - 'tests/hm-authoritative-server.test.cjs'
+      - 'tools/hm-authoritative-*.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -18,3 +20,4 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/authoritative-live-qa.test.js
+      - run: node tests/hm-authoritative-server.test.cjs
