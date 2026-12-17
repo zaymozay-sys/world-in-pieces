@@ -126,3 +126,21 @@ jobs:
         with:
           name: hm-level-balance-qa
           path: hm-level-balance-qa.json
+
+  balance-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [no-faction, no-venom, natural-first, equipped, equipped-natural]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-authoritative-level-balance.test.cjs ${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-balance-${{ matrix.scenario }}
+          path: hm-level-balance-qa.json
