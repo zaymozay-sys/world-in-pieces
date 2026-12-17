@@ -12,6 +12,7 @@ on:
       - 'tests/hm-native-venom.test.cjs'
       - 'tests/hm-native-factions-tide.test.cjs'
       - 'tests/hm-equipped-spells.test.cjs'
+      - 'tests/hm-authoritative-local-http.test.cjs'
       - '.github/workflows/qa-authoritative-live.yml'
   workflow_dispatch:
 permissions:
@@ -32,3 +33,4 @@ jobs:
       - run: node tests/hm-native-venom.test.cjs
       - run: node tests/hm-native-factions-tide.test.cjs
       - run: node tests/hm-equipped-spells.test.cjs
+      - run: node tests/hm-authoritative-local-http.test.cjs
