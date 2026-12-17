@@ -26,6 +26,7 @@ on:
       - 'tests/hm-tactical-protocol.test.cjs'
       - 'tests/hm-tactical-browser.e2e.cjs'
       - 'tests/hm-tactical-lobby.e2e.cjs'
+      - 'tests/hm-tactical-postgres.test.cjs'
       - 'tests/hm-tactical-interactions.test.cjs'
       - 'tests/hm-authoritative-level-balance.test.cjs'
       - 'tests/hm-combat-parity.test.cjs'
@@ -123,6 +124,7 @@ jobs:
       - run: node tests/hm-authoritative-pg-rows.test.cjs
       - run: node tests/hm-authoritative-load.test.cjs --rows
       - run: node tests/hm-authoritative-rematch.test.cjs --postgres
+      - run: node tests/hm-tactical-postgres.test.cjs
 
   level-balance:
     runs-on: ubuntu-latest

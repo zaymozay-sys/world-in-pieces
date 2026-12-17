@@ -8,7 +8,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const fail=(status,reason)=>({status,body:{reason}});
 const ok=body=>({status:200,body});
 function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null,tacticalProfile=null}={}){
- if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||storage||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)))throw Error('Tactical matchmaking is loopback memory QA only');
+ if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||(storage&&!require('./hm-authoritative-pg-rows.cjs').tacticalStoreMatches(storage,tacticalProfile))||!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)))throw Error('Tactical matchmaking requires loopback and matching isolated QA storage');
  const candidate=load=>tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(load,tacticalProfile):createHMCoreCandidate(load);
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
  const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map(),history=new Map();
