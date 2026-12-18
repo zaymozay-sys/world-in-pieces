@@ -158,7 +158,7 @@ const Wiki = (() => {
   const peoplesDiagram = () => diagram(_t("Народы и их боевой почерк"),'<div class="wk-people-gallery">'+Factions.ORDER.map(id=>{
     const f=Factions.LIST[id], gender=id==='elf'?'f':'m';
     return '<article class="wk-people-card" style="--wk-faction:'+f.color+'"><div class="wk-people-portrait">'+img('heroes/legend-'+id+'-'+gender,'wk-people-art')+img('ui/emblem-'+id,'wk-people-emblem')+'</div>'+
-      '<div class="wk-people-copy"><h4>'+esc(f.name)+'</h4><span>'+esc(f.people)+'</span><div class="wk-people-power">'+GEM_SVG[f.gem]+spellArt('ability-'+f.ability.id)+'<b>'+esc(f.ability.name)+'</b></div><p>'+esc(f.ability.desc)+'</p><p>'+esc(f.perkText)+'</p></div></article>';
+      '<div class="wk-people-copy"><h4>'+esc(f.name)+'</h4><span>'+esc(f.people)+'</span><div class="wk-people-power">'+GEM_SVG[f.gem]+spellArt('ability-'+Factions.abilityFor(f).id)+'<b>'+esc(Factions.abilityFor(f).name)+'</b></div><p>'+esc(Factions.abilityFor(f).desc)+'</p><p>'+esc(f.perkText)+'</p></div></article>';
   }).join('')+'</div>',_t("Родной цвет заряжает способность народа. Все народы могут пользоваться остальными заклинаниями."));
 
   // Атлас мастерских: только игровые предметы, рецепты и актуальные характеристики.
@@ -701,8 +701,9 @@ const Wiki = (() => {
       go: [] },
     { id: 'peoples', sec: 'world', title: () => _t("Четыре народа"), keys: 'народы фракции люди гномы эльфы ящеры герой способность',
       body: () => p(_t("Перед игрой вы выбираете народ: у каждого свой родной цвет камней, способность в бою и особая выгода."))
+        + p(_t("Новые приёмы действуют в одиночных боях; правила живого сетевого боя пока прежние."))
         + peoplesDiagram()
-        + Object.entries(Factions.LIST).map(([fid, f]) => `<div class="wk-resident">${img('ui/emblem-' + fid, 'wk-portrait')}<div><b>${esc(f.name)}</b> — ${esc(f.people)}<div>${esc(f.desc)}</div><div><b>${_t("Способность")}:</b> ${esc(f.ability.name)} — ${esc(f.ability.desc)}</div><div><b>${_t("Выгода")}:</b> ${esc(f.perkText)}</div></div></div>`).join(''),
+        + Object.entries(Factions.LIST).map(([fid, f]) => `<div class="wk-resident">${img('ui/emblem-' + fid, 'wk-portrait')}<div><b>${esc(f.name)}</b> — ${esc(f.people)}<div>${esc(f.desc)}</div><div><b>${_t("Способность")}:</b> ${esc(Factions.abilityFor(f).name)} — ${esc(Factions.abilityFor(f).desc)}</div><div><b>${_t("Выгода")}:</b> ${esc(f.perkText)}</div></div></div>`).join(''),
       go: [] },
     { id: 'ranks', sec: 'games', title: () => _t("Ранги арены"), keys: 'ранги арена звёзды титулы бронза серебро медали',
       body: () => p(_t("За победы над тенями на арене вы получаете звёзды ({0} на ранг) и поднимаетесь в рангах; за ранги даются титулы и награды.", [World.STARS]))

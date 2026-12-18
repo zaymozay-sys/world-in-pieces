@@ -611,7 +611,7 @@ const PET_MAGICS = {
 // Рисунок кладётся в тот же <svg class="magic-icon">, чтобы CSS кнопок работал без изменений.
 function spellIconHtml(kind, id) {
   const fac = kind === 'faction' ? (Profile.data.faction || 'dwarf') : null;
-  const key = fac ? 'spells/ability-' + playerFaction().ability.id : 'spells/' + (!MAGICS[kind] && PET_MAGICS[kind] ? 'pet-' + kind : kind);
+  const key = fac ? 'spells/ability-' + Factions.abilityFor(playerFaction(),qaEnabled()).id : 'spells/' + (!MAGICS[kind] && PET_MAGICS[kind] ? 'pet-' + kind : kind);
   if (typeof Art !== 'undefined' && Art.has(key)) {
     return `<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true">` +
       `<image href="${Art.url(key)}" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>`;
@@ -1186,8 +1186,8 @@ function battleEffects(f, side) {
     add(n > 1 ? _t("Яд") + ' ×' + n : _t("Яд"), _nn(f.poison.turns, 'ход', 'хода', 'ходов'), 'bad');
   }
   if (f.ward > 0) add(_t("Щит {0}", [f.ward]), '', 'good');
-  if (f.haste) add(f.haste==='qa-wind'?'Лесной ветер':_t("Спешка"), '', 'magic');
-  if(f.qaVow&&qaEnabled())add((f.qaVow.phase==='guard'?'Клятва: защита':'Клятва: контратака')+' · '+f.qaVow.bank+' ХП',_nn(f.qaVow.turns,'ход','хода','ходов'),'good');
+  if (f.haste) add(f.haste==='qa-wind'?_t('Лесной ветер'):_t("Спешка"), '', 'magic');
+  if(f.qaVow&&qaEnabled())add(_t('Клятва {0}',[f.qaVow.bank]),String(f.qaVow.turns),'good');
   if (side === 'right' && f.ability === 'clone' && (f.clonesMade || 0) < Balance.abilities.clone.max) add(_t("Споры {0}/{1}", [f.spores || 0, Balance.abilities.clone.charge]), '', 'neutral');
   return effects;
 }
@@ -1379,14 +1379,29 @@ function renderEnemyColumn() {
 
 /* ---------- приём фракции ---------- */
 const CHARGE = Balance.faction.charge;
-// This flag is intentionally restricted to local non-tutorial training.
+// Explicit diagnostic profiles remain available only in loopback sandbox.
 const qaMode=typeof location!=='undefined'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)?new URLSearchParams(location.search).get('qaTactical'):null;
 const qaSolo=()=>{const s=selNow();return qaMode==='2'&&s.dev===1&&Profile.data.petStay===true&&!!Bestiary.MONSTERS[s.id]&&!s.boss&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
 const qaGuardian=()=>{const s=selNow(),ch=Story.BY_ID[s.boss];return qaMode==='3'&&s.dev===1&&Profile.data.petStay===true&&!!ch&&ch.species===s.id&&ch.tier===s.tier&&!s.zone&&!s.elite&&!s.leader&&!s.trait&&!s.lair&&!s.deep&&!s.ambush&&!s.siege&&!s.night&&!s.wx;};
-const qaEnabled=()=>['1','2','3'].includes(qaMode)&&typeof TacticalQA!=='undefined'&&host.main&&!PET&&!LIVE&&!host.coord&&Profile.isSandbox()&&!TUT()&&!isArena()&&!isChallenge()&&((qaMode!=='3'&&isTraining())||qaSolo()||qaGuardian());
-const qaConfig=Object.freeze({vowReduce:.6,vowCap:.2,vowCounterMult:2,vowCounterCap:.30,vowMulti:true,runePower:1,runeCap:.35,runeResonance:4,windHaste:true});
-const qaNames={banner:'Клятва возмездия',hammer:'Резонанс рун',growth:'Лесной ветер'};
-const qaDesc={banner:'Поглощает 60% обычных ударов до 20% здоровья. Контратака ×2, до 30% здоровья.',hammer:'Выберите до двух обсидианов. Вместе до 400% Силы, предел 35% здоровья цели.',growth:'Поворот квадрата 2×2. Линия 4+ даёт бонусное действие, заряд не начисляется.'};
+// Real solo battles include arena shadows, trials, bosses, and the hero's
+// board in duo mode. The pet's own board retains its species abilities.
+const qaDiagnostic=()=>qaMode!==null&&Profile.isSandbox();
+const qaEnabled=()=>typeof TacticalQA!=='undefined'&&TacticalQA.offlineEnabled({main:host.main,pet:PET,live:LIVE,tutorial:TUT()})&&
+ (!qaDiagnostic()||(['1','2','3'].includes(qaMode)&&!host.coord&&!isArena()&&!isChallenge()&&((qaMode!=='3'&&isTraining())||qaSolo()||qaGuardian())));
+const qaProgressRequested=typeof location!=='undefined'&&new URLSearchParams(location.search).get('qaProgress')==='1';
+const qaLevel=()=>Math.max(1,Math.min(100,Math.floor((isChallenge()?World.CH_HERO.level:heroLevelOf('left'))||1)));
+const qaConfigFor=()=>qaDiagnostic()?TacticalQA.progression(qaLevel(),qaProgressRequested):TacticalQA.releaseConfig(qaLevel());
+const qaPct=n=>Math.round(n*1000)/10;
+const qaNum=n=>n.toLocaleString(I18N.lang==='en'?'en-US':'ru-RU',{maximumFractionDigits:3});
+function qaDescription(id){
+ const c=qaConfigFor();
+ if(id==='banner')return _t("Поглощает 60% обычных ударов до 20% здоровья. Контратака ×{0}, до {1}% здоровья. Срок: {2} ходов.",[qaNum(c.vowCounterMult),qaPct(c.vowCounterCap),c.vowTurns]);
+ if(id==='hammer')return _t("Выберите до двух обсидианов. Вместе до {0}% Силы, предел 35% здоровья цели. Срок: 3 хода.",[qaNum(qaPct(c.runeResonance))]);
+ return _t("Поворот квадрата 2×2. Линия {0} даёт бонусное действие, заряд не начисляется.",[c.windMinBonus===3?'5+':'4+']);
+}
+const qaCatalog=Object.fromEntries(Factions.ORDER.map(id=>Factions.get(id)).filter(f=>f.tacticalAbility).map(f=>[f.ability.id,f.tacticalAbility]));
+const qaNames=Object.fromEntries(Object.entries(qaCatalog).map(([id,a])=>[id,a.name]));
+
 let qaSelected=[];
 const qaAiming=()=>aiming&&['qa-runes','qa-wind'].includes(aimKind);
 const qaBoard=()=>grid.flat().map((t,i)=>t?{id:i,type:t.ti,value:t.value,...(t.qaRune&&t.ti===ONYX?{rune:t.qaRune}:{})}:null);
@@ -1394,12 +1409,12 @@ function qaSaveRunes(b){for(let i=0;i<N*N;i++){const t=grid[Math.floor(i/N)]?.[i
 function qaClearSelection(){qaSelected=[];for(const t of grid.flat())t?.el.classList.remove('qa-picked');}
 function qaControls(){
  let box=root.querySelector('.qa-tactical-controls');
- if(!box){if(!qaEnabled())return;box=document.createElement('div');box.className='qa-tactical-controls';box.hidden=true;for(const [id,label,fn] of [['seal','Отметить руны',()=>qaTarget()],['cw','↻ 90°',()=>qaTarget(1)],['ccw','↺ 90°',()=>qaTarget(-1)],['cancel','Отмена',()=>stopAim()]]){const b=document.createElement('button');b.type='button';b.dataset.qaAction=id;b.textContent=label;b.onclick=fn;box.append(b);}boardEl.insertAdjacentElement('afterend',box);}
+ if(!box){if(!qaEnabled())return;box=document.createElement('div');box.className='qa-tactical-controls';box.hidden=true;for(const [id,label,fn] of [['seal',_t('Отметить руны'),()=>qaTarget()],['cw','↻ 90°',()=>qaTarget(1)],['ccw','↺ 90°',()=>qaTarget(-1)],['cancel',_t('Отмена'),()=>stopAim()]]){const b=document.createElement('button');b.type='button';b.dataset.qaAction=id;b.textContent=label;b.onclick=fn;box.append(b);}boardEl.insertAdjacentElement('afterend',box);}
  box.hidden=!qaEnabled()||!qaAiming();
  for(const b of box.querySelectorAll('button')){const id=b.dataset.qaAction;b.hidden=id==='seal'?aimKind!=='qa-runes':id==='cw'||id==='ccw'?aimKind!=='qa-wind':false;b.disabled=id!=='cancel'&&!qaSelected.length;}
 }
 const qaReady=(f,id)=>!f.qaUsed&&(id!=='banner'||!f.qaVow)&&(id!=='hammer'||!grid.flat().some(t=>t?.qaRune?.owner==='left'));
-function qaAim(kind){clearSelection();qaClearSelection();aiming=true;aimKind=kind;boardEl.classList.add('aiming');note(kind==='qa-runes'?'Выберите один или два камня обсидиана':'Выберите квадрат 2×2 и направление');renderMagic();}
+function qaAim(kind){clearSelection();qaClearSelection();aiming=true;aimKind=kind;boardEl.classList.add('aiming');note(kind==='qa-runes'?_t('Выберите один или два камня обсидиана'):_t('Выберите квадрат 2×2 и направление'));renderMagic();}
 function qaBlocked(i){const r=Math.floor(i/N),c=i%N,t=grid[r]?.[c];return !t||isLocked('left',{r,c})||veiled.has(t);}
 function qaPick(cell){
  if(!qaEnabled()||!qaAiming()||turnSide!=='left'||busy||over)return;
@@ -1416,24 +1431,24 @@ async function qaTarget(dir){
  const b=qaBoard();
  if(aimKind==='qa-runes'&&id==='hammer'){
   if(qaSelected.some(qaBlocked))return;
-  const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),Combat.enemyTarget(foe).max,qaConfig);if(!next){note('Нельзя отметить эти камни');return;}
-  f.charge=0;f.qaUsed=true;qaSaveRunes(next);stopAim();showFloat('left','Рунная печать!','buff');logEvent('left','Рунная печать: камни отмечены');renderMagic();return;
+  const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),Combat.enemyTarget(foe).max,qaConfigFor());if(!next){note(_t('Нельзя отметить эти камни'));return;}
+  f.charge=0;f.qaUsed=true;Profile.battleMoved();qaSaveRunes(next);stopAim();spellFeedback('left','qaRune');showFloat('left',_t('Руны!'),'buff');logEvent('left',_t('Резонанс рун: отмечено {0}',[next.filter(t=>t?.rune?.owner==='left').length]));note(_t('Руны отмечены'));renderMagic();return;
  }
  if(aimKind!=='qa-wind'||id!=='growth')return;
  const blocked=new Set();for(let i=0;i<N*N;i++)if(qaBlocked(i))blocked.add(i);
- const next=TacticalQA.wind(b,qaSelected[0],dir,blocked);if(!next){note('Поворот ничего не меняет');return;}
- const tiles=grid.flat();f.charge=0;f.qaUsed=true;stopAim();busy=true;stopTurnTimer();renderMagic();
+ const next=TacticalQA.wind(b,qaSelected[0],dir,blocked);if(!next){note(_t('Поворот ничего не меняет'));return;}
+ const tiles=grid.flat(),remaining=turnTimerHandle?turnTimerLeft:null;f.charge=0;f.qaUsed=true;Profile.battleMoved();stopAim();busy=true;stopTurnTimer();renderMagic();
  try{
   for(let i=0;i<N*N;i++){const t=next[i]?tiles[next[i].id]:null;grid[Math.floor(i/N)][i%N]=t;if(t)setPos(t,Math.floor(i/N),i%N);}
-  spellFeedback('left','heal');showFloat('left','Лесной ветер!','buff');await sleep(250);
+  spellFeedback('left','qaWind');showFloat('left',_t('Ветер!'),'buff');logEvent('left',_t('Лесной ветер: поворот поля'));await sleep(250);
   if(hasMatches()){turnStats={stones:0,dmg:0,bonus:1};const extra=await resolveBoard('left',1,null,true);if(extra&&!f.haste)f.haste='qa-wind';logTurn('left');if(flushTurnDamage())await sleep(500);if(checkEnd())return;}
   if(isEmptyBoard()||!Engine.hasMoves(typOf()))await refillBoard();
- }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer();}}
+ }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer(remaining);}}
 }
 function qaDamage(attacker,victim,n){
- const x=TacticalQA.strikeVow(attacker.qaVow,n);attacker.qaVow=x.vow;n=x.damage+Math.min(attacker.qaRuneBonus||0,Math.floor(victim.max*qaConfig.runeCap));
- if(x.bonus)showFloat(attacker===fighters.left?'left':'right','Контратака +'+x.bonus,'buff');
- const y=TacticalQA.guardVow(victim.qaVow,n,qaConfig);victim.qaVow=y.vow;if(y.prevented)showFloat(victim===fighters.left?'left':'right','Поглощено '+y.prevented,'block');
+ const x=TacticalQA.strikeVow(attacker.qaVow,n);attacker.qaVow=x.vow;n=x.damage+Math.min(attacker.qaRuneBonus||0,Math.floor(victim.max*qaConfigFor().runeCap));
+ if(x.bonus){const side=attacker===fighters.left?'left':'right';spellFeedback(side,'qaVow');showFloat(side,_t('Контратака +{0}',[x.bonus]),'buff');logEvent(side,_t('Клятва: контратака +{0}',[x.bonus]));}
+ const y=TacticalQA.guardVow(victim.qaVow,n,qaConfigFor());victim.qaVow=y.vow;if(y.prevented){const side=victim===fighters.left?'left':'right';spellFeedback(side,'qaVow');showFloat(side,_t('Поглощено {0}',[y.prevented]),'block');logEvent(side,_t('Клятва: поглощено {0}',[y.prevented]));}
  return y.damage;
 }
 // Final screened candidate. In live battles negotiate the shared rules per room.
@@ -1472,14 +1487,14 @@ function renderFactionButton() {
     if(id==='growth')desc=_t("До {0} камней становятся изумрудами x{1}. Готовые линии собираются сразу.",[rules.tier>=2?4:3,rules.growthValue])+' '+(rules.growthGate?_t("Один раз до передачи хода."):_t("Возвращает до {0} единиц заряда.",[rules.growthCap]));
     if(id==='venom')desc=_t("Яд: урон в начале каждого из 3 ходов противника. До 3 независимых слоёв.")+' '+_t("Урон нового слоя: {0}; первый тик: +{1}%.",[Math.ceil(rules.venomBase*f.dmg+0.25*Combat.power(f)),Math.round(rules.venomFirst*100)]);
   }
-  if(qa)desc=qaDesc[fac.ability.id];
+  if(qa)desc=qaCatalog[fac.ability.id].desc+' '+qaDescription(fac.ability.id);
   const name=qa?qaNames[fac.ability.id]:fac.ability.name;
   btn.title = on ? _t("{0} — Выберите камень", [name])
     : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [name, desc, GEM_NAMES[fac.gem], charge, CHARGE]);
-  btn.innerHTML = `${spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
+  btn.innerHTML = `${qa?`<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="art/spells/ability-${qaCatalog[fac.ability.id].id}.webp" x="4" y="4" width="92" height="92" preserveAspectRatio="xMidYMid meet"/></svg>`:spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
     <i class="charge"><b style="width:${Math.round(charge / CHARGE * 100)}%"></b></i>`;
-  if(rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
-  btn.disabled = !on && (busy || over || !ready || (aiming && aimKind !== 'growth')||(qa&&turnSide!=='left'));
+  if(!qa&&rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
+  btn.disabled = qa ? (busy || over || turnSide!=='left' || (!on && (!ready || aiming))) : (!on && (busy || over || !ready || (aiming && aimKind !== 'growth')));
   qaControls();
   btn.dataset.state = on ? 'on' : !full ? 'need' : btn.disabled ? 'wait' : 'ready';        // 1.6.4 (WIP-10)
   btn.setAttribute('aria-label', btn.title.split('\n')[0]); btn.setAttribute('aria-pressed', String(!!on));
@@ -1495,9 +1510,9 @@ async function useFactionAbility(side = 'left') {
   }
   const id = fac.ability.id, rules=masteryOf(side);
   if(side==='left'&&qaEnabled()&&qaNames[id]){
-    if(turnSide!=='left'||!qaReady(f,id)||f.charge<CHARGE)return;
+    if(turnSide!=='left'||aiming||!qaReady(f,id)||f.charge<CHARGE)return;
     if(id==='hammer'||id==='growth'){qaAim(id==='hammer'?'qa-runes':'qa-wind');return;}
-    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfig);if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;showFloat(side,'Клятва возмездия!','buff');spellFeedback(side,'mirror');renderMagic();renderFighters();return;
+    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfigFor());if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;Profile.battleMoved();showFloat(side,_t('Клятва!'),'buff');spellFeedback(side,'qaVow');logEvent(side,_t('Клятва возмездия: защита активна'));renderMagic();renderFighters();return;
   }
   if ((f.charge||0)<CHARGE || (id==='growth'&&!growthReady(side)) || tourneyFight()) return;
   if (id === 'growth' && side === 'left') { toggleAim('growth'); renderFactionButton(); return; }
@@ -1628,6 +1643,7 @@ function spellFeedback(side, kind) {
     chaos: 'violet', transmute: 'violet', tide: 'tide',
     mirror: 'mirror', temper: 'gold', pierce: 'gold', square: 'gold',
     fang: 'gold', claw: 'gold',
+    qaVow: 'gold', qaRune: 'violet', qaWind: 'life',
   };
   const motif = motifs[kind];
   if (!motif) return;
@@ -2165,14 +2181,14 @@ function retimer() {
 }
 if (host.main) window.addEventListener('turn-timer-changed', retimer);
 
-function startTurnTimer() {
+function startTurnTimer(remaining = null) {
   stopTurnTimer();
   if (autopilot) { kickAuto(); return; }            // нашу сторону ведёт ИИ — таймера нет
   if (TUT()) return;                               // в обучении таймера нет — учимся без спешки
   if (host.main && !PET) AdPause.arm();             // заготовка рекламной паузы (выключена)
   startIdleHint();
   if (!timerActive()) return;                      // 1.6.5: таймер хода выключен настройкой — думайте сколько нужно
-  turnTimerLeft = Combat.TURN_TIMER.seconds;
+  turnTimerLeft = remaining===null?Combat.TURN_TIMER.seconds:Math.max(1,Math.min(Combat.TURN_TIMER.seconds,remaining));
   renderTurnTimer();
   turnTimerHandle = setInterval(() => {
     if (host.pvp !== true && windowOpen()) return;  // окно открыто — время стоит
@@ -3715,7 +3731,7 @@ async function castFire(side, cell, opts = {}) {
 // Конец действия стороны: баффы теряют по ходу, Свиток спешки даёт дополнительный ход.
 function finishAction(side, extra) {
   const f = fighters[side];
-  const hasteName = f.haste === 'qa-wind' ? "Лесной ветер" : f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
+  const hasteName = f.haste === 'qa-wind' ? _t("Лесной ветер") : f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
   const r = Combat.finishAction(f, extra);
   if (r.haste) {
     logEvent(side, _t("{0}: {1} — дополнительный ход", [f.name, hasteName]), 'extra');
@@ -4525,10 +4541,10 @@ async function resolveBoard(side, cascadeMult = 1, collectTide = null, qaWind = 
     if (step >= 2) showFloat(side, _t("Каскад ×{0}", [step]), 'cascade');
     if (maxBonus > 1) boardFeedback('bonus');
     else if (step >= 2) boardFeedback('cascade');
-    if (maxBonus > 1) { extra = true; note(_t("Бонус x{0}! Дополнительный ход", [maxBonus])); }
+    if (maxBonus >= (qaWind ? qaConfigFor().windMinBonus : 2)) { extra = true; note(_t("Бонус x{0}! Дополнительный ход", [maxBonus])); }
     // Линия ровно из 5 камней (бонус x3, см. Engine.bonusFor) копится в счётчик медалей игрока
     // (см. js/medals.js) — вехи считаются по всем боям сразу, не по одному бою.
-    if (side === 'left' && has5 && !isTraining() && !PET) {
+    if (side === 'left' && has5 && !isTraining() && !PET && !qaWind) {
       const medal = Profile.registerFiveStreak(Hero.tierFor(Profile.level()));
       if (medal) note(_t("<b class=\"lvlup\">Медаль!</b> {0}", [Medals.nameFor(medal.id)]));
     }
@@ -4543,7 +4559,7 @@ async function resolveBoard(side, cascadeMult = 1, collectTide = null, qaWind = 
     }
     // 2.4.5: причина → следствие. Камни собраны (звук линии, счётчики) → через полпаузы удар достигает цели (звук удара, здоровье, цифра,
     // реакция существа) → камни дочищаются. Раньше всё это совпадало в один кадр, и звуки линии и удара сливались.
-    if(qaEnabled()){const r=TacticalQA.runeWave(qaBoard(),bon,side,(t,i)=>wispBlocks(side,grid[Math.floor(i/N)][i%N]));qaSaveRunes(r.board);f.qaRuneBonus=r.bonus;if(r.resonated)showFloat(side,'Резонанс! +'+r.bonus,'buff');}
+    if(qaEnabled()){const r=TacticalQA.runeWave(qaBoard(),bon,side,(t,i)=>wispBlocks(side,grid[Math.floor(i/N)][i%N]));qaSaveRunes(r.board);f.qaRuneBonus=r.bonus;if(r.resonated){spellFeedback(side,'qaRune');showFloat(side,_t('Резонанс! +{0}',[r.bonus]),'buff');logEvent(side,_t('Резонанс! +{0}',[r.bonus]));}}
     const hitAt = dmg > 0 ? Math.round(RULES.timing.clear * 0.5) : 0;
     if (hitAt) await sleep(hitAt);
     turnStats.dmg += dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
