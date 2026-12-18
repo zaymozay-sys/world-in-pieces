@@ -14,6 +14,7 @@ const server=http.createServer((req,res)=>{
  try{
   b=await launch();fs.mkdirSync('test-results/tactical-hm-solo',{recursive:true});
   for(const [faction,monster,level,width] of [['human','wolf',11,1280],['dwarf','golem',31,390],['elf','wraith',51,390],['lizard','crab',91,1280]]){
+   if(process.env.HM_SMOKE_FACTIONS&&!process.env.HM_SMOKE_FACTIONS.split(',').includes(faction))continue;
    const ctx=await b.newContext({viewport:{width,height:844},locale:'ru-RU',reducedMotion:'reduce'});
    const errors=[];
    try{
@@ -56,12 +57,22 @@ const server=http.createServer((req,res)=>{
      });
      window.__qaFxObserver.observe(document.body,{childList:true,subtree:true});
     });
+    // Use a stable known board for Wind so the test does not depend on the
+    // randomly chosen first move or the wraith's veil. Cell 4 rotated CCW
+    // creates a four-gem match; this directly covers the level-51 bonus.
+    if(faction==='elf')await p.evaluate(()=>{
+     clearSelection();clearLocks();clearVeils();
+     for(const t of grid.flat())t?.el.remove();
+     const types=Array.from('100100123021013103021301331022320110',Number);
+     grid=Array.from({length:6},(_,r)=>Array.from({length:6},(_,c)=>{const ti=types[r*6+c];return createTile({ti,type:GEM_TYPES[ti],value:1},r,c);}));
+     fighters.left.haste=false;
+    });
     await p.evaluate(()=>useFactionAbility());
     if(faction==='dwarf'||faction==='elf'){
      const target=await p.evaluate(faction=>{
       const b=grid.flat().map((t,id)=>t?{id,type:t.ti,value:t.value}:null);
       if(faction==='dwarf')return {cells:b.flatMap((t,i)=>t?.type===3?[i]:[]).slice(0,2)};
-      for(let i=0;i<30;i++)if(i%6!==5)for(const dir of [1,-1]){const a=TacticalQA.wind(b,i,dir);if(a&&Engine.bonusMap(a.map(t=>t?.type??-1)))return {cells:[i],dir};}
+      for(let i=0;i<30;i++)if(i%6!==5)for(const dir of [1,-1]){const a=TacticalQA.wind(b,i,dir);if(a&&Math.max(0,...(Engine.bonusMap(a.map(t=>t?.type??-1))||[]))>=2)return {cells:[i],dir};}
       return null;
      },faction);
      assert.ok(target&&target.cells.length);
@@ -69,6 +80,7 @@ const server=http.createServer((req,res)=>{
      await p.locator('[data-qa-action="'+(faction==='dwarf'?'seal':target.dir===1?'cw':'ccw')+'"]').evaluate(e=>e.click());
      await p.waitForFunction(()=>!busy||over);
     }
+    if(faction==='elf')assert.ok(await p.evaluate(()=>turnSide==='left'&&fighters.left.haste==='qa-wind'&&fighters.left.charge===0),'Wind bonus without charge or turn transfer');
     if(faction==='human')assert.equal(await p.evaluate(()=>fighters.left.qaVow.turns),5);
     const activated=await p.evaluate(()=>({charge:fighters.left.charge,vow:!!fighters.left.qaVow,used:!!fighters.left.qaUsed,poison:!!fighters.right.poison,runes:grid.flat().filter(t=>t?.qaRune).length,over}));
     assert.equal(activated.charge,0);
