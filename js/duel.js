@@ -137,7 +137,7 @@
   HMView.refresh();
   const log=$('log');
   if(log.dataset.match!==v.matchId){
-   log.replaceChildren();log.dataset.match=v.matchId;
+   log.replaceChildren();log.dataset.match=v.matchId;delete log.dataset.revision;
    $('log-wrap').open=!document.body.classList.contains('phone');
    const line=document.createElement('li');
    line.textContent=v.revision?'Бой восстановлен':v.turn===v.you?'Первый ход за вами':'Первый ход за противником';
@@ -145,11 +145,23 @@
   }
   status.classList.toggle('important',!!v.result||!connected);
   if(v.result)$('qa-lobby-status').textContent=status.textContent;
-  if(transition){
-   const line=document.createElement('li');
-   line.textContent=(transition.turn===v.you?'Вы':'Соперник')+' · '+Object.keys(v.fighters).map(k=>v.fighters[k].hp-transition.fighters[k].hp).filter(Boolean).map(n=>(n>0?'+':'')+n+' ХП').join(', ');
-   if(line.textContent.endsWith('· '))line.textContent+='ход '+v.revision;
-   log.prepend(line);
+  if(log.dataset.revision!==String(v.revision)){
+   const previous=Number(log.dataset.revision);
+   if(transition||Number.isFinite(previous)){
+    const line=document.createElement('li');
+    const parts=['Ход '+v.revision];
+    if(transition){
+     for(const k of [v.you,other(v.you)]){
+      const n=v.fighters[k].hp-transition.fighters[k].hp;
+      if(n)parts.push((k===v.you?'Ваше здоровье':'Здоровье соперника')+': '+(n>0?'+':'')+n+' ХП');
+     }
+    }else parts.push('Состояние синхронизировано');
+    if(v.result)parts.push(status.textContent);
+    line.textContent=parts.join(' · ');
+    log.prepend(line);
+    while(log.children.length>100)log.lastElementChild.remove();
+   }
+   log.dataset.revision=String(v.revision);
   }
   const facButton=$("qa-faction");bar.replaceChildren(facButton);
   for(const k of ['lightning','fire','square','transmute','heal','chaos','pierce','strike','mirror','tide','sacrifice','temper','fury']){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic '+k;b.dataset.kind=k;b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;if(k==='tide')b.title="Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.";const cost=Combat.spellCost({...mine,buffs:[]},k);
@@ -163,7 +175,7 @@
    b.innerHTML='<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="/art/spells/'+k+'.webp" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>';
    b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);updateSelection();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
   [...bar.children].slice(0,10).forEach((b,i)=>b.dataset.key=(i+1)%10);
-  if(transition){showEffects(v);if(v.result)Sound[v.result.winner===v.you?'win':'lose']();else if(v.effects?.events.some(e=>e.kind==='wave'))Sound.match();else Sound.swap();board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
+  if(transition){showEffects(v);if(v.result){if(v.result.winner!=='draw')Sound[v.result.winner===v.you?'win':'lose']();}else if(v.effects?.events.some(e=>e.kind==='wave'))Sound.match();else Sound.swap();board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
   const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
   f.title='';if(tactical(v)){const entry=tacticalCatalog[mine.faction];f.textContent=tacticalNames[mine.faction]||'Умение народа';if(entry){f.title=entry.name+': '+entry.desc+' Заряд: '+mine.charge+'/15. Ход не тратит.';const icon=document.createElement('img');icon.className='qa-faction-icon';icon.alt='';icon.src='/art/spells/ability-'+entry.id+'.webp';f.prepend(icon);}f.disabled=!enabled||mine.charge<15||mine.factionUsed||(mine.faction==='human'&&!!mine.vow)||(mine.faction==='dwarf'&&v.board.runes.some(x=>x?.owner===v.you));}
   f.setAttribute('aria-label',f.textContent);
