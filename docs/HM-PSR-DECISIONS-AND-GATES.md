@@ -65,3 +65,6 @@ Latest browser run 50125820126 failed first lobby pass despite actual focused cl
 
 ### Shared tactical ability artwork and descriptions
 New separate vector ability assets (vow/resonance/wind) are identical to PSR staging; venom original preserved. HM tactical authoritative client uses them with detailed descriptions, allowlisted static paths and browser assertions. Legacy rule IDs keep legacy labels. Candidate public preview text exists, production help, hero creation, library and native tactical branch still require coordinated migration only with matching rules; no merge/deployment. Tide candidate wording pinned in copy.
+
+### Fictional rune glyph / art guard (18 Dec)
+Replace the historical Unicode rune used on marked obsidian tiles with a newly drawn crescent-and-lozenge SVG silhouette. Same geometry in PSR and HM, owner colors preserved, no change to combat or protocol. Original graphics guard still rejects every edit/deletion/rename to existing artwork and art modules; permits only exact named new tactical artwork additions, with five self-tests. Previous failure was caused by new SVG additions. Painted WebP master assets prepared separately; not yet transferred into Git. New CI pending; no live change.

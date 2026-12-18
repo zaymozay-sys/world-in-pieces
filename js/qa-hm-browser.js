@@ -89,7 +89,7 @@
     if(transition&&t!==null&&transition.board.typ[i]!==null&&(transition.board.typ[i]!==t||transition.board.val[i]!==val))tile.classList.add('qa-gem-change');
     const gem=document.createElement('div');gem.className='gem';
     if(t!==null){gemArt(gem,GEM_TYPES[t]);if(val>1){const mult=document.createElement('span');mult.className='mult x'+val;mult.textContent='x'+val;gem.append(mult);}}
-    const rune=v.board.runes?.[i];if(rune){const mark=document.createElement('span');mark.className='qa-rune '+(rune.owner===v.you?'mine':'enemy');mark.textContent='ᛟ';mark.title=(rune.owner===v.you?'Ваша руна':'Руна соперника')+' · '+rune.turns+' ход.';tile.append(mark);}
+    const rune=v.board.runes?.[i];if(rune){const mark=document.createElement('span');mark.className='qa-rune '+(rune.owner===v.you?'mine':'enemy');mark.setAttribute('aria-label','Руна');mark.title=(rune.owner===v.you?'Ваша руна':'Руна соперника')+' · '+rune.turns+' ход.';tile.append(mark);}
     tile.append(gem);board.append(tile);
    }
    const b=document.createElement('button');b.type='button';b.className='qa-cell';b.dataset.cell=i;b.style.left=x*100/6+'%';b.style.top=y*100/6+'%';
