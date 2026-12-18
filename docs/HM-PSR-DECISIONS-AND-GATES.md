@@ -71,3 +71,6 @@ Replace the historical Unicode rune used on marked obsidian tiles with a newly d
 
 ### Final painted spell assets (18 Dec)
 Six exact WebP files uploaded with verified Git blob hashes (same bytes as PSR). QA arena uses 256×256 painted icons; allowlisted local HTTP serves these and 960×1200 artwork; preview uses full art. Existing original graphics, venom, SVG candidates, rule IDs and mechanics unchanged. Browser checks verify loaded dimensions and file extension. CI pending; no live deployment.
+
+### National ability visual effects
+HM authoritative QA now emits exact accepted rune and wind targets, direction, real vow guard/counter hit amounts and rune resonance indicator. Public projection suppresses target coordinates and vow details if concealed, retains bounded descriptors only. Browser draws cosmetic shield, amber/violet rune and green wind overlays using same painted art as PSR; only consecutive revisions and reduced-motion respected. No timing, damage or RNG changes intended. Added public projection and two-client browser assertions. Native solo animations still pending. No live deployment.

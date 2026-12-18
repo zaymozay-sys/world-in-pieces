@@ -21,9 +21,35 @@
  const can=()=>{const v=client?.view();return !!(connected&&v&&!v.result&&v.turn===v.you&&!client.retry());};
  const msg=s=>{$('qa-message').textContent=s;};
  let effectTimer=null;
+ function animateNational(v,events){
+  if(!tactical(v))return;
+  const fx=[];for(const e of events){
+   if(!['left','right'].includes(e.side))continue;
+   if(e.kind==='faction'&&['vow','resonance','wind'].includes(e.ability))fx.push({kind:e.ability,side:e.side,cells:e.cells,dir:e.dir});
+   if(e.kind==='rune-wave'&&e.triggered)fx.push({kind:e.resonated?'rune-resonance':'rune-hit',side:other(e.side)});
+   if(e.kind==='hit'&&Array.isArray(e.vow))for(const h of e.vow)if(['vow-guard','vow-counter'].includes(h.kind))fx.push({kind:h.kind,side:other(e.side),amount:h.amount});
+  }
+  if(!fx.length)return;
+  board.dataset.nationalFxRevision=String(v.revision);board.dataset.nationalFxKinds=fx.map(e=>e.kind).join(',');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const e of fx.slice(0,6)){
+   const area=e.kind==='resonance'||e.kind==='wind';
+   if(area&&(!Array.isArray(e.cells)||!e.cells.length||e.cells.length>(e.kind==='wind'?4:2)||!e.cells.every(i=>Number.isInteger(i)&&i>=0&&i<36)||e.kind==='wind'&&(e.cells.length!==4||![-1,1].includes(e.dir))))continue;
+   const rects=area?e.cells.map(i=>board.querySelector('.qa-cell[data-cell="'+i+'"]').getBoundingClientRect()):[$('fighter-'+(e.side===v.you?'left':'right')).getBoundingClientRect()];
+   const targets=e.kind==='wind'?[{left:Math.min(...rects.map(r=>r.left)),top:Math.min(...rects.map(r=>r.top)),right:Math.max(...rects.map(r=>r.right)),bottom:Math.max(...rects.map(r=>r.bottom))}]:rects;
+   for(const r of targets){if(r.right-r.left<1||r.bottom-r.top<1)continue;
+    const n=document.createElement('div');n.className='qa-national-fx';n.dataset.kind=e.kind;n.setAttribute('aria-hidden','true');Object.assign(n.style,{left:r.left+'px',top:r.top+'px',width:(r.right-r.left)+'px',height:(r.bottom-r.top)+'px'});
+    if(e.kind!=='wind'){const img=document.createElement('img');img.alt='';img.src='/art/spells/ability-'+(e.kind.startsWith('vow')?'vow':'resonance')+'.webp';n.append(img);}
+    if(!area){const label=document.createElement('b');label.textContent=({vow:'Клятва возмездия','vow-guard':'Поглощение','vow-counter':'Возмездие','rune-resonance':'Резонанс','rune-hit':'Руна'})[e.kind]+(Number.isSafeInteger(e.amount)?' · '+e.amount:'');n.append(label);}
+    document.body.append(n);
+    const motion=e.kind==='wind'?[{opacity:0,transform:'scale(.8) rotate(0deg)'},{opacity:.95,offset:.22},{opacity:0,transform:'scale(1.12) rotate('+e.dir*180+'deg)'}]:[{opacity:0,transform:'scale(.76)'},{opacity:.95,transform:'scale(1.02)',offset:.25},{opacity:0,transform:'scale(1.12)'}];
+    try{n.animate(motion,{duration:e.kind==='wind'?630:850,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>n.remove());}catch{n.remove();}
+   }
+  }
+ }
  function showEffects(v){
   if(v.effects?.revision!==v.revision)return;
-  const events=v.effects.events,notice=$('qa-effect-notice');
+  const events=v.effects.events,notice=$('qa-effect-notice');animateNational(v,events);
   const label=e=>e.kind==='spell'||e.kind==='spell-cancel'?(spells[e.spell]?.[0]||'Магия')+(e.kind==='spell-cancel'?' — отмена':''):e.kind==='faction'?({banner:'Боевой стяг',hammer:'Рунный молот',growth:'Дикий рост',venom:'Ядовитый укус',vow:'Клятва возмездия',resonance:'Резонанс рун',wind:'Лесной ветер'})[e.ability]:({'rune-wave':'Срабатывание рун','wind-haste':'Лесной ветер: дополнительный ход',extra:'Дополнительный ход',timeout:'Время вышло',poison:'Действие яда',heal:'Исцеление',end:v.result?.winner==='draw'?'Ничья':v.result?.winner===v.you?'Победа':'Поражение', 'invalid-swap':'Ошибка хода'})[e.kind];
   const waves=events.filter(e=>e.kind==='wave');
   const titles=events.map(label).filter(Boolean);

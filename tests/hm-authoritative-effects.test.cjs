@@ -8,6 +8,9 @@ assert.deepEqual(publicEffects(previous,next,raw),{revision:1,events:[{kind:'wav
 assert.ok(!Object.hasOwn(publicEffects({...previous,veiled:[3]},next,raw).events[0],'cells'));
 assert.ok(!Object.hasOwn(publicEffects(previous,{...next,veiled:[3]},raw).events[0],'cells'));
 assert.equal(publicEffects(previous,next,Array(100).fill(raw[0])).events.length,32);
+const national=[{kind:'faction',side:'left',ability:'resonance',cells:[1,9],secret:1},{kind:'faction',side:'right',ability:'wind',cells:[0,1,7,6],dir:-1},{kind:'hit',side:'left',hit:{qaEffects:[{kind:'vow-counter',amount:7,secret:1},{kind:'vow-guard',amount:3},{kind:'invalid',amount:1}]}},{kind:'rune-wave',side:'left',triggered:2,resonated:true,bonus:30}];
+assert.deepEqual(publicEffects(previous,next,national).events,[{kind:'faction',side:'left',ability:'resonance',cells:[1,9]},{kind:'faction',side:'right',ability:'wind',cells:[0,1,7,6],dir:-1},{kind:'hit',side:'left',vow:[{kind:'vow-counter',amount:7},{kind:'vow-guard',amount:3}]},{kind:'rune-wave',side:'left',triggered:2,resonated:true}]);
+assert.ok(publicEffects({...previous,veiled:[1]},next,national).events.every(e=>!e.cells&&!e.vow));
 (async()=>{
  const {rules,server}=createHMCoreCandidate(async()=>({level:31,faction:'human',gear:{},spells:['fire']}));
  const r=await server.create({matchId:'fx',leftId:'a',rightId:'b',seed:56381,nowMs:1000}),actor=r.players[r.state.turn],m=rules.legalMoves(r.state)[0];

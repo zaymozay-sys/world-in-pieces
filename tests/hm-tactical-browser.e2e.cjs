@@ -27,6 +27,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     }
     await Promise.all([a,b].map(p=>p.waitForFunction(()=>document.querySelector('#board').dataset.revision==='1')));
     const A=await get('qa-left'),B=await get('qa-right');assert.deepEqual(A.board,B.board);assert.deepEqual(A.effects,B.effects);assert.equal(A.deadlineMs,first.deadlineMs);assert.equal(A.fighters.left.charge,0);
+    if(faction!=='lizard'){for(const page of [a,b]){await page.waitForFunction(()=>document.querySelector('#board').dataset.nationalFxRevision==='1');assert.ok((await page.locator('#board').getAttribute('data-national-fx-kinds')).includes(key));}}
     if(faction==='dwarf'){assert.ok(A.board.runes.some(Boolean));assert.equal(await a.locator('.qa-rune.mine').count(),A.board.runes.filter(Boolean).length);assert.equal(await b.locator('.qa-rune.enemy').count(),A.board.runes.filter(Boolean).length);}
     if(faction==='human')assert.match(await b.locator('#fighter-right .qa-effects').textContent(),/Клятва/);
     if(faction==='lizard')assert.match(await b.locator('#fighter-left .qa-effects').textContent(),/слоёв: 1/);

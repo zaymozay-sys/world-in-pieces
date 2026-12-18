@@ -28,10 +28,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(tactical&&(!['flat','progress','wind4','wind8'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
   const round=n=>Math.round(n*1000)/1000;
   const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
+  let hitFx=null;
   const adjust=(a,t,n)=>{
-    if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;}
+    if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;if(x.bonus&&hitFx)hitFx.push({kind:'vow-counter',amount:x.bonus});}
     n+=a.qaRuneBonus||0;
-    if(t.qaVow){const x=Tactical.guardVow(t.qaVow,n,cfg(t));t.qaVow=x.vow;n=x.damage;}
+    if(t.qaVow){const x=Tactical.guardVow(t.qaVow,n,cfg(t));t.qaVow=x.vow;n=x.damage;if(x.prevented&&hitFx)hitFx.push({kind:'vow-guard',amount:x.prevented});}
     return n;
   };
   const combat=rng=>({...createCombat({balance:B,random:rng.next,caps,qaAdjustDamage:tactical?adjust:null}),tickPoison:Native.tickPoison,finishAction:Native.finishAction});
@@ -77,7 +78,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const lockOK=(state,m)=>!monstersEnabled||state.turn!=='left'||state.lockCol==null||(m.a%6!==state.lockCol&&m.b%6!==state.lockCol);
   function clearHeroEffects(state){if(monstersEnabled){state.lockCol=null;state.veiled=[];}}
   function ensureUnlocked(state,events){if(monstersEnabled&&state.lockCol!=null&&!Engine.legalMoves(state.board.typ.slice()).some(m=>m.a%6!==state.lockCol&&m.b%6!==state.lockCol)){state.lockCol=null;events.push({kind:'lock-released',reason:'no-legal-move'});}}
-  const hitWithItems=(c,...args)=>items?items.hit(c,...args):c.hit(...args);
+  const hitWithItems=(c,...args)=>{if(!tactical)return items?items.hit(c,...args):c.hit(...args);hitFx=[];try{const hit=c.hit(...args);return hitFx.length?{...hit,qaEffects:hitFx}:hit;}finally{hitFx=null;}};
   function finish(state,events){
     // Source checkEnd gives right defeat priority; retain for prototype.
     const winner=(monstersEnabled?cDefeated(state.fighters.right):state.fighters.right.hp<=0)?'left':state.fighters.left.hp<=0?'right':null;
@@ -425,11 +426,11 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
       if(id!=='venom'){
         if(f.qaUsed)return reject('faction-used');
         if(id==='banner'){const vow=Tactical.armVow(f.qaVow,f.max,cfg(f));if(!vow)return reject('vow-active');f.qaVow=vow;events[0].ability='vow';}
-        if(id==='hammer'){const b=Tactical.runeSeal(runeView(next.board),cells,side,c.power(f),foe.max,cfg(f));if(!b)return reject('invalid-runes');saveRunes(next.board,b);events[0].ability='resonance';}
+        if(id==='hammer'){const b=Tactical.runeSeal(runeView(next.board),cells,side,c.power(f),foe.max,cfg(f));if(!b)return reject('invalid-runes');saveRunes(next.board,b);events[0].ability='resonance';events[0].cells=[...cells].sort((a,b)=>a-b);}
         if(id==='growth'){
           const b=Tactical.wind(runeView(next.board),cell,dir);if(!b)return reject('invalid-wind');
           next.board.typ=b.map(t=>t?.type??-1);next.board.val=b.map(t=>t?.value??0);saveRunes(next.board,b);
-          f.charge=0;f.qaUsed=true;next.revision++;events[0].ability='wind';
+          f.charge=0;f.qaUsed=true;next.revision++;events[0].ability='wind';events[0].cells=[cell,cell+1,cell+7,cell+6];events[0].dir=dir;
           if(Engine.bonusMap(next.board.typ)){if(f.magic)f.magicCommitted=true;wave(next,side,c,events,1,false,null,true);}
           const threshold=tactical!=='flat'&&f.level<51?5:4;
           if(!next.result&&events.some(e=>e.kind==='wave'&&e.longest>=threshold)&&!f.haste){f.haste=true;events.push({kind:'wind-haste',side});}
