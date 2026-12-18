@@ -2097,6 +2097,7 @@ function retimer() {
 if (host.main) window.addEventListener('turn-timer-changed', retimer);
 
 function startTurnTimer() {
+  if (turnSide === 'left' && !over) protectRestrictedTurn('left');
   stopTurnTimer();
   if (autopilot) { kickAuto(); return; }            // нашу сторону ведёт ИИ — таймера нет
   if (TUT()) return;                               // в обучении таймера нет — учимся без спешки
@@ -2537,6 +2538,20 @@ const lockedCells = (side) => {
   for (const c of locks.cols) for (let r = 0; r < N; r++) out.push(r * N + c);
   return out;
 };
+// Effects can survive enemy moves; check the final board before accepting input.
+function protectRestrictedTurn(side) {
+  const hidden = side === 'left' ? veiled : foeVeiled;
+  const cols = locks.forSide === side ? [...locks.cols] : [];
+  if ((!hidden.size && !cols.length) || grid.length !== N || grid.some(row => row.length !== N)) return;
+  const tiles = grid.flat(), covered = [];
+  for (let i = 0; i < tiles.length; i++) if (hidden.has(tiles[i])) covered.push(i);
+  const repair = Engine.restrictionRepair(typOf(), cols, covered);
+  if (repair.clearLock) clearLocks(side);
+  for (const i of repair.reveal) {
+    const t = tiles[i];
+    if (t) { hidden.delete(t); t.el.classList.remove('veiled'); }
+  }
+}
 function veil(count) {
   const tiles = grid.flat().filter(Boolean);
   for (let k = 0; k < count && tiles.length; k++) {
@@ -2952,7 +2967,7 @@ function rewardFor(f, first = true, opts = {}) {
     const e = Profile.medals().find((x) => x.id === m.id), cap = Screens.medalCaption(m.id);
     chips.push(`<button type="button" class="loot-chip medal-chip" data-cap="${cap.replace(/"/g, '&quot;')}" title="${cap.replace(/"/g, '&quot;')}">${Screens.medalTile(m.id, e || { id: m.id, tier: 1 }, Profile.level(), 1, 1).replace(/ data-medal="[^"]*"| data-tip="[^"]*"| tabindex="0"| role="button"/g, '')}</button>`);
   }
-  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: ресурсы и снаряжение не выпадают")}</span>`);   // 1.6.6
+  if (drops.weak) lines.push(`<span class="hint">${_t("Существо слабее вас на 2 цвета и больше: случайные ресурсы, снаряжение и расходники не выпадают")}</span>`);   // 1.6.6
   for (const r of drops.resources) {
     if (Math.random() < Village.granaryChance(Profile.data.village)) r.n *= 2;      // 1.5.1: амбар Мельницы — находка удваивается
     Profile.addRes(r.kind, r.tier, r.n);
@@ -2968,7 +2983,7 @@ function rewardFor(f, first = true, opts = {}) {
     lines.push(lootLine); duplicateLoot.add(lootLine);
     chips.push(`<button type="button" class="loot-chip item r-${it.rarity}" data-uid="${drops.item.uid}" data-cap="${it.name}" title="${it.name}" style="--t:${Tiers.get(it.tier).color}">${itemIcon(it.type, '', it.id)}</button>`);
   }
-  if (!opts.quick && Math.random() < R.consumableChance + (!isChallenge() && Profile.perk('secret') ? 0.1 : 0)) {
+  if (!drops.weak && !opts.quick && Math.random() < R.consumableChance + (!isChallenge() && Profile.perk('secret') ? 0.1 : 0)) {
     const kinds = Object.keys(Gear.CONSUMABLES), k = kinds[rnd(kinds.length)];
     Profile.addConsumable(k);
     const lootLine = `+1 ${Gear.CONSUMABLES[k].name}`;
@@ -4170,6 +4185,7 @@ async function enemyTurn() {
     await sleep(RULES.timing.think);
     await enemyUseElixirs();
     await enemyUseItems();
+    protectRestrictedTurn('right');
 
     const f = fighters.right;
     const v = Combat.aiView(f, fighters.left);          // ХП в «камнях» с учётом роста урона, Силы и Брони
@@ -5126,6 +5142,7 @@ if (host.main) {
   leaveBattle: { get: () => leaveBattle, enumerable: true, configurable: true },
   loadSettings: { get: () => loadSettings, enumerable: true, configurable: true },
   lockedCells: { get: () => lockedCells, enumerable: true, configurable: true },
+  protectRestrictedTurn: { get: () => protectRestrictedTurn, enumerable: true, configurable: true },
   locks: { get: () => locks, set: (v) => { locks = v; }, enumerable: true, configurable: true },
   logEvent: { get: () => logEvent, enumerable: true, configurable: true },
   logTurn: { get: () => logTurn, enumerable: true, configurable: true },

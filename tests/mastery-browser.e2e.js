@@ -1,17 +1,62 @@
 // Real browser faction actions; sandboxed profile, mobile/desktop, Russian/English.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {launch}=require('../tools/browser');
+// Use a real loopback HTTP origin; file:// storage and navigation vary between browser builds.
+const http=require('node:http'),fs=require('node:fs');
+const root=path.resolve(__dirname,'..');
+async function serve(){
+ const server=http.createServer((req,res)=>{
+  try{
+   const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+   if(!file.startsWith(root+path.sep)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+   const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.wasm':'application/wasm'};
+   res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
+   fs.createReadStream(file).pipe(res);
+  }catch(e){res.writeHead(404);res.end();}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ return server;
+}
 (async()=>{
- const b=await launch();
+ const server=process.env.WIP_URL?null:await serve();
+ let b;
  try{
+  const base=process.env.WIP_URL||'http://127.0.0.1:'+server.address().port+'/index.html';
+  b=await launch();
   for(const [faction,width,locale] of [['human',390,'ru-RU'],['dwarf',1280,'en-US'],['elf',390,'en-US'],['lizard',1280,'ru-RU']]){
    const ctx=await b.newContext({viewport:{width,height:844},locale});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-    await p.goto('file://'+path.join(__dirname,'..','index.html')+'#dev-fight-wolf-1-solo');
-    await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
+    await p.goto(base+'#dev-fight-wolf-1-solo');
+    try{
+     await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
+    }catch(e){
+     const state=await p.evaluate(()=>({url:location.href,ready:document.readyState,profile:typeof Profile!=='undefined',sandbox:typeof Profile!=='undefined'&&Profile.isSandbox(),battle:typeof inBattle!=='undefined'&&inBattle,side:typeof turnSide!=='undefined'?turnSide:null,busy:typeof busy!=='undefined'?busy:null,tiles:typeof grid!=='undefined'?grid.flat().filter(Boolean).length:null}));
+     console.error('MASTERY_START_DIAGNOSTIC',JSON.stringify({faction,width,locale,state,errors}));throw e;
+    }
     const r=await p.evaluate(async faction=>{
-     window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);
+     window.GEM_FAST=true;stopTurnTimer();
+     // Verify real DOM and turn-start integration, not only Engine.restrictionRepair.
+     const boardBefore=typOf().slice(),valuesBefore=valOf().slice(),tiles=grid.flat();
+     const verifyVisible=(side,hidden)=>{
+       const visible=tiles.map((tile,i)=>hidden.has(tile)?-1:boardBefore[i]);
+       const legal=Engine.legalMoves(visible).some(({a,b})=>!(locks.forSide===side&&(locks.cols.has(a%N)||locks.cols.has(b%N))));
+       if(!legal)throw Error(side+' no visible legal exchange after repair');
+       if(JSON.stringify(typOf())!==JSON.stringify(boardBefore)||JSON.stringify(valOf())!==JSON.stringify(valuesBefore))throw Error(side+' repair changed gems');
+       if(tiles.some(tile=>tile&&tile.el.classList.contains('veiled')!==hidden.has(tile)))throw Error(side+' fog DOM mismatch');
+       if(hidden.size===0)throw Error(side+' fog unnecessarily removed');
+     };
+     // Saturated synthetic restrictions stress the fallback when every move is locked.
+     clearLocks();clearVeils();
+     for(const tile of tiles.filter(Boolean)){veiled.add(tile);tile.el.classList.add('veiled');}
+     locks={cols:new Set(Array.from({length:N},(_,i)=>i)),forSide:'left'};renderLocks();
+     startTurnTimer();stopTurnTimer();
+     verifyVisible('left',veiled);
+     if(locks.cols.size!==0||boardEl.querySelectorAll('.lock-col').length!==0)throw Error('lock overlay not cleared');
+     clearVeils();
+     for(const tile of tiles.filter(Boolean)){foeVeiled.add(tile);tile.el.classList.add('veiled');}
+     protectRestrictedTurn('right');verifyVisible('right',foeVeiled);clearLocks();
+     Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);
      const f=fighters.left;f.charge=Factions.CHARGE;f.buffs=[];renderFactionButton();
      const tip=document.querySelector('button.fac').title,before=typOf().slice();
      BattleRand.seed(20261215);
@@ -32,5 +77,5 @@ const {launch}=require('../tools/browser');
     assert.deepEqual(errors,[]);console.log('MASTERY_BROWSER '+JSON.stringify({faction,width,locale,tip:r.tip,charge:r.charge}));
    }finally{await ctx.close();}
   }
- }finally{await b.close();}
+ }finally{if(b)await b.close();if(server)await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
