@@ -1,0 +1,30 @@
+name: HM duel visual check
+on:
+  push:
+    branches: [qa/hm-private-duel]
+    paths: ['.github/workflows/hm-duel-view.yml', 'js/duel.js', 'js/native.js', 'tools/duel.html']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            js
+            css
+            tools
+            art/ui
+            art/gems
+            art/heroes
+            art/spells
+      - run: npm install --prefix "$RUNNER_TEMP/visual" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: NODE_PATH="$RUNNER_TEMP/visual/node_modules" node tools/duel-view.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duel-views
+          path: views/*.png

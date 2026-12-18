@@ -4,7 +4,10 @@ const {startLobbyQA,browserFiles}=require('./tools/hm-authoritative-local-http.c
 const local=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 const routes={...browserFiles,'/qa/lobby':['tools/duel.html','text/html'],'/qa/browser.js':['js/duel.js','text/javascript']};
 for(const file of ["art/ui/battle3-board-full.webp","art/ui/battle3-card-frame.webp","art/ui/battle3-panel.webp","art/ui/battle3-slot-magic.webp","art/ui/battle3-slot-item.webp","art/ui/battle3-turn-plate.webp","art/ui/battle3-turn-crest.webp","art/ui/panel.webp","art/ui/bg-battle.webp"])routes["/"+file]=[file,"image/webp"];
-for(const n of ['native','tiers','balance','hero','sound'])routes['/js/'+n+'.js']=['js/'+n+'.js','text/javascript'];
+for(const n of ['art-files','art','items','factions','combat','native','tiers','balance','hero','sound'])routes['/js/'+n+'.js']=['js/'+n+'.js','text/javascript'];
+for(const k of ['stat-power','stat-defense','stat-block','stat-initiative','stat-ricochet','stat-leech','stat-fury','stat-venom','stat-cunning','fx-shield','fx-sand','fx-bolt','fx-drop']){
+ const path='art/ui/'+k+'.webp';if(fs.existsSync(__dirname+'/'+path))routes['/'+path]=[path,'image/webp'];
+}
 async function start(ip,port=18081){
  if(ip!=='127.0.0.1'&&!local(ip))throw Error('Private network only');
  const player=faction=>({level:51,faction,gear:{},spells:['fire','heal','lightning','square','tide','mirror']});

@@ -2,7 +2,7 @@
 // QA only: existing HM CSS/SVG; authoritative snapshots, no local combat or profile mutation.
 (()=>{
  const $=id=>document.getElementById(id), board=$('board'), status=$('status'), bar=$('spellbar');
- const layout=()=>document.body.classList.toggle("phone",innerWidth<760);layout();window.addEventListener("resize",layout);
+ const layout=()=>{document.body.classList.toggle("phone",Math.min(innerWidth,innerHeight)<=520||(innerWidth<=1100&&innerHeight>=innerWidth*1.15));document.body.style.setProperty("--u",String(Math.max(.8,Math.min(3,innerHeight/390)).toFixed(3)));if(board.dataset.revision)requestAnimationFrame(HMView.refresh);};layout();window.addEventListener("resize",layout);
  const lobbyMode=location.pathname==='/qa/lobby';
  const lobby=$('qa-lobby'),arena=document.querySelector('.arena');
  if(lobbyMode){arena.hidden=true;lobby.hidden=false;}
@@ -92,6 +92,7 @@
    b.disabled=!enabled||(aim?.kind==='runes'&&(t!==3||!!v.board.runes?.[i]))||(aim?.kind==='wind'&&!windValid(v,i));
   }
   for(const tile of board.querySelectorAll('.tile[data-index]'))tile.classList.toggle('selected',Number(tile.dataset.index)===selection);
+  for(const b of bar.querySelectorAll('button[data-spell]'))if(b.dataset.spell!=='lightning')b.classList.toggle('on',aim?.spell===b.dataset.spell);
   const controls=$('qa-tactical-targets');controls.hidden=!tactical(v)||!['runes','wind'].includes(aim?.kind);
   $('qa-rune-confirm').hidden=aim?.kind!=='runes';$('qa-rune-confirm').disabled=!enabled||!aim?.cells?.length;
   for(const id of ['qa-wind-cw','qa-wind-ccw']){$(id).hidden=aim?.kind!=='wind';$(id).disabled=!enabled||selection===null;}
@@ -112,10 +113,9 @@
     tile.dataset.index=i;tile.classList.toggle('selected',selection===i);
     if(t===null)tile.classList.add('veiled');
     if(transition&&t!==null&&transition.board.typ[i]!==null&&(transition.board.typ[i]!==t||transition.board.val[i]!==val))tile.classList.add('qa-gem-change');
-    const gem=document.createElement('div');gem.className='gem';
-    if(t!==null){gemArt(gem,GEM_TYPES[t]);if(val>1){const mult=document.createElement('span');mult.className='mult x'+val;mult.textContent='x'+val;gem.append(mult);}}
+    if(t===null)tile.querySelector('.gem').replaceChildren();
     const rune=v.board.runes?.[i];if(rune){const mark=document.createElement('span');mark.className='qa-rune '+(rune.owner===v.you?'mine':'enemy');mark.setAttribute('aria-label','Руна');mark.title=(rune.owner===v.you?'Ваша руна':'Руна соперника')+' · '+rune.turns+' ход.';tile.append(mark);}
-    tile.querySelector('.gem').replaceWith(gem);
+
    }
    const b=document.createElement('button');b.type='button';b.className='qa-cell';b.dataset.cell=i;b.style.left=x*100/6+'%';b.style.top=y*100/6+'%';
    b.setAttribute('aria-label','Клетка '+(y+1)+', '+(x+1)+': '+(t===null?'туман':t===-1?'пусто':GEM_NAMES[GEM_TYPES[t]]+' ×'+val));
@@ -128,24 +128,40 @@
    const actual=side==='left'?v.you:other(v.you),f=v.fighters[actual],el=$('fighter-'+side);
    HMView.fighter(side,f,transition?.fighters[actual]);
    el.classList.toggle('active',v.turn===actual&&!v.result);el.classList.toggle('dead',f.hp===0);
-   const portrait=artImage('heroes/'+f.faction+'-m-portrait',names[f.faction]||'Герой');if(portrait)el.querySelector('.avatar').append(portrait);
-   el.querySelector('.name').textContent=side==='left'?'Вы':'Соперник';
-   el.querySelector('.badge').textContent=(names[f.faction]||'Герой')+' · уровень '+f.level;
-   el.querySelector('.hpbar i').style.width=100*f.hp/f.max+'%';
-   el.querySelector('.hptext').textContent=f.hp+' / '+f.max;
-   if(transition){const prior=transition.fighters[actual];const delta=f.hp-prior.hp;
-    if(delta){const d=document.createElement('span');d.className='qa-hp-delta '+(delta<0?'qa-damage':'qa-heal');d.textContent=(delta>0?'+':'')+delta;el.querySelector('.hptext').append(d);}
-    const hp=el.querySelector('.hpbar i');if(prior.max>0&&hp.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)hp.animate([{width:100*prior.hp/prior.max+'%'},{width:100*f.hp/f.max+'%'}],{duration:240,easing:'ease-out'});
+   const badge=el.querySelector('.badge');
+   badge.replaceChildren();
+   for(const effect of [f.vow&&'Клятва '+f.vow.bank+'/'+f.vow.cap,f.ward&&'Щит '+f.ward,f.poison&&'Яд '+f.poison.turns,f.haste&&'Доп. ход',f.magic&&'Молния']){
+    if(effect){const chip=document.createElement('span');chip.className='st-chip';chip.textContent=effect;badge.append(chip);}
    }
-   el.querySelector('.qa-effects').textContent='Заряд: '+(f.charge??0)+(f.poison?' · Яд: '+f.poison.turns+' ход.':'')+(f.ward?' · Щит: '+f.ward:'')+(f.vow?' · Клятва: '+f.vow.bank+'/'+f.vow.cap+' · '+f.vow.turns+' ход.':'')+(f.poison?.layers?' · слоёв: '+f.poison.layers.length:'')+(tactical(v)&&f.haste?' · Доп. ход':'');
   }
-  const group=document.createElement("div");group.className="ec-group";for(const k of v.fighters[other(v.you)].spells||[]){const img=artImage("spells/"+k);if(!img)continue;const slot=document.createElement("div");slot.className="ec-tile";slot.title=spells[k][0];slot.append(img);group.append(slot);}$("enemy-col").replaceChildren(group);
+  HMView.refresh();
+  const log=$('log');
+  if(log.dataset.match!==v.matchId){log.replaceChildren();log.dataset.match=v.matchId;}
+  if(transition){
+   const line=document.createElement('li');
+   line.textContent=(transition.turn===v.you?'Вы':'Соперник')+' · '+Object.keys(v.fighters).map(k=>v.fighters[k].hp-transition.fighters[k].hp).filter(Boolean).map(n=>(n>0?'+':'')+n+' ХП').join(', ');
+   if(line.textContent.endsWith('· '))line.textContent+='ход '+v.revision;
+   log.prepend(line);
+  }
   const facButton=$("qa-faction");bar.replaceChildren(facButton);
-  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic '+k;b.dataset.kind=k;b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;if(k==='tide')b.title="Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.";const artIcon=artImage('spells/'+k);if(artIcon){artIcon.className='magic-icon';b.append(artIcon);}else b.innerHTML=icon('qa-'+k);const label=document.createElement('span');label.textContent=name;b.append(label);b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);updateSelection();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
+  for(const k of mine.spells||[]){if(!Object.hasOwn(spells,k))continue;const [name,icon]=spells[k],b=document.createElement('button');b.type='button';b.className='magic '+k;b.dataset.kind=k;b.dataset.spell=k;b.title=name;b.setAttribute('aria-label',name);b.disabled=!enabled;if(k==='tide')b.title="Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.";const cost=Combat.spellCost({...mine,buffs:[]},k);
+   b.title+=' · по '+cost+' камней каждого цвета';
+   const ready=GEM_TYPES.slice(0,3).every(t=>mine.counts[t]>=cost);
+   const on=k==='lightning'&&mine.magic;
+   b.classList.toggle('on',on);b.classList.toggle('ready',ready&&!on);
+   b.disabled=!enabled||(!on&&!ready);
+   b.innerHTML='<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="/art/spells/'+k+'.webp" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>';
+   b.onclick=()=>{selection=null;if(targets.has(k)){aim={kind:'cast',spell:k};msg('Выберите клетку: '+name);updateSelection();}else{aim=null;send('cast',{spell:k});}};bar.append(b);}
   if(transition){showEffects(v);if(v.result)Sound[v.result.winner===v.you?'win':'lose']();else if(v.effects?.events.some(e=>e.kind==='wave'))Sound.match();else Sound.swap();board.dataset.animatedRevision=String(v.revision);board.dataset.animationCount=String(Number(board.dataset.animationCount||0)+1);}
   const f=$('qa-faction');f.disabled=!enabled;f.textContent=({human:'Боевой стяг',dwarf:'Рунный молот',elf:'Дикий рост',lizard:'Ядовитый укус'})[mine.faction]||'Умение народа';
   f.title='';if(tactical(v)){const entry=tacticalCatalog[mine.faction];f.textContent=tacticalNames[mine.faction]||'Умение народа';if(entry){f.title=entry.name+': '+entry.desc+' Заряд: '+mine.charge+'/15. Ход не тратит.';const icon=document.createElement('img');icon.className='qa-faction-icon';icon.alt='';icon.src='/art/spells/ability-'+entry.id+'.webp';f.prepend(icon);}f.disabled=!enabled||mine.charge<15||mine.factionUsed||(mine.faction==='human'&&!!mine.vow)||(mine.faction==='dwarf'&&v.board.runes.some(x=>x?.owner===v.you));}
-  updateSelection();
+  f.setAttribute('aria-label',f.textContent);
+  f.style.setProperty('--fc',Factions.get(mine.faction).color);
+  f.classList.toggle('ready',mine.charge>=15&&!mine.factionUsed);
+  const meter=document.createElement('i');meter.className='charge';
+  meter.appendChild(document.createElement('b')).style.width=Math.min(100,Math.round(mine.charge/15*100))+'%';
+  f.append(meter);
+  updateSelection();requestAnimationFrame(HMView.refresh);
  }
  // Native button clicks handle taps and keyboard activation. Capture only
  // after a real drag has started; do not synthesize clicks on pointerup.

@@ -23,7 +23,7 @@ else
  git -C "$tmp" config remote.origin.promisor true
  git -C "$tmp" config remote.origin.partialclonefilter blob:none
  git -C "$tmp" fetch -q --depth=1 --filter=blob:none origin "$rev"
- git -C "$tmp" checkout -q "$rev" -- run.cjs js/{tiers,balance,hero,items,factions,stones,runes,elixirs,combat,duel,native,i18n,gems,sound,authoritative-live-qa}.js css/{style,battle-dock}.css tools/duel.html tools/qa-hm-browser.css 'tools/hm-*.cjs' tools/vendor/hm-core 'art/ui/battle3-*.webp' art/ui/{panel,bg-arena,bg-battle}.webp 'art/heroes/*-m-portrait.webp' 'art/gems/*.webp' 'art/spells/*.webp'
+ git -C "$tmp" checkout -q "$rev" -- run.cjs js/{art-files,art,tiers,balance,hero,items,factions,stones,runes,elixirs,combat,duel,native,i18n,gems,sound,authoritative-live-qa}.js css/{style,battle-dock}.css tools/duel.html tools/qa-hm-browser.css 'tools/hm-*.cjs' tools/vendor/hm-core 'art/ui/battle3-*.webp' 'art/ui/stat-*.webp' 'art/ui/fx-*.webp' art/ui/{panel,bg-arena,bg-battle}.webp 'art/heroes/*-m-portrait.webp' 'art/gems/*.webp' 'art/spells/*.webp'
  dest=$(mktemp -d /opt/hm-duel.XXXXXXXX)
  cp -r "$tmp"/{run.cjs,art,css,js,tools} "$dest/"
  chmod 755 "$dest"

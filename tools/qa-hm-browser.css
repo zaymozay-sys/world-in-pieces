@@ -2,13 +2,13 @@
 #board .qa-cell{position:absolute;width:16.666667%;height:16.666667%;z-index:5;background:transparent;border:0;padding:0;min-height:0;box-shadow:none;cursor:pointer}
 #board .qa-cell:disabled{cursor:default;opacity:1}
 #board .qa-cell:focus-visible{outline:2px solid gold;outline-offset:-3px}
-#board .qa-cell[aria-pressed=true]{outline:2px solid gold;outline-offset:-4px}
+#board .qa-cell.qa-target{outline:2px solid gold;outline-offset:-4px}
 #board .tile{pointer-events:none}
 #qa-message{min-height:1.5em;text-align:center}
 #qa-faction{margin-top:8px} #spellbar button{min-width:0;overflow-wrap:anywhere}
 #turn-timer{display:block;text-align:center;min-height:1.3em}
 
-body.mode-battle{background:#151311 url('/art/ui/bg-arena.webp') center/cover fixed no-repeat}
+
 #board{background-image:url('/art/gems/board.webp');background-size:cover;background-position:center;touch-action:none}
 #board .cell-bg i{background:rgba(10,11,14,.34);border-color:rgba(230,220,200,.1)}
 #board .gem img{width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -52,10 +52,10 @@ body.mode-battle{overflow:auto}
 #spellbar #qa-faction{margin:0}
 #board{touch-action:none}
 #spellbar .magic img{max-width:100%;object-fit:contain}
-body.mode-battle{--bt3-board:url('/art/ui/battle3-board-full.webp');--bt3-card:url('/art/ui/battle3-card-frame.webp');--bt3-panel:url('/art/ui/battle3-panel.webp');--bt3-slot-magic:url('/art/ui/battle3-slot-magic.webp');--bt3-slot-item:url('/art/ui/battle3-slot-item.webp');--bt3-turn:url('/art/ui/battle3-turn-plate.webp');--bt3-crest:url('/art/ui/battle3-turn-crest.webp');--panel-img:url('/art/ui/panel.webp');--battle-bg:url('/art/ui/bg-battle.webp');background-image:var(--battle-bg)}
+body.mode-battle{--bt3-board:url('/art/ui/battle3-board-full.webp');--bt3-card:url('/art/ui/battle3-card-frame.webp');--bt3-panel:url('/art/ui/battle3-panel.webp');--bt3-slot-magic:url('/art/ui/battle3-slot-magic.webp');--bt3-slot-item:url('/art/ui/battle3-slot-item.webp');--bt3-turn:url('/art/ui/battle3-turn-plate.webp');--bt3-crest:url('/art/ui/battle3-turn-crest.webp');--panel-img:url('/art/ui/panel.webp');--battle-bg:url('/art/ui/bg-battle.webp')}
 #spellbar button.magic span{display:none}
 #spellbar #qa-faction{font-size:0;padding:0}
-#spellbar #qa-faction img{width:74%;height:74%}
-#bagbar{display:block;text-align:center}
+#spellbar #qa-faction img{width:62%;height:62%}
+
 #qa-message,#qa-effect-notice{font-size:13px;margin:0;min-height:0}
 #enemy-col img{width:74%;height:74%}

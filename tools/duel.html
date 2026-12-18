@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Хрупкий мир — Арена</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="/"><title>Хрупкий мир — Арена</title>
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/battle-dock.css">
 <link rel="stylesheet" href="/qa/browser.css">
-<script defer src="/js/i18n.js"></script><script defer src="/js/gems.js"></script><script defer src="/js/authoritative-live-qa.js"></script><script defer src="/js/tiers.js"></script><script defer src="/js/balance.js"></script><script defer src="/js/hero.js"></script><script defer src="/js/sound.js"></script><script defer src="/js/native.js"></script><script defer src="/qa/browser.js"></script></head>
+<script defer src="/js/i18n.js"></script><script defer src="/js/gems.js"></script><script defer src="/js/authoritative-live-qa.js"></script><script defer src="/js/tiers.js"></script><script defer src="/js/balance.js"></script><script defer src="/js/hero.js"></script><script defer src="/js/sound.js"></script><script defer src="/js/art-files.js"></script><script defer src="/js/art.js"></script><script defer src="/js/factions.js"></script><script defer src="/js/items.js"></script><script defer src="/js/combat.js"></script><script defer src="/js/native.js"></script><script defer src="/qa/browser.js"></script></head>
 <body class="mode-battle ui-modern ui-columns bt-gold"><main class="game">
 <h1>Хрупкий мир · Арена</h1>
 <form id="qa-connect"><label>Код игрока <input id="qa-token" type="password" autocomplete="off" required></label> <button type="submit">Подключиться</button></form>
@@ -31,8 +31,11 @@
             <div class="spell-title">Магия</div>
             <div class="spellbar" id="spellbar"></div>
           </div>
-<div id="bagbar"><button id="qa-faction" class="magic fac" data-kind="faction" disabled>Умение народа</button><div id="qa-tactical-targets" hidden><button type="button" id="qa-rune-confirm" hidden disabled>Нанести руны</button><button type="button" id="qa-wind-ccw" hidden disabled>↺ Против часовой</button><button type="button" id="qa-wind-cw" hidden disabled>↻ По часовой</button></div></div>
-<div id="qa-effect-notice" role="status"></div><div id="qa-message" role="status"></div></div>
-<footer class="bar"><span>Ходы <b id="moves">0</b></span><button id="qa-cancel">Отменить выбор</button><button id="mute">Звук включён</button><button id="fullscreen">На весь экран</button><button id="qa-sync" hidden>Обновить</button></footer>
+<div class="tool-col"><div id="bagbar" class="bagbar"><button id="qa-faction" class="magic fac" data-kind="faction" disabled>Умение народа</button><div id="qa-tactical-targets" hidden><button type="button" id="qa-rune-confirm" hidden disabled>Нанести руны</button><button type="button" id="qa-wind-ccw" hidden disabled>↺ Против часовой</button><button type="button" id="qa-wind-cw" hidden disabled>↻ По часовой</button></div></div>
+</div><div class="menu"><div id="qa-effect-notice" role="status"></div><div id="qa-message" role="status"></div></div>
+<footer class="bar"><span>Ходы <b id="moves">0</b></span><span class="btns"><button id="qa-cancel">Отменить выбор</button><button id="mute">Звук включён</button><button id="fullscreen">На весь экран</button><button id="qa-sync" hidden>Обновить</button></span></footer><details class="log-wrap" id="log-wrap">
+          <summary>Журнал боя</summary>
+          <ol class="log" id="log" aria-label="Журнал ходов"></ol>
+        </details>
 </section><div class="enemy-col" id="enemy-col"></div><aside class="fighter right" id="fighter-right"></aside></div>
 </main></body></html>
