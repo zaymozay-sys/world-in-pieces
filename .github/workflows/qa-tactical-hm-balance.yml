@@ -1,0 +1,32 @@
+name: QA tactical HM comparative balance
+on:
+  pull_request:
+    paths:
+      - 'tests/hm-tactical-balance.test.cjs'
+      - 'tools/hm-tactical-*.cjs'
+      - 'tools/hm-authoritative-battle.cjs'
+      - 'tools/hm-authoritative-card.cjs'
+      - 'tools/vendor/hm-core/**'
+      - '.github/workflows/qa-tactical-hm-balance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [legacy, flat, progress]
+        gear: [none, fixture, alternate]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-tactical-balance.test.cjs ${{ matrix.profile }} ${{ matrix.gear }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-tactical-balance-${{ matrix.profile }}-${{ matrix.gear }}
+          path: hm-tactical-balance-qa.json

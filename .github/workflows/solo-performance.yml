@@ -7,6 +7,7 @@ on:
       - 'tests/audit3.soak.e2e.js'
       - 'tools/auditlib.js'
       - 'tools/qa-soak-scope.js'
+      - 'tools/verify-original-art.cjs'
       - '.github/workflows/solo-performance.yml'
       - 'js/**'
       - 'css/**'
@@ -28,7 +29,9 @@ jobs:
           fetch-depth: 0
       - name: Verify original graphics are untouched
         if: github.event_name == 'pull_request'
-        run: git diff --exit-code "${{ github.event.pull_request.base.sha }}" HEAD -- art/ js/art-files.js js/art.js
+        run: |
+          node tools/verify-original-art.cjs --self-test
+          node tools/verify-original-art.cjs "${{ github.event.pull_request.base.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

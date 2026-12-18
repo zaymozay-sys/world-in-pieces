@@ -1,0 +1,30 @@
+{
+  "human": {
+    "id": "vow",
+    "name": "Клятва возмездия",
+    "en": "Vow of Retribution",
+    "desc": "Поглощает часть урона от обычных ударов после защиты. Следующий обычный удар героя возвращает накопленный урон с усилением. Яд и прямой урон не накапливаются.",
+    "enDesc": "Absorbs part of the damage from ordinary attacks after mitigation. The hero's next ordinary attack returns the stored damage with a bonus. Poison and direct damage are not stored."
+  },
+  "dwarf": {
+    "id": "resonance",
+    "name": "Резонанс рун",
+    "en": "Rune Resonance",
+    "desc": "Отмечает один или два существующих обсидиана. Руны перемещаются вместе с камнями. Соберите отмеченные камни, чтобы нанести дополнительный урон; два в одном каскадном шаге дают резонанс. Соперник может обезвредить руны.",
+    "enDesc": "Marks one or two existing obsidian gems. Runes move with their gems. Collect marked gems for bonus damage; collecting both in the same cascade step creates resonance. Your opponent can defuse them."
+  },
+  "elf": {
+    "id": "wind",
+    "name": "Лесной ветер",
+    "en": "Forest Wind",
+    "desc": "Поворачивает выбранный квадрат 2×2 на 90° в любую сторону. Длинная комбинация может дать одно дополнительное действие. Применяется один раз до передачи хода сопернику; не приносит эликсиров и свитков.",
+    "enDesc": "Rotates a selected 2×2 square by 90° in either direction. A long match can grant one extra action. Usable once before the opponent's turn; grants no potions or scrolls."
+  },
+  "lizard": {
+    "id": "venom",
+    "name": "Ядовитый укус",
+    "en": "Venomous Bite",
+    "desc": "Отравляет противника: в начале его хода яд наносит урон. До трёх независимых слоёв, каждый действует три хода. Урон растёт с уровнем и Силой.",
+    "enDesc": "Poisons the opponent, dealing damage at the start of their turn. Up to three independent layers, each lasting three turns. Damage scales with level and power."
+  }
+}

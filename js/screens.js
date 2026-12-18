@@ -3761,6 +3761,12 @@ const credits = {
     const d = Profile.data, F = Factions.get(nx.faction), own = Factions.get(d.faction);
     return `<section class="arena-versus"><div class="arena-fighter" data-side="hero"><span class="arena-fighter-label">${_t("Ваш герой")}</span><span class="arena-fig">${arenaFace(d.faction,d.gender)}</span><b>${escText(d.name || _t("Герой"))}</b><small>${own ? own.name : ''}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${Profile.level()}</b></span></div><span class="arena-vs" aria-hidden="true">VS</span><div class="arena-fighter" data-side="opponent"><span class="arena-fighter-label">${_t("Противник")}</span><span class="arena-fig">${arenaFace(nx.faction,nx.gender)}</span><b>${escText(nx.nick)}</b><small>${F.name}</small><span class="arena-fighter-level">${_t("Уровень")} <b>${nx.level}</b></span><small>${_t("Ум")}: ${nx.ai}</small></div></section>`;
   };
+  // Fixed same-origin route: no credentials, profile or arbitrary destination in the link.
+  const qaArenaLink = () => {
+    if (window.HM_QA_ARENA_ENABLED !== true || !window.isSecureContext || !['https:', 'http:'].includes(location.protocol)) return '';
+    const en = document.documentElement.lang === 'en';
+    return `<section class="arena-rank" data-qa-arena><b>${en ? 'Experimental network arena' : 'Экспериментальная сетевая арена'}</b><small>${en ? 'Test account required. No ranking or rewards.' : 'Тестовый аккаунт. Без рейтинга и наград.'}</small><a class="primary" href="/qa/lobby" target="_blank" rel="noopener noreferrer">${en ? 'Open test arena' : 'Открыть тестовую арену'}</a></section>`;
+  };
   const arena = {
     html() {
       if (!Factions.ORDER.includes(Profile.data.faction)) return lockedModal(_t("Арена"), _t("Сначала выберите народ героя."));
@@ -3770,7 +3776,7 @@ const credits = {
         const a = arenaState(), nx = a.next, rule = World.arenaRule(Daily.today());
         const rv = a.revenge, revLeft = World.REVENGE_DAILY - (a.revs || 0);
         const titles = Object.entries(World.RANK_TITLES).map(([r, id]) => `<li class="${a.best >= Number(r) ? 'ok' : ''}">${rankEmblem(Number(r))}${World.RANKS[r]} — «${Village.TITLES.find((t) => t.id === id).name}»</li>`).join('');
-        body = `<p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p>
+        body = qaArenaLink() + `<p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p>
           ${earlyGame() ? '' : arenaRankPanel(a)}
           ${arenaVersus(nx)}
           <div class="arena-rule"><span class="arena-rule-art">${MonsterArt.coinIcon('gold')}</span><div><b>${rule.name}</b><small>${rule.desc}</small><strong class="arena-rule-reward">${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</strong></div></div>
@@ -3786,7 +3792,7 @@ const credits = {
             <button type="button" class="primary" data-arena="duel-fight" data-i="${i}">${_t("Вызвать")}</button></div>`; }).join('');
         const pvp = Object.assign({ wins: 0, losses: 0 }, Profile.data.pvp || {}), pr = typeof Tourney !== 'undefined' ? Tourney.pvpRank(pvp.wins) : null;
         const pvpLine = pr ? `<div class="arena-rank"><b>${_t("Живые бои: победы {0}, поражения {1}", [pvp.wins, pvp.losses])}</b><small>${pr.rank ? _t("Ранг: {0}", [_t(pr.rank.name)]) : _t("Ранга пока нет")}${pr.next ? ' · ' + _t("До «{0}»: ещё {1}", [_t(pr.next.name), pr.left]) : ''}</small></div>` : '';
-        body = pvpLine + `<p class="hint">${_t("Тени живых игроков: их настоящие вещи и умения, бой идёт с ИИ вместо соперника, поэтому ждать, пока он зайдёт в игру, не нужно. Показываем тех, кто близок вам по уровню. Награда и звёзды — как на арене теней.")}</p>
+        body = qaArenaLink() + pvpLine + `<p class="hint">${_t("Тени живых игроков: их настоящие вещи и умения, бой идёт с ИИ вместо соперника, поэтому ждать, пока он зайдёт в игру, не нужно. Показываем тех, кто близок вам по уровню. Награда и звёзды — как на арене теней.")}</p>
           <div class="arena-act">${D.live ? `<button type="button" class="primary" disabled>${D.live === 'wait' ? _t("Ищем соперника…") : _t("Подключаемся…")}</button><button type="button" data-arena="live-cancel">${_t("Отмена")}</button>` : `<button type="button" class="primary" data-arena="live-find">${_t("Живой бой")}</button>`}</div>
           <div class="arena-act"><button type="button" class="primary" data-arena="duel-find"${D.busy || D.live ? ' disabled' : ''}>${D.busy ? _t("Ищем…") : _t("Найти соперников (уровень {0})", [lv])}</button></div>
           ${D.msg ? `<p class="hint">${escText(D.msg)}</p>` : ''}${rows}`;
