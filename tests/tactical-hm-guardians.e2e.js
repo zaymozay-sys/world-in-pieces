@@ -30,12 +30,18 @@ const server=http.createServer((req,res)=>{
      window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(level);
      Profile.data.testX10=false;Profile.data.petStay=true;Profile.data.testAllSpells=false;
      if(Tutorial.active)Tutorial.finish(false);
-     BattleRand.seed(361216+level);MapView.startTraining(monster,Hero.tierFor(level),{dev:1,lvl:level,boss});await whenIdle();
+     // Isolate activation coverage from initiative: a guardian can kill an unarmed hero before its first turn.
+     // Only the initial initiative roll is controlled; restore the real function before any combat action.
+     const firstMoveChance=Combat.firstMoveChance;
+     BattleRand.seed(361216+level);
+     try{Combat.firstMoveChance=()=>100;MapView.startTraining(monster,Hero.tierFor(level),{dev:1,lvl:level,boss});}
+     finally{Combat.firstMoveChance=firstMoveChance;}
+     await whenIdle();
     },{faction,monster,level,boss});
     await p.waitForFunction(monster=>fighters.right.monsterId===monster&&(!busy||over)&&grid.flat().filter(Boolean).length>10,monster);
     const initial=await p.evaluate(()=>{stopTurnTimer();return {sandbox:Profile.isSandbox(),mult:testMult(),level:Profile.level(),monster:fighters.right.monsterId,guardian:fighters.right.guardian,hp:fighters.left.hp,max:fighters.left.max,enemy:fighters.right.max,turn:turnSide,over};});
-    assert.equal(initial.sandbox,true);assert.equal(initial.mult,1);assert.equal(initial.level,level);assert.equal(initial.monster,monster);assert.equal(initial.guardian,boss);assert.equal(initial.over,false);
-    // Charge injection only for exercising the ability. No HP edits, damage multiplier or forced opponent actions.
+    assert.equal(initial.sandbox,true);assert.equal(initial.mult,1);assert.equal(initial.level,level);assert.equal(initial.monster,monster);assert.equal(initial.guardian,boss);assert.equal(initial.over,false,'guardian must start alive');assert.equal(initial.turn,'left');assert.equal(initial.hp,initial.max,'no opening damage in activation fixture');
+    // Charge injection only for exercising the ability. Opening initiative is controlled above; no HP edits, damage multiplier or forced opponent actions.
     await p.evaluate(()=>{setTurn('left');stopTurnTimer();clearLocks('left');for(const t of veiled)t.el.classList.remove('veiled');veiled.clear();fighters.left.charge=15;renderFactionButton();});
     const tip=await p.locator('button.fac').getAttribute('title');
     assert.ok(tip.includes({human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'}[faction]),tip);
