@@ -7,7 +7,7 @@ const fs=require('node:fs'),path=require('node:path');
 const artFiles=["art/gems/board.webp","art/gems/emerald.webp","art/gems/onyx.webp","art/gems/ruby.webp","art/gems/sapphire.webp","art/heroes/dwarf-m-portrait.webp","art/heroes/elf-m-portrait.webp","art/heroes/human-m-portrait.webp","art/heroes/lizard-m-portrait.webp","art/spells/chaos.webp","art/spells/fire.webp","art/spells/fury.webp","art/spells/heal.webp","art/spells/lightning.webp","art/spells/mirror.webp","art/spells/pierce.webp","art/spells/sacrifice.webp","art/spells/square.webp","art/spells/strike.webp","art/spells/temper.webp","art/spells/tide.webp","art/spells/transmute.webp","art/ui/bg-arena.webp"];
 const browserFiles=Object.freeze({
  ...Object.fromEntries(artFiles.map(file=>['/'+file,[file,'image/webp']])) ,
- ...Object.fromEntries(['vow','resonance','wind','venom'].map(id=>{const f='art/spells/ability-'+id+(id==='venom'?'.webp':'.svg');return ['/'+f,[f,id==='venom'?'image/webp':'image/svg+xml']];})),
+ ...Object.fromEntries(['vow','resonance','wind','venom'].flatMap(id=>(id==='venom'?['.webp']:['.webp','-art.webp']).map(suffix=>{const f='art/spells/ability-'+id+suffix;return ['/'+f,[f,'image/webp']];}))),
  '/qa/browser':['tools/qa-hm-browser.html','text/html'],
  '/qa/lobby':['tools/qa-hm-browser.html','text/html'],
  '/qa/browser.css':['tools/qa-hm-browser.css','text/css'],

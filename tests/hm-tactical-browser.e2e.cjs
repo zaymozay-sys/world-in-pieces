@@ -12,7 +12,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
     const get=async id=>(await(await fetch(qa.url+'/qa/view',{headers:{Authorization:'Bearer '+qa.tokens[id]}})).json()).view;
     const first=await get('qa-left');assert.equal(first.fighters.left.charge,15);
     assert.equal(await b.locator('#qa-faction').isDisabled(),true);
-    const key={human:'vow',dwarf:'resonance',elf:'wind',lizard:'venom'}[faction];const icon=a.locator('#qa-faction img');await icon.evaluate(n=>n.decode());assert.ok((await icon.getAttribute('src')).endsWith('/ability-'+key+(key==='venom'?'.webp':'.svg')));assert.ok((await a.locator('#qa-faction').getAttribute('title')).includes({human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'}[faction]));
+    const key={human:'vow',dwarf:'resonance',elf:'wind',lizard:'venom'}[faction];const icon=a.locator('#qa-faction img');await icon.evaluate(n=>n.decode());if(key!=='venom')assert.deepEqual(await icon.evaluate(n=>[n.naturalWidth,n.naturalHeight]),[256,256]);assert.ok((await icon.getAttribute('src')).endsWith('/ability-'+key+'.webp'));assert.ok((await a.locator('#qa-faction').getAttribute('title')).includes({human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'}[faction]));
     await a.locator('#qa-faction').click();
     if(faction==='dwarf'){
      const cells=first.board.typ.flatMap((t,i)=>t===3?[i]:[]).slice(0,2);assert.ok(cells.length);
