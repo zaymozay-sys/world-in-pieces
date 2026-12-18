@@ -44,6 +44,18 @@ const server=http.createServer((req,res)=>{
       const size=await p.evaluate(async url=>{const im=new Image();im.src=url;await im.decode();return [im.naturalWidth,im.naturalHeight];},image);
       assert.deepEqual(size,[256,256]);
     }
+    // Observe the actual DOM feedback, even when a fast cascade removes it before the next assertion.
+    await p.evaluate(()=>{
+     window.__qaFx=[];
+     window.__qaFxObserver=new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes){
+       if(node.nodeType!==1||!node.matches('.spell-feedback'))continue;
+       const style=getComputedStyle(node);
+       window.__qaFx.push({node,motif:node.className,animation:style.animationName,pointer:style.pointerEvents,aria:node.getAttribute('aria-hidden')});
+      }
+     });
+     window.__qaFxObserver.observe(document.body,{childList:true,subtree:true});
+    });
     await p.evaluate(()=>useFactionAbility());
     if(faction==='dwarf'||faction==='elf'){
      const target=await p.evaluate(faction=>{
@@ -59,6 +71,15 @@ const server=http.createServer((req,res)=>{
     }
     const activated=await p.evaluate(()=>({charge:fighters.left.charge,vow:!!fighters.left.qaVow,used:!!fighters.left.qaUsed,poison:!!fighters.right.poison,runes:grid.flat().filter(t=>t?.qaRune).length,over}));
     assert.equal(activated.charge,0);
+    if(faction!=='lizard'){
+     const motif={human:'gold',dwarf:'violet',elf:'life'}[faction];
+     await p.waitForFunction(m=>window.__qaFx.some(x=>x.motif.includes('spell-feedback-'+m)),motif);
+     const feedback=await p.evaluate(m=>window.__qaFx.filter(x=>x.motif.includes('spell-feedback-'+m)).map(({animation,pointer,aria})=>({animation,pointer,aria})),motif);
+     assert.ok(feedback.length);
+     for(const fx of feedback){assert.equal(fx.animation,'none');assert.equal(fx.pointer,'none');assert.equal(fx.aria,'true');}
+     await p.waitForFunction(m=>window.__qaFx.filter(x=>x.motif.includes('spell-feedback-'+m)).every(x=>!x.node.isConnected),motif);
+    }
+    await p.evaluate(()=>window.__qaFxObserver.disconnect());
     if(faction==='human')assert.ok(activated.vow);if(faction==='dwarf')assert.ok(activated.runes);if(faction==='elf')assert.ok(activated.used);if(faction==='lizard')assert.ok(activated.poison);
     await p.screenshot({path:'test-results/tactical-hm-solo/'+faction+'-activation.png',fullPage:true});
     let actions=0,enemyTurn=0;
