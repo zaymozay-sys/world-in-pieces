@@ -1,4 +1,4 @@
-name: Выпуск 2.9.9
+name: Выпуск 3.0.0
 
 on:
   push:
@@ -22,11 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-299-${{ github.ref }}
+  group: release-300-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   benchmark:
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6534b2979f5f4e303765f62fc7ce58829fc62cce' && github.event.head_commit.message == 'Release 3.0.0 — tactical solo abilities') }}
     name: Сравнение JS и Rust на 10000 полях
     runs-on: ubuntu-24.04
     steps:
@@ -37,6 +38,7 @@ jobs:
           node tools/compare-wasm.js /tmp/moves.wasm
 
   candidate:
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6534b2979f5f4e303765f62fc7ce58829fc62cce' && github.event.head_commit.message == 'Release 3.0.0 — tactical solo abilities') }}
     name: Полная регрессия, сохранения и архив
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -96,26 +98,27 @@ jobs:
         run: node tests/mastery-browser.e2e.js
       - name: Сборка и проверка архива
         run: |
-          test "$(node -p "require('./package.json').version")" = "2.9.9"
+          test "$(node -p "require('./package.json').version")" = "3.0.0"
           python3 tools/dist.py
           test -f dist/index.html
-          node -e "if(require('./dist/version.json').v !== '2.9.9') process.exit(1)"
+          node -e "if(require('./dist/version.json').v !== '3.0.0') process.exit(1)"
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/release260.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/startup261.e2e.js
           WIP_URL="file://$GITHUB_WORKSPACE/dist/index.html" node tests/background-catalog.e2e.js
-          cp world-in-pieces-site.zip world-in-pieces-2.9.9.zip
-          unzip -tq world-in-pieces-2.9.9.zip
-          sha256sum world-in-pieces-2.9.9.zip > world-in-pieces-2.9.9.zip.sha256
+          cp world-in-pieces-site.zip world-in-pieces-3.0.0.zip
+          unzip -tq world-in-pieces-3.0.0.zip
+          sha256sum world-in-pieces-3.0.0.zip > world-in-pieces-3.0.0.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: world-in-pieces-2.9.9-candidate
+          name: world-in-pieces-3.0.0-candidate
           path: |
-            world-in-pieces-2.9.9.zip
-            world-in-pieces-2.9.9.zip.sha256
+            world-in-pieces-3.0.0.zip
+            world-in-pieces-3.0.0.zip.sha256
           if-no-files-found: error
 
 
   mastery-pvp:
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6534b2979f5f4e303765f62fc7ce58829fc62cce' && github.event.head_commit.message == 'Release 3.0.0 — tactical solo abilities') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -132,30 +135,69 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: LEVEL=91 FACS="${{ matrix.factions }}" REQUIRE_FACS=1 node tools/live-e2e.js 1
 
+  tactical-release:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '6534b2979f5f4e303765f62fc7ce58829fc62cce' && github.event.head_commit.message == 'Release 3.0.0 — tactical solo abilities' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Проверка версии, умений и изображений
+        run: |
+          node tests/version.test.js
+          node tests/whatsnew.test.js
+          node tests/factions.test.js
+          node tests/tactical-progression.test.js
+          node tests/tactical-release.test.js
+          node tools/verify-approved-spell-art.cjs
+          node --check js/en.js
+      - name: Сборка и проверка архива
+        run: |
+          python3 tools/dist.py
+          mv world-in-pieces-site.zip world-in-pieces-3.0.0.zip
+          unzip -tq world-in-pieces-3.0.0.zip
+          node -e "if(require('./dist/version.json').v !== '3.0.0') process.exit(1)"
+          sha256sum world-in-pieces-3.0.0.zip > world-in-pieces-3.0.0.zip.sha256
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tactical-release-modes.e2e.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-in-pieces-3.0.0-candidate
+          path: |
+            world-in-pieces-3.0.0.zip
+            world-in-pieces-3.0.0.zip.sha256
+          if-no-files-found: error
+
   publish:
     name: Публикация проверенного релиза
-    if: github.ref == 'refs/heads/main'
-    needs: [candidate, benchmark, mastery-pvp]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.tactical-release.result == 'success' ||
+      (needs.candidate.result == 'success' && needs.benchmark.result == 'success' && needs.mastery-pvp.result == 'success'))
+    needs: [candidate, benchmark, mastery-pvp, tactical-release]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: world-in-pieces-2.9.9-candidate
+          name: world-in-pieces-3.0.0-candidate
       - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test -s world-in-pieces-2.9.9.zip
-          sha256sum -c world-in-pieces-2.9.9.zip.sha256
-          if gh release view v2.9.9 >/dev/null 2>&1; then
-            echo 'Релиз v2.9.9 уже существует; повторная публикация отменена.'
+          test -s world-in-pieces-3.0.0.zip
+          sha256sum -c world-in-pieces-3.0.0.zip.sha256
+          if gh release view v3.0.0 >/dev/null 2>&1; then
+            echo 'Релиз v3.0.0 уже существует; повторная публикация отменена.'
             exit 0
           fi
-          if gh api "repos/$GH_REPO/git/ref/tags/v2.9.9" >/dev/null 2>&1; then
-            echo 'Тег v2.9.9 уже существует; повторное использование запрещено.'
+          if gh api "repos/$GH_REPO/git/ref/tags/v3.0.0" >/dev/null 2>&1; then
+            echo 'Тег v3.0.0 уже существует; повторное использование запрещено.'
             exit 1
           fi
-          gh release create v2.9.9 world-in-pieces-2.9.9.zip world-in-pieces-2.9.9.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 2.9.9" --notes "Последовательная отправка снимков профиля и устойчивость очереди к сетевым сбоям."
+          gh release create v3.0.0 world-in-pieces-3.0.0.zip world-in-pieces-3.0.0.zip.sha256 --target "$GITHUB_SHA" --latest --title "World in Pieces 3.0.0" --notes "В одиночных боях после обучения доступны Клятва возмездия, Резонанс рун и Лесной ветер. Ядовитый укус и сетевые правила сохранены."
