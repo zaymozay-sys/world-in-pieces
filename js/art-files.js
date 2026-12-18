@@ -1,5 +1,11 @@
 /* Список графики, которая есть в папке art/ (создаётся tools/build-art.py). */
 const ART_FILES = {
+ "spells/ability-resonance-art": "art/spells/ability-resonance-art.webp",
+ "spells/ability-resonance": "art/spells/ability-resonance.webp",
+ "spells/ability-vow-art": "art/spells/ability-vow-art.webp",
+ "spells/ability-vow": "art/spells/ability-vow.webp",
+ "spells/ability-wind-art": "art/spells/ability-wind-art.webp",
+ "spells/ability-wind": "art/spells/ability-wind.webp",
  "chess/b-b": "art/chess/b-b.webp",
  "chess/b-k": "art/chess/b-k.webp",
  "chess/b-n": "art/chess/b-n.webp",
