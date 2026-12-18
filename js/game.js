@@ -1426,7 +1426,7 @@ async function qaTarget(dir){
  if(aimKind==='qa-runes'&&id==='hammer'){
   if(qaSelected.some(qaBlocked))return;
   const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),Combat.enemyTarget(foe).max,qaConfigFor());if(!next){note('Нельзя отметить эти камни');return;}
-  f.charge=0;f.qaUsed=true;qaSaveRunes(next);stopAim();showFloat('left','Рунная печать!','buff');logEvent('left','Рунная печать: камни отмечены');renderMagic();return;
+  f.charge=0;f.qaUsed=true;qaSaveRunes(next);stopAim();spellFeedback('left','qaRune');showFloat('left','Рунная печать!','buff');logEvent('left','Рунная печать: камни отмечены');renderMagic();return;
  }
  if(aimKind!=='qa-wind'||id!=='growth')return;
  const blocked=new Set();for(let i=0;i<N*N;i++)if(qaBlocked(i))blocked.add(i);
@@ -1434,15 +1434,15 @@ async function qaTarget(dir){
  const tiles=grid.flat();f.charge=0;f.qaUsed=true;stopAim();busy=true;stopTurnTimer();renderMagic();
  try{
   for(let i=0;i<N*N;i++){const t=next[i]?tiles[next[i].id]:null;grid[Math.floor(i/N)][i%N]=t;if(t)setPos(t,Math.floor(i/N),i%N);}
-  spellFeedback('left','heal');showFloat('left','Лесной ветер!','buff');await sleep(250);
+  spellFeedback('left','qaWind');showFloat('left','Лесной ветер!','buff');await sleep(250);
   if(hasMatches()){turnStats={stones:0,dmg:0,bonus:1};const extra=await resolveBoard('left',1,null,true);if(extra&&!f.haste)f.haste='qa-wind';logTurn('left');if(flushTurnDamage())await sleep(500);if(checkEnd())return;}
   if(isEmptyBoard()||!Engine.hasMoves(typOf()))await refillBoard();
  }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer();}}
 }
 function qaDamage(attacker,victim,n){
  const x=TacticalQA.strikeVow(attacker.qaVow,n);attacker.qaVow=x.vow;n=x.damage+Math.min(attacker.qaRuneBonus||0,Math.floor(victim.max*qaConfigFor().runeCap));
- if(x.bonus)showFloat(attacker===fighters.left?'left':'right','Контратака +'+x.bonus,'buff');
- const y=TacticalQA.guardVow(victim.qaVow,n,qaConfigFor());victim.qaVow=y.vow;if(y.prevented)showFloat(victim===fighters.left?'left':'right','Поглощено '+y.prevented,'block');
+ if(x.bonus){const side=attacker===fighters.left?'left':'right';spellFeedback(side,'qaVow');showFloat(side,'Контратака +'+x.bonus,'buff');}
+ const y=TacticalQA.guardVow(victim.qaVow,n,qaConfigFor());victim.qaVow=y.vow;if(y.prevented){const side=victim===fighters.left?'left':'right';spellFeedback(side,'qaVow');showFloat(side,'Поглощено '+y.prevented,'block');}
  return y.damage;
 }
 // Final screened candidate. In live battles negotiate the shared rules per room.
@@ -1506,7 +1506,7 @@ async function useFactionAbility(side = 'left') {
   if(side==='left'&&qaEnabled()&&qaNames[id]){
     if(turnSide!=='left'||!qaReady(f,id)||f.charge<CHARGE)return;
     if(id==='hammer'||id==='growth'){qaAim(id==='hammer'?'qa-runes':'qa-wind');return;}
-    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfigFor());if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;showFloat(side,'Клятва возмездия!','buff');spellFeedback(side,'mirror');renderMagic();renderFighters();return;
+    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfigFor());if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;showFloat(side,'Клятва возмездия!','buff');spellFeedback(side,'qaVow');renderMagic();renderFighters();return;
   }
   if ((f.charge||0)<CHARGE || (id==='growth'&&!growthReady(side)) || tourneyFight()) return;
   if (id === 'growth' && side === 'left') { toggleAim('growth'); renderFactionButton(); return; }
@@ -1637,6 +1637,7 @@ function spellFeedback(side, kind) {
     chaos: 'violet', transmute: 'violet', tide: 'tide',
     mirror: 'mirror', temper: 'gold', pierce: 'gold', square: 'gold',
     fang: 'gold', claw: 'gold',
+    qaVow: 'gold', qaRune: 'violet', qaWind: 'life',
   };
   const motif = motifs[kind];
   if (!motif) return;
@@ -4552,7 +4553,7 @@ async function resolveBoard(side, cascadeMult = 1, collectTide = null, qaWind = 
     }
     // 2.4.5: причина → следствие. Камни собраны (звук линии, счётчики) → через полпаузы удар достигает цели (звук удара, здоровье, цифра,
     // реакция существа) → камни дочищаются. Раньше всё это совпадало в один кадр, и звуки линии и удара сливались.
-    if(qaEnabled()){const r=TacticalQA.runeWave(qaBoard(),bon,side,(t,i)=>wispBlocks(side,grid[Math.floor(i/N)][i%N]));qaSaveRunes(r.board);f.qaRuneBonus=r.bonus;if(r.resonated)showFloat(side,'Резонанс! +'+r.bonus,'buff');}
+    if(qaEnabled()){const r=TacticalQA.runeWave(qaBoard(),bon,side,(t,i)=>wispBlocks(side,grid[Math.floor(i/N)][i%N]));qaSaveRunes(r.board);f.qaRuneBonus=r.bonus;if(r.resonated){spellFeedback(side,'qaRune');showFloat(side,'Резонанс! +'+r.bonus,'buff');}}
     const hitAt = dmg > 0 ? Math.round(RULES.timing.clear * 0.5) : 0;
     if (hitAt) await sleep(hitAt);
     turnStats.dmg += dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
