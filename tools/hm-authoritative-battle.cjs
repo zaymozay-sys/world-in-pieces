@@ -12,13 +12,14 @@ const other=s=>s==='left'?'right':'left';
 const copy=structuredClone;
 const VERSION=1;
 const SPELLS=Object.freeze(['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos']);
+const VOW_STUDY=Object.freeze({baseline:{},duration4:{vowTurns:4},duration5:{vowTurns:5},guard70:{vowReduce:.7},counter25:{counterPlus:.25}});
 const ACTIVE=Object.freeze(['rage','regen','steal','prank','howl','petrify','veil','drum','breath','weaken','pinch','mire','sap','clone','evasion','retribution','stun','toxin','ward']);
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 function validBoard(b){
   return b&&Array.isArray(b.typ)&&Array.isArray(b.val)&&b.typ.length===36&&b.val.length===36&&b.typ.every((t,i)=>integer(t,-1,3)&&(t===-1?b.val[i]===0:[1,3,5].includes(b.val[i])));
 }
 function adjacent(a,b){return integer(a,0,35)&&integer(b,0,35)&&Math.abs(Math.floor(a/6)-Math.floor(b/6))+Math.abs(a%6-b%6)===1;}
-function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false,tactical=null}={}){
+function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spellsEnabled=false, ignoreUnlocks=false, factionsEnabled=false, chaosMode='local', monstersEnabled=false, itemsEnabled=false, elixirDuration='one-turn', elixirExtra=0, penaltiesEnabled=false, timerEnabled=false,tactical=null,vowStudy=null}={}){
   if(!balance||!balance.board||!balance.magic||!balance.faction)throw new TypeError('Missing battle rules');
   const B=copy(balance),F=copy(factions),ch=B.board.multiplierChance;
   if(!ch||![ch.x3,ch.x5].every(x=>Number.isFinite(x)&&x>=0)||ch.x3+ch.x5>1)throw new TypeError('Invalid board chances');
@@ -26,8 +27,10 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
   if(tactical&&(!['flat','progress','wind4','wind8'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
+  if(vowStudy!==null&&(!Object.hasOwn(VOW_STUDY,vowStudy)||tactical!=='progress'||ruleId!=='hm-tactical-offline-vow-study-'+vowStudy+'-1'))throw Error('Vow variant is offline-study only');
+  const {counterPlus=0,...vowPatch}=vowStudy===null?{}:VOW_STUDY[vowStudy];
   const round=n=>Math.round(n*1000)/1000;
-  const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
+  const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p+counterPlus),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p),...vowPatch};};
   let hitFx=null;
   const adjust=(a,t,n)=>{
     if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;if(x.bonus&&hitFx)hitFx.push({kind:'vow-counter',amount:x.bonus});}

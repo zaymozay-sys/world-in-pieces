@@ -1,0 +1,58 @@
+name: HM Vow paired sensitivity
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/hm-vow-sensitivity.yml'
+      - 'tools/hm-vow-study.cjs'
+      - 'tests/hm-vow-study.test.cjs'
+      - 'tests/hm-vow-sensitivity.test.cjs'
+      - 'tools/summarize-hm-vow-sensitivity.cjs'
+      - 'tools/hm-authoritative-battle.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulate:
+    name: vow (${{ matrix.variant }}, ${{ matrix.gear }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, duration4, duration5, guard70, counter25]
+        gear: [none, common, faction]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-vow-study.test.cjs
+      - run: node tests/hm-vow-sensitivity.test.cjs ${{ matrix.variant }} ${{ matrix.gear }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vow-${{ matrix.variant }}-${{ matrix.gear }}
+          path: hm-vow-sensitivity.json
+          if-no-files-found: error
+  summarize:
+    needs: simulate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vow-*
+          path: vow-artifacts
+      - run: |
+          mkdir vow-results
+          for dir in vow-artifacts/vow-*; do
+            mv "$dir" "vow-results/${dir##*/vow-}"
+          done
+          node tools/summarize-hm-vow-sensitivity.cjs vow-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vow-summary
+          path: hm-vow-summary.json
+          if-no-files-found: error
