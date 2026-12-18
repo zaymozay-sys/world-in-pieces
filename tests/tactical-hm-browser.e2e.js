@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
    const ctx=await b.newContext({viewport:{width,height:844},locale:'ru-RU',reducedMotion:'reduce'});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base+(flag?'?qaTactical=1':'')+'#dev-fight-wolf-1-solo');
+    await p.goto(base+(flag?'?qaTactical=1':'?qaTactical=0')+'#dev-fight-wolf-1-solo');
     await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
     const old=await p.evaluate(async faction=>{
      window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);

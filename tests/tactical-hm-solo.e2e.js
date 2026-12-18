@@ -1,4 +1,4 @@
-// Full solo client flow, sandbox profile and opt-in mode 2 only.
+// Full solo client flow: default release rules, no tactical query parameter.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {launch}=require('../tools/browser');
 const root=path.resolve(__dirname,'..'),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
    const errors=[];
    try{
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(url+'?qaTactical=2#dev-fight-wolf-1-solo');
+    await p.goto(url+'#dev-fight-wolf-1-solo');
     // The first move is randomly assigned; don't require a particular side at boot.
     try{await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&grid.flat().filter(Boolean).length>10);}
     catch(e){console.error('SOLO_BOOT',JSON.stringify({errors,state:await p.evaluate(()=>({sandbox:typeof Profile!=='undefined'&&Profile.isSandbox(),inBattle:typeof inBattle!=='undefined'&&inBattle,busy:typeof busy!=='undefined'&&busy,turn:typeof turnSide==='undefined'?null:turnSide,tiles:typeof grid==='undefined'?0:grid.flat().filter(Boolean).length}))}));throw e;}
@@ -69,6 +69,7 @@ const server=http.createServer((req,res)=>{
      await p.locator('[data-qa-action="'+(faction==='dwarf'?'seal':target.dir===1?'cw':'ccw')+'"]').evaluate(e=>e.click());
      await p.waitForFunction(()=>!busy||over);
     }
+    if(faction==='human')assert.equal(await p.evaluate(()=>fighters.left.qaVow.turns),5);
     const activated=await p.evaluate(()=>({charge:fighters.left.charge,vow:!!fighters.left.qaVow,used:!!fighters.left.qaUsed,poison:!!fighters.right.poison,runes:grid.flat().filter(t=>t?.qaRune).length,over}));
     assert.equal(activated.charge,0);
     if(faction!=='lizard'){

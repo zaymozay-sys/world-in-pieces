@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-// Experimental rules; not loaded by any public game. All amounts are HP.
+// Shared tactical rules. Legacy test profiles are retained for reproducible QA.
 const config=Object.freeze({charge:15,vowReduce:.30,vowCap:.10,vowTurns:3,runeCount:2,runePower:.35,runeCap:.15,runeTurns:3});
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 function armVow(state,maxHp,cfg=config){
@@ -92,7 +92,11 @@ function progression(level,enabled=false){
  const tier=Math.floor((level-1)/10),p=tier/9;
  return Object.freeze({...flat,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runeResonance:round(3+p),windMinBonus:tier<5?3:2});
 }
-const api={config,flat,progression,armVow,guardVow,strikeVow,tickVow,runeSeal,runeWave,tickRunes,compact,wind,windPolicy,validateBoard};
+// Selected solo profile: color progression and five-turn Vow from the
+// completed paired duration study. Legacy network protocol is not negotiated here.
+const releaseConfig=level=>Object.freeze({...progression(level,true),vowTurns:5});
+const offlineEnabled=({main,pet,live,tutorial})=>!!main&&!pet&&!live&&!tutorial;
+const api={config,flat,progression,releaseConfig,offlineEnabled,armVow,guardVow,strikeVow,tickVow,runeSeal,runeWave,tickRunes,compact,wind,windPolicy,validateBoard};
 
 if(typeof module==='object'&&module.exports)module.exports=api;else root.TacticalQA=api;
 })(globalThis);

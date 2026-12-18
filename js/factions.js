@@ -23,6 +23,7 @@ const Factions = (() => {
       stats: { initiative: 6, block: 5 },
       perks: { shop: 0.9, coins: 1.1 },
       perkText: _t("Лавка дешевле на 10%, монет с добычи на 10% больше"),
+      tacticalAbility: { id: 'vow', name: _t("Клятва возмездия"), desc: _t("Поглощает часть урона от обычных ударов после защиты. Следующий обычный удар героя возвращает накопленный урон с усилением. Яд и прямой урон не накапливаются.") },
       ability: { id: 'banner', name: _t("Знамя"), desc: _t("+50% к урону на 3 ваших хода") },
     },
     dwarf: {
@@ -32,6 +33,7 @@ const Factions = (() => {
       stats: { defense: 8, block: 8, power: 3 },
       perks: { forge: 0.85 },
       perkText: _t("Работа кузницы дешевле на 15%"),
+      tacticalAbility: { id: 'resonance', name: _t("Резонанс рун"), desc: _t("Отмечает один или два существующих обсидиана. Руны перемещаются вместе с камнями. Соберите отмеченные камни, чтобы нанести дополнительный урон; два в одном каскадном шаге дают резонанс. Соперник может обезвредить руны.") },
       ability: { id: 'hammer', name: _t("Рунный молот"), desc: _t("Три случайных камня становятся обсидианом x3") },
     },
     elf: {
@@ -41,6 +43,7 @@ const Factions = (() => {
       stats: { initiative: 10, ricochet: 4 },
       perks: {},
       perkText: _t("Чаще ходят первыми, удары чаще отлетают обратно"),
+      tacticalAbility: { id: 'wind', name: _t("Лесной ветер"), desc: _t("Поворачивает выбранный квадрат 2×2 на 90° в любую сторону. Длинная комбинация может дать одно дополнительное действие. Применяется один раз до передачи хода сопернику; не приносит эликсиров и свитков.") },
       ability: { id: 'growth', name: _t("Дикий рост"), desc: _t("Выберите камень: он и два соседних прорастают изумрудами x3 (с 10-го уровня — x5), готовые линии собираются сразу") },
     },
     lizard: {
@@ -56,6 +59,9 @@ const Factions = (() => {
   const ORDER = ['human', 'dwarf', 'elf', 'lizard'];
 
   const get = (id) => LIST[id] || null;
+  // New solo rules use separate presentation IDs; legacy IDs still belong
+  // to live protocol, tutorials and older simulator fixtures.
+  const abilityFor = (f, tactical = true) => f ? ((tactical && f.tacticalAbility) || f.ability) : null;
   // Код фигуры для графики героя: «народ-пол» (см. art.js), например «dwarf-f».
   const heroKind = (id, gender) => { const f = LIST[id]; return f ? `${f.figure}-${gender === 'f' ? 'f' : 'm'}` : null; };
   // Звание героя с учётом пола (по умолчанию — мужской вариант).
@@ -74,7 +80,7 @@ const Factions = (() => {
   // Урон яда за один ход: растёт с уровнем и Силой отравителя (та же формула, что Combat.venomTick).
   const venomTick = (power, dmg = 1) => Math.ceil(((typeof Balance !== 'undefined') ? Balance.faction.venom.base : 3) * dmg + 0.25 * power);
 
-  return { LIST, ORDER, CHARGE, get, heroKind, heroTitle, statsAt, perk, venomTick };
+  return { LIST, ORDER, CHARGE, get, abilityFor, heroKind, heroTitle, statsAt, perk, venomTick };
 })();
 
 // Для тестов в Node.js (в браузере не используется).
