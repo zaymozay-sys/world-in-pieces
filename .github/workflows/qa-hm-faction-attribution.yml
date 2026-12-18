@@ -1,0 +1,48 @@
+name: QA HM faction attribution
+on:
+  pull_request:
+    paths:
+      - 'tests/hm-faction-attribution.test.cjs'
+      - 'tools/summarize-hm-faction-attribution.cjs'
+      - '.github/workflows/qa-hm-faction-attribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        gear: [none, common]
+        disabled: [none, all, human, dwarf, elf, lizard]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hm-faction-attribution.test.cjs ${{ matrix.disabled }} ${{ matrix.gear }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-attribution-${{ matrix.disabled }}-${{ matrix.gear }}
+          path: hm-faction-attribution.json
+  summary:
+    needs: study
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hm-attribution-*
+          path: attribution-artifacts
+      - run: node tools/summarize-hm-faction-attribution.cjs attribution-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hm-faction-attribution-summary
+          path: |
+            hm-faction-attribution-summary.json
+            hm-faction-attribution-summary.md
