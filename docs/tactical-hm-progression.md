@@ -10,3 +10,6 @@ New shared artwork and copy in QA-only native battle: same Vow/Resonance/Wind SV
 
 ### Fictional rune glyph / art guard (18 Dec)
 Replace the historical Unicode rune used on marked obsidian tiles with a newly drawn crescent-and-lozenge SVG silhouette. Same geometry in PSR and HM, owner colors preserved, no change to combat or protocol. Original graphics guard still rejects every edit/deletion/rename to existing artwork and art modules; permits only exact named new tactical artwork additions, with five self-tests. Previous failure was caused by new SVG additions. Painted WebP master assets prepared separately; not yet transferred into Git. New CI pending; no live change.
+
+### Final painted spell assets (18 Dec)
+Six verified WebP files added, byte-identical to PSR and authoritative HM. Native tactical sandbox uses the new 256×256 art within original SVG image containers; preview displays the 960×1200 art. Legacy art and venom remain unchanged. Solo browser test checks actual image decode/dimensions for the three abilities. No live deployment; CI pending.

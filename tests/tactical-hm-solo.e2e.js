@@ -37,6 +37,13 @@ const server=http.createServer((req,res)=>{
     await p.evaluate(()=>{setTurn('left');stopTurnTimer();fighters.left.charge=15;renderFactionButton();});
     const tip=await p.locator('button.fac').getAttribute('title');
     assert.ok(tip.includes({human:'Клятва возмездия',dwarf:'Резонанс рун',elf:'Лесной ветер',lizard:'Ядовитый укус'}[faction]),tip);
+    if(faction!=='lizard'){
+      const key={human:'vow',dwarf:'resonance',elf:'wind'}[faction];
+      const image=await p.locator('button.fac svg image').getAttribute('href');
+      assert.equal(image,'art/spells/ability-'+key+'.webp');
+      const size=await p.evaluate(async url=>{const im=new Image();im.src=url;await im.decode();return [im.naturalWidth,im.naturalHeight];},image);
+      assert.deepEqual(size,[256,256]);
+    }
     await p.evaluate(()=>useFactionAbility());
     if(faction==='dwarf'||faction==='elf'){
      const target=await p.evaluate(faction=>{

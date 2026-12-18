@@ -1485,7 +1485,7 @@ function renderFactionButton() {
   const name=qa?qaNames[fac.ability.id]:fac.ability.name;
   btn.title = on ? _t("{0} — Выберите камень", [name])
     : _t("{0}: {1}. Заряжается камнями «{2}» ({3}/{4}). Ход не тратит.", [name, desc, GEM_NAMES[fac.gem], charge, CHARGE]);
-  btn.innerHTML = `${qa?`<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="art/spells/ability-${qaCatalog[fac.ability.id].id}.svg" x="4" y="4" width="92" height="92" preserveAspectRatio="xMidYMid meet"/></svg>`:spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
+  btn.innerHTML = `${qa?`<svg class="magic-icon" viewBox="0 0 100 100" aria-hidden="true"><image href="art/spells/ability-${qaCatalog[fac.ability.id].id}.webp" x="4" y="4" width="92" height="92" preserveAspectRatio="xMidYMid meet"/></svg>`:spellIconHtml('faction', (PET ? 'pbar-' : 'bar-') + 'faction')}
     <i class="charge"><b style="width:${Math.round(charge / CHARGE * 100)}%"></b></i>`;
   if(rules&&fac.ability.id==='growth'&&full&&!ready)btn.title+=' — '+_t("До следующего хода");
   btn.disabled = !on && (busy || over || !ready || (aiming && aimKind !== 'growth')||(qa&&turnSide!=='left'));
