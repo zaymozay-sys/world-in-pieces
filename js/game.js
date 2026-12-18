@@ -1187,7 +1187,7 @@ function battleEffects(f, side) {
   }
   if (f.ward > 0) add(_t("Щит {0}", [f.ward]), '', 'good');
   if (f.haste) add(f.haste==='qa-wind'?_t('Лесной ветер'):_t("Спешка"), '', 'magic');
-  if(f.qaVow&&qaEnabled())add((f.qaVow.phase==='guard'?_t('Клятва: защита'):_t('Клятва: контратака'))+' · '+_t('{0} ХП',[f.qaVow.bank]),_nn(f.qaVow.turns,'ход','хода','ходов'),'good');
+  if(f.qaVow&&qaEnabled())add(_t('Клятва {0}',[f.qaVow.bank]),String(f.qaVow.turns),'good');
   if (side === 'right' && f.ability === 'clone' && (f.clonesMade || 0) < Balance.abilities.clone.max) add(_t("Споры {0}/{1}", [f.spores || 0, Balance.abilities.clone.charge]), '', 'neutral');
   return effects;
 }
@@ -1432,7 +1432,7 @@ async function qaTarget(dir){
  if(aimKind==='qa-runes'&&id==='hammer'){
   if(qaSelected.some(qaBlocked))return;
   const next=TacticalQA.runeSeal(b,qaSelected,'left',Combat.power(f),Combat.enemyTarget(foe).max,qaConfigFor());if(!next){note(_t('Нельзя отметить эти камни'));return;}
-  f.charge=0;f.qaUsed=true;Profile.battleMoved();qaSaveRunes(next);stopAim();spellFeedback('left','qaRune');showFloat('left',_t('Резонанс рун'),'buff');logEvent('left',_t('Резонанс рун: отмечено {0}',[next.filter(t=>t?.rune?.owner==='left').length]));renderMagic();return;
+  f.charge=0;f.qaUsed=true;Profile.battleMoved();qaSaveRunes(next);stopAim();spellFeedback('left','qaRune');showFloat('left',_t('Руны!'),'buff');logEvent('left',_t('Резонанс рун: отмечено {0}',[next.filter(t=>t?.rune?.owner==='left').length]));note(_t('Руны отмечены'));renderMagic();return;
  }
  if(aimKind!=='qa-wind'||id!=='growth')return;
  const blocked=new Set();for(let i=0;i<N*N;i++)if(qaBlocked(i))blocked.add(i);
@@ -1440,7 +1440,7 @@ async function qaTarget(dir){
  const tiles=grid.flat(),remaining=turnTimerHandle?turnTimerLeft:null;f.charge=0;f.qaUsed=true;Profile.battleMoved();stopAim();busy=true;stopTurnTimer();renderMagic();
  try{
   for(let i=0;i<N*N;i++){const t=next[i]?tiles[next[i].id]:null;grid[Math.floor(i/N)][i%N]=t;if(t)setPos(t,Math.floor(i/N),i%N);}
-  spellFeedback('left','qaWind');showFloat('left',_t('Лесной ветер'),'buff');logEvent('left',_t('Лесной ветер: поворот поля'));await sleep(250);
+  spellFeedback('left','qaWind');showFloat('left',_t('Ветер!'),'buff');logEvent('left',_t('Лесной ветер: поворот поля'));await sleep(250);
   if(hasMatches()){turnStats={stones:0,dmg:0,bonus:1};const extra=await resolveBoard('left',1,null,true);if(extra&&!f.haste)f.haste='qa-wind';logTurn('left');if(flushTurnDamage())await sleep(500);if(checkEnd())return;}
   if(isEmptyBoard()||!Engine.hasMoves(typOf()))await refillBoard();
  }finally{busy=false;renderMagic();renderFighters();if(!over){note(_t("Ваш ход"));startTurnTimer(remaining);}}
@@ -1512,7 +1512,7 @@ async function useFactionAbility(side = 'left') {
   if(side==='left'&&qaEnabled()&&qaNames[id]){
     if(turnSide!=='left'||aiming||!qaReady(f,id)||f.charge<CHARGE)return;
     if(id==='hammer'||id==='growth'){qaAim(id==='hammer'?'qa-runes':'qa-wind');return;}
-    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfigFor());if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;Profile.battleMoved();showFloat(side,_t('Клятва возмездия'),'buff');spellFeedback(side,'qaVow');logEvent(side,_t('Клятва возмездия: защита активна'));renderMagic();renderFighters();return;
+    const vow=TacticalQA.armVow(f.qaVow,f.max,qaConfigFor());if(!vow)return;f.qaVow=vow;f.qaUsed=true;f.charge=0;Profile.battleMoved();showFloat(side,_t('Клятва!'),'buff');spellFeedback(side,'qaVow');logEvent(side,_t('Клятва возмездия: защита активна'));renderMagic();renderFighters();return;
   }
   if ((f.charge||0)<CHARGE || (id==='growth'&&!growthReady(side)) || tourneyFight()) return;
   if (id === 'growth' && side === 'left') { toggleAim('growth'); renderFactionButton(); return; }

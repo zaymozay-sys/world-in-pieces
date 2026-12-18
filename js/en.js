@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Клятва {0}": "Vow {0}",
+  "Руны отмечены": "Runes marked",
+  "Клятва!": "Vow!",
+  "Ветер!": "Wind!",
+  "Руны!": "Runes!",
   "Новые приёмы действуют в одиночных боях; правила живого сетевого боя пока прежние.": "The new abilities apply to solo battles; live network battles still use the previous rules.",
   "Поворот квадрата 2×2. Линия {0} даёт бонусное действие, заряд не начисляется.": "Rotate a 2×2 square. A {0} match grants a bonus action; no charge is gained.",
   "Выберите до двух обсидианов. Вместе до {0}% Силы, предел 35% здоровья цели. Срок: 3 хода.": "Select up to two obsidian gems. Together up to {0}% Power, capped at 35% target max HP. Duration: 3 turns.",

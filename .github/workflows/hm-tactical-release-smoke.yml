@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  smoke:
+  package-and-modes:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -15,12 +15,13 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: node tests/tactical-release.test.js && node tools/verify-approved-spell-art.cjs
+      - run: python3 tools/dist.py
+      - run: unzip -tq world-in-pieces-site.zip && sha256sum world-in-pieces-site.zip > world-in-pieces-site.zip.sha256
       - run: npx playwright install --with-deps chromium
-      - run: node tests/tactical-hm-solo.e2e.js
-        env:
-          HM_SMOKE_FACTIONS: elf,lizard
+      - run: node tests/tactical-release-modes.e2e.js
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: hm-tactical-release-smoke
-          path: test-results/tactical-hm-solo
+          name: HM-candidate-not-for-deployment
+          path: |
+            world-in-pieces-site.zip
+            world-in-pieces-site.zip.sha256
