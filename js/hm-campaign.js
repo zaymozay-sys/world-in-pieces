@@ -78,7 +78,7 @@ try{
   badge.style.cssText='display:block!important;white-space:nowrap';
   badge.className='mt-head';tools.prepend(badge);
  }
- if(!active)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
+ if(!active&&!dirty)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
  const script=document.createElement('script');script.src='/online/game.js';
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);
