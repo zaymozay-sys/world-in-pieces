@@ -17,10 +17,11 @@ function createHeroHandler({store,identify,origin}){
    const account=await identify(token,'hm');
    if(typeof account!=='string'||! /^[A-Za-z0-9_-]{1,80}$/.test(account))return reply(401,{reason:'unauthorized'});
    if(path==='/qa/hm/campaign'){
-    if(method==='GET')return reply(200,{save:await store.campaign(account)});
+    if(method==='GET')return reply(200,{account,save:await store.campaign(account)});
     if(typeof raw!=='string'||Buffer.byteLength(raw)>1048576)return reply(413,{reason:'size'});
     let data;try{data=JSON.parse(raw)}catch{return reply(400,{reason:'json'})}
     if(!data)return reply(400,{reason:'invalid-action'});
+    if(data.account!==undefined&&data.account!==account)return reply(409,{reason:'account-changed'});
     return reply(200,await store.campaign(account,data));
    }
    if(method==='GET'){

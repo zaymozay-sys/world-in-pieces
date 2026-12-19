@@ -4,7 +4,7 @@ const endpoint='/qa/hm/campaign',arena='/online/arena.html',key='gem-match-profi
 const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
-let version,active,pending,halted=false,snapshot,started=false,dirty=false;
+let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
  if(halted)return;
@@ -20,7 +20,10 @@ async function read(){
  const r=await fetch(endpoint,{cache:'no-store'});
  if(r.status===401){location.replace(arena+'#start');return}
  if(!r.ok)throw Error();
- const {save}=await r.json();
+ const {save,account:owner}=await r.json();
+ if(typeof owner!=='string'||!owner)throw Error('missing-account');
+ if(account!==undefined&&owner!==account){stop('Аккаунт изменился. Откройте игру заново.');return}
+ account=owner;
  if(!save)return {version:null,data:null};
  if(!save.version||!save.data||!Array.isArray(save.data.items)||!save.data.faction)throw Error();
  return save;
@@ -29,11 +32,11 @@ async function drain(){
  if(halted||active||!pending)return;
  active=pending;pending=null;
  badge.textContent='Сохранение…';
- const body=JSON.stringify({version,request:crypto.randomUUID(),data:JSON.parse(active)});
+ const body=JSON.stringify({account,version,request:crypto.randomUUID(),data:JSON.parse(active)});
  for(let retry=0;!halted;retry++){
   try{
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
-   if(r.status===409)return stop('На сервере уже есть более новое сохранение.');
+   if(r.status===409){const error=await r.json();return stop(error.reason==='account-changed'?'Аккаунт изменился. Откройте игру заново.':'На сервере уже есть более новое сохранение.');}
    if(r.status===401)return stop('Требуется повторный вход.');
    if(r.status===400||r.status===413)return stop('Сервер отклонил сохранение.');
    if(!r.ok)throw Error();
