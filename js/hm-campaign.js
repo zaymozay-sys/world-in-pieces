@@ -5,12 +5,20 @@ const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
 let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;
-let journalKey,requestBody;
+let journalKey,requestBody,releaseLock;
+async function lockAccount(){
+ if(!navigator.locks)return false;
+ return new Promise((resolve,reject)=>{
+  navigator.locks.request('hm-online-account:'+account,{ifAvailable:true},lock=>{
+   resolve(!!lock);if(lock)return new Promise(done=>{releaseLock=done});
+  }).catch(reject);
+ });
+}
 const journalPrefix='hm-online-pending-v1:';
 function persist(){
  try{
   if(!active&&!pending){if(journalKey)localStorage.removeItem(journalKey);return}
-  if(!journalKey){journalKey=journalPrefix+account+':'+crypto.randomUUID();sessionStorage.setItem('hm-online-journal:'+account,journalKey);}
+  if(!journalKey){journalKey=journalPrefix+account+':'+crypto.randomUUID();try{sessionStorage.setItem('hm-online-journal:'+account,journalKey)}catch{}}
   localStorage.setItem(journalKey,JSON.stringify({account,version,requestBody,pending}));
  }catch{badge.title='Не удалось создать резервную копию несохранённого прогресса.'}
 }
@@ -50,8 +58,8 @@ async function send(body){
   try{
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
    if(r.status===409){const error=await r.json();return stop(error.reason==='account-changed'?'Аккаунт изменился. Откройте игру заново.':'На сервере уже есть более новое сохранение.');}
-   if(r.status===401)return stop('Требуется повторный вход.');
-   if(r.status===400||r.status===413)return stop('Сервер отклонил сохранение.');
+   if(r.status===401){persist();return stop('Требуется повторный вход. Несохранённый прогресс сохранён в резервной копии, если браузер разрешил запись.');}
+   if(r.status===400||r.status===413||r.status===403||r.status===415)return stop('Сервер отклонил сохранение.');
    if(!r.ok)throw Error();
    const next=await r.json();if(!next.version)throw Error();
    version=next.version;active=null;requestBody=null;dirty=!!pending;persist();badge.textContent=dirty?'Сохранение…':'⚔ С другом · ✓';
@@ -67,6 +75,8 @@ badge.textContent='Загрузка героя…';
 badge.onclick=()=>{if(started&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else location.href=arena}};
 try{
  const save=await read();if(!save)return;
+ const exclusive=await lockAccount();
+ if(navigator.locks&&!exclusive)return stop('Игра уже открыта в другой вкладке. Закройте её и обновите страницу.');
  version=save.version;snapshot=save.data?JSON.stringify(save.data):null;
  // Never import the offline profile. Recover only a journal for the authenticated account.
  let candidates=[];
@@ -74,12 +84,12 @@ try{
   const k=localStorage.key(i);if(k?.startsWith(journalPrefix+account+':'))candidates.push(k);
  }}catch{}
  if(candidates.length){
-  // A live tab can own the same journal; only resume after explicit browser reload in that tab.
-  let own;try{own=sessionStorage.getItem('hm-online-journal:'+account)}catch{}
-  if(!own||!candidates.includes(own))return stop('Есть незавершённое сохранение в другой вкладке. Вернитесь в неё.');
-  candidates=[own];
-  // Another tab may still be sending. Do not silently choose between competing journals.
   if(candidates.length!==1)return stop('Найдены несколько незавершённых сохранений. Требуется проверка прогресса.');
+  // Without Web Locks, retain the conservative same-tab recovery rule.
+  if(!exclusive){
+   let own;try{own=sessionStorage.getItem('hm-online-journal:'+account)}catch{}
+   if(own!==candidates[0])return stop('Есть незавершённое сохранение в другой вкладке. Вернитесь в неё.');
+  }
   journalKey=candidates[0];
   const j=JSON.parse(localStorage.getItem(journalKey));
   if(j.account!==account)return stop('Не удалось проверить владельца резервной копии.');
