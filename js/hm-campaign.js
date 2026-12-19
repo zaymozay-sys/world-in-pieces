@@ -7,6 +7,7 @@ document.body.append(badge);
 let version,active,pending,halted=false,snapshot,started=false,dirty=false;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
+ if(halted)return;
  halted=true;badge.textContent=text+' · Обновить';
  badge.onclick=()=>location.reload();
  const dialog=document.createElement('dialog');
@@ -58,15 +59,16 @@ try{
    if(k!==key||halted||v===snapshot)return;
    let d;try{d=JSON.parse(v)}catch{return stop('Ошибка сериализации персонажа.')}
    if(!d||typeof d!=='object'||!Array.isArray(d.items))return stop('Повреждены данные героя.');
-   snapshot=v;dirty=true;
+   snapshot=v;
    if(!version&&(!d.name||!d.gender||!d.faction))return;
+   dirty=true;
    pending=v;drain();
   }
  };
  const refresh=async()=>{
   if(document.hidden||active||pending||dirty||halted)return;
   const prior=version;
-  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&newer.version!==version)location.reload()}catch{}
+  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!halted&&newer.version!==version)location.reload()}catch{}
  };
  window.addEventListener('focus',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
@@ -80,6 +82,7 @@ try{
  }
  if(!active&&!dirty)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
  const script=document.createElement('script');script.src='/online/game.js';
+ window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);
 }catch{stop('Профиль недоступен. Повторите загрузку.')}
