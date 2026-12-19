@@ -1,0 +1,29 @@
+'use strict';
+// QA only. Assemble the existing HM live-card formula from native HM modules.
+// Input is a server-resolved, already ownership-validated profile, NEVER a client card.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'..','js');
+const ctx=vm.createContext({_t:s=>s,console});
+for(const file of ['tiers','balance','hero','items','factions','stones','runes','elixirs','combat']){
+ vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx,{filename:file+'.js',timeout:5000});
+}
+const {Hero,Gear,Factions,Runes,Balance,Combat}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance,Combat})',ctx);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const allowed=['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos'];
+function assembleCard(profile){
+ if(!profile||!Number.isInteger(profile.level)||profile.level<1||profile.level>Hero.MAX_LEVEL||!Object.hasOwn(Factions.LIST,profile.faction)||!profile.gear||typeof profile.gear!=='object'||Array.isArray(profile.gear))throw Error('Invalid trusted profile');
+ const {level,faction}=profile,gear=Gear.emptyLoadout();
+ if(Object.keys(profile.gear).some(k=>!Gear.SLOTS.includes(k)))throw Error('Invalid gear slot');
+ for(const slot of Gear.SLOTS){const entry=profile.gear[slot];if(entry==null)continue;gear[slot]=clone(entry);}
+ // Validate the full loadout, not incremental equip that silently drops offhand.
+ for(const slot of Gear.SLOTS)if(gear[slot]&&!Gear.canEquip(gear,gear[slot],slot,faction,level).ok)throw Error('Invalid equipped item '+slot);
+ const innate=Factions.statsAt(faction,Hero.tierFloat(level));
+ const stats=Gear.combine(Gear.combine(Gear.stats(gear),innate),Runes.bonusForGear(gear));
+ const base=Hero.baseHp(level),max=base+stats.health;
+ const spells=profile.spells??[];
+ if(!Array.isArray(spells)||new Set(spells).size!==spells.length||spells.length>Hero.spellSlots(level)||spells.some(k=>!allowed.includes(k)||level<(Balance.spellUnlock[k]||1)))throw Error('Invalid spell loadout');
+ return clone({level,tier:Hero.tierFor(level),faction,gear,innate,stats,base,max,hp:max,dmg:Hero.dmgMult(level),weaponPerk:Gear.weaponPerk(gear)||null,spells:[...new Set(['strike',...spells])],counts:{ruby:0,sapphire:0,emerald:0,onyx:0},bag:{},buffs:[],charge:0,magic:false,haste:false});
+}
+// QA explicitly excludes the current browser's unlockAll debug flag.
+const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
+module.exports={assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes};
