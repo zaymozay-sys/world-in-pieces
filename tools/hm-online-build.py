@@ -1,0 +1,39 @@
+"""Build a separate staging client. Use the active 3.0.0 artwork at the same origin."""
+import pathlib,re,sys,subprocess,concurrent.futures
+root=pathlib.Path(sys.argv[1])
+sha=sys.argv[2]
+assert re.fullmatch('[a-f0-9]{40}',sha)
+root.mkdir(parents=True,exist_ok=False)
+def source(path):
+    assert re.fullmatch(r'[a-zA-Z0-9_./-]+',path) and '..' not in path
+    return subprocess.check_output(['curl','--retry','2','--max-time','45','-fsSL','https://raw.githubusercontent.com/zaymozay-sys/world-in-pieces/'+sha+'/'+path]).decode()
+html=source('index.html')
+scripts=[p for p in re.findall(r'<script src="(js/[^"?]+)',html) if p not in {'js/en.js','js/devjump.js','js/update.js','js/boot.js','js/telemetry.js'}]
+styles=re.findall(r'href="(css/[^"?]+)',html)
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+    files=dict(zip(scripts+styles,list(ex.map(source,scripts+styles))))
+assert 'js/hm-network-battle.js' in scripts
+for path in styles:
+    target=root/path
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(files[path].replace('../art/','/art/').replace('../fonts/','/fonts/'))
+html=re.sub(r'<script[^>]*>.*?</script>','',html,flags=re.S)
+html=html.replace('<head>','<head><base href="/">').replace('href="css/','href="/online/css/')
+html=html.replace('</body>','<script src="/online/battle.js"></script></body>')
+(root/'battle.html').write_text(html)
+# Keep legacy storage detached on this page only. Never boot the offline map.
+src=';\n'.join(files[p] for p in scripts)
+src=src.replace('/network-lobby.html#return','/online/#return')
+code="""(function(localStorage){
+"""+src+"""
+;startHMArena();
+})({getItem(){return null},setItem(){},removeItem(){}});
+"""
+(root/'battle.js').write_text(code)
+lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-arena').replace('/js/hm-network-','/online/hm-network-')
+(root/'index.html').write_text(lobby)
+for p in ['hm-network-lobby.js','hm-network-lobby-ui.js']:
+    (root/p).write_text(source('js/'+p).replace('/network-lobby.html','/online/').replace('/#hm-arena','/online/battle.html#hm-arena'))
+for path in root.glob('*.js'):
+    subprocess.run(['/opt/wip-runtime/node24/bin/node','--check',str(path)],check=True)
+print('HM ONLINE BUILD OK',len(scripts),len(styles))
