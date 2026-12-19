@@ -31,5 +31,5 @@ el('accept').onclick=()=>{search=false;run(()=>api.accept(code));};
 el('leave').onclick=()=>{search=false;run(api.leave);};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
 run(api.status);
-setInterval(()=>{if(document.hidden||busy)return;run(async()=>{const data=await api.status();if(search&&data.state==='idle'&&Date.now()-lastQueue>=20000)return queue();return data;});},2000);
+setInterval(()=>{if(document.hidden||busy)return;run(async()=>{const data=await api.status();if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
 })();
