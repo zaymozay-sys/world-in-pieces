@@ -82,19 +82,19 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const rematch=available&&offer&&offer.expires>now?{mine:offer.actor===actor,opponent:offer.actor===other,expiresAt:offer.expires}:null;
   return {state:view.result?'finished':'matched',mode:'qa-unrated',view,...(view.result?{rematchAvailable:available,rematch}:{})};
  }
- async function profile(actor){
-  const p=await loadTrustedProfile(actor);
+ async function profile(actor,friendly=false){
+  const p=await loadTrustedProfile(actor,friendly);
   if(!p)return null;
   const safe=clone(p);assembleCard(safe);return safe;
  }
- async function pair(a,b,pa,pb,now){
+ async function pair(a,b,pa,pb,now,friendly=false){
   if(a===b||byAccount.has(a)||byAccount.has(b)||rooms.size>=128)return false;
   // Pin both server-owned loadouts for this match. No client card or level.
   const profiles=new Map([[a,pa],[b,pb]]);
   const {rules,server}=candidate(async id=>profiles.get(id));
   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
-  rooms.set(matchId,{rules,server,record});byAccount.set(a,matchId);byAccount.set(b,matchId);
+  rooms.set(matchId,{rules,server,record:friendly?{...record,friendly:true}:record});byAccount.set(a,matchId);byAccount.set(b,matchId);
   removeWaiting(a);removeWaiting(b);return true;
  }
  async function dispatch(actor,route,input){
@@ -125,7 +125,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    }
    if(offer.actor===actor)return ok(describe(actor,now));
    // Both must still be eligible; profiles are loaded on the server again.
-   const [pa,pb]=await Promise.all([profile(other),profile(actor)]);
+   const [pa,pb]=await Promise.all([profile(other,!!room.record.friendly),profile(actor,!!room.record.friendly)]);
    if(!pa||!pb||Math.abs(pa.level-pb.level)>5)return fail(409,'rematch-ineligible');
    if(offer.expires<=clock())return fail(409,'rematch-expired');
    const previous=room.record.matchId;
@@ -136,7 +136,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    // Reverse the previous sides rather than giving the proposer a fixed side.
    const leftId=room.record.players.right,rightId=room.record.players.left;
    const record=await server.create({matchId,leftId,rightId,seed,nowMs:clock()});
-   archive(room.record);rooms.delete(previous);rooms.set(matchId,{rules,server,record});
+   archive(room.record);rooms.delete(previous);rooms.set(matchId,{rules,server,record:room.record.friendly?{...record,friendly:true}:record});
    byAccount.set(leftId,matchId);byAccount.set(rightId,matchId);
    removeWaiting(leftId);removeWaiting(rightId);
    return ok(describe(actor,clock()));
@@ -159,17 +159,17 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   }
   if(route==='POST /qa/hm/invite'){
    const previous=waiting(actor);if(previous.state==='invited')return ok(previous);
-   const p=await profile(actor);if(!p)return fail(403,'no-trusted-profile');
+   const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    if(invites.size>=256)return fail(503,'capacity');
    removeWaiting(actor);const code=randomBytes(16).toString('hex'),expires=clock()+300000;
    invites.set(code,{actor,profile:p,expires});return ok({state:'invited',code,expiresAt:expires});
   }
   if(route==='POST /qa/hm/accept'){
    const i=invites.get(input.code);if(!i||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
-   const p=await profile(actor);if(!p)return fail(403,'no-trusted-profile');
+   const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    if(i.expires<=clock())return fail(409,'invalid-invite');
    if(Math.abs(i.profile.level-p.level)>5)return fail(409,'level-gap');
-   if(!await pair(i.actor,actor,i.profile,p,clock()))return fail(503,'capacity');
+   if(!await pair(i.actor,actor,i.profile,p,clock(),true))return fail(503,'capacity');
    return ok(describe(actor,clock()));
   }
   return fail(404,'route');

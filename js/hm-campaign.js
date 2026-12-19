@@ -27,18 +27,9 @@ async function drain(){
  if(halted||active||!pending)return;
  active=pending;pending=null;
  badge.textContent='Сохранение…';
- let body=JSON.stringify({version,request:crypto.randomUUID(),data:JSON.parse(active)});
+ const body=JSON.stringify({version,request:crypto.randomUUID(),data:JSON.parse(active)});
  for(let retry=0;!halted;retry++){
   try{
-   if(!version){
-    const {name,gender,faction}=JSON.parse(active);
-    const init=await fetch('/qa/hm/hero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,gender,faction})});
-    if(init.status===200||init.status===409)return location.reload();
-    if(init.status===400)return stop('Уточните имя героя.');
-    if(!init.ok)throw Error();
-    const first=await read();if(!first?.version)throw Error();
-    version=first.version;body=JSON.stringify({...JSON.parse(body),version});
-   }
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
    if(r.status===409)return stop('На сервере уже есть более новое сохранение.');
    if(r.status===401)return stop('Требуется повторный вход.');
@@ -75,7 +66,13 @@ try{
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('online',refresh);
- window.addEventListener('wip-game-ready',()=>{started=true;if(!active)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
+ window.addEventListener('wip-game-ready',()=>{started=true;
+ const tools=document.getElementById('map-tools');
+ if(tools){
+  badge.style.cssText='display:block!important;white-space:nowrap';
+  badge.className='mt-head';tools.prepend(badge);
+ }
+ if(!active)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
  const script=document.createElement('script');script.src='/online/game.js';
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);

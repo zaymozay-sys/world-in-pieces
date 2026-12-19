@@ -38,7 +38,7 @@ inv=files['js/inventory.js'].replace('const Profile = (() => {','const Profile =
 assert 'const localStorage=window.HMCampaignStorage' in inv
 boot=source('js/boot.js').replace("if (typeof Net === 'undefined') return;",'return;')
 campaign=';\n'.join(inv if p=='js/inventory.js' else files[p] for p in scripts)
-campaign=campaign.replace('/network-lobby.html','/online/arena.html')
+campaign=campaign.replace('/network-lobby.html','/online/arena.html').replace('_t("Полный экран")','_t("Во весь экран")')
 (root/'game.js').write_text(campaign+';\n'+boot)
 for p in ['hm-network-lobby.js','hm-network-lobby-ui.js']:
     (root/p).write_text(source('js/'+p).replace('/network-lobby.html','/online/arena.html').replace('/#hm-arena','/online/battle.html#hm-arena'))

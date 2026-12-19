@@ -35,6 +35,24 @@ await (async()=>{
    assert((await clients[id].createHero(input)).created);
    assert.equal((await clients[id].createHero(input)).created,false);
   }
+  const session=async (id,body)=>new Promise((resolve,reject)=>{
+   const req=require('node:http').request({host:'127.0.0.1',port:server.address().port,path:'/qa/hm/campaign',method:body?'POST':'GET',headers:{host:new URL(origin).host,origin,'content-type':'application/json',cookie:'__Host-wip='+id.repeat(64)}},res=>{
+    let s='';res.on('data',c=>s+=c);res.on('end',()=>resolve([res.statusCode,JSON.parse(s)]));
+   });req.on('error',reject);req.end(body?JSON.stringify(body):undefined);
+  });
+  const data=require('../server/accounts/hm-hero-model.cjs').createHero({name:'Travel',gender:'f',faction:'elf'});
+  data.mapTest=Array.from({length:3000},(_,i)=>i);
+  const cmd={version:null,request:crypto.randomUUID(),data};
+  const first=await session('c',cmd);
+  assert.equal(first[0],200);assert.deepEqual(await session('c',cmd),first);
+  const pc=(await session('c'))[1].save,phone=(await session('c'))[1].save;
+  pc.data.wins=9;
+  assert.equal((await session('c',{...pc,request:crypto.randomUUID()}))[0],200);
+  assert.equal((await session('c',{...phone,request:crypto.randomUUID()}))[0],409);
+  assert.deepEqual((await session('c'))[1].save.data,pc.data);
+  assert.equal((await session('b'))[1].save.data.mapTest,undefined);
+  assert.equal((await store.loadTrustedProfile('c',true)).faction,'elf');
+  console.log('HTTP CAMPAIGN OK');
   const change={revision:1,requestId:require('node:crypto').randomUUID(),kind:'unequip',value:'main'};
   assert.equal((await clients.a.action(change)).character.revision,2);
   assert((await clients.a.action(change)).duplicate);

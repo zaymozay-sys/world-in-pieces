@@ -32,7 +32,21 @@ async function openHeroStore(pool){
   if(Object.keys(chosen).some(k=>character.profile[k]!==chosen[k]))throw Error('hero-exists');
   return {created:false,character};
  }
- async function loadTrustedProfile(account){
+ async function loadTrustedProfile(account,friendly=false){
+  if(friendly){
+   const slot=await campaign(account);
+   if(!slot)return null;
+   const d=slot.data;
+   // Invitation-only, unranked. Rebuild all stats using server catalogs.
+   try{
+    const {nativeHero:H,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
+    const lvl=H.levelOf(d.xp).level;
+    const unlock=coreConfig().balance.spellUnlock;
+    if(Array.isArray(d.spells))d.spells=[...new Set(d.spells)].filter(k=>k==='lightning'||Object.hasOwn(unlock,k)&&unlock[k]<=lvl).slice(0,H.spellSlots(lvl));
+    identity({name:d.name,gender:d.gender,faction:d.faction});
+    return battleProfile(d);
+   }catch{return null}
+  }
   const character=await load(account);
   return character&&!character.profile.pve?battleProfile(character.profile):null;
  }
@@ -63,7 +77,7 @@ async function openHeroStore(pool){
    await c.query('COMMIT');return {character:view(next)};
   }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
  }
- // Campaign snapshots never feed the authoritative arena card.
+ // Only unranked friend invitations use campaign gear.
  async function campaign(account,input){
   if(!valid(account))throw Error('unauthorized');
   if(input===undefined){
@@ -74,16 +88,24 @@ async function openHeroStore(pool){
   }
   const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
   const d=input?.data;
-  if(!uuid.test(input?.version)||!uuid.test(input?.request)||!d||!Array.isArray(d.items)||!d.loadout||
+  if((input?.version!==null&&!uuid.test(input?.version))||!uuid.test(input?.request)||!d||!Array.isArray(d.items)||!d.loadout||
     !Number.isSafeInteger(d.xp)||d.xp<0||!Number.isSafeInteger(d.coins)||d.coins<0||!d.quests||
     Object.hasOwn(d,'pve'))throw Error('invalid-action');
   const json=JSON.stringify(d);
   if(/"(?:__proto__|constructor|prototype)":/.test(json))throw Error('invalid-action');
+  if(!['human','dwarf','elf','lizard'].includes(d.faction))throw Error('invalid-action');
+  if(input.version===null){
+   const hero=createHero({name:d.name,gender:d.gender,faction:d.faction});
+   const {rows:[first]}=await pool.query(`INSERT INTO hm_hero_v1.characters(account_id,profile,campaign,campaign_request)
+    VALUES($1,$2::jsonb,$3::jsonb,$4) ON CONFLICT(account_id) DO NOTHING RETURNING campaign_version AS version`,
+    [account,JSON.stringify(hero),json,input.request]);
+   if(first)return first;
+  }
   const params=[account,input.version,input.request,json];
   const {rows:[saved]}=await pool.query(`UPDATE hm_hero_v1.characters
    SET campaign_previous=COALESCE(campaign,profile),campaign=$4::jsonb,campaign_version=gen_random_uuid(),campaign_request=$3
    WHERE account_id=$1 AND campaign_version=$2 AND campaign_request IS DISTINCT FROM $3
-   AND profile->>'faction'=$4::jsonb->>'faction'
+
    RETURNING campaign_version AS version`,params);
   if(saved)return saved;
   const {rows:[retry]}=await pool.query('SELECT campaign_version AS version FROM hm_hero_v1.characters WHERE account_id=$1 AND campaign_request=$2 AND campaign=$3::jsonb',[account,input.request,json]);
