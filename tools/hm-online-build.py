@@ -35,6 +35,14 @@ lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-
 (root/'index.html').write_text(html.replace('/online/battle.js','/online/campaign.js').replace('<link rel="manifest" href="manifest.webmanifest">',''))
 (root/'campaign.js').write_text(source('js/hm-campaign.js'))
 inv=files['js/inventory.js'].replace('const Profile = (() => {','const Profile = (() => { const localStorage=window.HMCampaignStorage;').replace('window.WipCloud?.capture', 'void').replace('importSave(json, requireBackup = false) {','importSave(json, requireBackup = false) {return false;').replace('reset() {','reset() {return false;')
+# Online saves must fail closed, not replace a damaged server profile with fresh().
+for old,new in [
+    ("} catch (e) { loadFailed = raw !== null; }", "} catch (e) { if (raw !== null) throw e; loadFailed = false; }"),
+    ("  try { settle(); }", "  if (loadFailed) throw Error('Invalid server profile');\n  try { settle(); }"),
+    ("catch (e) { data = fresh(); settle(); lastFixes =", "catch (e) { if (raw !== null) throw e; data = fresh(); settle(); lastFixes ="),
+]:
+    assert inv.count(old)==1, old
+    inv=inv.replace(old,new)
 assert 'const localStorage=window.HMCampaignStorage' in inv
 boot=source('js/boot.js').replace("if (typeof Net === 'undefined') return;",'return;')
 campaign=';\n'.join(inv if p=='js/inventory.js' else files[p] for p in scripts)
