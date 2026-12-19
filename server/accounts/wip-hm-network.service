@@ -6,6 +6,7 @@ After=postgresql.service wip-id-hm.socket
 User=hm_qa_test
 WorkingDirectory=/opt/wip-hm-network/current
 ExecStart=/opt/wip-runtime/node24/bin/node server/accounts/hm-network-service.cjs
+Environment=NODE_PATH=/opt/wip-accounts-1/node_modules
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=25

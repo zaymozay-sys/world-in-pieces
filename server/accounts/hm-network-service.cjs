@@ -5,7 +5,7 @@ const {assembleCard}=require('../../tools/hm-authoritative-card.cjs');
 const {startNetwork}=require('./hm-network-start.cjs');
 function reviewedProfiles(json){
  const entries=JSON.parse(json);
- if(!Array.isArray(entries)||entries.length<2)throw Error('Two reviewed HM accounts required');
+ if(!Array.isArray(entries)||entries.length===1)throw Error('Provide zero or at least two reviewed HM accounts');
  const profiles=new Map();
  for(const {account,profile} of entries){
   if(typeof account!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(account)||profiles.has(account))throw Error('Invalid account binding');
