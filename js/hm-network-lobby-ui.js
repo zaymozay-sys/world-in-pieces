@@ -5,11 +5,13 @@ const code=new URLSearchParams(location.hash.slice(1)).get('invite');
 const login=el('login'),again=el('rematch');
 let currentMatch=null,expired=false;
 let busy=false,state='',search=false,lastQueue=0;
-const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Противник найден. Боевой интерфейс ещё не подключён.',finished:'Бой завершён.'};
+const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
 const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function render(data){
  if(state==='invited'&&data.state==='idle')expired=true;
  if(data.state!=='idle')expired=false;
+ el('resume').hidden=data.state!=='matched';
+ if(data.state==='matched'&&(location.hash!=='#return'||state==='finished'||state==='queued'||state==='invited'||state==='idle'))location.replace('/#hm-arena');
  state=data.state;
  login.hidden=true;
  currentMatch=data.view?.matchId;
@@ -31,7 +33,7 @@ async function run(fn){
  try{render(await fn());}catch(e){
  if(e.status===401){
   search=false;login.hidden=false;
-  for(const id of ['actions','linkbox','leave','rematch'])el(id).hidden=true;
+  for(const id of ['actions','linkbox','leave','rematch','resume'])el(id).hidden=true;
   el('link').value='';
  }
  el('status').textContent=e.status===401?'Войдите в игру в новой вкладке и вернитесь сюда.':errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
@@ -42,7 +44,7 @@ el('queue').onclick=()=>{search=true;run(queue);};
 el('invite').onclick=()=>{search=false;run(api.invite);};
 el('accept').onclick=()=>{search=false;run(()=>api.accept(code));};
 again.onclick=()=>run(()=>api.rematch(currentMatch));
-el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';return data;});};
+el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';history.replaceState(null,'',location.pathname);return data;});};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
 run(api.status);
 setInterval(()=>{if(document.hidden||busy)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);

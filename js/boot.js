@@ -1,3 +1,6 @@
+if(typeof location!=='undefined'&&location.hash==='#hm-arena'&&typeof startHMArena==='function'){
+ startHMArena();
+}else{
 /* Запуск игры (2.3.9: вынесено из game.js): панель заклинаний, настройки, лента заходов, тень моба, карта, заставка,
    отклик интерфейса. Загружается после game.js и duo.js. Всё, что здесь выполняется, — выполняется один раз при открытии страницы. */
 buildSpellbar();
@@ -433,3 +436,5 @@ document.addEventListener('pointerdown', (e) => {
   const start = () => { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); window.addEventListener('resize', later); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+}

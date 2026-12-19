@@ -86,7 +86,7 @@ open(os.path.join(D, 'version.json'), 'w', encoding='utf-8').write('{"v":"%s"}' 
 html = html.replace('</body>', "<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>\n</body>", 1)
 open(os.path.join(D, 'index.html'), 'w', encoding='utf-8').write(html)
 for f in os.listdir(os.path.join(D, 'js')):
-    if f not in (os.path.basename(jsname), os.path.basename(enname), os.path.basename(heroart)): os.remove(os.path.join(D, 'js', f))
+    if f not in (os.path.basename(jsname), os.path.basename(enname), os.path.basename(heroart), 'hm-network-lobby.js', 'hm-network-lobby-ui.js'): os.remove(os.path.join(D, 'js', f))
 print('пакет:', jsname, len(files), 'скриптов')
 open(os.path.join(D, '_headers'), 'w').write("""/art/*
   Cache-Control: public, max-age=2592000
