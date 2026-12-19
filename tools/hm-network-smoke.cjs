@@ -22,7 +22,7 @@ await (async()=>{
    const req=require('node:http').request({host:'127.0.0.1',port:server.address().port,path,method:opts.method,
     headers:{...opts.headers,host:new URL(origin).host,origin,cookie:'__Host-wip='+id.repeat(64)}},res=>{
     let raw='';res.on('data',chunk=>raw+=chunk);
-    res.on('end',()=>resolve({status:res.statusCode,ok:res.statusCode===200,json:async()=>JSON.parse(raw)}));
+    res.on('end',()=>resolve({status:res.statusCode,ok:res.statusCode>=200&&res.statusCode<300,json:async()=>JSON.parse(raw)}));
    });
    req.on('error',reject);req.end(opts.body);
   }));
