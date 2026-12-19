@@ -1,0 +1,22 @@
+[Unit]
+Description=HM restricted unrated arena
+After=postgresql.service wip-id-hm.socket
+
+[Service]
+User=hm_qa_test
+WorkingDirectory=/opt/wip-hm-network/current
+ExecStart=/opt/wip-runtime/node24/bin/node server/accounts/hm-network-service.cjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=25
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

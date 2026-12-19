@@ -153,7 +153,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    // Select the closest eligible queued level, preserving arrival order on ties.
    let best=null,dist=6;
    for(const [a,q] of queue){const delta=Math.abs(q.profile.level-p.level);if(a!==actor&&delta<dist){best=[a,q];dist=delta;}}
-   if(best){if(!await pair(best[0],actor,best[1].profile,p,clock()))return fail(503,'capacity');return ok(describe(actor,clock()));}
+   if(best&&best[1].expires>clock()){if(!await pair(best[0],actor,best[1].profile,p,clock()))return fail(503,'capacity');return ok(describe(actor,clock()));}
    if(queue.size>=256)return fail(503,'capacity');
    removeWaiting(actor);queue.set(actor,{profile:p,expires:clock()+20000});return ok({state:'queued'});
   }
@@ -186,7 +186,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   let input={};
   if(method==='POST'){if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail(413,'size');try{input=JSON.parse(raw);}catch{return fail(400,'json');}if(!input||Object.getPrototypeOf(input)!==Object.prototype)return fail(400,'invalid-input');}
   try{
-   return await run(async()=>{const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');if(!storage)return dispatch(actor,route,input);
+   const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');
+   return await run(async()=>{if(!storage)return dispatch(actor,route,input);
     return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};},{actor,route});});
   }catch{return fail(503,'unavailable');}
  }

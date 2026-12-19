@@ -1,0 +1,35 @@
+'use strict';
+// Restricted stage only. Provision reviewed loadouts separately from client uploads.
+const {readFileSync}=require('node:fs');
+const {assembleCard}=require('../../tools/hm-authoritative-card.cjs');
+const {startNetwork}=require('./hm-network-start.cjs');
+function reviewedProfiles(json){
+ const entries=JSON.parse(json);
+ if(!Array.isArray(entries)||entries.length<2)throw Error('Two reviewed HM accounts required');
+ const profiles=new Map();
+ for(const {account,profile} of entries){
+  if(typeof account!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(account)||profiles.has(account))throw Error('Invalid account binding');
+  assembleCard(profile);
+  profiles.set(account,profile);
+ }
+ return async account=>profiles.has(account)?structuredClone(profiles.get(account)):null;
+}
+async function main(){
+ const loadTrustedProfile=reviewedProfiles(readFileSync('/etc/wip-hm-network/reviewed.json','utf8'));
+ const {Pool}=require('pg');
+ const pool=new Pool({host:'/var/run/postgresql',database:'hm_qa_test',user:'hm_qa_test',max:3,connectionTimeoutMillis:3000,statement_timeout:6000});
+ pool.on('error',()=>console.error('HM database unavailable'));
+ try{
+  const service=await startNetwork({pool,loadTrustedProfile});
+  let stopping=false;
+  async function stop(){
+   if(stopping)return;
+   stopping=true;
+   try{await service.close();}catch{process.exitCode=1;}
+   finally{await pool.end();}
+  }
+  for(const signal of ['SIGTERM','SIGINT'])process.on(signal,stop);
+ }catch(e){await pool.end();throw e;}
+}
+if(require.main===module)main().catch(()=>{console.error('HM restricted service startup failed');process.exitCode=1;});
+module.exports={reviewedProfiles};

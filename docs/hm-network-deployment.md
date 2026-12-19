@@ -17,7 +17,7 @@ close the HTTP bridge and DB pool. Do not log cookies or invitation codes.
 ```nginx
 location ^~ /qa/hm/ {
     client_max_body_size 2k;
-    proxy_pass http://unix:/run/wip-hm-network.sock:;
+    proxy_pass http://127.0.0.1:18144;
     proxy_set_header Host $host;
     proxy_set_header Origin $http_origin;
     proxy_set_header Cookie $http_cookie;
@@ -29,14 +29,16 @@ Validate socket permissions, syntax and actual service before enabling.
 Preserve /api/v1/ and existing static roots. Backup config, nginx -t before
 reload; rollback only the new route/service if necessary.
 
-## Outstanding blockers
-- Port core dependencies from the older branch without replacing 3.0.0 native files.
-- Verify identity format and socket permissions on VPS.
-- Implement trusted profile loader using existing protection; fail closed.
-- Wire PostgreSQL store and tactical progress rules.
-- Queue heartbeat: server lease renewal implemented in qa/hm-private-duel commit
-  819933e4c13bb2aca54de3194c529409b5817614. Port this change with the core and
-  verify renewal and expiration. Client heartbeat interval is 12 seconds.
-- Native battle handoff from matched state, no demo UI or local combat replay.
-- Test two real accounts, invitation, queue, refresh and full fight.
-- No rewards/rating until verified. No release number assigned.
+## Restricted stage
+Install the source tree under /opt/wip-hm-network/current with pg available.
+Use server/accounts/wip-hm-network.service only after checking peer authentication
+as hm_qa_test, identity socket access and port availability. Keep the service
+disabled until the checks pass. Supply /etc/wip-hm-network/reviewed.json as
+a root-owned, service-readable, non-writable array of {account,profile} pairs.
+Each account is the identity service ID. Independently verify ownership, level,
+faction, gear and spells before admission. Never copy uploaded profiles into
+this file automatically. Restart after changes. Existing rooms pin loadouts.
+No ranked or economic rewards. Restrict the HTTPS location to testers.
+Before rollout back up the vhost and QA database, verify nginx -t, then reload.
+To roll back restore the vhost, validate and reload, then stop the new service.
+Run node tools/hm-network-smoke.cjs for a local protocol check only.
