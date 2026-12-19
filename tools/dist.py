@@ -3,7 +3,7 @@ import os, re, shutil, zipfile, hashlib, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'dist')
 shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
-for n in ('index.html', 'hero.html', 'promo.html', 'manifest.webmanifest', 'LICENSE'):
+for n in ('index.html', 'hero.html', 'promo.html', 'network-lobby.html', 'manifest.webmanifest', 'LICENSE'):
     shutil.copy(os.path.join(ROOT, n), D)
 for d in ('js', 'css', 'art', 'icons', 'fonts'):
     shutil.copytree(os.path.join(ROOT, d), os.path.join(D, d))
@@ -66,7 +66,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return;
-  if (u.pathname.includes('/api/')) return;
+  if (u.pathname.includes('/api/') || u.pathname.startsWith('/qa/') || u.pathname === '/network-lobby.html' || u.pathname.startsWith('/js/hm-network-lobby')) return;
   if (u.pathname === '/about' || u.pathname.startsWith('/about/')) return;
   if (u.pathname.endsWith('/version.json') || u.pathname.endsWith('/promo.html')) return; // обновление и перенаправление не кешируют оболочку игры
   if (/\\/(art|icons|fonts)\\//.test(u.pathname)) {            // картинки не меняются: сначала сохранённое
