@@ -5,14 +5,16 @@ node=/opt/wip-runtime/node24/bin/node
 pg=$("$node" -p 'require.resolve("pg")')
 echo "$pg"
 root=/opt/wip-hm-network
-test ! -e "$root"
+test ! -e "$root/current/tools"
 test ! -e /etc/systemd/system/wip-hm-network.service
 test ! -e /etc/wip-hm-network
 test -S /run/wip-id-hm.sock
 test -z "$(ss -H -lnt 'sport = :18144')"
 install -d -m755 "$root/current"
 cd "$root/current"
-curl -fsSL --retry 2 "https://codeload.github.com/zaymozay-sys/world-in-pieces/tar.gz/$1" | tar xz --strip-components=1 --no-same-owner --no-same-permissions --wildcards '*/tools/hm-authoritative-*' '*/tools/hm-tactical-*' '*/tools/vendor/hm-core/*' '*/tools/hm-network-smoke.cjs' '*/js/*.js' '*/server/accounts/hm-network-*.cjs' '*/server/accounts/wip-hm-network.service'
+export base="https://raw.githubusercontent.com/zaymozay-sys/world-in-pieces/$1"
+mkdir -p tools/vendor/hm-core server/accounts js
+printf '%s\n' tools/hm-authoritative-core.cjs tools/hm-authoritative-card.cjs tools/hm-authoritative-effects.cjs tools/hm-authoritative-battle.cjs tools/hm-tactical-server.cjs tools/hm-tactical-offline.cjs tools/hm-tactical-rules.cjs tools/hm-authoritative-matchmaking.cjs tools/hm-authoritative-server.cjs js/authoritative-live-qa.js server/accounts/hm-network-http.cjs tools/vendor/hm-core/protocol.cjs tools/vendor/hm-core/engine.cjs tools/vendor/hm-core/rng.cjs tools/vendor/hm-core/combat.cjs tools/vendor/hm-core/ai.cjs tools/vendor/hm-core/battle-items.cjs js/tiers.js js/balance.js js/hero.js js/items.js js/factions.js js/stones.js js/runes.js js/elixirs.js js/combat.js tools/vendor/hm-core/elixirs.cjs js/hm-network-lobby.js tools/hm-network-smoke.cjs tools/hm-authoritative-pg-rows.cjs tools/hm-authoritative-pg-rows.sql server/accounts/hm-network-start.cjs server/accounts/hm-network-service.cjs server/accounts/hm-network-identity.cjs server/accounts/wip-hm-network.service | xargs -n1 -P4 sh -ec 'curl --max-time 30 --retry 2 -fsSL "$base/$1" -o "$1"' sh
 useradd --system --user-group --no-create-home --shell /usr/sbin/nologin hm_qa_test
 install -d -m750 -g hm_qa_test /etc/wip-hm-network
 echo '[]' > /etc/wip-hm-network/reviewed.json
