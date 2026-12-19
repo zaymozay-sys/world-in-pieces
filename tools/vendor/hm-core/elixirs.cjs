@@ -1,0 +1,113 @@
+'use strict';
+// Pure numeric elixir rules. No inventory, prices, translation, images or global state.
+function createElixirs({duration='legacy'}={}) {
+  if (!['legacy','one-turn'].includes(duration)) throw new TypeError('Unknown elixir duration policy');
+  // 1.6.0: эликсиры пьются в бою, в любой момент своего хода, ход не тратят. mode: 'turn' — до конца текущего хода (пить перед ударом),
+  // 'long' — на LONG_TURNS своих ходов, 'instant' — мгновенно, свой запас у каждого вида (INSTANT_CDS).
+  const KINDS = {
+    power:      { name: "Эликсир силы",        stat: 'power',      second: 'fury',    mode: 'turn' },
+    defense:    { name: "Эликсир брони",       stat: 'defense',    second: 'block',   mode: 'long' },
+    block:      { name: "Эликсир блока",       stat: 'block',      second: 'defense', mode: 'long' },
+    ricochet:   { name: "Эликсир рикошета",    stat: 'ricochet',   second: 'power',   mode: 'long' },
+    leech:      { name: "Эликсир регенерации", stat: 'leech', second: null, mode: 'turn' },   // 2.3.8: шанс; сила регенерации — половина шанса (см. LEECH_POWER). Иконка пока от рикошета
+    venom:      { name: "Эликсир отравы",     stat: 'venom',      second: null,      mode: 'turn' },   // 2.4.0: шанс отравить цель ударом до конца хода
+    fury:       { name: "Эликсир ярости",      stat: 'fury',       second: 'power',   mode: 'long' },
+    cunning:    { name: "Эликсир хитрости",    stat: 'cunning',    second: 'block',    mode: 'long' },   // 1.6.0: вместо Проворства (оно решает лишь первый ход, а эликсиры пьются уже в бою)
+    health:     { name: "Эликсир жизни",       stat: null,         second: null,      mode: 'instant' },
+    stones:     { name: "Эликсир камней",      stat: null,         second: null,      mode: 'instant' },
+    swap:       { name: "Эликсир превращения", stat: null,         second: null,      mode: 'instant' },
+    // 2.0.7: новые эликсиры. Пьются в бою в свой ход, ход не тратят. tonic — «тоники» (варятся у Алхимика), endure — только за заслуги.
+    road:       { name: "Тоник дороги",        stat: 'defense',    second: null,      mode: 'long', tonic: true, road: true },
+    speed:      { name: "Тоник скорости",      stat: 'initiative', second: null,      mode: 'long', tonic: true, haste: true },
+    wit:        { name: "Тоник хитрости",      stat: 'cunning',    second: null,      mode: 'long', tonic: true },
+    food:       { name: "Вкусный корм",        stat: null,         second: null,      mode: 'pet',  tonic: true },
+    endure:     { name: "Стойкость",           stat: null,         second: null,      mode: 'pet',  noBrew: true, single: true },
+  };
+  const LONG_TURNS = 10, INSTANT_CDS = { health: 1, stones: 3, swap: 3 };   // как часто можно пить мгновенный эликсир (в ходах героя), у каждого вида свой запас
+  const cdOf = (kind) => INSTANT_CDS[kind] || 1;
+  const GREAT = { k: 0.2 };                                          // «Великий» (10-й цвет): вторая характеристика на эту долю силы
+  const HEAL = [30, 40, 50, 70, 90, 120, 160, 210, 270, 350];        // лечение «Жизни» в ХП по цвету (кратно 10; 1-й цвет — 30, 10-й — 350)
+  const heal = (tier) => HEAL[Math.max(1, Math.min(10, tier)) - 1];
+  const STONES = [4, 3, 3, 3, 3, 2, 2, 2, 2, 2];                    // 1.8.0: по стольку камней каждого вида даёт «Камни»; чем выше цвет, тем дешевле заклинания героя, поэтому камни ценнее: 2–4 штуки дают +7…+9 п.п. на любом цвете (3…8 давали +4…+22)
+  const stonesGain = (tier) => STONES[Math.max(1, Math.min(10, tier)) - 1];
+  const SWAP = [5, 5, 5, 6, 6, 6, 7, 7, 7, 8];                      // «Превращение»: столько камней самого частого вида → в самый редкий
+  const swapAmount = (tier) => SWAP[Math.max(1, Math.min(10, tier)) - 1];
+  // 1.8.0: переносим не больше, чем нужно до равенства (половина разницы): иначе при малой разнице самый частый вид опустел бы и стал самым редким
+  const swapMove = (tier, hi, lo, mult = 1) => Math.max(0, Math.min(Math.round(swapAmount(tier) * mult), Math.floor((hi - lo) / 2)));
+  const turns = (kind) => (KINDS[kind].road ? 999 : KINDS[kind].mode === 'turn' ? 1 : KINDS[kind].mode === 'long' ? (duration === 'one-turn' && !KINDS[kind].tonic ? 1 : LONG_TURNS) : 0);   // тоник дороги держится весь бой
+  const ORDER = Object.keys(KINDS);
+  const MAX_TIER = 10;
+  // 1.5.1: защитные виды +2 за цвет (по симулятору +3 давало около +30 пунктов шанса победы на 10-м цвете), остальные +3
+  // 1.6.0: эликсир действует ОДИН бой; прибавка подобрана симулятором так, чтобы один эликсир на любом цвете давал сопоставимый
+  // прирост шанса победы: боевые виды +5 за цвет, защитные +2 (отдача +1,5), остальные +4.
+  const PER_TIER = { power: 12.5, fury: 3.6, cunning: 3, defense: 3.4, block: 1.9, ricochet: 0.9, leech: 7.5, venom: 2.8, wit: 3, speed: 3.2, road: 1.7 };   // 1.8.0: подобрано симулятором (tools/elixir-tune.js): один эликсир на 3-м…10-м цвете даёт +2…+11 п.п.
+  // 1.8.0: низкие цвета получают добавку, сходящую на нет к 6-му цвету (на 1-м прибавка в единицы процентов героя не двигала)
+  const LOW = { power: 60, fury: 15, cunning: 13, defense: 15, block: 5.5, ricochet: 3, leech: 25, venom: 10, wit: 13, speed: 12, road: 7 };   // не больше 5 × PER_TIER, иначе эликсир 2-го цвета слабее 1-го
+  const rawBonus = (tier, kind) => (KINDS[kind] && KINDS[kind].stat === null) ? 0 : Math.round((PER_TIER[kind] || 4) * tier + (LOW[kind] || 0) * Math.max(0, 6 - tier) / 5);
+  // Сила — число, прибавляемое к удару: очки таблицы выше переводятся в число так же, как очки Силы вещей (0,045 × рост урона героя цвета).
+  const HERO_DMG = [1.67, 2.17, 2.83, 3.63, 4.59, 5.75, 7.22, 9.09, 11.61, 14.93];   // = Tiers.HERO_DMG
+  const asStat = (stat, v, tier) => (stat === 'power' || stat === 'defense' ? Math.max(stat === 'defense' && v > 0 ? 1 : 0, Math.round(v * 0.045 * HERO_DMG[Math.max(1, Math.min(10, tier)) - 1])) : v);   // 2.0.7: Броня эликсира — плоская, как Сила
+  const bonus = (tier, kind) => (kind === 'power' ? powerPct(tier) : KINDS[kind] ? asStat(KINDS[kind].stat, rawBonus(tier, kind), tier) : rawBonus(tier, kind));
+  // 2.0.4: эликсир силы — проценты от СУММАРНОЙ Силы бойца (уровень + вещи + медали + усиления): 10% × цвет, 10-й цвет — +100%.
+  // Улучшение Алхимика (+5% за уровень) умножает прибавку. Считается в Combat.power (поле бойца elxPct), прибавкой к стату не является.
+  const LEECH_POWER = 0.4;                                            // сила регенерации эликсира = шанс × эта доля (1-й цвет 13%/7%, 10-й 30%/15%)
+  const ROAD_FIGHTS = 3;                                              // «Тоник дороги» действует этот бой и ещё два
+  const ROAD_HP = 0.08;                                               // + к максимуму ХП (доля)
+  const FOOD_MULT = (tier) => (tier >= 10 ? 1.25 : 1.15);              // «Вкусный корм»: удары питомца сильнее
+  const SPEED_INIT_EXTRA = 1;                                          // «Тоник скорости»: дополнительный ход при глотке
+  const POWER_PCT = 10;
+  const powerPct = (tier) => POWER_PCT * Math.max(1, Math.min(10, tier));
+  function activePct(active) {
+    const a = active && active.power;
+    return a && a.left > 0 ? Math.round(powerPct(a.tier) * (1 + (a.pct || 0) / 100)) : 0;
+  }
+  const battles = (tier) => 1;   // устарело (до 1.6.0 — срок в боях); оставлено для совместимости
+  const key = (kind, tier) => kind + ':' + tier;
+  const split = (k) => { const [kind, tier] = k.split(':'); return { kind, tier: Number(tier) }; };
+  // 1.5.1: с 5-го цвета у эликсира один заметный эффект за бой (срабатывает сам, сила растёт с цветом).
+  const FX_MIN = 5;
+  function effect(kind, tier) {
+    if (!KINDS[kind] || tier < FX_MIN) return null;
+    const s = tier - 4;                                     // 1…6
+    switch (kind) {
+      case 'defense': return { v: Math.min(90, 40 + 10 * s) };            // первый полученный удар слабее на %
+      case 'block': return { v: 30 + 10 * s };                            // первый блок бьёт в ответ на % удара
+      case 'ricochet': return { v: 2 + s };                               // первый рикошет лечит на урон стольких камней (3…8)
+      // 2.4.0: Хитрость — Отрава, Жизнь — Регенерация до конца боя (применяется при глотке: game.js, elxSideApply)
+      case 'cunning': return { venom: 2 + 2 * s };                        // +4…14% к шансу отравить
+      case 'health': return { leech: 3 * s, leechPower: 2 * s };          // +3…18% к шансу регенерации, +2…12% к силе
+    }
+    return null;
+  }
+  // Суммарная прибавка от действующих эликсиров: active = { kind: { tier, left } }
+  function bonusStats(active) {
+    const out = {};
+    for (const [kind, a] of Object.entries(active || {})) {
+      if (!a || a.left <= 0 || !KINDS[kind] || KINDS[kind].stat === null) continue;
+      const K = KINDS[kind];
+      const m = 1 + (a.pct || 0) / 100;
+      if (kind !== 'power') out[K.stat] = (out[K.stat] || 0) + Math.round(bonus(a.tier, kind) * m);   // 2.0.4: Сила — проценты (activePct)
+      if (kind === 'leech') out.leechPower = (out.leechPower || 0) + Math.round(bonus(a.tier, kind) * m * LEECH_POWER);
+      if (a.tier >= 10 && K.second) out[K.second] = (out[K.second] || 0) + Math.round(asStat(K.second, rawBonus(a.tier, kind), a.tier) * m * GREAT.k);
+    }
+    return out;
+  }
+  // Выпить: берём сильнейший; тот же цвет обновляет срок
+  // active — действующие в бою эликсиры героя: { вид: { tier, left (ходов), pct } }. Пьёт только бой (game.js: useElixir).
+  function drink(active, kind, tier, extra = 0) {
+    if (kind === 'endure' || kind === 'food') return false;          // действуют сразу в game.js (флаг бойца / питомец)                    // extra — уровень улучшения Алхимика (+5% силы за уровень)
+    if (!KINDS[kind] || KINDS[kind].mode === 'instant') return false;
+    const cur = active[kind];
+    if (cur && cur.left > 0 && cur.tier > tier) return false;
+    active[kind] = { tier, left: turns(kind), pct: 5 * extra };
+    return true;
+  }
+  function tick(active) {                                            // конец хода героя
+    for (const [k, a] of Object.entries(active || {})) { if (a && a.left > 0 && !KINDS[k]?.road) a.left--; if (!a || a.left <= 0) delete active[k]; }
+  }
+
+  for (const x of Object.values(KINDS)) Object.freeze(x);
+  for (const x of [KINDS,ORDER,HEAL,STONES,SWAP,PER_TIER,LOW,GREAT,INSTANT_CDS]) Object.freeze(x);
+  return Object.freeze({ROAD_FIGHTS,ROAD_HP,FOOD_MULT,powerPct,activePct,LOW,GREAT,SWAP,STONES,HEAL,PER_TIER,FX_MIN,effect,KINDS,ORDER,MAX_TIER,bonus,battles,key,split,bonusStats,drink,tick,heal,stonesGain,swapAmount,swapMove,turns,LONG_TURNS,INSTANT_CDS,cdOf});
+}
+module.exports=Object.freeze({createElixirs});
