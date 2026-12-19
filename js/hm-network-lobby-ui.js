@@ -8,8 +8,8 @@ let heroReady=false,challenge=null;
 const signout=el('signout');
 async function auth(path,body){
  const r=await fetch('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
- const data=await r.json();
- if(!r.ok)throw Error(data.error||'network');
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||!data){const error=Error(data?.error||'network');error.status=r.status;throw error;}
  return data;
 }
 function step(value){
@@ -23,7 +23,8 @@ login.onsubmit=async e=>{
  try{
   if(!challenge){
    const data=await auth('request',{email:el('email').value.trim()});
-   step(data.challenge);el('status').textContent='Введите код из письма.';
+   if(typeof data.challenge!=='string'||!data.challenge)throw Error('network');
+   step(data.challenge);el('status').textContent='Введите код из письма.';el('code').focus();
   }else{
    await auth('verify',{challenge,code:el('code').value.trim()});
    location.reload();
@@ -75,11 +76,13 @@ async function run(fn){
  try{if((!heroReady||fn===api.status)&&!await refreshHero()){el('actions').hidden=true;el('status').textContent='Создайте сетевого героя.';login.hidden=true;return;}render(await fn());}catch(e){
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
+  step(null);state='';currentMatch=null;expired=false;
   search=false;login.hidden=false;signout.hidden=true;form.hidden=true;heroReady=false;el('hero-summary').hidden=true;el('hero-summary').textContent='';
   for(const id of ['actions','linkbox','leave','rematch','resume'])el(id).hidden=true;
   el('link').value='';
  }
  el('status').textContent=e.status===401?'Войдите по почте, чтобы продолжить.':errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
+ if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
  }finally{busy=false;for(const button of document.querySelectorAll('button'))button.disabled=false;}
 }
 async function queue(){lastQueue=Date.now();return api.queue();}
