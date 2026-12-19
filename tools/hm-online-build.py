@@ -49,6 +49,10 @@ for old,new in [
 ]:
     assert inv.count(old)==1, old
     inv=inv.replace(old,new)
+# Offline storage changes must not invalidate the independent online profile.
+offline_listener="window.addEventListener('storage', (ev) => { if (ev.key === KEY || ev.key === null) markStale(); });"
+assert inv.count(offline_listener)==1
+inv=inv.replace(offline_listener,'void 0;')
 assert 'const localStorage=window.HMCampaignStorage' in inv
 boot=source('js/boot.js').replace("if (typeof Net === 'undefined') return;",'return;')
 campaign=';\n'.join(inv if p=='js/inventory.js' else files[p] for p in scripts)
