@@ -1,0 +1,46 @@
+name: QA quest storage and pet input
+on:
+  pull_request:
+    paths:
+      - 'tests/solo-quests-reward.e2e.js'
+      - 'tests/prepared-browser.cjs'
+      - '.github/workflows/qa-quest-pet-stability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [file, http, pet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - if: matrix.mode == 'file'
+        run: |
+          set -euo pipefail
+          for run in 1 2 3; do echo "FILE QUEST RUN $run"; node tests/solo-quests-reward.e2e.js; done
+      - if: matrix.mode != 'file'
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/quest-pet-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/index.html >/dev/null
+          for run in 1 2 3; do
+            if [ "${{ matrix.mode }}" = "http" ]; then
+              echo "HTTP QUEST RUN $run"
+              WIP_URL=http://127.0.0.1:8765/index.html node tests/solo-quests-reward.e2e.js
+            else
+              echo "PET FOOD RUN $run"
+              WIKI_TEST_URL=http://127.0.0.1:8765/index.html node tests/prepared-browser.cjs
+            fi
+          done
