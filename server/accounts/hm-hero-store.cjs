@@ -91,6 +91,20 @@ async function openHeroStore(pool){
   if((input?.version!==null&&!uuid.test(input?.version))||!uuid.test(input?.request)||!d||!Array.isArray(d.items)||!d.loadout||
     !Number.isSafeInteger(d.xp)||d.xp<0||!Number.isSafeInteger(d.coins)||d.coins<0||!d.quests||
     Object.hasOwn(d,'pve'))throw Error('invalid-action');
+  // Structural integrity only: campaign rewards are still client-calculated.
+  identity({name:d.name,gender:d.gender,faction:d.faction});
+  const ids=new Set();
+  for(const item of d.items){
+   if(!item||typeof item.uid!=='string'||!item.uid||ids.has(item.uid))throw Error('invalid-action');
+   ids.add(item.uid);
+  }
+  if(typeof d.loadout!=='object'||Array.isArray(d.loadout))throw Error('invalid-action');
+  const equipped=new Set();
+  for(const uid of Object.values(d.loadout)){
+   if(uid==null)continue;
+   if(!ids.has(uid)||equipped.has(uid))throw Error('invalid-action');
+   equipped.add(uid);
+  }
   const json=JSON.stringify(d);
   if(/"(?:__proto__|constructor|prototype)":/.test(json))throw Error('invalid-action');
   if(!['human','dwarf','elf','lizard'].includes(d.faction))throw Error('invalid-action');
