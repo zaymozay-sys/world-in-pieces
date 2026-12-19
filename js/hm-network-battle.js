@@ -29,8 +29,8 @@ function startHMArena(){
   for(const key of ['left','right']){
    const s=side(key),f=v.fighters[key],fac=Factions.LIST[f.faction];
    const unit=b.fighters[s];
-   Object.assign(unit,f,{name:fac.hero,lvl:f.level,gear:{...Gear.emptyLoadout(),...f.equipment},gearBudget:1,
-    shadowHero:{faction:f.faction,gender:'m'},monsterId:null,elx:f.elixirs||{},buffs:[]});
+   Object.assign(unit,f,{name:f.name||fac.hero,lvl:f.level,gear:{...Gear.emptyLoadout(),...f.equipment},gearBudget:1,
+    shadowHero:{faction:f.faction,gender:f.gender||'m'},monsterId:null,elx:f.elixirs||{},buffs:[]});
    b.buildFighter(s);
    const panel=el('fighter-'+s);
    panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,'m'),unit.gear);

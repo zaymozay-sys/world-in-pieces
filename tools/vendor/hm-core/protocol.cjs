@@ -59,6 +59,7 @@ function viewFighter(f,own,tactical=false){
   }
   if(f.clone&&f.clone.hp>0)r.clone={hp:scalar(f.clone.hp),max:scalar(f.clone.max)};
   // Send visual item IDs and tiers only, never private inventory or custom metadata.
+  if(typeof f.name==='string'&&/^[\p{L}\p{N} _-]{1,24}$/u.test(f.name)&&['m','f'].includes(f.gender)){r.name=f.name;r.gender=f.gender;}
   r.equipment={};
   for(const [slot,item] of Object.entries(f.gear||{})){
     const key=typeof item==='string'?item:item?.id;
@@ -128,3 +129,4 @@ function createProtocol(rules){
   return Object.freeze({createMatch,view,apply,expire});
 }
 module.exports=Object.freeze({PROTOCOL,MAX_BYTES,MAX_RECEIPTS,decode,createProtocol});
+

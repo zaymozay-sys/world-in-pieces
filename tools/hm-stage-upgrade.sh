@@ -4,7 +4,11 @@ set -euo pipefail
 cd /opt/wip-hm-network
 test -d current
 test ! -e previous-$1
-test ! -e /etc/systemd/system/wip-hm-network.service.d/online.conf
+existing=0
+if test -e "/etc/systemd/system/wip-hm-network.service.d/online.conf"; then
+ grep -qx 'Environment=HM_SERVER_HEROES=1' "/etc/systemd/system/wip-hm-network.service.d/online.conf"
+ existing=1
+fi
 base="https://raw.githubusercontent.com/zaymozay-sys/world-in-pieces/$1"
 export base
 mkdir "stage-$1"
@@ -24,7 +28,7 @@ dir=/etc/systemd/system/wip-hm-network.service.d
 mkdir -p "$dir"
 rollback(){
  trap - ERR
- if test -e "$dir/online.conf"; then mv "$dir/online.conf" "disabled-$1.conf"; fi
+ if (( !existing )) && test -e "$dir/online.conf"; then mv "$dir/online.conf" "disabled-$1.conf"; fi
  if test -d "previous-$1"; then
   if test -d current; then mv current "failed-$1"; fi
   mv "previous-$1" current
@@ -36,7 +40,7 @@ trap rollback ERR
 systemctl stop wip-hm-network
 mv current "previous-$1"
 mv "stage-$1" current
-printf '[Service]\nEnvironment=HM_SERVER_HEROES=1\n' > "$dir/online.conf"
+if (( !existing )); then printf '[Service]\nEnvironment=HM_SERVER_HEROES=1\n' > "$dir/online.conf"; fi
 systemctl daemon-reload
 systemctl start wip-hm-network
 sleep 2

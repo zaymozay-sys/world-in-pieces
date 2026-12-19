@@ -7,7 +7,7 @@ const ctx=vm.createContext({_t:s=>s,console});
 for(const file of ['tiers','balance','hero','items','factions','stones','runes','elixirs','combat','ammo']){
  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx,{filename:file+'.js',timeout:5000});
 }
-const {Hero,Gear,Factions,Runes,Balance,Combat,Ammo}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance,Combat,Ammo})',ctx);
+const {Hero,Gear,Factions,Runes,Balance,Combat,Ammo,Elixirs}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance,Combat,Ammo,Elixirs})',ctx);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const allowed=['lightning','fire','square','transmute','heal','pierce','strike','mirror','tide','sacrifice','temper','fury','chaos'];
 function assembleCard(profile){
@@ -22,9 +22,9 @@ function assembleCard(profile){
  const base=Hero.baseHp(level),max=base+stats.health;
  const spells=profile.spells??[];
  if(!Array.isArray(spells)||new Set(spells).size!==spells.length||spells.length>Hero.spellSlots(level)||spells.some(k=>!allowed.includes(k)||level<(Balance.spellUnlock[k]||1)))throw Error('Invalid spell loadout');
- return clone({level,tier:Hero.tierFor(level),faction,gear,innate,stats,base,max,hp:max,dmg:Hero.dmgMult(level),weaponPerk:Gear.weaponPerk(gear)||null,spells:[...new Set(['strike',...spells])],counts:{ruby:0,sapphire:0,emerald:0,onyx:0},bag:{},buffs:[],charge:0,magic:false,haste:false});
+ return clone({...(typeof profile.name==='string'&&/^[\p{L}\p{N} _-]{1,24}$/u.test(profile.name)&&['m','f'].includes(profile.gender)?{name:profile.name,gender:profile.gender}:{}),level,tier:Hero.tierFor(level),faction,gear,innate,stats,base,max,hp:max,dmg:Hero.dmgMult(level),weaponPerk:Gear.weaponPerk(gear)||null,spells:[...new Set(['strike',...spells])],counts:{ruby:0,sapphire:0,emerald:0,onyx:0},bag:{},buffs:[],charge:0,magic:false,haste:false});
 }
 // QA explicitly excludes the current browser's unlockAll debug flag.
 const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
-module.exports={assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes,nativeAmmo:Ammo};
+module.exports={assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes,nativeAmmo:Ammo,nativeElixirs:Elixirs};
 

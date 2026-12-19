@@ -1,5 +1,5 @@
 'use strict';
-const {nativeGear:G,nativeHero:H,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
+const {nativeGear:G,nativeHero:H,nativeFactions:F,nativeAmmo:A,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
 const {battleProfile}=require('./hm-hero-model.cjs');
 const fail=()=>{throw Error('invalid-action')};
 function apply(profile,cmd){
@@ -8,7 +8,34 @@ function apply(profile,cmd){
  if(typeof value!=='string'||!value||value.length>80)fail();
  const entry=p.items.find(e=>e.uid===value);
  const equipped=Object.values(p.loadout).includes(value);
+ function spend(base){
+  const price=Math.round(base*F.perk(p.faction,'shop'));
+  if(!Number.isSafeInteger(price)||price<1||p.coins<price)fail();
+  p.coins-=price;
+ }
  switch(kind){
+ case 'buy':{
+  const [id,t]=value.split(':'),tier=Number(t);
+  if(value!==id+':'+tier||!Number.isInteger(tier)||tier<1||tier>H.shopGearTier(before.level)||
+   !G.itemsFor(p.faction).some(x=>x.id===id&&x.rarity!=='epic'))fail();
+  spend(G.item({id,tier}).price);
+  p.items.push({...G.makeEntry(id,tier),uid:require('node:crypto').randomUUID()});break;
+ }
+ case 'ammo':{
+  if(value!==A.forFaction(p.faction))fail();
+  spend(H.battleConsumablePrice(A.CATALOG[value].price,before.level));
+  p.ammo[value]=(p.ammo[value]||0)+1;break;
+ }
+ case 'consumable':{
+  if(!Object.hasOwn(G.CONSUMABLES,value)||G.CONSUMABLES[value].alchemy)fail();
+  spend(H.battleConsumablePrice(G.CONSUMABLES[value].price,before.level));
+  const tier=H.tierFor(before.level);
+  const elixir=value==='potion'||value==='elixir';
+  const key=elixir?require('../../tools/hm-authoritative-card.cjs').nativeElixirs.key(value==='potion'?'health':'power',tier):
+   G.COLORED.includes(value)?G.tierKey(value,tier):value;
+  const bag=elixir?p.elixirs.bag:p.backpack;
+  bag[key]=(bag[key]||0)+1;break;
+ }
  case 'unequip':
   if(!G.SLOTS.includes(value)||!p.loadout[value])fail();
   p.loadout[value]=null;break;
@@ -51,3 +78,4 @@ function apply(profile,cmd){
  return p;
 }
 module.exports={apply};
+

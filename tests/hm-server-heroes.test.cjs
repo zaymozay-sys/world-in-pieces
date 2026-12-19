@@ -32,6 +32,10 @@ test('store contract, concurrent creation, account isolation, API authorization 
  const input={name:'Герой',faction:'human',gender:'m'};
  assert.equal((await request('a','GET',null)).body.character,null);
  const results=await Promise.all([request('a','POST',input),request('a','POST',input)]);
+ const details=await request('a','GET',null,{'x-hm-loadout':'1'});
+ assert.equal(details.status,200);
+ assert.ok(details.body.loadout.catalog.length);
+ assert.ok(details.body.loadout.items.length);
  assert.deepEqual(results.map(x=>x.status).sort(),[200,201]);
  assert.deepEqual(results[0].body.character.profile,results[1].body.character.profile);
  assert.equal((await request('a','POST',{...input,gender:'f'})).status,409);
@@ -64,3 +68,21 @@ test('server loadout, sale and spend rules',()=>{
   damaged.coins=0;assert.throws(()=>change(damaged,'repair'));
  }
 });
+
+test('catalog, ammo and potion prices come from native server rules',()=>{
+ const {apply}=require('../server/accounts/hm-hero-actions.cjs');
+ const {nativeGear:G,nativeAmmo:A,nativeFactions:F}=require('../tools/hm-authoritative-card.cjs');
+ for(const faction of ['human','elf','dwarf','lizard']){
+  const h=createHero({name:'Алиса',gender:'f',faction});
+  const [it]=G.itemsFor(faction).filter(x=>x.rarity!=='epic'&&G.item(x.id).price<400);
+  const buy=value=>apply(h,{kind:'buy',value});
+  const next=buy(it.id+':1');assert.equal(next.items.length,7);
+  assert.equal(next.coins,500-Math.round(G.item(it.id).price*F.perk(faction,'shop')));
+  assert.throws(()=>buy(it.id+':10'));assert.throws(()=>buy('unknown:1'));
+  const value=A.forFaction(faction);
+  assert.equal(apply(h,{kind:'ammo',value}).ammo[value],A.PACK+1);
+  assert.equal(Object.values(apply(h,{kind:'consumable',value:'potion'}).elixirs.bag)[0],1);
+  assert.throws(()=>apply({...h,coins:0},{kind:'consumable',value:'scroll'}));
+ }
+});
+

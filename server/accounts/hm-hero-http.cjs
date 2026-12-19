@@ -13,7 +13,25 @@ function createHeroHandler({store,identify,origin}){
   try{
    const account=await identify(token,'hm');
    if(typeof account!=='string'||! /^[A-Za-z0-9_-]{1,80}$/.test(account))return reply(401,{reason:'unauthorized'});
-   if(method==='GET')return reply(200,{character:await store.load(account)});
+   if(method==='GET'){
+    const character=await store.load(account);
+    if(character&&headers['x-hm-loadout']==='1'){
+     const {nativeGear:G,nativeHero:H,nativeFactions:F,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
+     const p=character.profile,card=require('./hm-hero-model.cjs').battleProfile(p);
+     const level=card.level,top=H.shopGearTier(level),catalog=[];
+     for(const x of G.itemsFor(p.faction))if(x.rarity!=='epic')for(let tier=1;tier<=top;tier++){
+      const it=G.item({id:x.id,tier});
+      catalog.push({value:x.id+':'+tier,name:it.name,tier,price:Math.round(it.price*F.perk(p.faction,'shop'))});
+     }
+     const items=p.items.map(e=>{
+      const it=G.item(e),d=G.durOf(e);
+      return {uid:e.uid,name:it.name,tier:it.tier,repair:d.cur<d.max?G.repairCost(e,d.max-d.cur):0};
+     });
+     const unlocked=['lightning',...Object.entries(coreConfig().balance.spellUnlock).filter(([,at])=>level>=at).map(([k])=>k)];
+     return reply(200,{character,loadout:{items,catalog,level,unlocked,spells:card.spells}});
+    }
+    return reply(200,{character});
+   }
    if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return reply(413,{reason:'size'});
    let input;try{input=JSON.parse(raw);}catch{return reply(400,{reason:'json'});}
    if(input&&Object.hasOwn(input,'kind'))return reply(200,await store.action(account,input));
@@ -28,3 +46,4 @@ function createHeroHandler({store,identify,origin}){
  };
 }
 module.exports={createHeroHandler};
+

@@ -37,8 +37,44 @@ signout.onclick=async()=>{
  catch{el('status').textContent='Не удалось завершить сеанс.';}finally{busy=false;}
 };
 const form=el('hero-create');
+function drawKit({character,loadout}){
+ const box=el('inventory');box.replaceChildren();
+ if(!character||!loadout)return;
+ const {profile:p,revision}=character;
+ function row(title){
+  const r=document.createElement('p');r.textContent=title+' ';box.append(r);
+  return (label,kind,value)=>{
+   const b=document.createElement('button');b.textContent=label;r.append(b);
+   b.onclick=async()=>{
+    if(busy||kind==='sell'&&!confirm('Продать '+title+'?'))return;
+    busy=true;let msg='';
+    const cmd={kind,value,revision,requestId:crypto.randomUUID()};
+    try{await api.action(cmd).catch(e=>{if(e.status)throw e;return api.action(cmd)})}
+    catch(e){msg=e.status===409?'Герой занят или уже изменён.':'Проверьте баланс и доступность действия.'}
+    finally{busy=false}
+    await run(api.status);
+    if(msg)el('status').textContent=msg;
+   };
+  };
+ }
+ for(const i of loadout.items){
+  const on=Object.values(p.loadout).includes(i.uid),fav=p.favoriteItems.includes(i.uid);
+  const add=row(i.name+' · '+i.tier);
+  add(on?'Снять':'Надеть',on?'unequip':'equip',on?Object.keys(p.loadout).find(k=>p.loadout[k]===i.uid):i.uid);
+  add(fav?'★':'☆','favorite',i.uid);
+  if(i.repair)add('Ремонт · '+i.repair,'repair',i.uid);
+  if(!on&&!fav)add('Продать','sell',i.uid);
+ }
+ const spell=row('Магия');
+ for(const s of loadout.unlocked)spell((loadout.spells.includes(s)?'✓ ':'')+s,'spell',s);
+ row('Лавка');
+ for(const i of loadout.catalog)row(i.name+' · '+i.tier)('Купить за '+i.price,'buy',i.value);
+}
 async function refreshHero(){
- const data=await api.hero();
+ const response=await fetch('/qa/hm/hero',{cache:'no-store',headers:{'x-hm-loadout':'1'}});
+ const data=await response.json();
+ if(!response.ok)throw Object.assign(Error(data.reason),{status:response.status});
+ drawKit(data);
  signout.hidden=false;login.hidden=true;heroReady=!!data.character;
  form.hidden=heroReady;
  el('hero-summary').hidden=!heroReady;
@@ -91,5 +127,5 @@ el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').
 form.onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;const button=form.querySelector('button');button.disabled=true;try{await api.createHero(Object.fromEntries(new FormData(form)));}catch(e){el('status').textContent=e.message==='invalid-hero'?'Проверьте имя героя.':'Не удалось создать героя.';return;}finally{busy=false;button.disabled=false;}run(api.status);};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status);});
 run(api.status);
-setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
+setInterval(()=>{if((state==="idle"&&el("kit").open)||document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
 })();
