@@ -14,7 +14,12 @@ function assembleCard(profile){
  if(!profile||!Number.isInteger(profile.level)||profile.level<1||profile.level>Hero.MAX_LEVEL||!Object.hasOwn(Factions.LIST,profile.faction)||!profile.gear||typeof profile.gear!=='object'||Array.isArray(profile.gear))throw Error('Invalid trusted profile');
  const {level,faction}=profile,gear=Gear.emptyLoadout();
  if(Object.keys(profile.gear).some(k=>!Gear.SLOTS.includes(k)))throw Error('Invalid gear slot');
- for(const slot of Gear.SLOTS){const entry=profile.gear[slot];if(entry==null)continue;gear[slot]=clone(entry);}
+ for(const slot of Gear.SLOTS){const entry=profile.gear[slot];if(entry==null)continue;
+  if(typeof entry!=='object'||Array.isArray(entry)||typeof entry.id!=='string'||!Number.isInteger(entry.tier)||entry.tier<1||entry.tier>10||!Gear.item(entry))throw Error('Invalid equipped item data');
+  if(entry.plus!==undefined&&(!Number.isInteger(entry.plus)||entry.plus<0||entry.plus>5))throw Error('Invalid temper');
+  if(entry.fit!==undefined&&typeof entry.fit!=='boolean')throw Error('Invalid fitting');
+  if(entry.dur!==undefined&&(!Number.isInteger(entry.dur)||entry.dur<0||entry.dur>Gear.durOf(entry).max))throw Error('Invalid durability');
+  gear[slot]=clone(entry);}
  // Validate the full loadout, not incremental equip that silently drops offhand.
  for(const slot of Gear.SLOTS)if(gear[slot]&&!Gear.canEquip(gear,gear[slot],slot,faction,level).ok)throw Error('Invalid equipped item '+slot);
  const innate=Factions.statsAt(faction,Hero.tierFloat(level));
