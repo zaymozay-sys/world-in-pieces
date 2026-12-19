@@ -13,6 +13,12 @@ styles=re.findall(r'href="(css/[^"?]+)',html)
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
     files=dict(zip(scripts+styles,list(ex.map(source,scripts+styles))))
 assert 'js/hm-network-battle.js' in scripts
+# Disable developer advantages in the online bundles only.
+assert files['js/balance.js'].count('unlockAll: true') == 1
+files['js/balance.js']=files['js/balance.js'].replace('unlockAll: true','unlockAll: false')
+for p in scripts:
+    files[p]=files[p].replace('Profile.data.testAllSpells = enabled','Profile.data.testAllSpells = false').replace('Profile.data.testX10 = enabled','Profile.data.testX10 = false')
+    files[p]=files[p].replace('data.testX10 ? 10 : 1','1').replace('!ordinary || data.testX10','!ordinary')
 for path in styles:
     target=root/path
     target.parent.mkdir(exist_ok=True)
