@@ -1,0 +1,63 @@
+#!/bin/bash
+set -euo pipefail
+[[ $1 =~ ^[a-f0-9]{40}$ ]]
+web=/opt/wip-hm-network/web-$1
+base=https://raw.githubusercontent.com/zaymozay-sys/world-in-pieces/$1/tools
+if ! test -f "$web/.complete"; then
+ curl -fsSL "$base/hm-online-build.py" -o "/root/build-$1.py"
+ python3 "/root/build-$1.py" "$web" "$1"
+ touch "$web/.complete"
+fi
+cd /opt/wip-hm-network/current
+id=qa_restart_$(openssl rand -hex 16)
+db(){ runuser -u hm_qa_test -- psql -XAtq -v ON_ERROR_STOP=1; }
+echo "insert into hm_hero_v1.characters(account_id,profile) values ('$id','{\"probe\":true}')" | db
+cleanup(){ echo "delete from hm_hero_v1.characters where account_id='$id'" | db; }
+trap cleanup EXIT
+systemctl restart wip-hm-network
+sleep 2
+systemctl is-active wip-hm-network
+test "$(echo "select profile->>'probe' from hm_hero_v1.characters where account_id='$id'" | db)" = true
+echo RESTART_OK
+conf=$(readlink -f /etc/nginx/sites-enabled/wip-games)
+bak=/root/wip-before-$1-$(date +%s)
+cp -p "$conf" "$bak"
+rollback(){ trap - ERR; cp -p "$bak" "$conf"; nginx -t && systemctl reload nginx; }
+trap rollback ERR
+python3 - "$conf" "$web" <<'PY'
+import sys,pathlib,re
+p=pathlib.Path(sys.argv[1])
+s=p.read_text()
+key='    root /srv/wip-games/wipgame.ru/current;'
+assert s.count(key)==1
+s=re.sub(r'\n    # HM ONLINE BEGIN.*?# HM ONLINE END','',s,flags=re.S)
+assert 'location ^~ /online/' not in s
+block="""
+    # HM ONLINE BEGIN
+    location ^~ /online/ {
+        alias WEB/;
+        index index.html;
+        add_header Cache-Control "no-store" always;
+        add_header X-Robots-Tag "noindex" always;
+    }
+    location ^~ /qa/hm/ {
+        client_max_body_size 2k;
+        proxy_pass http://127.0.0.1:18144;
+        proxy_set_header Host $host;
+        proxy_cache off;
+        add_header Cache-Control "no-store" always;
+    }
+    # HM ONLINE END"""
+p.write_text(s.replace(key,key+block.replace('WEB',sys.argv[2])))
+PY
+nginx -t
+systemctl reload nginx
+sleep 1
+get(){ curl --resolve wipgame.ru:443:127.0.0.1 -sS "https://wipgame.ru$1" "${@:2}"; }
+get /online/ -f | cmp - "$web/index.html"
+get /online/battle.js -f | cmp - "$web/battle.js"
+get /online/screen.js -f | cmp - "$web/screen.js"
+test "$(get /qa/hm/hero -o /dev/null -w '%{http_code}')" = 401
+get / -f -o /dev/null
+trap - ERR
+echo ONLINE_OK

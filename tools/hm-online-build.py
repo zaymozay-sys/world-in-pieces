@@ -34,6 +34,11 @@ lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-
 (root/'index.html').write_text(lobby)
 for p in ['hm-network-lobby.js','hm-network-lobby-ui.js']:
     (root/p).write_text(source('js/'+p).replace('/network-lobby.html','/online/').replace('/#hm-arena','/online/battle.html#hm-arena'))
+(root/'screen.js').write_text(source('js/hm-online-screen.js'))
+for page in ['index.html','battle.html']:
+    target=root/page
+    target.write_text(target.read_text().replace('</head>','<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>').replace('</body>','<script src="/online/screen.js"></script></body>'))
+(root/'app.webmanifest').write_text('{"name":"Хрупкий мир Онлайн","short_name":"ХМ","scope":"/online/","start_url":"/online/","display":"fullscreen","background_color":"#211b14"}')
 for path in root.glob('*.js'):
     subprocess.run(['/opt/wip-runtime/node24/bin/node','--check',str(path)],check=True)
 print('HM ONLINE BUILD OK',len(scripts),len(styles))
