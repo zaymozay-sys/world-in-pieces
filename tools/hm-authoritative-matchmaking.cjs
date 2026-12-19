@@ -148,7 +148,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   }
   if(room)return fail(409,'active-match');
   if(route==='POST /qa/hm/queue'){
-   if(queue.has(actor))return ok(describe(actor,now));
+   if(queue.has(actor)){queue.get(actor).expires=now+20000;return ok(describe(actor,now));}
    const p=await profile(actor);if(!p)return fail(403,'no-trusted-profile');
    // Select the closest eligible queued level, preserving arrival order on ties.
    let best=null,dist=6;
