@@ -4,10 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=req
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tacticalStores=new WeakMap();
 const tacticalStoreMatches=(store,profile)=>tacticalStores.get(store)===profile;
-async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null}={}){
+async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,serverHeroes=false}={}){
  if(testCommitHook!==null&&(!tacticalProfile||typeof testCommitHook!=='function'))throw Error('Tactical crash fixture only');
  if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Unsupported QA rule profile');
- const schema=tacticalProfile==='flat'?'hm_tactical_flat_qa':tacticalProfile==='progress'?'hm_tactical_progress_qa':'hm_match_rows_qa';
+ if(serverHeroes&&tacticalProfile!=='progress')throw Error('Server heroes require progress QA rules');
+ const schema=serverHeroes?'hm_server_heroes_arena_qa':tacticalProfile==='flat'?'hm_tactical_flat_qa':tacticalProfile==='progress'?'hm_tactical_progress_qa':'hm_match_rows_qa';
  // The schema comes only from this fixed allowlist, never a request.
  const sql=q=>q.replaceAll('hm_match_rows_qa',schema);
  const {rows:[identity]}=await pool.query('SELECT current_database() AS db,current_user AS role');

@@ -15,12 +15,19 @@ function reviewedProfiles(json){
  return async account=>profiles.has(account)?structuredClone(profiles.get(account)):null;
 }
 async function main(){
- const loadTrustedProfile=reviewedProfiles(readFileSync('/etc/wip-hm-network/reviewed.json','utf8'));
  const {Pool}=require('pg');
  const pool=new Pool({host:'/var/run/postgresql',database:'hm_qa_test',user:'hm_qa_test',max:3,connectionTimeoutMillis:3000,statement_timeout:6000});
  pool.on('error',()=>console.error('HM database unavailable'));
  try{
-  const service=await startNetwork({pool,loadTrustedProfile});
+  // Switch only on the closed stage after the migration. Uses an isolated arena schema.
+  // Never fall back from server-created heroes to offline/cloud/reviewed profiles.
+  const online=process.env.HM_SERVER_HEROES==='1';
+  const store=online?await require('./hm-hero-store.cjs').openHeroStore(pool):null;
+  const loadTrustedProfile=online?store.loadTrustedProfile:reviewedProfiles(readFileSync('/etc/wip-hm-network/reviewed.json','utf8'));
+  const heroHandler=online?require('./hm-hero-http.cjs').createHeroHandler({
+   store,identify:require('./hm-network-identity.cjs').identify,origin:'https://wipgame.ru'
+  }):null;
+  const service=await startNetwork({pool,loadTrustedProfile,heroHandler});
   let stopping=false;
   async function stop(){
    if(stopping)return;
@@ -33,3 +40,4 @@ async function main(){
 }
 if(require.main===module)main().catch(()=>{console.error('HM restricted service startup failed');process.exitCode=1;});
 module.exports={reviewedProfiles};
+
