@@ -86,3 +86,19 @@ test('catalog, ammo and potion prices come from native server rules',()=>{
  }
 });
 
+
+test('PvE persistence, forged move rejection, one-time quest reward',()=>{
+ const {apply}=require('../server/accounts/hm-hero-actions.cjs');
+ const {info}=require('../server/accounts/hm-pve.cjs');
+ let p=require('../server/accounts/hm-hero-model.cjs').createHero({name:'Test',faction:'human',gender:'m'});
+ const doIt=(kind,value)=>{p=JSON.parse(JSON.stringify(apply(p,{kind,value})))};
+ doIt('accept','first-blood');
+ assert.throws(()=>doIt('claim','first-blood'));
+ assert.throws(()=>doIt('hunt','dragon'));
+ doIt('hunt','rat');
+ assert.throws(()=>doIt('move','0:35'));
+ if(p.pve){doIt('move',info(p).moves[0]);if(p.pve)doIt('retreat','yes')}
+ p.wins=1;const before=p.coins;
+ doIt('claim','first-blood');assert.equal(p.coins,before+60);
+ assert.throws(()=>doIt('claim','first-blood'));
+});

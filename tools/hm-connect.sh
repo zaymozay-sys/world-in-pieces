@@ -11,13 +11,30 @@ fi
 cd /opt/wip-hm-network/current
 id=qa_restart_$(openssl rand -hex 16)
 db(){ runuser -u hm_qa_test -- psql -XAtq -v ON_ERROR_STOP=1; }
-echo "insert into hm_hero_v1.characters(account_id,profile) values ('$id','{\"probe\":true}')" | db
-cleanup(){ echo "delete from hm_hero_v1.characters where account_id='$id'" | db; }
+probe(){
+runuser -u hm_qa_test -- env NODE_PATH=/opt/wip-accounts-1/node_modules /opt/wip-runtime/node24/bin/node - "$id" "$1" <<'NODE'
+const pool=new (require('pg').Pool)({host:'/var/run/postgresql',database:'hm_qa_test',user:'hm_qa_test'});
+(async()=>{
+ const store=await require('./server/accounts/hm-hero-store.cjs').openHeroStore(pool);
+ const id=process.argv[2];
+ if(process.argv[3]==='create'){
+  await store.create(id,{name:'Restart',gender:'m',faction:'human'});
+  await store.action(id,{kind:'accept',value:'first-blood',revision:1,requestId:crypto.randomUUID()});
+  await store.action(id,{kind:'hunt',value:'rat',revision:2,requestId:crypto.randomUUID()});
+ }
+ const h=await store.load(id);
+ if(h.revision!==3||!h.profile.accepted['first-blood']||!h.profile.pve)throw Error('Missing probe');
+ console.log(require('crypto').createHash('sha256').update(JSON.stringify(h)).digest('hex'));
+})().finally(()=>pool.end());
+NODE
+}
+cleanup(){ echo "delete from hm_hero_v1.operations where account_id='$id';delete from hm_hero_v1.characters where account_id='$id'" | db; }
 trap cleanup EXIT
+before=$(probe create)
 systemctl restart wip-hm-network
 sleep 2
 systemctl is-active wip-hm-network
-test "$(echo "select profile->>'probe' from hm_hero_v1.characters where account_id='$id'" | db)" = true
+test "$before" = "$(probe read)"
 echo RESTART_OK
 conf=$(readlink -f /etc/nginx/sites-enabled/wip-games)
 bak=/root/wip-before-$1-$(date +%s)

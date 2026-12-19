@@ -13,7 +13,10 @@ function apply(profile,cmd){
   if(!Number.isSafeInteger(price)||price<1||p.coins<price)fail();
   p.coins-=price;
  }
+ if(p.pve&&!['move','retreat'].includes(kind))fail();
  switch(kind){
+ case 'hunt':case 'retreat':case 'move':case 'accept':case 'claim':
+  require('./hm-pve.cjs').act(p,cmd);break;
  case 'buy':{
   const [id,t]=value.split(':'),tier=Number(t);
   if(value!==id+':'+tier||!Number.isInteger(tier)||tier<1||tier>H.shopGearTier(before.level)||

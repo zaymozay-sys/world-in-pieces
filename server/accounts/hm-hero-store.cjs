@@ -34,7 +34,7 @@ async function openHeroStore(pool){
  }
  async function loadTrustedProfile(account){
   const character=await load(account);
-  return character?battleProfile(character.profile):null;
+  return character&&!character.profile.pve?battleProfile(character.profile):null;
  }
  async function action(account,cmd){
   if(!valid(account)||!cmd||Object.getPrototypeOf(cmd)!==Object.prototype||

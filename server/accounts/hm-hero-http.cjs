@@ -2,7 +2,10 @@
 // Same identity cookie, origin and size contract as the existing arena API.
 function createHeroHandler({store,identify,origin}){
  if(!store||typeof identify!=='function')throw Error('configuration');
- const reply=(status,body)=>({status,body});
+ const reply=(status,body)=>{
+  if(body.character?.profile?.pve){body=structuredClone(body);delete body.character.profile.pve}
+  return {status,body};
+ };
  return async function request({method,path,headers={},raw=''}){
   if(path!=='/qa/hm/hero'||!['GET','POST'].includes(method))return reply(404,{reason:'route'});
   if((headers.origin&&headers.origin!==origin)||(method==='POST'&&headers.origin!==origin))return reply(403,{reason:'origin'});
@@ -28,7 +31,7 @@ function createHeroHandler({store,identify,origin}){
       return {uid:e.uid,name:it.name,tier:it.tier,repair:d.cur<d.max?G.repairCost(e,d.max-d.cur):0};
      });
      const unlocked=['lightning',...Object.entries(coreConfig().balance.spellUnlock).filter(([,at])=>level>=at).map(([k])=>k)];
-     return reply(200,{character,loadout:{items,catalog,level,unlocked,spells:card.spells}});
+     return reply(200,{character,loadout:{world:require("./hm-pve.cjs").info(p),items,catalog,level,unlocked,spells:card.spells}});
     }
     return reply(200,{character});
    }
