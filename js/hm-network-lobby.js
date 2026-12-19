@@ -13,6 +13,7 @@
     }
     return Object.freeze({
       status:()=>request('status'),
+      action:cmd=>request('hero',cmd),
       hero:()=>request('hero'),
       createHero:({name,faction,gender})=>request('hero',{name,faction,gender}),
       queue:()=>request('queue'),

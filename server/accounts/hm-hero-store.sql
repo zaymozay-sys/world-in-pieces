@@ -15,4 +15,11 @@ CREATE TABLE IF NOT EXISTS hm_hero_v1.characters (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 REVOKE ALL ON hm_hero_v1.characters FROM PUBLIC;
+ALTER TABLE hm_hero_v1.characters ADD COLUMN IF NOT EXISTS format_version integer NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS hm_hero_v1.operations(
+ account_id text REFERENCES hm_hero_v1.characters(account_id), request_id uuid NOT NULL,
+ command jsonb NOT NULL, revision bigint NOT NULL, coins_delta bigint NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(account_id,request_id)
+);
+REVOKE ALL ON hm_hero_v1.operations FROM PUBLIC;
 COMMIT;

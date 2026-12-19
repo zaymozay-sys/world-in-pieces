@@ -6,10 +6,11 @@ const {createHTTP}=require('../server/accounts/hm-network-http.cjs');
 require('../js/hm-network-lobby.js');
 const origin='http://127.0.0.1:18144';
 let now=100000;
-async function smoke(storage){
+async function smoke(storage,store){
+const identify=async token=>token[0];
 const mm=createMatchmakingQA({origin,storage,clock:()=>now,tacticalProfile:'progress',
- identify:async token=>token[0],loadTrustedProfile:async id=>({level:10,gear:{},faction:id==='a'?'human':'elf'})});
-const server=createHTTP(mm,{origin});
+ identify,loadTrustedProfile:store?store.loadTrustedProfile:async id=>({level:10,gear:{},faction:id==='a'?'human':'elf'})});
+const server=createHTTP(mm,{origin,heroHandler:store?require('../server/accounts/hm-hero-http.cjs').createHeroHandler({store,identify,origin}):null});
 const clients={};
 function api(id,action,body){
  return clients[id][action](action==='accept'?body.code:action==='rematch'?body.matchId:body);
@@ -26,8 +27,29 @@ await (async()=>{
    req.on('error',reject);req.end(opts.body);
   }));
  }
+ let action;
+ if(store){
+  for(const id of ['a','b']){
+   assert.equal((await clients[id].hero()).character,null);
+   const input={name:'Тест_'+id,faction:id==='a'?'human':'elf',gender:'f'};
+   assert((await clients[id].createHero(input)).created);
+   assert.equal((await clients[id].createHero(input)).created,false);
+  }
+  const change={revision:1,requestId:require('node:crypto').randomUUID(),kind:'unequip',value:'main'};
+  assert.equal((await clients.a.action(change)).character.revision,2);
+  assert((await clients.a.action(change)).duplicate);
+  assert.equal((await clients.a.hero()).character.profile.loadout.main,null);
+  assert.equal((await clients.b.hero()).character.revision,1);
+  await assert.rejects(clients.a.action({...change,value:'head'}),/request-conflict/);
+  action={...change,requestId:require('node:crypto').randomUUID()};
+  await assert.rejects(clients.a.action(action),/stale-revision/);
+  action.revision=2;action.value='head';
+  console.log('server creation, reload, isolation, revision and retry OK');
+ }
  const {code}=await api('a','invite',{});
+ if(store)await assert.rejects(clients.a.action(action),/hero-busy/);
  const b=await api('b','accept',{code});
+ if(store)await assert.rejects(clients.a.action(action),/hero-busy/);
  const a=await api('a','status');
  assert.equal(a.state,'matched');assert.equal(a.view.matchId,b.view.matchId);
  const id=a.view.you===a.view.turn?'a':'b';
@@ -73,11 +95,15 @@ async function postgres(){
   await client.query('BEGIN');
   // Exercise real SQL in one rollback-only transaction. No fixtures persist.
   const scoped={release(){},query:(sql,args)=>client.query(({BEGIN:'SAVEPOINT fixture',COMMIT:'RELEASE SAVEPOINT fixture',ROLLBACK:'ROLLBACK TO SAVEPOINT fixture'})[sql]||sql,args)};
-  const storage=await require('./hm-authoritative-pg-rows.cjs').openMatchRowsQA({query:scoped.query,connect:async()=>scoped},{tacticalProfile:'progress'});
-  const {rows:[row]}=await client.query('SELECT waiting FROM hm_tactical_progress_qa.lobby FOR UPDATE NOWAIT');
+  const heroes=process.argv.includes('--heroes');
+  const pool={query:scoped.query,connect:async()=>scoped};
+  const store=heroes?await require('../server/accounts/hm-hero-store.cjs').openHeroStore(pool):null;
+  const schema=heroes?'hm_server_heroes_arena_qa':'hm_tactical_progress_qa';
+  const storage=await require('./hm-authoritative-pg-rows.cjs').openMatchRowsQA({query:scoped.query,connect:async()=>scoped},{tacticalProfile:'progress',serverHeroes:heroes});
+  const {rows:[row]}=await client.query('SELECT waiting FROM '+schema+'.lobby FOR UPDATE NOWAIT');
   assert(!row.waiting.queue.length&&!row.waiting.invites.length);
-  assert.equal((await client.query('SELECT 1 FROM hm_tactical_progress_qa.rooms LIMIT 1')).rowCount,0);
-  await smoke(storage);
+  assert.equal((await client.query('SELECT 1 FROM '+schema+'.rooms LIMIT 1')).rowCount,0);
+  await smoke(storage,store);
  }finally{await client.query('ROLLBACK');await client.end();}
 }
 if(process.argv.includes('--postgres'))postgres();else smoke();

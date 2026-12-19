@@ -36,6 +36,33 @@ async function openHeroStore(pool){
   const character=await load(account);
   return character?battleProfile(character.profile):null;
  }
- return Object.freeze({load,create,loadTrustedProfile});
+ async function action(account,cmd){
+  if(!valid(account)||!cmd||Object.getPrototypeOf(cmd)!==Object.prototype||
+     Object.keys(cmd).sort().join(',')!=='kind,requestId,revision,value'||
+     !Number.isSafeInteger(cmd.revision)||cmd.revision<1||typeof cmd.requestId!=='string'||
+     !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(cmd.requestId))throw Error('invalid-action');
+  const c=await pool.connect();
+  try{
+   await c.query('BEGIN');
+   // Same lock order as matchmaking. Keep reservations stable until the player leaves.
+   const {rows:[lobby]}=await c.query('SELECT waiting FROM hm_server_heroes_arena_qa.lobby WHERE id=1 FOR UPDATE');
+   const {rows:[row]}=await c.query('SELECT '+fields+' FROM hm_hero_v1.characters WHERE account_id=$1 FOR UPDATE',[account]);
+   if(!row)throw Error('no-hero');
+   const args=[account,cmd.requestId,JSON.stringify(cmd)];
+   const {rows:[old]}=await c.query('SELECT command=$3::jsonb AS same FROM hm_hero_v1.operations WHERE account_id=$1 AND request_id=$2',args);
+   if(old){
+    if(!old.same)throw Error('request-conflict');
+    await c.query('COMMIT');return {duplicate:true,character:view(row)};
+   }
+   if(Number(row.revision)!==cmd.revision)throw Error('stale-revision');
+   if(row.profile.battle||lobby.waiting.queue.some(([id])=>id===account)||lobby.waiting.invites.some(([,i])=>i.actor===account)||
+     (await c.query('SELECT 1 FROM hm_server_heroes_arena_qa.members WHERE actor=$1',[account])).rowCount)throw Error('hero-busy');
+   const profile=require('./hm-hero-actions.cjs').apply(row.profile,cmd);
+   const {rows:[next]}=await c.query('UPDATE hm_hero_v1.characters SET profile=$2::jsonb,revision=revision+1,updated_at=now() WHERE account_id=$1 RETURNING '+fields,[account,JSON.stringify(profile)]);
+   await c.query('INSERT INTO hm_hero_v1.operations(account_id,request_id,command,revision,coins_delta) VALUES($1,$2,$3::jsonb,$4,$5)',[...args,next.revision,profile.coins-row.profile.coins]);
+   await c.query('COMMIT');return {character:view(next)};
+  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+ }
+ return Object.freeze({load,create,loadTrustedProfile,action});
 }
 module.exports={openHeroStore};

@@ -16,10 +16,12 @@ function createHeroHandler({store,identify,origin}){
    if(method==='GET')return reply(200,{character:await store.load(account)});
    if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return reply(413,{reason:'size'});
    let input;try{input=JSON.parse(raw);}catch{return reply(400,{reason:'json'});}
+   if(input&&Object.hasOwn(input,'kind'))return reply(200,await store.action(account,input));
    const result=await store.create(account,input);
    return reply(result.created?201:200,result);
   }catch(e){
-   if(e.message==='invalid-hero')return reply(400,{reason:e.message});
+   if(['hero-busy','no-hero','stale-revision','request-conflict'].includes(e.message))return reply(409,{reason:e.message});
+   if(['invalid-hero','invalid-action'].includes(e.message))return reply(400,{reason:e.message});
    if(e.message==='hero-exists')return reply(409,{reason:e.message});
    return reply(503,{reason:'unavailable'});
   }

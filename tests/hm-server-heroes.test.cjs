@@ -42,3 +42,25 @@ test('store contract, concurrent creation, account isolation, API authorization 
  assert.equal((await store.loadTrustedProfile('a')).level,1);
  assert.equal(await store.loadTrustedProfile('b'),null);
 });
+
+test('server loadout, sale and spend rules',()=>{
+ const {apply}=require('../server/accounts/hm-hero-actions.cjs');
+ for(const faction of ['human','elf','dwarf','lizard']){
+  const hero=createHero({name:'Игрок',gender:'f',faction});
+  const slot=Object.keys(hero.loadout).find(k=>hero.loadout[k]);
+  const uid=hero.loadout[slot];
+  const change=(p,kind,value=uid)=>apply(p,{kind,value});
+  assert.throws(()=>change(hero,'sell'));
+  const bag=change(hero,'unequip',slot);
+  assert.equal(change(bag,'equip').loadout[slot],uid);
+  assert.throws(()=>change(change(bag,'favorite'),'sell'));
+  const sold=change(bag,'sell');assert(sold.coins>=500);assert.equal(sold.items.length,5);
+  assert.throws(()=>change(sold,'sell'));assert.throws(()=>change(hero,'coins'));
+  assert.throws(()=>change(hero,'spell','unknown'));
+  assert.equal(change(hero,'spell','heal').spells.length,3);
+  assert.throws(()=>change(hero,'repair'));
+  const damaged=structuredClone(hero);damaged.items.find(x=>x.uid===uid).dur=1;
+  assert(change(damaged,'repair').coins<500);
+  damaged.coins=0;assert.throws(()=>change(damaged,'repair'));
+ }
+});
