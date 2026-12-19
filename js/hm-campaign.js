@@ -5,6 +5,15 @@ const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
 let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;
+let journalKey,requestBody;
+const journalPrefix='hm-online-pending-v1:';
+function persist(){
+ try{
+  if(!active&&!pending){if(journalKey)localStorage.removeItem(journalKey);return}
+  if(!journalKey){journalKey=journalPrefix+account+':'+crypto.randomUUID();sessionStorage.setItem('hm-online-journal:'+account,journalKey);}
+  localStorage.setItem(journalKey,JSON.stringify({account,version,requestBody,pending}));
+ }catch{badge.title='Не удалось создать резервную копию несохранённого прогресса.'}
+}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
  if(halted)return;
@@ -32,7 +41,11 @@ async function drain(){
  if(halted||active||!pending)return;
  active=pending;pending=null;
  badge.textContent='Сохранение…';
- const body=JSON.stringify({account,version,request:crypto.randomUUID(),data:JSON.parse(active)});
+ const body=requestBody=JSON.stringify({account,version,request:crypto.randomUUID(),data:JSON.parse(active)});
+ persist();
+ return send(body);
+}
+async function send(body){
  for(let retry=0;!halted;retry++){
   try{
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
@@ -41,7 +54,7 @@ async function drain(){
    if(r.status===400||r.status===413)return stop('Сервер отклонил сохранение.');
    if(!r.ok)throw Error();
    const next=await r.json();if(!next.version)throw Error();
-   version=next.version;active=null;dirty=!!pending;badge.textContent=dirty?'Сохранение…':'⚔ С другом · ✓';
+   version=next.version;active=null;requestBody=null;dirty=!!pending;persist();badge.textContent=dirty?'Сохранение…':'⚔ С другом · ✓';
    return drain();
   }catch{
    badge.textContent='Не сохранено · повтор…';
@@ -55,6 +68,34 @@ badge.onclick=()=>{if(started&&!dirty&&!active&&!pending){if(!version)alert('С�
 try{
  const save=await read();if(!save)return;
  version=save.version;snapshot=save.data?JSON.stringify(save.data):null;
+ // Never import the offline profile. Recover only a journal for the authenticated account.
+ let candidates=[];
+ try{for(let i=0;i<localStorage.length;i++){
+  const k=localStorage.key(i);if(k?.startsWith(journalPrefix+account+':'))candidates.push(k);
+ }}catch{}
+ if(candidates.length){
+  // A live tab can own the same journal; only resume after explicit browser reload in that tab.
+  let own;try{own=sessionStorage.getItem('hm-online-journal:'+account)}catch{}
+  if(!own||!candidates.includes(own))return stop('Есть незавершённое сохранение в другой вкладке. Вернитесь в неё.');
+  candidates=[own];
+  // Another tab may still be sending. Do not silently choose between competing journals.
+  if(candidates.length!==1)return stop('Найдены несколько незавершённых сохранений. Требуется проверка прогресса.');
+  journalKey=candidates[0];
+  const j=JSON.parse(localStorage.getItem(journalKey));
+  if(j.account!==account)return stop('Не удалось проверить владельца резервной копии.');
+  if(!j.requestBody&&j.version!==version)return stop('На сервере более новое сохранение. Резервная копия сохранена.');
+  pending=j.pending;
+  if(j.requestBody){
+   const body=JSON.parse(j.requestBody);
+   if(body.account!==account||body.version!==j.version)return stop('Повреждена резервная копия.');
+   active=JSON.stringify(body.data);requestBody=j.requestBody;version=j.version;dirty=true;
+   await send(requestBody);
+  }else if(pending){dirty=true;await drain();}
+  if(halted)return;
+  const recovered=await read();if(!recovered)return;
+  version=recovered.version;snapshot=recovered.data?JSON.stringify(recovered.data):null;
+  journalKey=undefined;
+ }
  window.HMCampaignStorage={
   getItem:k=>k===key?snapshot:null,
   removeItem(){},
@@ -65,7 +106,7 @@ try{
    snapshot=v;
    if(!version&&(!d.name||!d.gender||!d.faction))return;
    dirty=true;
-   pending=v;drain();
+   pending=v;persist();drain();
   }
  };
  const refresh=async()=>{
