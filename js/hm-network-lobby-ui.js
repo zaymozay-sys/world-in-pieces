@@ -2,12 +2,21 @@
 'use strict';
 const api=HMNetworkLobby.create(),el=id=>document.getElementById(id);
 const code=new URLSearchParams(location.hash.slice(1)).get('invite');
+const login=el('login'),again=el('rematch');
+let currentMatch=null,expired=false;
 let busy=false,state='',search=false,lastQueue=0;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Противник найден. Боевой интерфейс ещё не подключён.',finished:'Бой завершён.'};
 const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function render(data){
+ if(state==='invited'&&data.state==='idle')expired=true;
+ if(data.state!=='idle')expired=false;
  state=data.state;
- el('status').textContent=messages[state]||'Неизвестное состояние сервера.';
+ login.hidden=true;
+ currentMatch=data.view?.matchId;
+ again.hidden=!data.rematchAvailable||!!data.rematch?.mine;
+ again.textContent=data.rematch?.opponent?'Принять реванш':'Предложить реванш';
+ el('leave').textContent=state==='finished'?'Выйти из боя':'Отменить ожидание';
+ el('status').textContent=expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.';
  el('actions').hidden=state!=='idle';
  el('accept').hidden=!/^[a-f0-9]{32}$/.test(code||'');
  el('leave').hidden=!['queued','invited','finished'].includes(state);
@@ -20,16 +29,21 @@ async function run(fn){
  busy=true;
  for(const button of document.querySelectorAll('button'))button.disabled=true;
  try{render(await fn());}catch(e){
- search=false;
- el('status').textContent=e.status===401?'Войдите в аккаунт в основной игре и откройте арену снова.':errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
+ if(e.status===401){
+  search=false;login.hidden=false;
+  for(const id of ['actions','linkbox','leave','rematch'])el(id).hidden=true;
+  el('link').value='';
+ }
+ el('status').textContent=e.status===401?'Войдите в игру в новой вкладке и вернитесь сюда.':errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  }finally{busy=false;for(const button of document.querySelectorAll('button'))button.disabled=false;}
 }
 async function queue(){lastQueue=Date.now();return api.queue();}
 el('queue').onclick=()=>{search=true;run(queue);};
 el('invite').onclick=()=>{search=false;run(api.invite);};
 el('accept').onclick=()=>{search=false;run(()=>api.accept(code));};
-el('leave').onclick=()=>{search=false;run(api.leave);};
+again.onclick=()=>run(()=>api.rematch(currentMatch));
+el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';return data;});};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
 run(api.status);
-setInterval(()=>{if(document.hidden||busy)return;run(async()=>{const data=await api.status();if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
+setInterval(()=>{if(document.hidden||busy)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
 })();
