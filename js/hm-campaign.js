@@ -4,7 +4,8 @@ const endpoint='/qa/hm/campaign',arena='/online/arena.html',key='gem-match-profi
 const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
-let version,active,pending,halted=false,snapshot,started=false;
+let version,active,pending,halted=false,snapshot,started=false,dirty=false;
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
  halted=true;badge.textContent=text+' · Обновить';
  badge.onclick=()=>location.reload();
@@ -20,7 +21,7 @@ async function read(){
  if(!r.ok)throw Error();
  const {save}=await r.json();
  if(!save)return {version:null,data:null};
- if(!save.version||!save.data?.items||!save.data.faction)throw Error();
+ if(!save.version||!save.data||!Array.isArray(save.data.items)||!save.data.faction)throw Error();
  return save;
 }
 async function drain(){
@@ -36,29 +37,34 @@ async function drain(){
    if(r.status===400||r.status===413)return stop('Сервер отклонил сохранение.');
    if(!r.ok)throw Error();
    const next=await r.json();if(!next.version)throw Error();
-   version=next.version;active=null;badge.textContent='⚔ С другом · ✓';
+   version=next.version;active=null;dirty=!!pending;badge.textContent=dirty?'Сохранение…':'⚔ С другом · ✓';
    return drain();
   }catch{
    badge.textContent='Не сохранено · повтор…';
-   await new Promise(resolve=>setTimeout(resolve,Math.min(8000,800*(retry+1))));
+   await delay(Math.min(8000,800*(retry+1)));
   }
  }
 }
-window.addEventListener('beforeunload',e=>{if(!halted&&(active||pending)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(dirty||active||pending){e.preventDefault();e.returnValue=''}});
 badge.textContent='Загрузка героя…';
-badge.onclick=()=>{if(started&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else location.href=arena}};
+badge.onclick=()=>{if(started&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else location.href=arena}};
 try{
  const save=await read();if(!save)return;
  version=save.version;snapshot=save.data?JSON.stringify(save.data):null;
  window.HMCampaignStorage={
   getItem:k=>k===key?snapshot:null,
   removeItem(){},
-  setItem(k,v){if(k!==key||halted||v===snapshot)return;snapshot=v;
-   if(!version){const d=JSON.parse(v);if(!d.name||!d.gender||!d.faction)return}
-   pending=v;drain()}
+  setItem(k,v){
+   if(k!==key||halted||v===snapshot)return;
+   let d;try{d=JSON.parse(v)}catch{return stop('Ошибка сериализации персонажа.')}
+   if(!d||typeof d!=='object'||!Array.isArray(d.items))return stop('Повреждены данные героя.');
+   snapshot=v;dirty=true;
+   if(!version&&(!d.name||!d.gender||!d.faction))return;
+   pending=v;drain();
+  }
  };
  const refresh=async()=>{
-  if(document.hidden||active||pending||halted)return;
+  if(document.hidden||active||pending||dirty||halted)return;
   const prior=version;
   try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&newer.version!==version)location.reload()}catch{}
  };
