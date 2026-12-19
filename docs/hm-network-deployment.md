@@ -34,9 +34,9 @@ reload; rollback only the new route/service if necessary.
 - Verify identity format and socket permissions on VPS.
 - Implement trusted profile loader using existing protection; fail closed.
 - Wire PostgreSQL store and tactical progress rules.
-- Queue heartbeat: existing queue handler returns early for queued accounts
-  without renewing expiry. Fix server lease renewal (20 seconds), preserving
-  arrival order; client heartbeat alone is insufficient.
+- Queue heartbeat: server lease renewal implemented in qa/hm-private-duel commit
+  819933e4c13bb2aca54de3194c529409b5817614. Port this change with the core and
+  verify renewal and expiration. Client heartbeat interval is 12 seconds.
 - Native battle handoff from matched state, no demo UI or local combat replay.
 - Test two real accounts, invitation, queue, refresh and full fight.
 - No rewards/rating until verified. No release number assigned.
