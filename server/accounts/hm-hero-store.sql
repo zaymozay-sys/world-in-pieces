@@ -22,4 +22,9 @@ CREATE TABLE IF NOT EXISTS hm_hero_v1.operations(
  created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(account_id,request_id)
 );
 REVOKE ALL ON hm_hero_v1.operations FROM PUBLIC;
+ALTER TABLE hm_hero_v1.characters
+ ADD COLUMN IF NOT EXISTS campaign jsonb,
+ ADD COLUMN IF NOT EXISTS campaign_version uuid NOT NULL DEFAULT gen_random_uuid(),
+ ADD COLUMN IF NOT EXISTS campaign_previous jsonb,
+ ADD COLUMN IF NOT EXISTS campaign_request uuid;
 COMMIT;

@@ -8,11 +8,11 @@ function createHTTP(matchmaking,{origin='https://wipgame.ru',heroHandler=null}={
   const send=(status,body)=>{if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));};
   try{
    if(req.headers.host!==new URL(origin).host)return send(403,{reason:'host'});
-   if(!(heroHandler&&req.url==='/qa/hm/hero')&&!/^\/qa\/hm\/(status|history|queue|invite|accept|leave|command|rematch)$/.test(req.url))return send(404,{reason:'route'});
+   if(!(heroHandler&&['/qa/hm/hero','/qa/hm/campaign'].includes(req.url))&&!/^\/qa\/hm\/(status|history|queue|invite|accept|leave|command|rematch)$/.test(req.url))return send(404,{reason:'route'});
    if(!['GET','POST'].includes(req.method))return send(405,{reason:'method'});
    let bytes=0;const chunks=[];
-   for await(const chunk of req){bytes+=chunk.length;if(bytes>2048){send(413,{reason:'size'});return;}chunks.push(chunk);}
-   const handler=heroHandler&&req.url==='/qa/hm/hero'?heroHandler:matchmaking.request;
+   for await(const chunk of req){bytes+=chunk.length;if(bytes>(req.url==='/qa/hm/campaign'?1048576:2048)){send(413,{reason:'size'});return;}chunks.push(chunk);}
+   const handler=heroHandler&&['/qa/hm/hero','/qa/hm/campaign'].includes(req.url)?heroHandler:matchmaking.request;
    const result=await handler({method:req.method,path:req.url,headers:req.headers,raw:Buffer.concat(chunks).toString('utf8')});
    send(result.status,result.body);
   }catch{if(!res.headersSent)send(503,{reason:'unavailable'});else res.destroy();}

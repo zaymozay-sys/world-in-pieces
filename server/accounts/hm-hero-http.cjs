@@ -7,7 +7,7 @@ function createHeroHandler({store,identify,origin}){
   return {status,body};
  };
  return async function request({method,path,headers={},raw=''}){
-  if(path!=='/qa/hm/hero'||!['GET','POST'].includes(method))return reply(404,{reason:'route'});
+  if(!['/qa/hm/hero','/qa/hm/campaign'].includes(path)||!['GET','POST'].includes(method))return reply(404,{reason:'route'});
   if((headers.origin&&headers.origin!==origin)||(method==='POST'&&headers.origin!==origin))return reply(403,{reason:'origin'});
   if(method==='POST'&&headers['content-type']?.split(';')[0]!=='application/json')return reply(415,{reason:'content-type'});
   const cookies=(typeof headers.cookie==='string'?headers.cookie:'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-wip='));
@@ -16,6 +16,13 @@ function createHeroHandler({store,identify,origin}){
   try{
    const account=await identify(token,'hm');
    if(typeof account!=='string'||! /^[A-Za-z0-9_-]{1,80}$/.test(account))return reply(401,{reason:'unauthorized'});
+   if(path==='/qa/hm/campaign'){
+    if(method==='GET')return reply(200,{save:await store.campaign(account)});
+    if(typeof raw!=='string'||Buffer.byteLength(raw)>1048576)return reply(413,{reason:'size'});
+    let data;try{data=JSON.parse(raw)}catch{return reply(400,{reason:'json'})}
+    if(!data)return reply(400,{reason:'invalid-action'});
+    return reply(200,await store.campaign(account,data));
+   }
    if(method==='GET'){
     const character=await store.load(account);
     if(character&&headers['x-hm-loadout']==='1'){

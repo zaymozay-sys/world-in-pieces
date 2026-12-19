@@ -23,6 +23,17 @@ const pool=new (require('pg').Pool)({host:'/var/run/postgresql',database:'hm_qa_
   await store.action(id,{kind:'hunt',value:'rat',revision:2,requestId:crypto.randomUUID()});
  }
  const h=await store.load(id);
+ const snapshot=await store.campaign(id);
+ if(process.argv[3]==='create'){
+  snapshot.data.wins=42;
+  const cmd={...snapshot,request:crypto.randomUUID()};
+  const saved=await store.campaign(id,cmd);
+  require('assert').deepStrictEqual(saved,await store.campaign(id,cmd));
+  await require('assert').rejects(store.campaign(id,{...cmd,request:crypto.randomUUID()}),/stale-revision/);
+ }
+ const copy=await store.campaign(id);
+ if(copy.data.wins!==42)throw Error('Missing campaign');
+ h.campaign=copy;
  if(h.revision!==3||!h.profile.accepted['first-blood']||!h.profile.pve)throw Error('Missing probe');
  console.log(require('crypto').createHash('sha256').update(JSON.stringify(h)).digest('hex'));
 })().finally(()=>pool.end());
@@ -58,7 +69,7 @@ block="""
         add_header X-Robots-Tag "noindex" always;
     }
     location ^~ /qa/hm/ {
-        client_max_body_size 2k;
+        client_max_body_size 1m;
         proxy_pass http://127.0.0.1:18144;
         proxy_set_header Host $host;
         proxy_cache off;
@@ -72,6 +83,7 @@ systemctl reload nginx
 sleep 1
 get(){ curl --resolve wipgame.ru:443:127.0.0.1 -sS "https://wipgame.ru$1" "${@:2}"; }
 get /online/ -f | cmp - "$web/index.html"
+get /online/game.js -f | cmp - "$web/game.js"
 get /online/battle.js -f | cmp - "$web/battle.js"
 get /online/screen.js -f | cmp - "$web/screen.js"
 test "$(get /qa/hm/hero -o /dev/null -w '%{http_code}')" = 401

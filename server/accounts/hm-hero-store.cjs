@@ -63,6 +63,33 @@ async function openHeroStore(pool){
    await c.query('COMMIT');return {character:view(next)};
   }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
  }
- return Object.freeze({load,create,loadTrustedProfile,action});
+ // Campaign snapshots never feed the authoritative arena card.
+ async function campaign(account,input){
+  if(!valid(account))throw Error('unauthorized');
+  if(input===undefined){
+   const {rows:[row]}=await pool.query('SELECT campaign_version AS version,COALESCE(campaign,profile) AS data FROM hm_hero_v1.characters WHERE account_id=$1',[account]);
+   if(!row)return null;
+   delete row.data.pve;
+   return row;
+  }
+  const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+  const d=input?.data;
+  if(!uuid.test(input?.version)||!uuid.test(input?.request)||!d||!Array.isArray(d.items)||!d.loadout||
+    !Number.isSafeInteger(d.xp)||d.xp<0||!Number.isSafeInteger(d.coins)||d.coins<0||!d.quests||
+    Object.hasOwn(d,'pve'))throw Error('invalid-action');
+  const json=JSON.stringify(d);
+  if(/"(?:__proto__|constructor|prototype)":/.test(json))throw Error('invalid-action');
+  const params=[account,input.version,input.request,json];
+  const {rows:[saved]}=await pool.query(`UPDATE hm_hero_v1.characters
+   SET campaign_previous=COALESCE(campaign,profile),campaign=$4::jsonb,campaign_version=gen_random_uuid(),campaign_request=$3
+   WHERE account_id=$1 AND campaign_version=$2 AND campaign_request IS DISTINCT FROM $3
+   AND profile->>'faction'=$4::jsonb->>'faction'
+   RETURNING campaign_version AS version`,params);
+  if(saved)return saved;
+  const {rows:[retry]}=await pool.query('SELECT campaign_version AS version FROM hm_hero_v1.characters WHERE account_id=$1 AND campaign_request=$2 AND campaign=$3::jsonb',[account,input.request,json]);
+  if(!retry)throw Error('stale-revision');
+  return retry;
+ }
+ return Object.freeze({load,create,loadTrustedProfile,action,campaign});
 }
 module.exports={openHeroStore};
