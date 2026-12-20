@@ -23,6 +23,9 @@ async function getCharacter(pool,id,Hero){
  if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))throw Error('invalid-id');
  const {rows:[row]}=await pool.query(`SELECT a.character_id,a.role,a.favorite,a.tags,h.created_at,h.campaign IS NOT NULL AS campaign,COALESCE(h.campaign,h.profile) AS data FROM hm_analytics.characters a JOIN hm_hero_v1.characters h ON h.account_id=a.account_id WHERE a.character_id=$1`,[id]);
  if(!row)return null;
- return detail(row,Hero||require('../../tools/hm-authoritative-card.cjs').nativeHero);
+ const card=require('../../tools/hm-authoritative-card.cjs');
+ const result=detail(row,Hero||card.nativeHero);
+ result.combat=require('./hm-analytics-combat.cjs').combatSummary(row.data,result.source,require('./hm-hero-model.cjs'),card);
+ return result;
 }
 module.exports={detail,getCharacter};
