@@ -1,0 +1,28 @@
+'use strict';
+// Only confirmed server events in headline metrics. Current role filter, not historical role.
+async function summary(pool,{days=30,includeStaff=false}={}){
+ if(![1,7,30,90].includes(days)||typeof includeStaff!=='boolean')throw Error('invalid-filter');
+ const {rows:[r]}=await pool.query(`WITH e AS (
+ SELECT e.* FROM hm_analytics.events e JOIN hm_analytics.characters c USING(character_id)
+ WHERE e.source='server' AND ($2::boolean OR c.role='player')
+ AND e.occurred_at>=now()-make_interval(days=>GREATEST($1::int,30))
+ AND e.occurred_at<=now()
+ ), p AS (SELECT * FROM e WHERE occurred_at>=now()-make_interval(days=>$1::int))
+ SELECT
+ (SELECT count(DISTINCT character_id) FROM e WHERE kind='session_start' AND occurred_at>=now()-interval '1 day') AS dau,
+ (SELECT count(DISTINCT character_id) FROM e WHERE kind='session_start' AND occurred_at>=now()-interval '7 days') AS wau,
+ (SELECT count(DISTINCT character_id) FROM e WHERE kind='session_start' AND occurred_at>=now()-interval '30 days') AS mau,
+ count(*) FILTER(WHERE kind='session_start') AS sessions,
+ count(*) FILTER(WHERE kind='session_end') AS ended_sessions,
+ avg(CASE WHEN kind='session_end' AND data->>'seconds' ~ '^[0-9]{1,5}$' THEN (data->>'seconds')::numeric END) AS avg_seconds,
+ count(*) FILTER(WHERE kind='battle_end') AS battle_results,
+ count(*) FILTER(WHERE kind='battle_end' AND data->>'result'='win') AS wins,
+ count(*) FILTER(WHERE kind='battle_end' AND data->>'result'='loss') AS losses,
+ count(*) FILTER(WHERE kind='battle_end' AND data->>'result'='draw') AS draws,
+ count(*) FILTER(WHERE kind='save_error') AS save_errors,
+ count(*) FILTER(WHERE kind='reconnect') AS reconnects
+ FROM p`,[days,includeStaff]);
+ const n=k=>Number(r[k]||0);
+ return {days,includeStaff,source:'server',roleBasis:'current',dau:n('dau'),wau:n('wau'),mau:n('mau'),sessions:n('sessions'),endedSessions:n('ended_sessions'),averageSeconds:r.avg_seconds==null?null:Number(r.avg_seconds),battleResults:n('battle_results'),wins:n('wins'),losses:n('losses'),draws:n('draws'),saveErrors:n('save_errors'),reconnects:n('reconnects')};
+}
+module.exports={summary};
