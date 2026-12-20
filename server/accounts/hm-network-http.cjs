@@ -14,7 +14,7 @@ function createHTTP(matchmaking,{origin='https://wipgame.ru',heroHandler=null}={
    for await(const chunk of req){bytes+=chunk.length;if(bytes>(req.url==='/qa/hm/campaign'?1048576:2048)){send(413,{reason:'size'});return;}chunks.push(chunk);}
    const handler=heroHandler&&['/qa/hm/hero','/qa/hm/campaign'].includes(req.url)?heroHandler:matchmaking.request;
    const result=await handler({method:req.method,path:req.url,headers:req.headers,raw:Buffer.concat(chunks).toString('utf8')});
-   send(result.status,result.body);
+   send(result.status,result.body?.view?{...result.body,serverTimeMs:Date.now()}:result.body);
   }catch{if(!res.headersSent)send(503,{reason:'unavailable'});else res.destroy();}
  });
  let ticking=false;

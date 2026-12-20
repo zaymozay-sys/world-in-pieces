@@ -6,13 +6,15 @@ function startHMArena(){
  const lobby=()=>location.replace('/network-lobby.html#return');
  const status=el('status'), board=el('board'), bar=el('spellbar');
  let session,view,sending=false,aim=null,first=null,down=null,dir=1;
+ let serverClock=null;
+ const now=()=>serverClock?serverClock.time+performance.now()-serverClock.at:Date.now();
  const side=s=>s===view.you?'left':'right';
  const message=t=>{status.textContent=t;};
- const turn=()=>!!view&&!status.dataset.offline&&view.turn===view.you&&!view.result&&Date.now()<view.deadlineMs;
+ const turn=()=>!!view&&!status.dataset.offline&&view.turn===view.you&&!view.result&&now()<view.deadlineMs;
  const label=()=>message(view.result?(view.result.winner==='draw'?'Ничья':view.result.winner===view.you?'Победа':'Поражение'):turn()?'Ваш ход':'Ход противника');
  function timer(){
   if(!view||view.result)return;
-  b.turnTimerLeft=Math.max(0,Math.ceil((view.deadlineMs-Date.now())/1000));
+  b.turnTimerLeft=Math.max(0,Math.ceil((view.deadlineMs-now())/1000));
   b.renderTurnTimer();
  }
  function paint(v,animate){
@@ -74,6 +76,7 @@ function startHMArena(){
    const data=pending?await api.command(pending):await api.status();
    if(!data.view)return lobby();
    const v=data.view;
+   if(Number.isFinite(data.serverTimeMs))serverClock={time:data.serverTimeMs,at:performance.now()};
    if(view&&view.matchId!==v.matchId)return location.reload();
    if(!session)session=AuthoritativeLiveQA.create({...v,newRequestId:()=>crypto.randomUUID()});
    if(pending&&!session.receipt(data.receipt))return location.reload();
