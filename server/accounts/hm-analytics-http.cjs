@@ -11,7 +11,7 @@ function createHandler({pool,identify,verifyWrite,services}){
  if(req.method==='GET'){
  if(u.pathname==='/api/analytics/summary')return reply(200,await svc.summary(pool,{days:days(),includeStaff:staff()}));
  if(u.pathname==='/api/analytics/balance')return reply(200,await svc.balance(pool,{days:days(),includeStaff:staff(),mode:q.get('mode')||'pvp',source:q.get('source')||'server'}));
- if(u.pathname==='/api/analytics/characters')return reply(200,await svc.listCharacters(pool,{limit:q.has('limit')?Number(q.get('limit')):50,after:q.get('after'),role:q.get('role')||null}));
+ if(u.pathname==='/api/analytics/characters')return reply(200,await svc.listCharacters(pool,{limit:q.has('limit')?Number(q.get('limit')):50,after:q.get('after'),role:q.get('role')||null,search:q.get('search')||'',faction:q.get('faction')||null,favorite:q.get('favorite')==='1'}));
  }
  const match=/^\/api\/analytics\/characters\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(\/notes)?$/i.exec(u.pathname);
  if(match){
