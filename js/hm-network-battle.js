@@ -8,7 +8,7 @@ function startHMArena(){
  let session,view,sending=false,aim=null,first=null,down=null,dir=1;
  const side=s=>s===view.you?'left':'right';
  const message=t=>{status.textContent=t;};
- const turn=()=>view?.turn===view?.you&&!view?.result;
+ const turn=()=>!!view&&!status.dataset.offline&&view.turn===view.you&&!view.result&&Date.now()<view.deadlineMs;
  const label=()=>message(view.result?(view.result.winner==='draw'?'Ничья':view.result.winner===view.you?'Победа':'Поражение'):turn()?'Ваш ход':'Ход противника');
  function timer(){
   if(!view||view.result)return;
@@ -33,7 +33,7 @@ function startHMArena(){
     shadowHero:{faction:f.faction,gender:f.gender||'m'},monsterId:null,elx:f.elixirs||{},buffs:[]});
    b.buildFighter(s);
    const panel=el('fighter-'+s);
-   panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,'m'),unit.gear);
+   panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,f.gender||'m'),unit.gear);
    panel.querySelector('.hpbar i').style.width=(100*f.hp/f.max)+'%';
    panel.querySelector('.hptext').textContent=f.hp+' / '+f.max;
    panel.classList.toggle('active',key===v.turn&&!v.result);
@@ -82,12 +82,15 @@ function startHMArena(){
    if(!view||view.revision!==v.revision){
     try{paint(v,result.animate);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
-   else if(status.dataset.offline)label();
    delete status.dataset.offline;
+   label();
+   bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=!turn());
    if(data.reason)message('Действие отклонено. Проверьте цель и запас камней.');
   }catch(e){
    if(e.status===401)return lobby();
-   status.dataset.offline='1';message('Не удалось обновить бой. Повторяем подключение…');
+   status.dataset.offline='1';first=aim=down=null;
+   bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=true);
+   message('Не удалось обновить бой. Повторяем подключение…');
   }finally{sending=false;}
  }
  function act(kind,payload){
@@ -150,4 +153,6 @@ function startHMArena(){
  window.dispatchEvent(new Event('wip-game-ready'));
  sync();setInterval(()=>{if(!document.hidden&&!view?.result)sync();},1200);
  setInterval(timer,250);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+ window.addEventListener('online',()=>sync());
+ window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 }
