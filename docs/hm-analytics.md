@@ -1,0 +1,7 @@
+# Хрупкий мир — Центр управления
+## Foundation (3.0.2 development)
+Separate additive analytics schema; never replace campaign saves. One stable random analytics character ID per existing hero account. The account mapping is internal and must never be returned by the analytics API. The current game has one hero per account; revisit mapping before supporting multiple heroes.
+Roles player/tester/admin are analytical classifications only, never authentication or game privileges. Administrative access requires separately provisioned server-side authorization, individual accounts, strong authentication and audit. No shared password in source.
+Notes are private administrative annotations, not game content. Minimize personal information. No email, IP, device fingerprint, free-form client logs, screenshots or raw save export.
+Event ingestion must use a strict per-kind field allowlist, authenticated identity, server-generated time, deduplication and rate limits. Server and client evidence must be distinguished. No ingestion route until validation is implemented.
+Next: safe projected hero read model, metadata management with atomic audit, authorized API, typed event validation, battle integration, aggregates and dashboard. Exclude tester/admin cohorts by default, retain historical role at event time when implementing ingestion. Define retention and deletion policy before collecting events. Migration only on isolated HM database after backup and review; not deployed.
