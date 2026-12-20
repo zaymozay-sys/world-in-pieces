@@ -5,7 +5,7 @@ const {assembleCard}=require('./hm-authoritative-card.cjs');
 const ID=/^[A-Za-z0-9_-]{1,80}$/;
 const valid=x=>typeof x==='string'&&ID.test(x);
 function createServerAdapter({rules,protocol,loadProfile,tacticalQA=false}={}){
- const tactical=tacticalQA===true&&/^hm-tactical-offline-(flat|progress)-1$/.test(rules?.ruleId||'');
+ const tactical=tacticalQA===true&&/^hm-tactical-offline-(flat|progress|release)-1$/.test(rules?.ruleId||'');
  if(!rules||!valid(rules.ruleId)||!(rules.ruleId.startsWith('hm-authoritative-qa-')||tactical)||!protocol||typeof loadProfile!=='function')throw Error('HM QA rules required');
  const clone=x=>JSON.parse(JSON.stringify(x));
  async function create({matchId,leftId,rightId,seed,nowMs}){

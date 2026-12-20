@@ -25,9 +25,9 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  if(tactical&&(!['flat','progress','wind4','wind8'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
+  if(tactical&&(!['flat','progress','wind4','wind8','release'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
   const round=n=>Math.round(n*1000)/1000;
-  const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
+  const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,...(tactical==='release'?{vowTurns:5}:{}),vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
   let hitFx=null;
   const adjust=(a,t,n)=>{
     if(a.qaVow){const x=Tactical.strikeVow(a.qaVow,n);a.qaVow=x.vow;n=x.damage;if(x.bonus&&hitFx)hitFx.push({kind:'vow-counter',amount:x.bonus});}
