@@ -37,7 +37,7 @@ rollback(){
 }
 [[ $EUID -eq 0 ]] || die 'Run with sudo bash'
 [[ -f "$(dirname "$(readlink -f "$0")")/nginx-admin.conf" ]] || die 'Run from a complete repository checkout'
-[[ ! -e "$SITE" && ! -L "$SITE_LINK" && ! -e "$UNIT" && ! -e "$ROOT/current" ]] || die 'Existing admin installation detected: use update-hm-analytics.sh'
+[[ ! -e "$SITE" && ! -L "$SITE_LINK" && ! -e "$UNIT" && ! -e "$RATE" && ! -e "$PROXY" && ! -e "$ROOT/current" ]] || die 'Existing admin installation detected: use update-hm-analytics.sh'
 for c in git node npm nginx systemctl runuser psql pg_dump getent awk grep curl; do
   command -v "$c" >/dev/null 2>&1 || die "Missing dependency: $c"
 done
@@ -71,7 +71,8 @@ install -d -m 0700 -o postgres -g postgres "$BACKUP_DIR"
 backup="$BACKUP_DIR/hm-qa-before-admin-$(date -u +%Y%m%dT%H%M%SZ).dump"
 runuser -u postgres -- pg_dump -Fc --no-owner -f "$backup" "$DB"
 log "Full database backup completed: $backup"
-trap rollback ERR
+success=0
+trap 'if [[ "$success" != 1 ]]; then rollback; fi' EXIT
 release="$ROOT/releases/$(date -u +%Y%m%dT%H%M%SZ)-install"
 git clone --depth 1 --single-branch --branch "$BRANCH" "$REPO" "$release"
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$release/server"
@@ -101,11 +102,12 @@ runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB" -c 'INSERT INTO hm_analy
 printf '%s\n' "$ADMIN_PASSWORD" | runuser -u postgres -- /usr/bin/node "$release/tools/hm-analytics-admin-user.cjs" "$ADMIN_LOGIN"
 unset ADMIN_PASSWORD
 ln -s "$release" "$ROOT/current"
+install -d -m 0755 /etc/nginx/snippets
+nginx_installed=1
 install -m 0644 "$release/ops/hm-analytics/nginx-rate.conf" "$RATE"
 install -m 0644 "$release/ops/hm-analytics/nginx-proxy.conf" "$PROXY"
 install -m 0644 "$release/ops/hm-analytics/nginx-admin.conf" "$SITE"
 ln -s "$SITE" "$SITE_LINK"
-nginx_installed=1
 nginx -t
 install -m 0644 "$release/ops/hm-analytics/hm-analytics.service" "$UNIT"
 service_installed=1
@@ -126,7 +128,8 @@ fi
 nginx -t
 systemctl reload nginx
 curl -fsSk --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" | grep -q 'Центр управления' || die 'HTTPS frontend verification failed'
-trap - ERR
+success=1
+trap - EXIT
 log "Ready: https://$DOMAIN/"
 log "Database backup: $backup"
 log "Game Nginx sites and the 18144 game service were not modified."
