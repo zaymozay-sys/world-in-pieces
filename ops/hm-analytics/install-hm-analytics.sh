@@ -61,7 +61,7 @@ printf '\n'
 [[ "$ADMIN_PASSWORD" == "$ADMIN_REPEAT" ]] || die 'Passwords differ'
 [[ "$(printf %s "$ADMIN_PASSWORD" | wc -c)" -ge 16 ]] || die 'Password is too short'
 unset ADMIN_REPEAT
-if ! command -v certbot >/dev/null 2>&1; then
+if ! command -v certbot >/dev/null 2>&1 || ! certbot plugins 2>/dev/null | grep -qi nginx; then
   log 'Installing Certbot without upgrading Node.js or the existing game.'
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends certbot python3-certbot-nginx
@@ -127,7 +127,7 @@ else
 fi
 nginx -t
 systemctl reload nginx
-curl -fsSk --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" | grep -q 'Центр управления' || die 'HTTPS frontend verification failed'
+curl -fsS --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" | grep -q 'Центр управления' || die 'HTTPS frontend verification failed'
 success=1
 trap - EXIT
 log "Ready: https://$DOMAIN/"
