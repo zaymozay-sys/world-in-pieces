@@ -1,0 +1,30 @@
+[Unit]
+Description=HM isolated administrator analytics API
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=hm_analytics_app
+Group=hm_analytics_app
+WorkingDirectory=/opt/hm-analytics/current
+Environment=NODE_ENV=production
+Environment=HM_ANALYTICS_DB=hm_qa_test
+Environment=HM_ANALYTICS_DB_USER=hm_analytics_app
+ExecStart=/usr/bin/node /opt/hm-analytics/current/server/accounts/hm-analytics-service.cjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+UMask=0077
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
