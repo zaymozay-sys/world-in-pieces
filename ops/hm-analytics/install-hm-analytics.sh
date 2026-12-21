@@ -41,6 +41,8 @@ rollback(){
 for c in git node npm nginx systemctl runuser psql pg_dump getent awk grep curl; do
   command -v "$c" >/dev/null 2>&1 || die "Missing dependency: $c"
 done
+NODE_BIN="$(command -v node)"
+[[ "$NODE_BIN" = /* && -x "$NODE_BIN" ]] || die 'Node.js executable must have an absolute path'
 [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -ge 20 ]] || die 'Node.js >=20 is required; refusing to replace the game Node.js'
 systemctl is-active --quiet nginx || die 'Nginx must be running already'
 runuser -u postgres -- psql -d "$DB" -Atqc "SELECT to_regclass('hm_hero_v1.characters')" | grep -qx 'hm_hero_v1.characters' || die 'Existing isolated HM database/table not found; no databases will be created or replaced'
@@ -99,7 +101,7 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA hm_analytics TO hm_analytics_app;
 SQL
 runuser -u "$DB_ROLE" -- psql -d "$DB" -Atqc "SELECT count(*) FROM hm_analytics.admin_users" >/dev/null
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB" -c 'INSERT INTO hm_analytics.characters(account_id) SELECT account_id FROM hm_hero_v1.characters ON CONFLICT(account_id) DO NOTHING'
-printf '%s\n' "$ADMIN_PASSWORD" | runuser -u postgres -- /usr/bin/node "$release/tools/hm-analytics-admin-user.cjs" "$ADMIN_LOGIN"
+printf '%s\n' "$ADMIN_PASSWORD" | runuser -u postgres -- "$NODE_BIN" "$release/tools/hm-analytics-admin-user.cjs" "$ADMIN_LOGIN"
 unset ADMIN_PASSWORD
 ln -s "$release" "$ROOT/current"
 install -d -m 0755 /etc/nginx/snippets
@@ -109,7 +111,8 @@ install -m 0644 "$release/ops/hm-analytics/nginx-proxy.conf" "$PROXY"
 install -m 0644 "$release/ops/hm-analytics/nginx-admin.conf" "$SITE"
 ln -s "$SITE" "$SITE_LINK"
 nginx -t
-install -m 0644 "$release/ops/hm-analytics/hm-analytics.service" "$UNIT"
+sed "s@/usr/bin/node@$NODE_BIN@" "$release/ops/hm-analytics/hm-analytics.service" > "$UNIT"
+chmod 0644 "$UNIT"
 service_installed=1
 systemctl daemon-reload
 systemctl enable --now "$SERVICE"
