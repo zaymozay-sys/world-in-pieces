@@ -1,6 +1,6 @@
 'use strict';
 function createHandler({pool,identify,verifyWrite,services}){
- const svc=services||{...require('./hm-analytics-store.cjs'),...require('./hm-analytics-detail.cjs'),...require('./hm-analytics-admin.cjs'),...require('./hm-analytics-summary.cjs'),...require('./hm-analytics-balance.cjs')};
+ const svc=services||{...require('./hm-analytics-store.cjs'),...require('./hm-analytics-detail.cjs'),...require('./hm-analytics-admin.cjs'),...require('./hm-analytics-summary.cjs'),...require('./hm-analytics-trends.cjs'),...require('./hm-analytics-balance.cjs')};
  const reply=(status,body)=>({status,headers:{'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'},body});
  return async function handle(req){
  try{
@@ -9,6 +9,7 @@ function createHandler({pool,identify,verifyWrite,services}){
  const u=new URL(req.path,'https://analytics.invalid'),q=u.searchParams;
  const days=()=>q.has('days')?Number(q.get('days')):30,staff=()=>q.get('staff')==='1';
  if(req.method==='GET'){
+ if(u.pathname==='/api/analytics/trends')return reply(200,await svc.trends(pool,{days:days(),includeStaff:staff()}));
  if(u.pathname==='/api/analytics/summary')return reply(200,await svc.summary(pool,{days:days(),includeStaff:staff()}));
  if(u.pathname==='/api/analytics/balance')return reply(200,await svc.balance(pool,{days:days(),includeStaff:staff(),mode:q.get('mode')||'pvp',source:q.get('source')||'server'}));
  if(u.pathname==='/api/analytics/characters')return reply(200,await svc.listCharacters(pool,{limit:q.has('limit')?Number(q.get('limit')):50,after:q.get('after'),role:q.get('role')||null,search:q.get('search')||'',faction:q.get('faction')||null,favorite:q.get('favorite')==='1'}));
