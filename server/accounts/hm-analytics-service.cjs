@@ -31,7 +31,7 @@ async function startAnalytics({pool,port=18145,origin='https://admin.wipgame.ru'
 }
 async function main(){
  const {Pool}=require('pg');
- const pool=new Pool({host:'/var/run/postgresql',database:'hm_qa_test',user:'hm_qa_test',max:3,connectionTimeoutMillis:3000,statement_timeout:6000});
+ const pool=new Pool({host:'/var/run/postgresql',database:process.env.HM_ANALYTICS_DB||'hm_qa_test',user:process.env.HM_ANALYTICS_DB_USER||'hm_qa_test',max:3,connectionTimeoutMillis:3000,statement_timeout:6000});
  pool.on('error',()=>console.error('Analytics database unavailable'));
  try{
  const {rows:[r]}=await pool.query("SELECT to_regclass('hm_analytics.admin_users') AS users,to_regclass('hm_analytics.admin_sessions') AS sessions");
