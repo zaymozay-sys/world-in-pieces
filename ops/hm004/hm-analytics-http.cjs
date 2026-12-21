@@ -1,0 +1,53 @@
+'use strict';
+function createHandler({pool,identify,verifyWrite,services}){
+ const svc=services||{...require('./hm-analytics-store.cjs'),...require('./hm-analytics-detail.cjs'),...require('./hm-analytics-admin.cjs'),...require('./hm-analytics-summary.cjs'),...require('./hm-analytics-trends.cjs'),...require('./hm-analytics-balance.cjs')};
+ const reply=(status,body)=>({status,headers:{'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff'},body});
+ return async function handle(req){
+ try{
+ const principal=await identify(req);
+ if(!principal||principal.canReadAnalytics!==true)return reply(403,{error:'forbidden'});
+ const u=new URL(req.path,'https://analytics.invalid'),q=u.searchParams;
+ const days=()=>q.has('days')?Number(q.get('days')):30,staff=()=>q.get('staff')==='1';
+ if(req.method==='GET'){
+ if(u.pathname==='/api/analytics/players'){
+  const after=q.get('after');
+  if(after&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(after))return reply(400,{error:'cursor'});
+  const {rows}=await pool.query(`SELECT p.public_id AS id,p.first_session,h.saved_at,h.revision,
+  h.campaign->>'name' AS name,a.role,a.character_id FROM hm_analytics.players p
+  LEFT JOIN hm_analytics.latest h USING(account_id)
+  LEFT JOIN hm_analytics.characters a ON a.account_id=h.account_id::text
+  WHERE ($1::uuid IS NULL OR p.public_id>$1) ORDER BY p.public_id LIMIT 51`,[after||null]);
+  return reply(200,{players:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
+ }
+ if(u.pathname==='/api/analytics/trends')return reply(200,await svc.trends(pool,{days:days(),includeStaff:staff()}));
+ if(u.pathname==='/api/analytics/summary')return reply(200,await svc.summary(pool,{days:days(),includeStaff:staff()}));
+ if(u.pathname==='/api/analytics/balance')return reply(200,await svc.balance(pool,{days:days(),includeStaff:staff(),mode:q.get('mode')||'pvp',source:q.get('source')||'server'}));
+ if(u.pathname==='/api/analytics/characters')return reply(200,await svc.listCharacters(pool,{limit:q.has('limit')?Number(q.get('limit')):50,after:q.get('after'),role:q.get('role')||null,search:q.get('search')||'',faction:q.get('faction')||null,favorite:q.get('favorite')==='1'}));
+ }
+ const match=/^\/api\/analytics\/characters\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(\/notes)?$/i.exec(u.pathname);
+ if(match){
+ const id=match[1];
+ if(req.method==='GET'&&!match[2]){
+ const result=await svc.getCharacter(pool,id);
+ return result?reply(200,result):reply(404,{error:'not-found'});
+ }
+ if(req.method==='GET'&&match[2]){
+ const {rows}=await pool.query('SELECT id::text,body,created_at FROM hm_analytics.notes WHERE character_id=$1 ORDER BY id DESC LIMIT 100',[id]);
+ return reply(200,{notes:rows});
+ }
+ if(req.method==='POST'&&!match[2]){
+ if(principal.canManageAnalytics!==true||!await verifyWrite(req,principal))return reply(403,{error:'forbidden'});
+ if(typeof req.raw!=='string'||Buffer.byteLength(req.raw)>16384)return reply(400,{error:'invalid-body'});
+ let cmd;try{cmd=JSON.parse(req.raw)}catch{return reply(400,{error:'invalid-body'})}
+ return reply(200,await svc.change(pool,principal,id,cmd));
+ }
+ }
+ return reply(404,{error:'not-found'});
+ }catch(e){
+ const known=['invalid-filter','invalid-limit','invalid-role','invalid-cursor','invalid-id','invalid-command'];
+ return reply(known.includes(e.message)?400:e.message==='not-found'?404:e.message==='forbidden'?403:500,{error:known.includes(e.message)?e.message:e.message==='not-found'?'not-found':e.message==='forbidden'?'forbidden':'unavailable'});
+ }
+ };
+}
+module.exports={createHandler};
+
