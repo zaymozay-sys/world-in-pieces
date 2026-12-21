@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=req
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tacticalStores=new WeakMap();
 const tacticalStoreMatches=(store,profile)=>tacticalStores.get(store)===profile;
-async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,serverHeroes=false}={}){
+async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,serverHeroes=false,observeBattle=null}={}){
  if(testCommitHook!==null&&(!tacticalProfile||typeof testCommitHook!=='function'))throw Error('Tactical crash fixture only');
  if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Unsupported QA rule profile');
  if(serverHeroes&&tacticalProfile!=='progress')throw Error('Server heroes require progress QA rules');
@@ -18,10 +18,11 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
  try{await init.query('BEGIN');await init.query('SELECT pg_advisory_xact_lock(48129,7331)');await init.query(sql(fs.readFileSync(path.join(__dirname,'hm-authoritative-pg-rows.sql'),'utf8')));await init.query('COMMIT');}
  catch(e){await init.query('ROLLBACK');throw e;}finally{init.release();}
  async function transaction(fn,command=false){
+  const finished=[];
   const c=await pool.connect();
   try{
    await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'");await c.query("SET LOCAL statement_timeout='10s'");await c.query("SET LOCAL idle_in_transaction_session_timeout='15s'");
-   const result=await fn(c);if(command&&testCommitHook)await testCommitHook('before');await c.query('COMMIT');if(command&&testCommitHook)await testCommitHook('after');return result;
+   const result=await fn(c,finished);if(command&&testCommitHook)await testCommitHook('before');await c.query('COMMIT');if(command&&testCommitHook)await testCommitHook('after');if(typeof observeBattle==='function')for(const r of finished){try{Promise.resolve(observeBattle(r)).catch(()=>{})}catch{}}return result;
   }catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
  }
  async function updateRoom(c,row,record){
@@ -29,7 +30,7 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
   const x=await c.query(sql('UPDATE hm_match_rows_qa.rooms SET record=$1::jsonb,revision=revision+1 WHERE id=$2 AND revision=$3'),[JSON.stringify(record),row.id,row.revision]);
   if(x.rowCount!==1)throw Error('Room CAS conflict');
  }
- async function global(c,fn){
+ async function global(c,fn,finished){
   // Lock hierarchy: lobby -> rooms in ID order. Fast path never acquires lobby.
   const {rows:[lobby]}=await c.query(sql('SELECT waiting FROM hm_match_rows_qa.lobby WHERE id=1 FOR UPDATE'));
   const {rows}=await c.query(sql('SELECT id,record,revision FROM hm_match_rows_qa.rooms ORDER BY id FOR UPDATE'));
@@ -41,6 +42,7 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
   for(const [actor,room] of oldMembers)if(newMembers.get(actor)!==room)await c.query(sql('DELETE FROM hm_match_rows_qa.members WHERE actor=$1'),[actor]);
   for(const row of originalRows.values())if(!newRooms.has(row.id))await c.query(sql('DELETE FROM hm_match_rows_qa.rooms WHERE id=$1'),[row.id]);
   for(const [id,record] of newRooms){
+   if(record.state?.result&&!originalRows.get(id)?.record?.state?.result)finished.push(copy(record));
    if(originalRows.has(id))await updateRoom(c,originalRows.get(id),record);
    else await c.query(sql('INSERT INTO hm_match_rows_qa.rooms(id,record) VALUES($1,$2::jsonb)'),[id,JSON.stringify(record)]);
   }
@@ -51,7 +53,7 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
  }
  async function transact(fn,scope={}){
   if(scope.actor&&['GET /qa/hm/status','POST /qa/hm/command'].includes(scope.route)){
-   const fast=await transaction(async c=>{
+   const fast=await transaction(async (c,finished)=>{
     const {rows:[binding]}=await c.query(sql('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1'),[scope.actor]);
     if(!binding)return {found:false};
     const {rows:[row]}=await c.query(sql('SELECT id,record,revision FROM hm_match_rows_qa.rooms WHERE id=$1 FOR UPDATE'),[binding.room]);
@@ -66,12 +68,13 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
     const next=out.snapshot;
     if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length||next.history?.length)throw Error('Invalid scoped mutation');
     await updateRoom(c,{...row,record:before},next.rooms[0][1]);
+    if(!before.state?.result&&next.rooms[0][1].state?.result)finished.push(copy(next.rooms[0][1]));
     return {found:true,response:out.response};
    },scope.route==='POST /qa/hm/command');
    if(fast.found)return fast.response;
    // Fast transaction is fully released before taking the global lock.
   }
-  return transaction(c=>global(c,fn));
+  return transaction((c,finished)=>global(c,fn,finished));
  }
  const store=Object.freeze({transact});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }

@@ -7,7 +7,7 @@ const id=v=>typeof v==='string'&&/^[a-z0-9_-]{1,64}$/i.test(v);
 const rules={
  session_start:{sessionId:uuid},
  session_end:{sessionId:uuid,seconds:v=>integer(v,86400)},
- battle_end:{mode:enumOf('pve','pvp','friendly'),result:enumOf('win','loss','draw'),turns:v=>integer(v,10000),level:v=>integer(v,100)&&v>0,faction:enumOf('human','dwarf','elf','lizard')},
+ battle_end:{mode:enumOf('pve','pvp','friendly'),result:enumOf('win','loss','draw'),turns:v=>v===null||integer(v,10000),level:v=>integer(v,100)&&v>0,faction:enumOf('human','dwarf','elf','lizard')},
  level_up:{level:v=>integer(v,100)&&v>0},
  economy:{direction:enumOf('income','expense'),amount:v=>integer(v,Number.MAX_SAFE_INTEGER),reason:id},
  spell:{spell:id,mode:enumOf('pve','pvp','friendly')},
