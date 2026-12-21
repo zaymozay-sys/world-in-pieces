@@ -22,12 +22,21 @@ async function main(){
   // Switch only on the closed stage after the migration. Uses an isolated arena schema.
   // Never fall back from server-created heroes to offline/cloud/reviewed profiles.
   const online=process.env.HM_SERVER_HEROES==='1';
-  const store=online?await require('./hm-hero-store.cjs').openHeroStore(pool):null;
+  let observe=null,observeBattle=null;
+  if(online&&process.env.HM_ANALYTICS==='1'){
+   const version=process.env.HM_ANALYTICS_VERSION;
+   if(!version||version.length>32||!/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(version))throw Error('HM analytics version required');
+   const onError=code=>console.error(code);
+   const {nativeHero}=require('../../tools/hm-authoritative-card.cjs');
+   observe=require('./hm-analytics-observer.cjs').createObserver({pool,version,levelOf:xp=>nativeHero.levelOf(xp),onError});
+   observeBattle=require('./hm-analytics-battles.cjs').createBattleObserver({pool,version,onError});
+  }
+  const store=online?await require('./hm-hero-store.cjs').openHeroStore(pool,{observe}):null;
   const loadTrustedProfile=online?store.loadTrustedProfile:reviewedProfiles(readFileSync('/etc/wip-hm-network/reviewed.json','utf8'));
   const heroHandler=online?require('./hm-hero-http.cjs').createHeroHandler({
    store,identify:require('./hm-network-identity.cjs').identify,origin:'https://wipgame.ru'
   }):null;
-  const service=await startNetwork({pool,loadTrustedProfile,heroHandler});
+  const service=await startNetwork({pool,loadTrustedProfile,heroHandler,observeBattle});
   let stopping=false;
   async function stop(){
    if(stopping)return;
