@@ -8,7 +8,10 @@ function view(row){
  if(!Number.isSafeInteger(revision)||revision<1)throw Error('invalid-revision');
  return {revision,profile:row.profile,createdAt:row.created_at,updatedAt:row.updated_at};
 }
-async function openHeroStore(pool){
+
+// Optional observer: only committed, authoritative actions. Never block gameplay.
+function notify(observer,event){if(typeof observer!=='function')return;try{Promise.resolve(observer(event)).catch(()=>{})}catch{}}
+async function openHeroStore(pool,{observe=null}={}){
  const {rows:[db]}=await pool.query("SELECT current_database() AS db,current_user AS role,to_regclass('hm_hero_v1.characters') AS table_name");
  if(db?.db!=='hm_qa_test'||db.role!=='hm_qa_test'||!db.table_name)throw Error('HM stage hero migration required');
  async function load(account){
@@ -74,7 +77,9 @@ async function openHeroStore(pool){
    const profile=require('./hm-hero-actions.cjs').apply(row.profile,cmd);
    const {rows:[next]}=await c.query('UPDATE hm_hero_v1.characters SET profile=$2::jsonb,revision=revision+1,updated_at=now() WHERE account_id=$1 RETURNING '+fields,[account,JSON.stringify(profile)]);
    await c.query('INSERT INTO hm_hero_v1.operations(account_id,request_id,command,revision,coins_delta) VALUES($1,$2,$3::jsonb,$4,$5)',[...args,next.revision,profile.coins-row.profile.coins]);
-   await c.query('COMMIT');return {character:view(next)};
+   await c.query('COMMIT');
+   notify(observe,{account,requestId:cmd.requestId,kind:cmd.kind,before:{xp:row.profile.xp,coins:row.profile.coins},after:{xp:profile.xp,coins:profile.coins}});
+   return {character:view(next)};
   }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
  }
  // Only unranked friend invitations use campaign gear.
