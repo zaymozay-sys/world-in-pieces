@@ -95,6 +95,7 @@
   "tests/trophy204.test.js",
   "tests/lightcross205.test.js",
   "tests/i18n.test.js",
+  "tests/hm-production-contract.test.cjs",
   "tests/gems207.test.js",
   "tests/mastermedals207.test.js",
   "tests/moblevels239.test.js",

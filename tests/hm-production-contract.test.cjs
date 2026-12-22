@@ -1,0 +1,263 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const Module = require('node:module');
+const { spawnSync } = require('node:child_process');
+
+const root = path.join(__dirname, '..');
+const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+
+function loadLive() {
+  const original = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (request === 'pg') return { Pool: class Pool { on() {} } };
+    return original.apply(this, arguments);
+  };
+  try {
+    return require(path.join(root, 'ops/hm005/hm-live.cjs'));
+  } finally {
+    Module._load = original;
+  }
+}
+
+test('hm-live finish records match and both battle_end events, skips duplicates, tolerates missing character', async () => {
+  const live = loadLive();
+  const calls = [];
+  const client = {
+    async query(sql, params) {
+      calls.push([sql, params]);
+      if (sql.startsWith('INSERT INTO hm_arena.results')) return { rowCount: 1, rows: [] };
+      if (sql.startsWith('SELECT hm_arena.link_player')) return { rows: [{ id: params[0] === 'acc-left' ? 'char-left' : 'char-right' }] };
+      if (sql.startsWith('INSERT INTO hm_analytics.events')) return { rowCount: 1, rows: [] };
+      throw Error('unexpected SQL: ' + sql);
+    },
+  };
+  const record = {
+    matchId: 'hmqa-test-1', friendly: false,
+    players: { left: 'acc-left', right: 'acc-right' },
+    state: { result: { winner: 'left', reason: 'hp' }, fighters: { left: { level: 5, faction: 'elf' }, right: { level: 6, faction: 'dwarf' } } },
+  };
+  await live.finish(client, record);
+  assert.equal(calls.filter(c => c[0].startsWith('INSERT INTO hm_arena.results')).length, 1);
+  assert.deepEqual(calls[0][1].slice(0, 5), ['hmqa-test-1', 'acc-left', 'acc-right', 'left', false]);
+  const events = calls.filter(c => c[0].startsWith('INSERT INTO hm_analytics.events'));
+  assert.equal(events.length, 2);
+  const payloads = events.map(c => JSON.parse(c[1][1]));
+  assert.deepEqual(payloads.map(p => p.result), ['win', 'loss']);
+  assert.deepEqual(payloads.map(p => p.mode), ['pvp', 'pvp']);
+  assert.deepEqual(payloads.map(p => p.level), [5, 6]);
+  assert.ok(events.every(c => c[0].includes("'battle_end','server','hm005'")));
+
+  // Duplicate completion is a no-op.
+  calls.length = 0;
+  const duplicate = { async query(sql, params) { calls.push([sql, params]); return { rowCount: 0, rows: [] }; } };
+  await live.finish(duplicate, record);
+  assert.equal(calls.length, 1);
+
+  // A missing character must not roll back the stored match result.
+  calls.length = 0;
+  const missing = {
+    async query(sql, params) {
+      calls.push([sql, params]);
+      if (sql.startsWith('INSERT INTO hm_arena.results')) return { rowCount: 1, rows: [] };
+      if (sql.startsWith('SELECT hm_arena.link_player')) return { rows: [{ id: null }] };
+      throw Error('unexpected SQL: ' + sql);
+    },
+  };
+  await live.finish(missing, { ...record, friendly: true });
+  assert.equal(calls.filter(c => c[0].startsWith('INSERT INTO hm_analytics.events')).length, 0);
+});
+
+test('hm-live card accepts a clean profile and rejects in-battle or invalid profiles', () => {
+  const live = loadLive();
+  const { createHero } = require('../server/accounts/hm-hero-model.cjs');
+  assert.equal(live.card(null), null);
+  assert.equal(live.card({ battle: true }), null);
+  assert.equal(live.card({ name: '<script>', faction: 'human', gender: 'm', items: [] }), null);
+  const profile = createHero({ name: 'Герой', faction: 'human', gender: 'm' });
+  const card = live.card(profile);
+  assert.ok(card);
+  assert.equal(card.level, 1);
+  assert.equal(card.faction, 'human');
+});
+
+test('hm-analytics summary returns peak online and keeps real zeroes', async () => {
+  const { summary } = require('../ops/hm005/hm-analytics-summary.cjs');
+  const calls = [];
+  const row = {
+    dau: '3', wau: '5', mau: '9', sessions: '20', ended_sessions: '18', avg_seconds: '42.5',
+    battle_results: '11', wins: '6', losses: '5', draws: '0', save_errors: '0', reconnects: '0',
+  };
+  const pool = {
+    async query(sql, params) {
+      calls.push([sql, params]);
+      if (sql.includes('WITH e AS')) return { rows: [row] };
+      if (sql.includes('SELECT count(*) AS total')) return { rows: [{ total: '12', online: '4', players: '10', empty: '2', synced: new Date('2026-12-22T00:00:00Z') }] };
+      if (sql.includes('to_regclass')) return { rows: [{ present: true }] };
+      if (sql.includes('SELECT peak FROM hm_arena.online_peak')) return { rows: [{ peak: 7 }] };
+      throw Error('unexpected SQL: ' + sql);
+    },
+  };
+  const out = await summary(pool, { days: 7, includeStaff: true });
+  assert.equal(out.charactersTotal, 12);
+  assert.equal(out.onlineTotal, 4);
+  assert.equal(out.peakOnline, 7);
+  assert.equal(out.dau, 3);
+  assert.equal(out.wau, 5);
+  assert.equal(out.mau, 9);
+  assert.equal(out.sessions, 20);
+  assert.equal(out.endedSessions, 18);
+  assert.equal(out.averageSeconds, 42.5);
+  assert.equal(out.battleResults, 11);
+  assert.equal(out.wins, 6);
+  assert.equal(out.losses, 5);
+  assert.equal(out.draws, 0);
+  assert.equal(out.saveErrors, 0);
+  assert.equal(out.reconnects, 0);
+  assert.equal(out.days, 7);
+  assert.equal(out.includeStaff, true);
+  assert.equal(out.source, 'server');
+
+  const legacy = {
+    async query(sql) {
+      if (sql.includes('WITH e AS')) return { rows: [row] };
+      if (sql.includes('SELECT count(*) AS total')) return { rows: [{ total: '0', online: '0', players: '0', empty: '0', synced: null }] };
+      if (sql.includes('to_regclass')) return { rows: [{ present: false }] };
+      throw Error('unexpected SQL: ' + sql);
+    },
+  };
+  const old = await summary(legacy, {});
+  assert.equal(old.peakOnline, null);
+  assert.equal(old.days, 30);
+  await assert.rejects(() => summary(legacy, { days: 2 }), /invalid-filter/);
+});
+
+test('hm-analytics HTTP enforces read/manage permissions and routes commands', async () => {
+  const { createHandler } = require('../ops/hm005/hm-analytics-http.cjs');
+  const uuid = '11111111-1111-1111-1111-111111111111';
+  const calls = [];
+  const services = {
+    async summary(pool, opts) { calls.push(['summary', opts]); return { ok: true }; },
+    async trends() { return { points: [] }; },
+    async balance(pool, opts) { calls.push(['balance', opts]); return { factions: [] }; },
+    async listCharacters(pool, opts) { calls.push(['characters', opts]); return { characters: [], next: null }; },
+    async getCharacter(pool, id) { calls.push(['getCharacter', id]); return { id }; },
+    async change(pool, principal, id, cmd) { calls.push(['change', principal.id, id, cmd]); return { ok: true }; },
+  };
+  let principal = null;
+  let writeOk = true;
+  const handle = createHandler({
+    pool: {}, identify: async () => principal, verifyWrite: async () => writeOk, services,
+  });
+  const req = (method, p, body, rawBody) => ({ method, path: p, headers: {}, raw: rawBody !== undefined ? rawBody : body === undefined ? '' : JSON.stringify(body) });
+  assert.equal((await handle(req('GET', '/api/analytics/summary'))).status, 403);
+  principal = { id: uuid, canReadAnalytics: true, canManageAnalytics: false };
+  const ok = await handle(req('GET', '/api/analytics/summary?days=7&staff=1'));
+  assert.equal(ok.status, 200);
+  assert.deepEqual(calls.pop(), ['summary', { days: 7, includeStaff: true }]);
+  assert.equal((await handle(req('GET', '/api/analytics/players?after=bad'))).status, 400);
+  const dossier = await handle(req('GET', '/api/analytics/characters/' + uuid));
+  assert.equal(dossier.status, 200);
+  assert.deepEqual(calls.pop(), ['getCharacter', uuid]);
+  const denied = await handle(req('POST', '/api/analytics/characters/' + uuid, { kind: 'favorite_change', value: true }));
+  assert.equal(denied.status, 403);
+  principal = { id: uuid, canReadAnalytics: true, canManageAnalytics: true };
+  writeOk = false;
+  assert.equal((await handle(req('POST', '/api/analytics/characters/' + uuid, { kind: 'favorite_change', value: true }))).status, 403);
+  writeOk = true;
+  const changed = await handle(req('POST', '/api/analytics/characters/' + uuid, { kind: 'tags_change', value: ['beta', 'beta'] }));
+  assert.equal(changed.status, 200);
+  assert.deepEqual(calls.pop(), ['change', uuid, uuid, { kind: 'tags_change', value: ['beta', 'beta'] }]);
+  assert.equal((await handle(req('POST', '/api/analytics/characters/' + uuid, undefined, '{bad'))).status, 400);
+  assert.equal((await handle(req('GET', '/api/analytics/unknown'))).status, 404);
+});
+
+test('hm005 schema and admin contain the 3.0.2 peak/tags additions', () => {
+  const schema = read('ops/hm005/schema.sql');
+  assert.match(schema, /CREATE TABLE hm_arena\.online_peak/);
+  assert.match(schema, /INSERT INTO hm_arena\.online_peak/);
+  assert.match(schema, /GRANT SELECT ON hm_arena\.online,hm_arena\.results,hm_arena\.online_peak TO hm_analytics_app/);
+  assert.doesNotMatch(schema, /GRANT .*cloud_v1/i);
+  const admin = read('ops/hm005/admin.js');
+  for (const key of ['peakOnline', 'endedSessions', 'averageSeconds', 'battleResults', 'draws', 'reconnects', 'tags_change']) {
+    assert.ok(admin.includes(key), 'admin.js missing ' + key);
+  }
+  const backend = read('server/accounts/hm-analytics-admin.cjs');
+  assert.ok(backend.includes("kind==='tags_change'"));
+  const install004 = read('ops/hm004/install.sh');
+  assert.ok(install004.includes('H=/etc/systemd/system/hm-analytics.service.d'));
+  assert.ok(install004.includes('HC=$H/004.conf'));
+  assert.ok(install004.includes('Environment=HM_ANALYTICS_DB=wip_hm'));
+  assert.ok(install004.includes('Environment=HM_ANALYTICS_DB_USER=hm_analytics_app'));
+  assert.ok(install004.includes('systemctl show hm-analytics.service -p Environment --value'));
+  const rollback004 = read('ops/hm004/rollback.sh');
+  assert.ok(rollback004.includes('rm -f /etc/systemd/system/hm-analytics.service.d/004.conf'));
+  const install005 = read('ops/hm005/install.sh');
+  assert.ok(!install005.includes('hm-analytics.service.d/004.conf'));
+  const rollback005 = read('ops/hm005/rollback.sh');
+  assert.ok(!rollback005.includes('hm-analytics.service.d/004.conf'));
+  // Production analytics code must not fall back to hm_qa_test after 004.
+  assert.ok(read('ops/hm004/hm-analytics-service.cjs').includes("database:'wip_hm'"));
+  assert.ok(read('ops/hm004/hm-analytics-service.cjs').includes("user:'hm_analytics_app'"));
+});
+
+test('hm005 shell scripts parse and production client stays on the cloud/online endpoints', () => {
+  const bash = process.env.HM_BASH || 'bash';
+  for (const rel of ['ops/hm005/install.sh', 'ops/hm005/rollback.sh', 'ops/hm004/install.sh', 'ops/hm004/rollback.sh', 'ops/hm004/sync.sh']) {
+    const r = spawnSync(bash, ['-n', path.join(root, rel)], { encoding: 'utf8' });
+    if (r.error && r.error.code === 'ENOENT') return; // bash is optional on developer machines
+    assert.equal(r.status, 0, rel + ': ' + r.stderr);
+  }
+  const campaign = read('ops/hm005/campaign.js');
+  assert.ok(campaign.includes("const endpoint='/api/v1/save'"));
+  assert.ok(campaign.includes("const arena='/online/arena.html'"));
+  assert.ok(campaign.includes("window.HMCampaignStorage"));
+  assert.doesNotMatch(campaign, /hm_qa_test|qa\/hm\/campaign/);
+  const lobby = read('ops/hm005/hm-network-lobby.js');
+  assert.ok(lobby.includes("new URL('/online/arena.html'"));
+  const ui = read('ops/hm005/hm-network-lobby-ui.js');
+  assert.ok(ui.includes("location.replace('/online/battle.html#hm-arena')"));
+  const presence = read('ops/hm005/presence.js');
+  assert.ok(presence.includes("fetch('/qa/hm/hero'"));
+  assert.ok(presence.includes("zone"));
+});
+
+test('node package builder creates a complete, loadable 005 install tree', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hm005-package-test-'));
+  const out = path.join(tmp, 'build');
+  try {
+    const r = spawnSync(process.execPath, [path.join(root, 'ops/hm005/package.cjs'), root, out], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    for (const rel of [
+      'admin.js', 'schema.sql', 'install.sh', 'rollback.sh', 'service.conf',
+      'core/server/accounts/hm-live.cjs', 'core/server/accounts/hm-hero-model.cjs',
+      'core/tools/hm-authoritative-pg-rows.cjs', 'core/tools/hm-authoritative-matchmaking.cjs',
+      'core/tools/vendor/hm-core/protocol.cjs', 'core/js/balance.js',
+      'online/index.html', 'online/battle.html', 'online/arena.html',
+      'online/campaign.js', 'online/game.js', 'online/battle.js', 'online/screen.js', 'online/presence.js',
+      'online/hm-network-lobby.js', 'online/hm-network-lobby-ui.js', 'online/app.webmanifest',
+    ]) assert.ok(fs.existsSync(path.join(out, rel)), 'missing ' + rel);
+    assert.ok(read('ops/hm005/hm-live.cjs').includes('local('));
+    const index = fs.readFileSync(path.join(out, 'online/index.html'), 'utf8');
+    assert.ok(index.includes('/online/campaign.js?hm005'));
+    assert.ok(index.includes('/online/presence.js?hm005'));
+    assert.ok(!index.includes('Проверочный сетевой режим'));
+    assert.ok(!index.includes('id="hero-create"'));
+    const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
+    assert.ok(battle.includes('/online/screen.js'));
+    assert.ok(battle.includes('/online/presence.js?hm005'));
+    const game = fs.readFileSync(path.join(out, 'online/game.js'), 'utf8');
+    assert.ok(game.includes('/online/arena.html'));
+    assert.ok(!game.includes('unlockAll: true'));
+    assert.ok(!game.includes('testX10 ? 10 : 1'));
+    assert.ok(!game.includes('loadFailed = raw !== null;'));
+    // Core copies stay byte-identical to the repository; only the online build disables debug unlocks.
+    const coreBalance = fs.readFileSync(path.join(out, 'core/js/balance.js'), 'utf8');
+    assert.equal(coreBalance, read('js/balance.js'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
