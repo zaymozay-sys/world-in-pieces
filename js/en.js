@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Открыт вход в «Хрупкий мир Онлайн»: сохранение героя на сервере, арена с другими игроками, приглашение друга и история боёв.": "World in Pieces Online is open: server-side hero saves, arena battles with other players, friend invitations and battle history.",
+  "На страницах онлайн-версии работает полноэкранный режим на телефоне, а ходом боя и таймером управляет сервер.": "The online pages support fullscreen mode on phones, while the server controls battle turns and the timer.",
+  "В центре управления добавлены рекорд онлайна, завершённые сессии, результаты боёв, ничьи, переподключения и метки персонажей.": "The control centre now shows peak online, completed sessions, battle results, draws, reconnects and character tags.",
+  "Исправлены переводы в разделе «О разработчиках».": "Fixed translations in the Developers section.",
+  "Ссылка «Бой на арене» вынесена отдельно от примечания о тестовом режиме.": "The Arena Battle link is now separate from the test-mode note.",
   "Клятва {0}": "Vow {0}",
   "Руны отмечены": "Runes marked",
   "Клятва!": "Vow!",

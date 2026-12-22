@@ -1,4 +1,7 @@
 # HM network integration — deployment contract (not installed)
+> Historical staging contract for the 3.0.0 QA contour. The production 3.0.2 deployment
+> is described in `ops/hm005/README.md`, `docs/hm-analytics.md` and `docs/hm-3.0.2-state.md`;
+> do not apply this stage contract to the live `wip_hm` service.
 Base: 3.0.0, branch qa/hm-network-300. Existing core: qa/hm-private-duel.
 Do not deploy until the entrypoint injects verified profiles, persistent isolated
 storage and the compatible authoritative rules. Never use uploaded cloud saves

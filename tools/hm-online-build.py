@@ -1,4 +1,4 @@
-"""Build a separate staging client. Use the active 3.0.0 artwork at the same origin."""
+"""Build a separate staging client. Use the active artwork at the same origin."""
 import pathlib,re,sys,subprocess,concurrent.futures
 root=pathlib.Path(sys.argv[1])
 sha=sys.argv[2]
