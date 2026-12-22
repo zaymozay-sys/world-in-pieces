@@ -1,4 +1,10 @@
 # Хрупкий мир — Центр управления
+## Production panel (004/005, wip_hm)
+
+The first admin deployment (`ops/hm-analytics`) targets the isolated `hm_qa_test` database. Patch 004 moves the control panel to the production HM database `wip_hm` and keeps the previous `hm_analytics` schema as a backup. The original unit still contained `HM_ANALYTICS_DB=hm_qa_test`; `ops/hm004/install.sh` now installs a systemd drop-in (`/etc/systemd/system/hm-analytics.service.d/004.conf`) with `HM_ANALYTICS_DB=wip_hm` and `HM_ANALYTICS_DB_USER=hm_analytics_app`, verifies the effective environment before starting the service, and `ops/hm004/rollback.sh` removes it. `ops/hm004/hm-analytics-service.cjs` also connects to `wip_hm` explicitly, so panels installed before the drop-in existed continue to use the production database.
+
+Patch 005 (`ops/hm005`) adds the online arena, presence, peak online and battle events in `wip_hm`. The admin panel reads `hm_arena.online`, `hm_arena.results` and `hm_arena.online_peak`; `hm_analytics_app` receives only `SELECT` on those objects. The game role `hm_arena` cannot write to `cloud_v1` or read the full save payloads except through `hm_arena.cards`. Installation, backup and rollback rules are described in `ops/hm004/README.md` and `ops/hm005/README.md`.
+
 ## Foundation (3.0.2 development)
 Separate additive analytics schema; never replace campaign saves. One stable random analytics character ID per existing hero account. The account mapping is internal and must never be returned by the analytics API. The current game has one hero per account; revisit mapping before supporting multiple heroes.
 Roles player/tester/admin are analytical classifications only, never authentication or game privileges. Administrative access requires separately provisioned server-side authorization, individual accounts, strong authentication and audit. No shared password in source.

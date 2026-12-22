@@ -19,6 +19,8 @@ if [[ -f granted ]]; then
  runuser -u postgres -- psql -X -v ON_ERROR_STOP=1 -d wip_hm -c 'REVOKE CONNECT ON DATABASE wip_hm FROM hm_analytics_app'
 fi
 rm -f /etc/systemd/system/hm004-sync.{timer,service} /usr/local/sbin/hm004-sync
+rm -f /etc/systemd/system/hm-analytics.service.d/004.conf
+rmdir /etc/systemd/system/hm-analytics.service.d 2>/dev/null || true
 systemctl daemon-reload
 systemctl start hm-analytics.service
 mv ready restored

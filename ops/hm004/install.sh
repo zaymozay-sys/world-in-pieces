@@ -9,10 +9,12 @@ D=$(readlink -f /opt/hm-analytics/current)
 A=$D/server/accounts
 U=$D/admin-analytics
 N=/opt/wip-runtime/node24/bin/node
+H=/etc/systemd/system/hm-analytics.service.d
+HC=$H/004.conf
 ps(){ runuser -u postgres -- psql -XqAt -v ON_ERROR_STOP=1 "$@"; }
 app(){ runuser -u hm_analytics_app -- psql -XqAt -v ON_ERROR_STOP=1 wip_hm -c "$1"; }
 systemctl is-active --quiet hm-analytics
-for f in /etc/systemd/system/hm004-sync.{timer,service} /usr/local/sbin/hm004-sync; do [[ ! -e $f ]]; done
+for f in /etc/systemd/system/hm004-sync.{timer,service} /usr/local/sbin/hm004-sync "$HC"; do [[ ! -e $f ]]; done
 for f in hm-*.cjs; do "$N" --check "$f"; test -f "$A/$f"; done
 "$N" --check admin.js
 grep -q 'charactersTotal' "$U/admin.js"
@@ -31,6 +33,15 @@ pg_restore -l "$B/game.dump" >/dev/null
 touch "$B/ready"
 trap '[[ $BASH_SUBSHELL == 0 ]] || exit 1; trap - ERR; bash "$B/rollback.sh"; exit 1' ERR
 systemctl stop hm-analytics
+# The unit created for the isolated QA panel still points at hm_qa_test.
+# 004 moves the panel to wip_hm; keep the unit, service code and environment consistent.
+install -d -m755 "$H"
+cat > "$HC" <<'UNIT'
+[Service]
+Environment=HM_ANALYTICS_DB=wip_hm
+Environment=HM_ANALYTICS_DB_USER=hm_analytics_app
+UNIT
+chmod 644 "$HC"
 runuser -u postgres -- pg_dump -Fc -n hm_analytics hm_qa_test > "$B/panel.dump"
 pg_restore -l "$B/panel.dump" >/dev/null
 if [[ $(ps wip_hm -c "select has_database_privilege('hm_analytics_app','wip_hm','CONNECT')") == f ]]; then
@@ -81,6 +92,7 @@ WantedBy=timers.target
 UNIT
 chmod 644 /etc/systemd/system/hm004-sync.{service,timer}
 systemctl daemon-reload
+[[ $(systemctl show hm-analytics.service -p Environment --value) == *HM_ANALYTICS_DB=wip_hm* ]] || { echo 'Не применена настройка HM_ANALYTICS_DB=wip_hm.'; exit 1; }
 systemctl start hm004-sync.service
 app 'select count(*) from hm_analytics.latest'
 for f in hm-*.cjs; do install -m644 "$f" "$A/$f"; done
