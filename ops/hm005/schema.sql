@@ -25,6 +25,11 @@ CREATE TABLE hm_arena.presence(
  started timestamptz NOT NULL DEFAULT now(),seen timestamptz NOT NULL DEFAULT now(),
  sid uuid NOT NULL DEFAULT gen_random_uuid());
 CREATE INDEX presence_time ON hm_arena.presence(seen);
+CREATE TABLE hm_arena.online_peak(
+ id boolean PRIMARY KEY DEFAULT true CHECK(id),
+ peak integer NOT NULL DEFAULT 0 CHECK(peak>=0),
+ at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE hm_arena.results(
  match_id text PRIMARY KEY, a uuid NOT NULL,b uuid NOT NULL, winner text CHECK(winner IN ('left','right','draw')),
  friendly boolean NOT NULL, ended timestamptz NOT NULL DEFAULT now(),CHECK(a<>b));
@@ -57,6 +62,9 @@ BEGIN
  started=CASE WHEN p.seen<=now()-interval '60 seconds' THEN now() ELSE p.started END,
  sid=CASE WHEN p.seen<=now()-interval '60 seconds' THEN excluded.sid ELSE p.sid END
  RETURNING sid INTO s;
+ INSERT INTO hm_arena.online_peak(id,peak,at)
+ SELECT true,count(*),now() FROM hm_arena.presence WHERE seen>now()-interval '60 seconds'
+ ON CONFLICT(id) DO UPDATE SET peak=excluded.peak,at=excluded.at WHERE excluded.peak>online_peak.peak;
  IF cid IS NOT NULL THEN
   INSERT INTO hm_analytics.events(event_id,character_id,kind,source,game_version,data)
   VALUES(s,cid,'session_start','server','hm005',jsonb_build_object('sessionId',s)) ON CONFLICT DO NOTHING;
@@ -80,4 +88,4 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON hm_arena.rooms,hm_arena.members,hm_arena.lo
 GRANT SELECT,INSERT ON hm_arena.results TO hm_arena;
 GRANT USAGE ON SCHEMA hm_analytics TO hm_arena;
 GRANT INSERT ON hm_analytics.events TO hm_arena;
-GRANT SELECT ON hm_arena.online,hm_arena.results TO hm_analytics_app;
+GRANT SELECT ON hm_arena.online,hm_arena.results,hm_arena.online_peak TO hm_analytics_app;

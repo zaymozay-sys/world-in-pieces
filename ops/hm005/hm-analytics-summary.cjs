@@ -26,7 +26,11 @@ async function summary(pool,{days=30,includeStaff=false}={}){
  (SELECT count(*) FROM hm_analytics.players) AS players,
  (SELECT count(*) FROM hm_analytics.players p WHERE NOT EXISTS (SELECT 1 FROM hm_analytics.latest h WHERE h.account_id=p.account_id)) AS empty,
  (SELECT synced_at FROM hm_analytics.sync_clock) AS synced FROM hm_analytics.latest`);
+ // online_peak is added by the 005 release schema; older 005 installations without the table report null until migrated.
+ let peakOnline=null;
+ const {rows:[peakTable]}=await pool.query("SELECT to_regclass('hm_arena.online_peak') IS NOT NULL AS present");
+ if(peakTable?.present){const {rows:[peak]}=await pool.query('SELECT peak FROM hm_arena.online_peak WHERE id');peakOnline=peak?.peak==null?null:Number(peak.peak);}
  const n=k=>Number(r[k])||null;
- return {charactersTotal:Number(population.total),registeredTotal:population.synced?Number(population.players):null,withoutHero:population.synced?Number(population.empty):null,synced:population.synced,onlineTotal:Number(population.online),peakOnline:null,days,includeStaff,source:'server',roleBasis:'current',dau:n('dau'),wau:n('wau'),mau:n('mau'),sessions:n('sessions'),endedSessions:n('ended_sessions'),averageSeconds:r.avg_seconds==null?null:Number(r.avg_seconds),battleResults:n('battle_results'),wins:n('wins'),losses:n('losses'),draws:n('draws'),saveErrors:n('save_errors'),reconnects:n('reconnects')};
+ return {charactersTotal:Number(population.total),registeredTotal:population.synced?Number(population.players):null,withoutHero:population.synced?Number(population.empty):null,synced:population.synced,onlineTotal:Number(population.online),peakOnline,days,includeStaff,source:'server',roleBasis:'current',dau:n('dau'),wau:n('wau'),mau:n('mau'),sessions:n('sessions'),endedSessions:n('ended_sessions'),averageSeconds:r.avg_seconds==null?null:Number(r.avg_seconds),battleResults:n('battle_results'),wins:n('wins'),losses:n('losses'),draws:n('draws'),saveErrors:n('save_errors'),reconnects:n('reconnects')};
 }
 module.exports={summary};
