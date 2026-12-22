@@ -30,7 +30,7 @@ async function summary(pool,{days=30,includeStaff=false}={}){
  let peakOnline=null;
  const {rows:[peakTable]}=await pool.query("SELECT to_regclass('hm_arena.online_peak') IS NOT NULL AS present");
  if(peakTable?.present){const {rows:[peak]}=await pool.query('SELECT peak FROM hm_arena.online_peak WHERE id');peakOnline=peak?.peak==null?null:Number(peak.peak);}
- const n=k=>Number(r[k])||null;
+ const n=k=>r[k]==null?null:Number.isFinite(Number(r[k]))?Number(r[k]):null;
  return {charactersTotal:Number(population.total),registeredTotal:population.synced?Number(population.players):null,withoutHero:population.synced?Number(population.empty):null,synced:population.synced,onlineTotal:Number(population.online),peakOnline,days,includeStaff,source:'server',roleBasis:'current',dau:n('dau'),wau:n('wau'),mau:n('mau'),sessions:n('sessions'),endedSessions:n('ended_sessions'),averageSeconds:r.avg_seconds==null?null:Number(r.avg_seconds),battleResults:n('battle_results'),wins:n('wins'),losses:n('losses'),draws:n('draws'),saveErrors:n('save_errors'),reconnects:n('reconnects')};
 }
 module.exports={summary};

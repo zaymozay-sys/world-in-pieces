@@ -4,6 +4,13 @@ const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=req
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tacticalStores=new WeakMap();
 const tacticalStoreMatches=(store,profile)=>tacticalStores.get(store)===profile;
+// Installed package: ../server/accounts/hm-live.cjs; repository checkout: ../hm-live.cjs.
+function loadLive(){
+ for(const file of [path.join(__dirname,'../server/accounts/hm-live.cjs'),path.join(__dirname,'../hm-live.cjs')]){
+  if(fs.existsSync(file))return require(file);
+ }
+ throw Error('hm-live module not found');
+}
 async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,serverHeroes=false,observeBattle=null}={}){
  if(testCommitHook!==null&&(!tacticalProfile||typeof testCommitHook!=='function'))throw Error('Tactical crash fixture only');
  if(tacticalProfile!==null&&!['flat','progress'].includes(tacticalProfile))throw Error('Unsupported QA rule profile');
@@ -22,7 +29,7 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
   const c=await pool.connect();
   try{
    await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'");await c.query("SET LOCAL statement_timeout='10s'");await c.query("SET LOCAL idle_in_transaction_session_timeout='15s'");
-   const result=await fn(c,finished);for(const r of finished)await require('../server/accounts/hm-live.cjs').finish(c,r);if(command&&testCommitHook)await testCommitHook('before');await c.query('COMMIT');if(command&&testCommitHook)await testCommitHook('after');if(typeof observeBattle==='function')for(const r of finished){try{Promise.resolve(observeBattle(r)).catch(()=>{})}catch{}}return result;
+   const result=await fn(c,finished);const live=finished.length?loadLive():null;for(const r of finished)await live.finish(c,r);if(command&&testCommitHook)await testCommitHook('before');await c.query('COMMIT');if(command&&testCommitHook)await testCommitHook('after');if(typeof observeBattle==='function')for(const r of finished){try{Promise.resolve(observeBattle(r)).catch(()=>{})}catch{}}return result;
   }catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
  }
  async function updateRoom(c,row,record){

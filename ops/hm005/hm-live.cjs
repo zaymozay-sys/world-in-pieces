@@ -1,8 +1,18 @@
 'use strict';
+const fs=require('node:fs'),path=require('node:path');
 const {Pool}=require('pg');
-const {identify}=require('./hm-network-identity.cjs');
-const {createHTTP}=require('./hm-network-http.cjs');
-const {identity,battleProfile}=require('./hm-hero-model.cjs');
+// The production package keeps these modules next to hm-live.cjs under core/server/accounts;
+// in the repository checkout they live in server/accounts.
+function local(name){
+ for(const base of [__dirname,path.join(__dirname,'../../server/accounts')]){
+  const file=path.join(base,name);
+  if(fs.existsSync(file))return require(file);
+ }
+ throw Error('Missing module '+name);
+}
+const {identify}=local('hm-network-identity.cjs');
+const {createHTTP}=local('hm-network-http.cjs');
+const {identity,battleProfile}=local('hm-hero-model.cjs');
 const {nativeHero:H,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
 const {openMatchRowsQA}=require('../../tools/hm-authoritative-pg-rows.cjs');
 const {createMatchmakingQA}=require('../../tools/hm-authoritative-matchmaking.cjs');
@@ -14,8 +24,10 @@ async function finish(c,r){
  if(!inserted.rowCount)return;
  for(const side of ['left','right']){
   const f=r.state.fighters[side];
+  const {rows:[linked]}=await c.query('SELECT hm_arena.link_player($1) AS id',[r.players[side]]);
+  if(!linked?.id)continue;
   const data={mode:r.friendly?'friendly':'pvp',result:w==='draw'?'draw':w===side?'win':'loss',turns:null,level:f.level,faction:f.faction};
-  await c.query("INSERT INTO hm_analytics.events(event_id,character_id,kind,source,game_version,data) VALUES(gen_random_uuid(),hm_arena.link_player($1),'battle_end','server','hm005',$2::jsonb)",[r.players[side],JSON.stringify(data)]);
+  await c.query("INSERT INTO hm_analytics.events(event_id,character_id,kind,source,game_version,data) VALUES(gen_random_uuid(),$1,'battle_end','server','hm005',$2::jsonb)",[linked.id,JSON.stringify(data)]);
  }
 }
 function card(d){
@@ -48,7 +60,8 @@ async function main(){
    return reply(200,{ok:true});
   }
   const row=await load(id);
-  return reply(200,{character:row?{profile:{name:row.campaign.name},revision:row.revision}:null});
+  const campaign=row?.campaign;
+  return reply(200,{character:campaign&&typeof campaign==='object'?{profile:{name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null});
  }
  const server=createHTTP(match,{origin,heroHandler});
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
