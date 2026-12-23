@@ -28,7 +28,7 @@ function createHandler({pool,identify,verifyWrite,services}){
   const {rows}=await pool.query(`SELECT p.public_id AS id,p.first_session,h.saved_at,h.revision,
   h.campaign->>'name' AS name,a.role,a.character_id FROM hm_analytics.players p
   LEFT JOIN hm_analytics.latest h USING(account_id)
-  LEFT JOIN hm_analytics.characters a ON a.account_id=h.account_id::text
+  LEFT JOIN hm_analytics.characters a ON a.account_id=p.account_id::text
   WHERE ($1::uuid IS NULL OR p.public_id>$1) ORDER BY p.public_id LIMIT 51`,[after||null]);
   return reply(200,{players:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
  }

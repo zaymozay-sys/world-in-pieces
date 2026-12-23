@@ -88,7 +88,7 @@
    const logout=el('button','Выйти на этом устройстве');
    logout.type='button';
    logout.style.cssText='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:8px 12px;margin:10px 0 0';
-   logout.onclick=()=>run(async()=>{await account.logout();location.replace('/online/arena.html#start');});
+   logout.onclick=()=>run(async()=>{await account.logout();try{sessionStorage.removeItem('hm-arena-auth-pending-v1')}catch{}location.replace('/online/arena.html#start');});
    content.append(logout);
    status.textContent='';
   }

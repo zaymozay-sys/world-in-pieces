@@ -298,7 +298,7 @@ test('online UI wiring keeps consent unchecked, uses the shared client and prese
   const prodUi = read('ops/hm005/hm-network-lobby-ui.js');
   assert.ok(repoUi.includes('form.hidden=heroReady'));
   assert.ok(prodUi.includes('form.hidden=true'));
-  assert.ok(repoUi.includes("location.replace('/#hm-arena')"));
+  assert.ok(repoUi.includes("location.replace('/online/battle.html#hm-arena')"));
   assert.ok(prodUi.includes("location.replace('/online/battle.html#hm-arena')"));
 
   const accountUi = read('js/hm-online-account.js');
@@ -382,8 +382,9 @@ test('online accounts installer adds the /api/v1/ route and validates server uni
 
 test('HM admin exposes no-character wip_auth accounts without email or direct auth DB access', () => {
   const sync = read('ops/hm004/sync.sh');
-  assert.ok(sync.includes("FROM identity_v1.sessions WHERE game='hm' GROUP BY account_id"));
+  assert.ok(sync.includes("FROM identity_v1.accounts a LEFT JOIN identity_v1.sessions s ON s.account_id=a.id AND s.game='hm' GROUP BY a.id"));
   assert.ok(sync.includes('INSERT INTO hm_analytics.players(account_id,first_session)'));
+  assert.ok(sync.includes('WHERE players.first_session IS NULL OR (excluded.first_session IS NOT NULL AND players.first_session>excluded.first_session)'));
   assert.doesNotMatch(sync, /revoked_at|expires_at/);
   const schema = read('ops/hm004/schema.sql');
   assert.match(schema, /GRANT SELECT ON hm_analytics\.latest,hm_analytics\.players,hm_analytics\.sync_clock,hm_analytics\.admin_users,hm_analytics\.events TO hm_analytics_app/);
@@ -396,11 +397,17 @@ test('HM admin exposes no-character wip_auth accounts without email or direct au
     const route = httpSource.slice(start, end);
     assert.ok(route.includes('p.public_id AS id'));
     assert.ok(route.includes('LEFT JOIN hm_analytics.latest'));
-    assert.ok(route.includes('LEFT JOIN hm_analytics.characters'));
+    assert.ok(route.includes('LEFT JOIN hm_analytics.characters a ON a.account_id=p.account_id::text'));
+    assert.doesNotMatch(route, /h\.account_id::text/);
     assert.doesNotMatch(route, /email/i);
     assert.doesNotMatch(route, /SELECT\s+p\.account_id|h\.account_id\s+AS/i);
   }
-  const admin = read('ops/hm004/admin.js');
-  assert.ok(admin.includes("playersTab"));
-  assert.ok(admin.includes("x.character_id"));
+  for (const rel of ['ops/hm004/admin.js', 'ops/hm005/admin.js']) {
+    const admin = read(rel);
+    assert.ok(admin.includes("playersTab"));
+    assert.ok(admin.includes("x.character_id"));
+    assert.ok(admin.includes('Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения.'));
+    assert.ok(admin.includes("registeredTotal:'Зарегистрировано аккаунтов ХМ'"));
+    assert.ok(admin.includes('Без персонажа'));
+  }
 });

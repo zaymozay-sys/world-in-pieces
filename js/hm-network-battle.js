@@ -3,7 +3,7 @@
 // playerMove or other offline reducers for a server snapshot.
 function startHMArena(){
  const api=HMNetworkLobby.create(), b=MAIN_BATTLE, el=id=>document.getElementById(id);
- const lobby=()=>location.replace('/network-lobby.html#return');
+ const lobby=()=>location.replace('/online/arena.html#return');
  const status=el('status'), board=el('board'), bar=el('spellbar');
  let session,view,sending=false,aim=null,first=null,down=null,dir=1;
  let serverClock=null;

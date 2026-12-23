@@ -1,9 +1,10 @@
 (async()=>{
 'use strict';
-const endpoint='/qa/hm/campaign',arena='/online/arena.html',key='gem-match-profile-v2';
+const endpoint='/api/v1/save',arena='/online/arena.html',key='gem-match-profile-v2';
 const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
+let inBattle=false;
 let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;
 let journalKey,requestBody,releaseLock;
 async function lockAccount(){
@@ -14,7 +15,7 @@ async function lockAccount(){
   }).catch(reject);
  });
 }
-const journalPrefix='hm-online-pending-v1:';
+const journalPrefix='hm-cloud-v1:';
 function persist(){
  try{
   if(!active&&!pending){if(journalKey)localStorage.removeItem(journalKey);return}
@@ -34,16 +35,20 @@ function stop(text){
  dialog.oncancel=e=>e.preventDefault();document.body.append(dialog);dialog.showModal();
 }
 async function read(){
- const r=await fetch(endpoint,{cache:'no-store'});
- if(r.status===401){location.replace(arena+'#start');return}
+ const r=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(r.status===401){if(account!==undefined)return stop('Сессия завершена. Войдите снова.');location.replace(arena+'#start');return}
  if(!r.ok)throw Error();
  const {save,account:owner}=await r.json();
  if(typeof owner!=='string'||!owner)throw Error('missing-account');
  if(account!==undefined&&owner!==account){stop('Аккаунт изменился. Откройте игру заново.');return}
  account=owner;
- if(!save)return {version:null,data:null};
- if(!save.version||!save.data||!Array.isArray(save.data.items)||!save.data.faction)throw Error();
- return save;
+ if(save===null)return {version:null,data:null};if(!save)throw Error();
+ if(!Number.isSafeInteger(save.revision)||save.revision<1||!Array.isArray(save.profile?.items)||!save.profile.faction)throw Error();
+ return {version:save.revision,data:save.profile};
+}
+function committed(rev){
+ version=rev;active=null;requestBody=null;dirty=!!pending;persist();
+ badge.textContent=dirty?'Сохранение…':'⚔ Арена · ✓';return drain();
 }
 async function drain(){
  if(halted||active||!pending)return;
@@ -53,17 +58,31 @@ async function drain(){
  persist();
  return send(body);
 }
+function canonical(v){
+ if(Array.isArray(v))return v.map(canonical);
+ if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
+ return v;
+}
 async function send(body){
+ const job=JSON.parse(body),expected=job.version??0;
+ const wire=JSON.stringify({account:job.account,expected,profile:job.data});
  for(let retry=0;!halted;retry++){
   try{
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
-   if(r.status===409){const error=await r.json();return stop(error.reason==='account-changed'?'Аккаунт изменился. Откройте игру заново.':'На сервере уже есть более новое сохранение.');}
+   const r=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:wire,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
+   if(r.status===409){
+    const remote=await read();
+    if(!remote||halted)return;
+    if(remote.version===expected+1&&JSON.stringify(canonical(remote.data))===JSON.stringify(canonical(job.data)))return committed(remote.version);
+    if(journalKey){
+     try{const backup=localStorage.getItem(journalKey);if(backup){localStorage.setItem('hm-conflict:'+crypto.randomUUID(),backup);localStorage.removeItem(journalKey)}}catch{}
+    }
+    return stop('Прогресс изменился на другом устройстве. Серверная версия сохранена. Локальные изменения не применены.');
+   }
    if(r.status===401){persist();return stop('Требуется повторный вход. Несохранённый прогресс сохранён в резервной копии, если браузер разрешил запись.');}
-   if(r.status===400||r.status===413||r.status===403||r.status===415)return stop('Сервер отклонил сохранение.');
+   if(r.status===422||r.status===400||r.status===413||r.status===403||r.status===415)return stop('Сервер отклонил сохранение.');
    if(!r.ok)throw Error();
-   const next=await r.json();if(!next.version)throw Error();
-   version=next.version;active=null;requestBody=null;dirty=!!pending;persist();badge.textContent=dirty?'Сохранение…':'⚔ С другом · ✓';
-   return drain();
+   const next=await r.json();if(next.account!==account||next.revision!==expected+1)return stop('Не удалось подтвердить ревизию.');
+   return committed(next.revision);
   }catch{
    badge.textContent='Не сохранено · повтор…';
    await delay(Math.min(8000,800*(retry+1)));
@@ -72,9 +91,10 @@ async function send(body){
 }
 window.addEventListener('beforeunload',e=>{if(dirty||active||pending){e.preventDefault();e.returnValue=''}});
 badge.textContent='Загрузка героя…';
-badge.onclick=()=>{if(started&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else location.href=arena}};
+badge.onclick=()=>{if(started&&!inBattle&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else {let invite;try{invite=sessionStorage.getItem('hm007-invite')}catch{} location.href=arena+(/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:'')}}};
 try{
  const save=await read();if(!save)return;
+ if(Object.keys(localStorage).some(k=>k.startsWith('hm-online-pending-v1:'+account+':')))return stop('Осталась несохранённая сессия старой версии. Требуется сверка до входа.');
  const exclusive=await lockAccount();
  if(navigator.locks&&!exclusive)return stop('Игра уже открыта в другой вкладке. Закройте её и обновите страницу.');
  version=save.version;snapshot=save.data?JSON.stringify(save.data):null;
@@ -114,17 +134,18 @@ try{
    let d;try{d=JSON.parse(v)}catch{return stop('Ошибка сериализации персонажа.')}
    if(!d||typeof d!=='object'||!Array.isArray(d.items))return stop('Повреждены данные героя.');
    snapshot=v;
+   inBattle=!!(d.battle||d.activeBattle||d.ticket);if(inBattle)return;
    if(!version&&(!d.name||!d.gender||!d.faction))return;
    dirty=true;
    pending=v;persist();drain();
   }
  };
  const refresh=async()=>{
-  if(document.hidden||active||pending||dirty||halted)return;
+  if(inBattle||document.hidden||active||pending||dirty||halted)return;
   const prior=version;
-  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!halted&&newer.version!==version)location.reload()}catch{}
+  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!inBattle&&!halted&&newer.version!==version)location.reload()}catch{}
  };
- window.addEventListener('focus',refresh);
+ setInterval(refresh,30000);window.addEventListener('focus',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('online',refresh);
@@ -134,8 +155,8 @@ try{
   badge.style.cssText='display:block!important;white-space:nowrap';
   badge.className='mt-head';tools.prepend(badge);
  }
- if(!active&&!dirty)badge.textContent=version?'⚔ С другом · ✓':'⚔ С другом'},{once:true});
- const script=document.createElement('script');script.src='/online/game.js';
+ if(!active&&!dirty)badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'},{once:true});
+ const script=document.createElement('script');script.src='/online/game.js?hm007';
  window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);

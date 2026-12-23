@@ -97,6 +97,7 @@
   "tests/i18n.test.js",
   "tests/hm-production-contract.test.cjs",
   "tests/hm-accounts-stage1.test.cjs",
+  "tests/hm-accounts-stage2.test.cjs",
   "tests/gems207.test.js",
   "tests/mastermedals207.test.js",
   "tests/moblevels239.test.js",

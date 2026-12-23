@@ -6,13 +6,31 @@ on:
       - 'js/hm-account-client.js'
       - 'js/hm-online-account.js'
       - 'js/hm-network-lobby-ui.js'
+      - 'js/hm-campaign.js'
+      - 'js/hm-network-lobby.js'
+      - 'js/hm-network-battle.js'
+      - 'js/boot.js'
+      - 'js/en.js'
+      - 'js/screens.js'
       - 'ops/hm005/hm-network-lobby-ui.js'
+      - 'ops/hm005/campaign.js'
+      - 'ops/hm005/package.cjs'
+      - 'ops/hm005/package.py'
+      - 'ops/hm005/install.sh'
+      - 'ops/hm004/sync.sh'
+      - 'ops/hm004/hm-analytics-http.cjs'
+      - 'ops/hm005/hm-analytics-http.cjs'
+      - 'ops/hm004/admin.js'
+      - 'ops/hm005/admin.js'
       - 'network-lobby.html'
+      - 'tools/hm-online-build.py'
       - 'ops/accounts-install.py'
       - 'ops/online-accounts-install.cjs'
       - 'ops/accounts-consent-v1.sql'
       - 'ops/database-v1.sh'
       - 'tests/hm-accounts-stage1.test.cjs'
+      - 'tests/hm-accounts-stage2.test.cjs'
+      - 'tests/hm-production-contract.test.cjs'
       - '.github/workflows/accounts-stage.yml'
 permissions:
   contents: read
@@ -40,7 +58,7 @@ jobs:
           path: upstream
           ref: f0856afb33fdc06596e7a9174c5725818c4c2168
       - name: Cloud synchronization unit tests
-        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs tests/hm-accounts-stage1.test.cjs
+        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs tests/hm-accounts-stage1.test.cjs tests/hm-accounts-stage2.test.cjs tests/hm-production-contract.test.cjs
       - name: Prepare disposable game hosts
         run: |
           sudo apt-get update -qq

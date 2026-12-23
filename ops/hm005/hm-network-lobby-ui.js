@@ -1,11 +1,22 @@
 (function(){
 'use strict';
+if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+const inviteKey='hm007-invite';
 const code=new URLSearchParams(location.hash.slice(1)).get('invite');
+if(/^[a-f0-9]{32}$/.test(code||'')){try{sessionStorage.setItem(inviteKey,code)}catch{}}
+const returnLink=el('return-game');
+let missingMessage='';
 const login=el('login'),again=el('rematch');
 let currentMatch=null,expired=false;
 let heroReady=false,challenge=null,consentVersion=null;
 const signout=el('signout');
+const pendingKey='hm-arena-auth-pending-v1';
+let pending=null;
+try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
+if(!pending||typeof pending.challenge!=='string'||!pending.challenge||typeof pending.email!=='string'||!pending.email||!Number.isFinite(pending.at)||Date.now()-pending.at>900000)pending=null;
+function remember(value){pending=value;try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey)}catch{}}
+function restore(){if(pending){el('email').value=pending.email;step(pending.challenge);el('status').textContent='Введите ранее полученный код из письма.';}}
 async function refreshConsent(){
  try{
   const status=await account.status();
@@ -21,19 +32,23 @@ function step(value){
  el('code').required=!!value;el('code').value='';
  el('send').textContent=value?'Войти':'Получить код';
 }
-el('reset').onclick=()=>step(null);
+el('reset').onclick=()=>{remember(null);step(null);};
+restore();
 login.onsubmit=async e=>{
  e.preventDefault();if(busy)return;busy=true;login.inert=true;
  try{
   if(!consentVersion)await refreshConsent();
   if(!challenge){
-   const data=await account.request(el('email').value.trim());
+   const email=el('email').value.trim();
+   const data=await account.request(email);
    if(typeof data.challenge!=='string'||!data.challenge)throw Error('network');
+   remember({challenge:data.challenge,email,at:Date.now()});
    step(data.challenge);el('status').textContent='Введите код из письма.';el('code').focus();
   }else{
    if(consentVersion&&!el('consent').checked){el('status').textContent=HMAccountClient.mapError({code:'consent_required'},{stage:'verify'});return;}
    const consent=consentVersion?HMAccountClient.consentPayload(consentVersion,true):undefined;
    await account.verify(challenge,el('code').value.trim(),consent);
+   remember(null);
    location.reload();
   }
  }catch(e){
@@ -44,18 +59,27 @@ login.onsubmit=async e=>{
 };
 signout.onclick=async()=>{
  if(busy)return;busy=true;
- try{await account.logout();location.reload();}
+ try{await account.logout();remember(null);location.reload();}
  catch(e){
-  if(e.status===401){location.reload();return;}
+  if(e.status===401){remember(null);location.reload();return;}
   el('status').textContent=HMAccountClient.mapError(e,{stage:'verify'});
  }finally{busy=false;}
 };
 const form=el('hero-create');
 async function refreshHero(){
  const data=await api.hero();
+ remember(null);
  if(location.hash==='#start'){location.replace('/online/');return false}
  signout.hidden=false;login.hidden=true;heroReady=!!data.character;
  form.hidden=true;
+ if(!heroReady){
+  const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
+  const payload=await cloud.json();
+  if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';returnLink.textContent='Открыть игру и создать героя';}
+  else if(payload.save?.profile){missingMessage='Сохранение найдено (ревизия '+payload.save.revision+'), но арена не видит героя. Прогресс не изменён.';returnLink.textContent='Открыть сохранённую игру';}
+  else throw Error('cloud-unavailable');
+ }else{returnLink.textContent='Вернуться в игру';}
  el('hero-summary').hidden=!heroReady;
  el('hero-summary').textContent=heroReady?data.character.profile.name:'';
  return heroReady;
@@ -86,32 +110,31 @@ async function run(fn){
  if(busy)return;
  busy=true;
  for(const button of document.querySelectorAll('button'))button.disabled=true;
- try{if((!heroReady||fn===api.status)&&!await refreshHero()){el('actions').hidden=true;el('status').textContent='Вернитесь в игру, создайте персонажа и дождитесь сохранения.';login.hidden=true;return;}render(await fn());}catch(e){
+ try{if((!heroReady||fn===api.status)&&!await refreshHero()){el('actions').hidden=true;el('status').textContent=missingMessage||'Серверный профиль пока недоступен.';login.hidden=true;return;}render(await fn());}catch(e){
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
-  step(null);state='';currentMatch=null;expired=false;
+  if(!challenge)restore();state='';currentMatch=null;expired=false;
   search=false;login.hidden=false;signout.hidden=true;form.hidden=true;heroReady=false;el('hero-summary').hidden=true;el('hero-summary').textContent='';
   for(const id of ['actions','linkbox','leave','rematch','resume'])el(id).hidden=true;
   el('link').value='';
  }
- el('status').textContent=e.status===401?'Войдите по почте, чтобы продолжить.':errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
+ el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
  }finally{busy=false;for(const button of document.querySelectorAll('button'))button.disabled=false;}
 }
 async function queue(){lastQueue=Date.now();return api.queue();}
 el('queue').onclick=()=>{search=true;run(queue);};
 el('invite').onclick=()=>{search=false;run(api.invite);};
-el('accept').onclick=()=>{search=false;run(()=>api.accept(code));};
+el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.accept(code);try{sessionStorage.removeItem(inviteKey)}catch{}return result;});};
 again.onclick=()=>run(()=>api.rematch(currentMatch));
 el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';history.replaceState(null,'',location.pathname);return data;});};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
 form.onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;const button=form.querySelector('button');button.disabled=true;try{await api.createHero(Object.fromEntries(new FormData(form)));}catch(e){el('status').textContent=e.message==='invalid-hero'?'Проверьте имя героя.':'Не удалось создать героя.';return;}finally{busy=false;button.disabled=false;}run(api.status);};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status);});
-const sync=()=>{if(!busy&&!document.hidden)run(api.status)};
+const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status)};
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
 run(api.status);
 setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
 })();
-

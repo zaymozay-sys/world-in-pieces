@@ -31,9 +31,15 @@ web /online/campaign.js | cmp - "$W/campaign.js"
 [[ $(curl --resolve wipgame.ru:443:127.0.0.1 -sS -o /dev/null -w '%{http_code}' --max-time 10 https://wipgame.ru/api/v1/save) == 401 ]]
 for f in *.cjs admin.js online/{campaign,game,battle,hm-account-client,hm-online-account}.js core/server/accounts/hm-live.cjs;do "$N" --check "$f";done
 grep -q 'id="consent"' online/arena.html
+grep -q 'id="return-game"' online/arena.html
 grep -q '/online/hm-account-client.js' online/arena.html
 grep -q '/online/hm-account-client.js' online/index.html
 grep -q '/online/hm-online-account.js' online/index.html
+grep -q 'hm-arena-auth-pending-v1' online/hm-network-lobby-ui.js
+grep -q 'hm007-invite' online/hm-network-lobby-ui.js
+grep -q 'hm007-invite' online/campaign.js
+grep -q 'hm-network-lobby-ui.js?hm007' online/arena.html
+grep -q 'campaign.js?hm007' online/index.html
 B=$(mktemp -d /root/hm005.XXXXXXXX)
 echo "Резервная копия. Откат командой bash $B/rollback.sh"
 echo "$W" > "$B/webpath"
@@ -87,5 +93,6 @@ touch "$B/swapped"
 web /online/presence.js | cmp - online/presence.js
 web /online/hm-account-client.js | cmp - online/hm-account-client.js
 web /online/hm-online-account.js | cmp - online/hm-online-account.js
+web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js
 trap - ERR
 echo "HM 005 установлен. https://wipgame.ru/online/  Откат: bash $B/rollback.sh"

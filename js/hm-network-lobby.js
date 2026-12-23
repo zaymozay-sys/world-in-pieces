@@ -23,7 +23,7 @@
       command:cmd=>request('command',cmd),
       rematch:matchId=>request('rematch',{matchId}),
       history:()=>request('history'),
-      invitationURL:code=>{if(!/^[a-f0-9]{32}$/.test(code))throw new Error('invalid-invite');const url=new URL('/network-lobby.html',root.location.origin);url.hash='invite='+code;return url.href;}
+      invitationURL:code=>{if(!/^[a-f0-9]{32}$/.test(code))throw new Error('invalid-invite');const url=new URL('/online/arena.html',root.location.origin);url.hash='invite='+code;return url.href;}
     });
   }
   root.HMNetworkLobby=Object.freeze({create});
