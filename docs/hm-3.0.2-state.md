@@ -1,10 +1,38 @@
 # Состояние разработки: релиз 3.0.2 (кандидат)
 
-Дата обновления: 22.12.2026.
+Дата обновления: 23.12.2026.
 Ветка: `integration/hm-3.0.2` (создана от `origin/fix/hm-live-revision-audit` @ `5dba5e4`).
 `main` не изменялся и не сливался с интеграционной веткой.
 
-## Что уже сделано
+## Этап 1: аккаунты, wip_auth и `/online/` (выполнен в рабочем дереве/коммите этапа)
+
+Подробный разбор, порядок установки и обязательные проверки на VPS — в
+`docs/hm-accounts-3.0.2.md`.
+
+- **Единая база аккаунтов.** `wip_auth` остаётся единственной базой входа; добавлена только
+  добавочная таблица `identity_v1.consents` (`ops/database-v1.sh`, `ops/accounts-consent-v1.sql`).
+  Автослияния, удаления аккаунтов и изменений `cloud_v1.saves` нет.
+- **Согласие выключено по умолчанию.** `WIP_CONSENT_VERSION` действует только вместе с
+  `WIP_LOGIN=1`; без настроенной версии OTP-вход работает по-старому. При включённой версии
+  `verify` без `consent:{accepted:true,version}` возвращает `400 consent_required`, не погашая код;
+  согласие хранится с уникальностью `(account_id, kind, version)`.
+- **Выход и сессии.** Добавлен `POST /api/v1/logout` с проверкой Origin, отзывом сессии и очисткой
+  `__Host-wip`; `/api/v1/status` сообщает `consentVersion` только когда он включён; `/api/v1/devices`
+  отдаёт владельцу сессии последнюю версию согласия.
+- **Клиент и UI.** Добавлены общий `js/hm-account-client.js` и диалог «Аккаунт»
+  `js/hm-online-account.js` (устройства, отзыв, выход, согласие). `network-lobby.html`,
+  `js/hm-network-lobby-ui.js` и `ops/hm005/hm-network-lobby-ui.js` переведены на общий клиент и
+  серверный logout; различие production-переопределений сохранено (`form.hidden=true`, путь боя).
+- **Сборка и установка.** `ops/hm005/package.cjs` и `tools/hm-online-build.py` включают новые файлы и
+  переписывают ссылки на общий клиент аккаунтов на `/online/`. `ops/hm005/install.sh` проверяет
+  новые файлы и разметку согласия. Новый `ops/online-accounts-install.cjs` обновляет backend
+  `/opt/wip-accounts-1` и сокеты `wip-id-*`/`wip-api-*` без привязки к старым релизам
+  `2.9.8`/`1.1.3`, сохраняет drop-in и при ошибке восстанавливает файлы из резервной копии.
+- **Админка 004.** Контрактные проверки подтверждают: `hm004/sync.sh` импортирует все HM-сессии
+  (включая аккаунты без персонажа), `/api/analytics/players` не отдаёт email и `account_id`,
+  прямой доступ к `wip_auth` из `hm_analytics_app` не выдаётся.
+
+## Что уже сделано (базовый кандидат 3.0.2)
 
 - **3.0.1 (подготовка):** исправлены переводы в разделе «О разработчиках»; ссылка «Бой на арене» вынесена из блока тестового режима в отдельный элемент с пояснением, что сетевой бой идёт на персонажах без рейтинга и наград (`js/screens.js`, `js/en.js`).
 - **Серверные сохранения и онлайн-арена 005:** `ops/hm005/` содержит установщик, схему `hm_arena`, production-точку входа `hm-live.cjs`, транзакционные строки `hm-authoritative-pg-rows.cjs`, матчмейкинг с приглашениями/реваншем/историей и production-клиент `campaign.js`, `presence.js`, `hm-network-lobby*.js`.
@@ -29,6 +57,7 @@
 - `node --test tests/hm-production-contract.test.cjs` — 7/7: `finish()`, `card()`, сводка `peakOnline`, HTTP-права и команды, контракты схемы/админки/скриптов 004/005, сборка и загрузка пакета.
 - `bash -n` для `ops/hm004/install.sh`, `ops/hm004/rollback.sh`, `ops/hm004/sync.sh`, `ops/hm005/install.sh`, `ops/hm005/rollback.sh` — синтаксис корректен.
 - `node ops/hm005/package.cjs . <временный каталог>` — пакет собирается (90 скриптов, 19 стилей), `node --check` всех JS проходит; серверные модули `hm-live.cjs`, `hm-authoritative-pg-rows.cjs`, `hm-authoritative-matchmaking.cjs` загружаются из собранного дерева с заглушкой `pg`.
+- **Этап 1 (23.12.2026):** `node --test tests/hm-accounts-stage1.test.cjs` — 8/8; `node --test tests/hm-production-contract.test.cjs` — 7/7 (включая наличие новых файлов `/online/` в пакете); `node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs` — 16/16; `node tests/syntax.test.js` и `node --check` изменённых файлов — без ошибок. Реальный VPS, PostgreSQL, nginx и браузер для этапа 1 не проверялись; `bash -n` и Python-сборщик локально недоступны (нет bash/Python в окружении).
 
 ## Что не проверено и остаётся обязательным до релиза
 

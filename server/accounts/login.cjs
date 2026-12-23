@@ -3,9 +3,13 @@ const {randomUUID,randomInt,randomBytes,createHash,createHmac,timingSafeEqual}=r
 const hash=token=>createHash('sha256').update(token).digest();
 const validGame=g=>g==='hm'||g==='psr';
 const validToken=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);
+const CONSENT_KIND='account_processing';
+const validConsentVersion=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9._-]{0,63}$/.test(v);
 
-module.exports=function login(pool,key,deliver) {
+module.exports=function login(pool,key,deliver,options={}) {
   if(!Buffer.isBuffer(key)||key.length<32||typeof deliver!=='function')throw Error('configuration');
+  const consentVersion=options?.consentVersion??null;
+  if(consentVersion!==null&&!validConsentVersion(consentVersion))throw Error('configuration');
   const mac=(id,game,code)=>createHmac('sha256',key).update([id,game,code].join(':')).digest();
   async function tx(fn){
     const c=await pool.connect();
@@ -39,7 +43,7 @@ module.exports=function login(pool,key,deliver) {
     }
     return id;
   }
-  async function verify(id,game,code,userAgent=''){
+  async function verify(id,game,code,userAgent='',consent){
     const ua=String(userAgent).slice(0,512);
     const device=['iPhone','iPad','Android','Windows','Macintosh','Linux'].find(d=>ua.includes(d))||null;
     if(!validGame(game)||typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)
@@ -52,9 +56,15 @@ module.exports=function login(pool,key,deliver) {
         await c.query('UPDATE identity_v1.challenges SET attempts=attempts+1 WHERE id=$1',[id]);
         return null;
       }
+      if(consentVersion){
+        if(!consent||typeof consent!=='object'||Array.isArray(consent)||consent.accepted!==true||consent.version!==consentVersion)
+          throw Error('consent_required');
+      }
       await c.query('UPDATE identity_v1.challenges SET used_at=now() WHERE id=$1',[id]);
       const {rows:[account]}=await c.query(`INSERT INTO identity_v1.accounts(email) VALUES($1)
         ON CONFLICT(lower(email)) DO UPDATE SET verified_at=now() RETURNING id`,[row.email]);
+      if(consentVersion)await c.query(`INSERT INTO identity_v1.consents(account_id,kind,version,source)
+        VALUES($1,$2,$3,$4) ON CONFLICT(account_id,kind,version) DO NOTHING`,[account.id,CONSENT_KIND,consentVersion,game+'-otp']);
       const token=randomBytes(32).toString('hex');
       await c.query(`INSERT INTO identity_v1.sessions(token_hash,account_id,game,expires_at,device)
         VALUES($1,$2,$3,now()+interval '30 days',$4)`,[hash(token),account.id,game,device]);
@@ -80,7 +90,11 @@ module.exports=function login(pool,key,deliver) {
       WHERE s.account_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now()
       ORDER BY "current" DESC,s.created_at DESC`,[hash(token),account]);
     if(!rows[0]?.current||rows[0].game!==game)throw Error('unauthorized');
-    return {email:rows[0].email,devices:rows.map(({email,...s})=>s)};
+    const {rows:[consent]}=await pool.query(`SELECT version,"acceptedAt" FROM (
+        SELECT version,accepted_at AS "acceptedAt" FROM identity_v1.consents
+        WHERE account_id=$1 AND kind=$2 ORDER BY accepted_at DESC,id DESC LIMIT 1
+      ) latest`,[account,CONSENT_KIND]);
+    return {email:rows[0].email,devices:rows.map(({email,...s})=>s),consent:consent?{version:consent.version,acceptedAt:consent.acceptedAt}:null};
   }
   async function revoke(token,game,account,target){
     if(!['current','others'].includes(target)&&!validToken(target))throw Error('invalid_target');
@@ -92,5 +106,5 @@ module.exports=function login(pool,key,deliver) {
         ELSE s.token_hash<>$1 AND ($4='others' OR ${ref}=$4) END`,[hash(token),account,game,target]);
     return rowCount;
   }
-  return {request,verify,identify,logout,devices,revoke};
+  return {request,verify,identify,logout,devices,revoke,consentVersion};
 };

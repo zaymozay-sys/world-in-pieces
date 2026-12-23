@@ -2,7 +2,7 @@
 const cloud=require('./cloud.cjs');
 const errors=new Map([
  ['limit',429],['invalid',400],['delivery',503],['invalid_target',400],['unauthorized',401],['account_changed',403],['revision_conflict',409],
- ['missing_revision',404],['invalid_revision',400],['invalid_size',413],
+ ['missing_revision',404],['invalid_revision',400],['invalid_size',413],['consent_required',400],
  ['invalid_profile',422],['invalid_key',422],['battle_in_progress',422]
 ]);
 const limit=2*1024*1024+1024;
@@ -37,7 +37,7 @@ module.exports=async function createAPI(pool,game,identify,sessions){
           const challenge=await sessions.request(input?.email,game);
           return send(202,{challenge});
         }
-        const secret=await sessions.verify(input?.challenge,game,input?.code,req.headers['user-agent']);
+        const secret=await sessions.verify(input?.challenge,game,input?.code,req.headers['user-agent'],input?.consent);
         if(!secret)return send(400,{error:'invalid_code'});
         res.setHeader('Set-Cookie','__Host-wip='+secret+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000');
         return send(200,{verified:true});
@@ -50,6 +50,12 @@ module.exports=async function createAPI(pool,game,identify,sessions){
       if(route==='GET /api/v1/save')return send(200,{account,save:await store.latest(account)});
       if(route==='GET /api/v1/history')return send(200,{account,history:await store.history(account)});
       if(route==='GET /api/v1/devices'&&sessions)return send(200,{account,...await sessions.devices(token,game,account)});
+      if(route==='POST /api/v1/logout'){
+        if(!sessions?.logout)return send(503,{error:'unavailable'});
+        await sessions.logout(token,game);
+        res.setHeader('Set-Cookie','__Host-wip=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
+        return send(200,{loggedOut:true});
+      }
       if(/^GET \/api\/v1\/history\/[1-9][0-9]*$/.test(route)){
         const save=await store.version(account,Number(req.url.split('/').pop()));
         if(!save)throw Error('missing_revision');

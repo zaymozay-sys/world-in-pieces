@@ -63,6 +63,17 @@ CREATE TABLE IF NOT EXISTS sessions(
 );
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text;
 CREATE INDEX IF NOT EXISTS session_owner ON sessions(account_id);
+CREATE TABLE IF NOT EXISTS consents(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+ kind text NOT NULL CHECK(kind IN ('account_processing')),
+ version text NOT NULL CHECK(version ~ '^[a-z0-9][a-z0-9._-]{0,63}$'),
+ accepted_at timestamptz NOT NULL DEFAULT now(),
+ source text NOT NULL CHECK(source IN ('hm-otp','psr-otp')),
+ UNIQUE(account_id,kind,version)
+);
+CREATE INDEX IF NOT EXISTS consents_account ON consents(account_id,accepted_at DESC);
+REVOKE ALL ON consents FROM PUBLIC;
 COMMIT;
 SQL
 for db in wip_hm wip_psr; do

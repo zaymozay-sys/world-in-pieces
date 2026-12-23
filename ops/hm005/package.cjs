@@ -91,7 +91,7 @@ let battleSource = scripts.map(p => files[p]).join(';\n').replaceAll('/network-l
 battleSource = `(function(localStorage){\n${battleSource}\n;startHMArena();\n})({getItem(){return null},setItem(){},removeItem(){}});\n`;
 write('online/battle.js', battleSource);
 
-let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-');
+let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-').replaceAll('/js/hm-account-client.js', '/online/hm-account-client.js');
 write('online/arena.html', lobby);
 write('online/index.html', html.replace('/online/battle.js', '/online/campaign.js').replace('<link rel="manifest" href="manifest.webmanifest">', ''));
 write('online/campaign.js', source('js/hm-campaign.js'));
@@ -110,14 +110,15 @@ const boot = source('js/boot.js').replace("if (typeof Net === 'undefined') retur
 let campaign = scripts.map(p => (p === 'js/inventory.js' ? inv : files[p])).join(';\n');
 campaign = campaign.replaceAll('/network-lobby.html', '/online/arena.html').replaceAll('_t("Полный экран")', '_t("Во весь экран")');
 write('online/game.js', campaign + ';\n' + boot);
-for (const p of ['hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
+for (const p of ['hm-account-client.js', 'hm-online-account.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
   write(path.join('online', p), source('js/' + p).replaceAll('/network-lobby.html', '/online/arena.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena'));
 }
 write('online/screen.js', source('js/hm-online-screen.js'));
 for (const page of ['index', 'battle', 'arena']) {
   let text = fs.readFileSync(path.join(root, page + '.html'), 'utf8');
   text = text.replace('</head>', '<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>');
-  text = text.replace('</body>', '<script src="/online/screen.js"></script></body>');
+  const accountScripts = page === 'index' ? '<script src="/online/hm-account-client.js"></script><script src="/online/hm-online-account.js"></script>' : '';
+  text = text.replace('</body>', '<script src="/online/screen.js"></script>' + accountScripts + '</body>');
   fs.writeFileSync(path.join(root, page + '.html'), text);
 }
 write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир Онлайн', short_name: 'ХМ', scope: '/online/', start_url: '/online/', display: 'fullscreen', background_color: '#211b14' }));

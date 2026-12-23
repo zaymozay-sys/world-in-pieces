@@ -36,7 +36,7 @@ code="""(function(localStorage){
 })({getItem(){return null},setItem(){},removeItem(){}});
 """
 (root/'battle.js').write_text(code)
-lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-arena').replace('/js/hm-network-','/online/hm-network-')
+lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-arena').replace('/js/hm-network-','/online/hm-network-').replace('/js/hm-account-client.js','/online/hm-account-client.js')
 (root/'arena.html').write_text(lobby)
 (root/'index.html').write_text(html.replace('/online/battle.js','/online/campaign.js').replace('<link rel="manifest" href="manifest.webmanifest">',''))
 (root/'campaign.js').write_text(source('js/hm-campaign.js'))
@@ -58,12 +58,13 @@ boot=source('js/boot.js').replace("if (typeof Net === 'undefined') return;",'ret
 campaign=';\n'.join(inv if p=='js/inventory.js' else files[p] for p in scripts)
 campaign=campaign.replace('/network-lobby.html','/online/arena.html').replace('_t("Полный экран")','_t("Во весь экран")')
 (root/'game.js').write_text(campaign+';\n'+boot)
-for p in ['hm-network-lobby.js','hm-network-lobby-ui.js']:
+for p in ['hm-account-client.js','hm-online-account.js','hm-network-lobby.js','hm-network-lobby-ui.js']:
     (root/p).write_text(source('js/'+p).replace('/network-lobby.html','/online/arena.html').replace('/#hm-arena','/online/battle.html#hm-arena'))
 (root/'screen.js').write_text(source('js/hm-online-screen.js'))
 for page in ['index.html','battle.html','arena.html']:
     target=root/page
-    target.write_text(target.read_text().replace('</head>','<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>').replace('</body>','<script src="/online/screen.js"></script></body>'))
+    extra='<script src="/online/hm-account-client.js"></script><script src="/online/hm-online-account.js"></script>' if page=='index.html' else ''
+    target.write_text(target.read_text().replace('</head>','<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>').replace('</body>','<script src="/online/screen.js"></script>'+extra+'</body>'))
 (root/'app.webmanifest').write_text('{"name":"Хрупкий мир Онлайн","short_name":"ХМ","scope":"/online/","start_url":"/online/","display":"fullscreen","background_color":"#211b14"}')
 for path in root.glob('*.js'):
     subprocess.run(['/opt/wip-runtime/node24/bin/node','--check',str(path)],check=True)

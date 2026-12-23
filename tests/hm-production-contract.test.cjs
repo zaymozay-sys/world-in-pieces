@@ -238,14 +238,21 @@ test('node package builder creates a complete, loadable 005 install tree', () =>
       'core/tools/vendor/hm-core/protocol.cjs', 'core/js/balance.js',
       'online/index.html', 'online/battle.html', 'online/arena.html',
       'online/campaign.js', 'online/game.js', 'online/battle.js', 'online/screen.js', 'online/presence.js',
+      'online/hm-account-client.js', 'online/hm-online-account.js',
       'online/hm-network-lobby.js', 'online/hm-network-lobby-ui.js', 'online/app.webmanifest',
     ]) assert.ok(fs.existsSync(path.join(out, rel)), 'missing ' + rel);
     assert.ok(read('ops/hm005/hm-live.cjs').includes('local('));
     const index = fs.readFileSync(path.join(out, 'online/index.html'), 'utf8');
     assert.ok(index.includes('/online/campaign.js?hm005'));
     assert.ok(index.includes('/online/presence.js?hm005'));
+    assert.ok(index.includes('/online/hm-account-client.js?hm005'));
+    assert.ok(index.includes('/online/hm-online-account.js?hm005'));
     assert.ok(!index.includes('Проверочный сетевой режим'));
     assert.ok(!index.includes('id="hero-create"'));
+    const arena = fs.readFileSync(path.join(out, 'online/arena.html'), 'utf8');
+    assert.ok(arena.includes('id="consent"'));
+    assert.ok(arena.includes('/online/hm-account-client.js?hm005'));
+    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm005'));
     const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
     assert.ok(battle.includes('/online/screen.js'));
     assert.ok(battle.includes('/online/presence.js?hm005'));

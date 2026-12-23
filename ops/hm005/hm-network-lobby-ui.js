@@ -1,17 +1,21 @@
 (function(){
 'use strict';
-const api=HMNetworkLobby.create(),el=id=>document.getElementById(id);
+const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
 const code=new URLSearchParams(location.hash.slice(1)).get('invite');
 const login=el('login'),again=el('rematch');
 let currentMatch=null,expired=false;
-let heroReady=false,challenge=null;
+let heroReady=false,challenge=null,consentVersion=null;
 const signout=el('signout');
-async function auth(path,body){
- const r=await fetch('/api/v1/'+path,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
- const data=await r.json().catch(()=>null);
- if(!r.ok||!data){const error=Error(data?.error||'network');error.status=r.status;throw error;}
- return data;
+async function refreshConsent(){
+ try{
+  const status=await account.status();
+  consentVersion=typeof status.consentVersion==='string'&&status.consentVersion?status.consentVersion:null;
+  el('consent-row').hidden=!consentVersion;
+  el('consent-version').textContent=consentVersion?'(редакция '+consentVersion+')':'';
+  return true;
+ }catch{return false}
 }
+refreshConsent();
 function step(value){
  challenge=value;el('email').readOnly=!!value;el('pin').hidden=el('reset').hidden=!value;
  el('code').required=!!value;el('code').value='';
@@ -21,21 +25,30 @@ el('reset').onclick=()=>step(null);
 login.onsubmit=async e=>{
  e.preventDefault();if(busy)return;busy=true;login.inert=true;
  try{
+  if(!consentVersion)await refreshConsent();
   if(!challenge){
-   const data=await auth('request',{email:el('email').value.trim()});
+   const data=await account.request(el('email').value.trim());
    if(typeof data.challenge!=='string'||!data.challenge)throw Error('network');
    step(data.challenge);el('status').textContent='Введите код из письма.';el('code').focus();
   }else{
-   await auth('verify',{challenge,code:el('code').value.trim()});
+   if(consentVersion&&!el('consent').checked){el('status').textContent=HMAccountClient.mapError({code:'consent_required'},{stage:'verify'});return;}
+   const consent=consentVersion?HMAccountClient.consentPayload(consentVersion,true):undefined;
+   await account.verify(challenge,el('code').value.trim(),consent);
    location.reload();
   }
- }catch(e){el('status').textContent=e.message==='limit'?'Слишком много попыток. Попробуйте позже.':challenge?'Проверьте код или запросите новый.':'Не удалось отправить письмо.';}
+ }catch(e){
+  if(e.code==='consent_required'||e.message==='consent_required')await refreshConsent();
+  el('status').textContent=HMAccountClient.mapError(e,{stage:challenge?'verify':'request'});
+ }
  finally{busy=false;login.inert=false;}
 };
 signout.onclick=async()=>{
  if(busy)return;busy=true;
- try{const {account}=await auth('devices');await auth('revoke',{account,target:'current'});location.reload();}
- catch{el('status').textContent='Не удалось завершить сеанс.';}finally{busy=false;}
+ try{await account.logout();location.reload();}
+ catch(e){
+  if(e.status===401){location.reload();return;}
+  el('status').textContent=HMAccountClient.mapError(e,{stage:'verify'});
+ }finally{busy=false;}
 };
 const form=el('hero-create');
 async function refreshHero(){

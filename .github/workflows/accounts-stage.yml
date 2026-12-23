@@ -1,7 +1,19 @@
 name: Accounts stage
 on:
   pull_request:
-    paths: ['server/accounts/**','ops/accounts-install.py','.github/workflows/accounts-stage.yml']
+    paths:
+      - 'server/accounts/**'
+      - 'js/hm-account-client.js'
+      - 'js/hm-online-account.js'
+      - 'js/hm-network-lobby-ui.js'
+      - 'ops/hm005/hm-network-lobby-ui.js'
+      - 'network-lobby.html'
+      - 'ops/accounts-install.py'
+      - 'ops/online-accounts-install.cjs'
+      - 'ops/accounts-consent-v1.sql'
+      - 'ops/database-v1.sh'
+      - 'tests/hm-accounts-stage1.test.cjs'
+      - '.github/workflows/accounts-stage.yml'
 permissions:
   contents: read
 jobs:
@@ -28,7 +40,7 @@ jobs:
           path: upstream
           ref: f0856afb33fdc06596e7a9174c5725818c4c2168
       - name: Cloud synchronization unit tests
-        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs
+        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs tests/hm-accounts-stage1.test.cjs
       - name: Prepare disposable game hosts
         run: |
           sudo apt-get update -qq
