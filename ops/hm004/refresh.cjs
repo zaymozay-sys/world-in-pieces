@@ -125,7 +125,7 @@ function backupFiles(backup, info) {
   };
 }
 function verifyAnalytics(ctx) {
-  const code = ctx.run('curl', [
+  const code = ctx.run('curl', ['--retry', '10', '--retry-connrefused', '--retry-delay', '2',
     '-sS', '--max-time', '5', '-o', '/dev/null', '-w', '%{http_code}',
     '-H', 'Host: admin.wipgame.ru', 'http://127.0.0.1:18145/api/analytics/summary'
   ]);

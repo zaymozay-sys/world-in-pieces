@@ -44,6 +44,7 @@ function defaultRun(cmd, args, options = {}) {
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
+    if (cmd === 'curl') console.error('CURL ERROR:', args.join(' '), 'status:', result.status, 'signal:', result.signal);
     const detail = (result.stderr || result.stdout || '').trim().split(/\r?\n/).slice(-6).join(' | ');
     throw Error(cmd + ' failed' + (detail ? ': ' + detail : ''));
   }
@@ -211,18 +212,18 @@ function validateRefresh(ctx, packageDir, onlineArg) {
   return { analyticsDir, accountsDir, adminDir, analyticsNames, onlineDir, packageDir };
 }
 function verifyWeb(ctx) {
-  const hero = ctx.run('curl', [
-    '--resolve', 'wipgame.ru:443:127.0.0.1', '-sS', '-o', '/dev/null', '-w', '%{http_code}',
+  const hero = ctx.run('curl', ['--retry', '10', '--retry-connrefused', '--retry-delay', '2',
+    '--resolve', 'wipgame.ru:443:127.0.0.1', '-sS', '-o', '/tmp/hm005-health-response', '-w', '%{http_code}',
     '--max-time', '10', 'https://wipgame.ru/qa/hm/hero'
   ]);
   if (hero !== '401') fail('Expected 401 from /qa/hm/hero, got ' + hero);
-  const campaign = ctx.run('curl', [
-    '--resolve', 'wipgame.ru:443:127.0.0.1', '-sS', '-o', '/dev/null', '-w', '%{http_code}',
+  const campaign = ctx.run('curl', ['--retry', '10', '--retry-connrefused', '--retry-delay', '2',
+    '--resolve', 'wipgame.ru:443:127.0.0.1', '-sS', '-o', '/tmp/hm005-health-response', '-w', '%{http_code}',
     '--max-time', '10', 'https://wipgame.ru/qa/hm/campaign'
   ]);
   if (campaign !== '410') fail('Expected 410 from /qa/hm/campaign, got ' + campaign);
-  const admin = ctx.run('curl', [
-    '-sS', '--max-time', '5', '-o', '/dev/null', '-w', '%{http_code}',
+  const admin = ctx.run('curl', ['--retry', '10', '--retry-connrefused', '--retry-delay', '2',
+    '-sS', '--max-time', '5', '-o', '/tmp/hm005-health-response', '-w', '%{http_code}',
     '-H', 'Host: admin.wipgame.ru', 'http://127.0.0.1:18145/api/analytics/online'
   ]);
   if (admin !== '403') fail('Expected 403 from admin analytics, got ' + admin);
