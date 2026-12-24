@@ -9,8 +9,9 @@ const deployer = require('../ops/hm-deploy-3.0.2.cjs');
 const accounts = require('../ops/online-accounts-install.cjs');
 
 const PACKAGE_FILES = [
-  'install.sh', 'rollback.sh', 'online/arena.html',
-  'online/hm-account-client.js', 'online/hm-online-account.js',
+  'install.sh', 'rollback.sh', 'service.conf', 'admin.js',
+  'hm-analytics-http.cjs', 'hm-analytics-summary.cjs',
+  'online/arena.html', 'online/hm-account-client.js', 'online/hm-online-account.js',
   'core/server/accounts/hm-live.cjs'
 ];
 
@@ -79,18 +80,36 @@ const isPackageInstall = (cmd, args) => cmd === 'bash' && norm(args[0]).endsWith
   && !norm(args[0]).endsWith('/ops/hm004/install.sh');
 const isHm004Rollback = (cmd, args) => cmd === 'bash' && /^\/root\/hm004\.[A-Za-z0-9]{8}\/rollback\.sh$/.test(norm(args[0]));
 const isHm005Rollback = (cmd, args) => cmd === 'bash' && /^\/root\/hm005\.[A-Za-z0-9]{8}\/rollback\.sh$/.test(norm(args[0]));
+const isHm004Refresh = (cmd, args) => cmd !== 'bash' && norm(args[0]).endsWith('/ops/hm004/refresh.cjs')
+  && !args.includes('--rollback');
+const isHm004RefreshRollback = (cmd, args) => cmd !== 'bash' && norm(args[0]).endsWith('/ops/hm004/refresh.cjs')
+  && args.includes('--rollback');
+const isHm005Refresh = (cmd, args) => cmd !== 'bash' && norm(args[0]).endsWith('/ops/hm005/refresh.cjs')
+  && !args.includes('--rollback');
+const isHm005RefreshRollback = (cmd, args) => cmd !== 'bash' && norm(args[0]).endsWith('/ops/hm005/refresh.cjs')
+  && args.includes('--rollback');
 const isAccountsInstall = (cmd, args) => norm(args[0]).endsWith('/ops/online-accounts-install.cjs')
   && !args.includes('--rollback');
 const isAccountsRollback = (cmd, args) => norm(args[0]).endsWith('/ops/online-accounts-install.cjs')
   && args.includes('--rollback');
-const rollbackRoutes = [
-  { match: isHm004Install, result: 'HM-ADMIN-PATCH-004 установлен. Откат: bash /root/hm004.ABCDEFGH/rollback.sh' },
-  { match: isPackageInstall, result: 'HM 005 установлен. Откат: bash /root/hm005.HGFEDCBA/rollback.sh' },
-  { match: isAccountsInstall, result: 'ONLINE ACCOUNTS OK /online\nONLINE ACCOUNTS BACKUP /root/online-accounts-Ab12Cd' },
-  { match: isHm004Rollback, result: '004 rolled back' },
-  { match: isHm005Rollback, result: '005 rolled back' },
-  { match: isAccountsRollback, result: 'accounts rolled back' }
-];
+const routes = {
+  hm004Install: [isHm004Install, 'HM-ADMIN-PATCH-004 установлен. Откат: bash /root/hm004.ABCDEFGH/rollback.sh'],
+  packageInstall: [isPackageInstall, 'HM 005 установлен. Откат: bash /root/hm005.HGFEDCBA/rollback.sh'],
+  accountsInstall: [isAccountsInstall, 'ONLINE ACCOUNTS OK /online\nONLINE ACCOUNTS BACKUP /root/online-accounts-Ab12Cd'],
+  hm004Refresh: [isHm004Refresh,
+    'HM 004 REFRESH OK /opt/hm-analytics/current\nHM 004 REFRESH BACKUP /root/hm004-refresh-Hm04Ab'],
+  hm005Refresh: [isHm005Refresh,
+    'HM 005 REFRESH OK /online\nHM 005 REFRESH BACKUP /root/hm005-refresh-Hm05Ab'],
+  hm004Rollback: [isHm004Rollback, '004 rolled back'],
+  hm005Rollback: [isHm005Rollback, '005 rolled back'],
+  accountsRollback: [isAccountsRollback, 'accounts rolled back'],
+  hm004RefreshRollback: [isHm004RefreshRollback, '004 refresh rolled back'],
+  hm005RefreshRollback: [isHm005RefreshRollback, '005 refresh rolled back']
+};
+function route(name) {
+  const [match, result] = routes[name];
+  return { match, result };
+}
 
 test('cumulative deploy locates and validates the existing /online/ directory', () => {
   const ws = makeWorkspace();
@@ -132,7 +151,7 @@ test('cumulative deploy detects installed stages and refuses partial markers', (
     assert.throws(() => deployer.detectState(ctx), /without HM 004/);
     mark004(ws);
     assert.deepEqual(deployer.detectState(ctx), { hm004: true, hm005: true, accountsInstalled: false });
-    assert.deepEqual(deployer.planSteps(deployer.detectState(ctx)), ['accounts']);
+    assert.deepEqual(deployer.planSteps(deployer.detectState(ctx)), ['hm004-refresh', 'hm005-refresh', 'accounts']);
     fs.mkdirSync(ws.paths.accountsApp, { recursive: true });
     assert.throws(() => deployer.detectState(ctx), /without installed marker/);
     write(path.join(ws.paths.accountsApp, 'installed'));
@@ -198,40 +217,59 @@ test('cumulative deploy runs 004, package build, 005 and accounts in order on a 
   } finally { ws.cleanup(); }
 });
 
-test('cumulative deploy resumes an existing 004 or updates only accounts when 005 is present', () => {
+test('cumulative deploy resumes an existing 004 and refreshes existing 004+005 stages', () => {
   const ws = makeWorkspace();
   try {
     mark004(ws);
+    assert.deepEqual(deployer.planSteps(deployer.detectState(context(ws))),
+      ['hm004-refresh', 'hm005', 'accounts']);
     let calls = [];
-    let built = 0;
+    let built = null;
+    let verified = null;
     const ctx = context(ws, {
-      buildPackage: out => { built++; fakeBuild([])(out); },
+      buildPackage: out => { built = out; fakeBuild([])(out); },
       runCommand: routeRunner(calls, [
-        { match: isPackageInstall, result: 'bash /root/hm005.12345678/rollback.sh' },
-        { match: isAccountsInstall, result: 'ONLINE ACCOUNTS BACKUP /root/online-accounts-Resume1' }
+        route('hm004Refresh'), route('packageInstall'), route('accountsInstall')
       ]),
-      verify: () => {}
+      verify: info => { verified = info; }
     });
     let result = deployer.deploy(ctx, { onlineDirArg: ws.onlineDir });
-    assert.deepEqual(result.steps, ['hm005', 'accounts']);
-    assert.equal(built, 1);
-    assert.equal(calls.some(call => isHm004Install(call.cmd, call.args)), false);
+    assert.deepEqual(result.steps, ['hm004-refresh', 'hm005', 'accounts']);
+    assert.equal(calls.length, 3);
+    assert.equal(isHm004Refresh(calls[0].cmd, calls[0].args), true);
+    assert.equal(norm(calls[0].cwd), norm(deployer.createContext().repo));
+    assert.equal(calls[0].args.length, 1);
+    assert.equal(calls[1].args[0], path.join(built, 'install.sh'));
+    assert.equal(calls[1].args[1], fs.realpathSync(ws.onlineDir));
+    assert.equal(calls[2].args[1], fs.realpathSync(ws.onlineDir));
+    assert.equal(isAccountsInstall(calls[2].cmd, calls[2].args), true);
+    assert.deepEqual(verified.steps, ['hm004-refresh', 'hm005', 'accounts']);
+
     mark005(ws);
     write(path.join(ws.paths.accountsApp, 'installed'));
     calls = [];
-    built = 0;
+    built = null;
+    verified = null;
     const updateCtx = context(ws, {
-      buildPackage: () => { built++; throw Error('must not rebuild'); },
+      buildPackage: out => { built = out; fakeBuild([])(out); },
       runCommand: routeRunner(calls, [
-        { match: isAccountsInstall, result: 'ONLINE ACCOUNTS BACKUP /root/online-accounts-Existing1' }
+        route('hm004Refresh'), route('hm005Refresh'), route('accountsInstall')
       ]),
-      verify: () => {}
+      verify: info => { verified = info; }
     });
     result = deployer.deploy(updateCtx, { onlineDirArg: ws.onlineDir });
-    assert.deepEqual(result.steps, ['accounts']);
-    assert.equal(built, 0);
-    assert.equal(calls.length, 1);
-    assert.equal(isAccountsInstall(calls[0].cmd, calls[0].args), true);
+    assert.deepEqual(result.steps, ['hm004-refresh', 'hm005-refresh', 'accounts']);
+    assert.equal(calls.length, 3);
+    assert.equal(isHm004Refresh(calls[0].cmd, calls[0].args), true);
+    assert.equal(isHm005Refresh(calls[1].cmd, calls[1].args), true);
+    assert.equal(calls[1].args[1], built);
+    assert.equal(calls[1].args[2], fs.realpathSync(ws.onlineDir));
+    assert.equal(norm(calls[1].cwd), norm(deployer.createContext().repo));
+    assert.equal(isAccountsInstall(calls[2].cmd, calls[2].args), true);
+    assert.equal(calls[2].args[1], fs.realpathSync(ws.onlineDir));
+    assert.deepEqual(verified.steps, ['hm004-refresh', 'hm005-refresh', 'accounts']);
+    assert.equal(calls.some(call => isHm004Install(call.cmd, call.args)
+      || isPackageInstall(call.cmd, call.args)), false);
   } finally { ws.cleanup(); }
 });
 
@@ -244,14 +282,14 @@ test('cumulative deploy rolls back completed stages in reverse order after failu
       buildPackage: out => { built = out; fakeBuild([])(out); },
       verify: () => {}
     };
-    const ok004 = rollbackRoutes[0];
-    const ok005 = rollbackRoutes[1];
-    const okAccounts = rollbackRoutes[2];
-    const failInstall = { match: isPackageInstall, error: 'HM 005 install failed on line 42' };
 
     const fail005 = context(ws, {
       ...common,
-      runCommand: routeRunner(calls, [ok004, failInstall, ...rollbackRoutes.slice(3)])
+      runCommand: routeRunner(calls, [
+        route('hm004Install'),
+        { match: isPackageInstall, error: 'HM 005 install failed on line 42' },
+        route('hm004Rollback')
+      ])
     });
     assert.throws(() => deployer.deploy(fail005, { onlineDirArg: ws.onlineDir }),
       /HM 005 install failed.*rolled back: hm004/);
@@ -264,7 +302,8 @@ test('cumulative deploy rolls back completed stages in reverse order after failu
     const failVerify = context(ws, {
       ...common,
       runCommand: routeRunner(calls, [
-        ok004, ok005, okAccounts, ...rollbackRoutes.slice(3)
+        route('hm004Install'), route('packageInstall'), route('accountsInstall'),
+        route('hm004Rollback'), route('hm005Rollback'), route('accountsRollback')
       ]),
       verify: () => { throw Error('final HTTPS check failed'); }
     });
@@ -281,15 +320,40 @@ test('cumulative deploy rolls back completed stages in reverse order after failu
     const rollbackFail = context(ws, {
       ...common,
       runCommand: routeRunner(calls, [
-        ok004, ok005, okAccounts, rollbackRoutes[3], rollbackRoutes[5],
+        route('hm004Install'), route('packageInstall'), route('accountsInstall'),
+        route('hm004Rollback'), route('accountsRollback'),
         { match: isHm005Rollback, error: 'rollback 005 failed' }
       ]),
       verify: () => { throw Error('final HTTPS check failed'); }
     });
     assert.throws(() => deployer.deploy(rollbackFail, { onlineDirArg: ws.onlineDir }),
       /final HTTPS check failed.*rollback errors: hm005: rollback 005 failed/);
+    assert.equal(calls.length, 6);
     assert.equal(norm(calls.at(-1).args[0]), '/root/hm004.ABCDEFGH/rollback.sh',
       '004 rollback still runs after 005 rollback failure');
+
+    mark004(ws);
+    mark005(ws);
+    calls = [];
+    const refreshFail = context(ws, {
+      ...common,
+      runCommand: routeRunner(calls, [
+        route('hm004Refresh'), route('hm005Refresh'), route('accountsInstall'),
+        route('hm004RefreshRollback'), route('hm005RefreshRollback'), route('accountsRollback')
+      ]),
+      verify: () => { throw Error('final HTTPS check failed'); }
+    });
+    assert.throws(() => deployer.deploy(refreshFail, { onlineDirArg: ws.onlineDir }),
+      /final HTTPS check failed.*rolled back: accounts, hm005-refresh, hm004-refresh/);
+    assert.equal(calls.length, 6);
+    assert.equal(isAccountsRollback(calls[3].cmd, calls[3].args), true);
+    assert.equal(calls[3].args.at(-1), '/root/online-accounts-Ab12Cd');
+    assert.equal(isHm005RefreshRollback(calls[4].cmd, calls[4].args), true);
+    assert.deepEqual(calls[4].args.slice(1), ['--rollback', '/root/hm005-refresh-Hm05Ab']);
+    assert.equal(isHm004RefreshRollback(calls[5].cmd, calls[5].args), true);
+    assert.deepEqual(calls[5].args.slice(1), ['--rollback', '/root/hm004-refresh-Hm04Ab']);
+    assert.equal(norm(calls[4].cwd), norm(deployer.createContext().repo));
+    assert.equal(norm(calls[5].cwd), norm(deployer.createContext().repo));
   } finally { ws.cleanup(); }
 });
 
@@ -297,9 +361,8 @@ test('cumulative deploy rejects missing rollback/backup paths instead of reporti
   const ws = makeWorkspace();
   try {
     let calls = [];
-    let built = 0;
     const ctx = context(ws, {
-      buildPackage: out => { built++; fakeBuild([])(out); },
+      buildPackage: out => { fakeBuild([])(out); },
       runCommand: routeRunner(calls, [
         { match: isHm004Install, result: 'installed without backup path' }
       ]),
@@ -307,26 +370,54 @@ test('cumulative deploy rejects missing rollback/backup paths instead of reporti
     });
     assert.throws(() => deployer.deploy(ctx, { onlineDirArg: ws.onlineDir }),
       /Cannot determine hm004 rollback script/);
+    assert.equal(calls.length, 1);
+
     mark004(ws);
     calls = [];
-    built = 0;
-    const missingBackup = context(ws, {
-      buildPackage: out => { built++; fakeBuild([])(out); },
+    const missing004Refresh = context(ws, {
+      buildPackage: out => { fakeBuild([])(out); },
+      runCommand: routeRunner(calls, [{ match: isHm004Refresh, result: 'no backup path' }]),
+      verify: () => {}
+    });
+    assert.throws(() => deployer.deploy(missing004Refresh, { onlineDirArg: ws.onlineDir }),
+      /HM 004 refresh did not report its backup directory/);
+    assert.equal(calls.length, 1);
+
+    mark005(ws);
+    calls = [];
+    const missing005Refresh = context(ws, {
+      buildPackage: out => { fakeBuild([])(out); },
       runCommand: routeRunner(calls, [
-        rollbackRoutes[1], rollbackRoutes[4],
+        route('hm004Refresh'),
+        { match: isHm005Refresh, result: 'HM 005 REFRESH OK /online' },
+        route('hm004RefreshRollback')
+      ]),
+      verify: () => {}
+    });
+    assert.throws(() => deployer.deploy(missing005Refresh, { onlineDirArg: ws.onlineDir }),
+      /HM 005 refresh did not report its backup directory/);
+    assert.equal(calls.length, 3);
+    assert.equal(isHm004RefreshRollback(calls[2].cmd, calls[2].args), true);
+    assert.equal(calls[2].args.at(-1), '/root/hm004-refresh-Hm04Ab');
+
+    write(path.join(ws.paths.accountsApp, 'installed'));
+    calls = [];
+    const missingBackup = context(ws, {
+      buildPackage: out => { fakeBuild([])(out); },
+      runCommand: routeRunner(calls, [
+        route('hm004Refresh'), route('hm005Refresh'),
         { match: isAccountsInstall, result: 'ONLINE ACCOUNTS OK /online\nONLINE ACCOUNTS BACKUP /tmp/online-accounts-bad' },
-        rollbackRoutes[5]
+        route('hm004RefreshRollback'), route('hm005RefreshRollback')
       ]),
       verify: () => {}
     });
     assert.throws(() => deployer.deploy(missingBackup, { onlineDirArg: ws.onlineDir }),
       /Unexpected accounts backup path/);
-    assert.equal(calls.length, 3);
-    assert.equal(isAccountsInstall(calls[1].cmd, calls[1].args), true);
+    assert.equal(calls.length, 5);
     assert.equal(isAccountsRollback(calls.at(-1).cmd, calls.at(-1).args), false,
       'accounts rollback is not attempted without a valid reported backup');
-    assert.equal(norm(calls.at(-1).args[0]), '/root/hm005.HGFEDCBA/rollback.sh');
-    assert.equal(norm(calls[0].args[0]).endsWith('/install.sh'), true);
+    assert.equal(isHm005RefreshRollback(calls[3].cmd, calls[3].args), true);
+    assert.equal(isHm004RefreshRollback(calls[4].cmd, calls[4].args), true);
   } finally { ws.cleanup(); }
 });
 

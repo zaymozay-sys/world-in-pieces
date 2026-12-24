@@ -100,6 +100,7 @@
   "tests/hm-accounts-stage2.test.cjs",
   "tests/hm-accounts-stage3.test.cjs",
   "tests/hm-deploy-stage4.test.cjs",
+  "tests/hm-deploy-stage5.test.cjs",
   "tests/gems207.test.js",
   "tests/mastermedals207.test.js",
   "tests/moblevels239.test.js",

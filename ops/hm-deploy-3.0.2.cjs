@@ -23,8 +23,9 @@ const DEFAULT_PATHS = {
   hmAnalyticsCurrent: '/opt/hm-analytics/current'
 };
 const PACKAGE_FILES = [
-  'install.sh', 'rollback.sh', 'online/arena.html',
-  'online/hm-account-client.js', 'online/hm-online-account.js',
+  'install.sh', 'rollback.sh', 'service.conf', 'admin.js',
+  'hm-analytics-http.cjs', 'hm-analytics-summary.cjs',
+  'online/arena.html', 'online/hm-account-client.js', 'online/hm-online-account.js',
   'core/server/accounts/hm-live.cjs'
 ];
 
@@ -183,8 +184,8 @@ function detectState(ctx) {
 }
 function planSteps(state) {
   const steps = [];
-  if (!state.hm004) steps.push('hm004');
-  if (!state.hm005) steps.push('hm005');
+  steps.push(state.hm004 ? 'hm004-refresh' : 'hm004');
+  steps.push(state.hm005 ? 'hm005-refresh' : 'hm005');
   steps.push('accounts');
   return steps;
 }
@@ -192,8 +193,9 @@ function validatePreflight(ctx, onlineDir, state) {
   if (ctx.uid !== 0) throw Error('Root required');
   if (!ctx.exists(ctx.paths.node)) throw Error('Node runtime missing: ' + ctx.paths.node);
   for (const rel of [
-    'ops/hm004/install.sh', 'ops/hm004/rollback.sh',
+    'ops/hm004/install.sh', 'ops/hm004/rollback.sh', 'ops/hm004/refresh.cjs',
     'ops/hm005/package.cjs', 'ops/hm005/install.sh', 'ops/hm005/rollback.sh',
+    'ops/hm005/refresh.cjs', 'ops/hm005/refresh.sql',
     'ops/online-accounts-install.cjs'
   ]) {
     if (!ctx.exists(path.join(ctx.repo, rel))) throw Error('Missing deployment source: ' + rel);
@@ -223,6 +225,22 @@ function accountBackup(ctx, output) {
   }
   return dir;
 }
+function backupPath(ctx, output, prefixName, marker, label) {
+  const prefix = ctx.backupRoot.replace(/[\\/]+$/, '') + '/' + prefixName;
+  const line = String(output || '').split(/\r?\n/).map(item => item.trim()).find(item => item.startsWith(marker));
+  if (!line) throw Error(label + ' did not report its backup directory');
+  const dir = line.slice(marker.length).trim();
+  if (!new RegExp('^' + escapeRegExp(prefix) + '[A-Za-z0-9]+$').test(dir)) {
+    throw Error('Unexpected ' + label + ' backup path: ' + dir);
+  }
+  return dir;
+}
+function hm004RefreshBackup(ctx, output) {
+  return backupPath(ctx, output, 'hm004-refresh-', 'HM 004 REFRESH BACKUP ', 'HM 004 refresh');
+}
+function refreshBackup(ctx, output) {
+  return backupPath(ctx, output, 'hm005-refresh-', 'HM 005 REFRESH BACKUP ', 'HM 005 refresh');
+}
 function rollbackCompleted(ctx, completed) {
   const errors = [];
   for (const item of [...completed].reverse()) {
@@ -242,7 +260,7 @@ function deploy(ctx, options = {}) {
   let packageDir = null;
   const completed = [];
   try {
-    if (steps.includes('hm005')) {
+    if (steps.includes('hm005') || steps.includes('hm005-refresh')) {
       tempRoot = ctx.mkdtemp(path.join(options.tempRootDir || os.tmpdir(), 'hm302-'));
       packageDir = path.join(tempRoot, 'package');
       ctx.buildPackage(packageDir);
@@ -259,12 +277,28 @@ function deploy(ctx, options = {}) {
           step,
           rollback: () => ctx.runCommand('bash', [script], { cwd: '/' })
         });
+      } else if (step === 'hm004-refresh') {
+        const script = path.join(ctx.repo, 'ops/hm004/refresh.cjs');
+        const output = ctx.runCommand(ctx.paths.node, [script], { cwd: ctx.repo });
+        const backup = hm004RefreshBackup(ctx, output);
+        completed.push({
+          step,
+          rollback: () => ctx.runCommand(ctx.paths.node, [script, '--rollback', backup], { cwd: ctx.repo })
+        });
       } else if (step === 'hm005') {
         const output = ctx.runCommand('bash', [path.join(packageDir, 'install.sh'), onlineDir], { cwd: packageDir });
         const script = rollbackScript(ctx, 'hm005', output);
         completed.push({
           step,
           rollback: () => ctx.runCommand('bash', [script], { cwd: '/' })
+        });
+      } else if (step === 'hm005-refresh') {
+        const script = path.join(ctx.repo, 'ops/hm005/refresh.cjs');
+        const output = ctx.runCommand(ctx.paths.node, [script, packageDir, onlineDir], { cwd: ctx.repo });
+        const backup = refreshBackup(ctx, output);
+        completed.push({
+          step,
+          rollback: () => ctx.runCommand(ctx.paths.node, [script, '--rollback', backup], { cwd: ctx.repo })
         });
       } else if (step === 'accounts') {
         const script = path.join(ctx.repo, 'ops/online-accounts-install.cjs');
@@ -323,6 +357,6 @@ function main() {
 
 module.exports = {
   DEFAULT_PATHS, ONLINE_ROOTS, createContext, locateOnline, detectState, planSteps,
-  validatePreflight, rollbackScript, accountBackup, deploy, defaultVerify
+  validatePreflight, rollbackScript, accountBackup, hm004RefreshBackup, refreshBackup, deploy, defaultVerify
 };
 if (require.main === module) main();
