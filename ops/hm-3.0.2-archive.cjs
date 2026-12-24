@@ -36,6 +36,8 @@ const REQUIRED_FILES = [
   'server/accounts/runtime.cjs',
   'server/accounts/hm-network-http.cjs',
   'server/accounts/hm-network-identity.cjs',
+  'server/rules/hero.js',
+  'server/package.json',
   'js/hm-account-client.js',
   'js/hm-online-account.js',
   'js/hm-campaign.js',
@@ -44,11 +46,54 @@ const REQUIRED_FILES = [
   'index.html',
   'network-lobby.html'
 ];
+const TEXT_EXTENSIONS = new Set([
+  '.sh', '.bash', '.py', '.js', '.cjs', '.mjs', '.sql', '.md', '.markdown', '.txt',
+  '.css', '.html', '.htm', '.json', '.svg', '.yml', '.yaml',
+  '.conf', '.service', '.timer', '.cnf', '.ini', '.toml', '.env',
+  '.gitignore', '.gitattributes', '.editorconfig', '.rules'
+]);
+const SKIP_DIRS = new Set(['__pycache__', '.git', 'node_modules', '.venv', '.idea', '.vscode']);
+const SKIP_FILE_SUFFIXES = ['.pyc', '.pyo', '.swp', '.tmp', '.DS_Store'];
+
+// Secret material that must never enter the archive.
+// Filename-based detection: files are skipped (with warning); a required file with a secret name aborts.
+const SECRET_FILENAME_PATTERNS = [
+  /^\.env$/i,
+  /^\.env\.(?!example$|sample$|template$|dist$)/i,
+  /\.env$/i,
+  /\.pem$/i,
+  /\.key$/i,
+  /\.p12$/i,
+  /\.pfx$/i,
+  /\.jks$/i,
+  /\.keystore$/i,
+  /\.secret$/i,
+  /\.secrets$/i,
+  /^\.netrc$/i,
+  /^\.npmrc$/i,
+  /^\.pypirc$/i,
+  /^id_(rsa|dsa|ecdsa|ed25519)(\..+)?$/i,
+  /^credentials(\.json)?$/i,
+  /^service[-_]?account.*\.json$/i,
+  /^authorized_keys$/i,
+  /^known_hosts$/i
+];
+const SECRET_DIR_PATTERNS = [
+  /^\.ssh$/,
+  /^\.aws$/,
+  /^\.gcp$/,
+  /^secrets$/i,
+  /^\.secrets$/i
+];
+// Content-based detection: any file matching this regex aborts the build.
+const PRIVATE_KEY_MARKER = /^-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\r?$/m;
+
 const README = `# Хрупкий мир 3.0.2 — накопительный архив обновления HM
 
 Единый архив исходников и установочных модулей для ветки integration/hm-3.0.2.
-Графика и шрифты в архив не дублируются: установщик и диагностика проверяют их наличие
-на сервере (каталоги art/ и fonts/ и все ссылки из js/art-files.js и css).
+Графика (art/) в архив не дублируется: установщик и диагностика проверяют её наличие
+на сервере (каталог art/ и все ссылки из js/art-files.js и css).
+Шрифты (fonts/), стили (css/) и клиентский JS (js/) включены в архив.
 
 ## Состав
 
@@ -57,7 +102,8 @@ const README = `# Хрупкий мир 3.0.2 — накопительный а�
   schema.sql, refresh.sql, service.conf, admin.js и аналитические модули.
 - ops/online-accounts-install.cjs, ops/accounts-consent-v1.sql, ops/database-v1.sh — backend
   аккаунтов wip_auth и общая блокировка /run/hm-deploy.lock.
-- server/accounts — единый API /api/v1/, вход по коду, согласие, облачные сохранения и история.
+- server/accounts, server/rules, server/package.json — единый API /api/v1/, вход по коду,
+  согласие, облачные сохранения и история, общие правила, зависимости server.
 - js/, css/, fonts/, tools/ — клиент, сборщик online, модули и проверка ресурсов.
 - ARCHIVE-MANIFEST.json — SHA-256 всех файлов архива.
 - README-HM-3.0.2.md — этот файл.
@@ -65,9 +111,9 @@ const README = `# Хрупкий мир 3.0.2 — накопительный а�
 ## Установка на VPS (Ubuntu 24.04, root)
 
 1. Распаковать архив вне каталога сайта, например:
-   mkdir -p /root/hm-3.0.2-src && tar -xzf hm-3.0.2-update.tar.gz -C /root/hm-3.0.2-src --strip-components=1
+   mkdir -p /root/hm-3.0.2-src && tar -xzf /root/hm-3.0.2-update.tar.gz -C /root/hm-3.0.2-src --strip-components=1
 2. Проверить целостность архива и наличие графики/шрифтов на сервере:
-   node /root/hm-3.0.2-src/ops/hm-3.0.2-archive.cjs verify hm-3.0.2-update.tar.gz
+   node /root/hm-3.0.2-src/ops/hm-3.0.2-archive.cjs verify /root/hm-3.0.2-update.tar.gz
    node /root/hm-3.0.2-src/ops/hm-3.0.2-archive.cjs --verify-resources /путь/к/сайту
    (каталог сайта должен содержать art/ и fonts/; при отсутствии файлов установка запрещена).
 3. Сделать штатные резервные копии и проверить план без изменений:
@@ -106,6 +152,55 @@ const README = `# Хрупкий мир 3.0.2 — накопительный а�
 
 function sha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+function isTextFile(relPath) {
+  const ext = path.posix.extname(relPath).toLowerCase();
+  if (TEXT_EXTENSIONS.has(ext)) return true;
+  const base = path.posix.basename(relPath);
+  if (base === 'Dockerfile' || base === 'Makefile') return true;
+  return false;
+}
+function normalizeTextBuffer(relPath, buffer) {
+  if (!isTextFile(relPath)) return buffer;
+  // Detect binary content in first 8 KB — treat as binary, do not touch.
+  const probe = Math.min(buffer.length, 8192);
+  for (let i = 0; i < probe; i++) {
+    if (buffer[i] === 0) return buffer;
+  }
+  let s = buffer.toString('utf8');
+  // Strip UTF-8 BOM — breaks shell scripts (#!/bin/bash\r -> \ufeff#!/bin/bash).
+  if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+  // Normalize CRLF and lone CR to LF.
+  if (s.indexOf('\r') !== -1) s = s.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  return Buffer.from(s, 'utf8');
+}
+function isSecretPath(rel) {
+  const base = path.posix.basename(rel);
+  const dirs = rel.split('/').slice(0, -1);
+  if (SECRET_DIR_PATTERNS.some(re => dirs.some(d => re.test(d)))) return true;
+  if (SECRET_FILENAME_PATTERNS.some(re => re.test(base))) return true;
+  return false;
+}
+function containsPrivateKey(buffer) {
+  const probe = buffer.subarray(0, Math.min(buffer.length, 1024 * 1024));
+  return PRIVATE_KEY_MARKER.test(probe.toString('latin1'));
+}
+function fileMode(relPath, absPath) {
+  // Extension-based rules first: deterministic on Windows and Linux.
+  const ext = path.posix.extname(relPath).toLowerCase();
+  if (ext === '.sh' || ext === '.bash' || ext === '.py') return 0o755;
+  if (ext === '.js' || ext === '.cjs' || ext === '.mjs') {
+    try {
+      const first = fs.readFileSync(absPath, 'utf8').split('\n')[0];
+      if (first && first.startsWith('#!')) return 0o755;
+    } catch { /* ignore */ }
+  }
+  // Filesystem fallback (Linux): preserve the exec bit if set.
+  try {
+    const stat = fs.statSync(absPath);
+    if (stat.mode & 0o111) return 0o755;
+  } catch { /* ignore */ }
+  return 0o644;
 }
 function readArtFiles(file) {
   let text;
@@ -180,8 +275,13 @@ function walkFiles(root, relDir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) visit(full);
-      else if (entry.isFile()) result.push(path.relative(root, full).split(path.sep).join('/'));
+      if (entry.isDirectory()) {
+        if (SKIP_DIRS.has(entry.name)) continue;
+        visit(full);
+      } else if (entry.isFile()) {
+        if (SKIP_FILE_SUFFIXES.some(suffix => entry.name.endsWith(suffix))) continue;
+        result.push(path.relative(root, full).split(path.sep).join('/'));
+      }
     }
   };
   visit(abs);
@@ -189,20 +289,30 @@ function walkFiles(root, relDir) {
 }
 function selectArchiveFiles(repo) {
   const files = new Set();
+  const requiredSet = new Set(REQUIRED_FILES);
   for (const rel of [
     'index.html', 'network-lobby.html', 'hero.html', 'manifest.webmanifest', 'package.json',
-    'package-lock.json', 'docs/hm-3.0.2-state.md', 'docs/hm-accounts-3.0.2.md'
+    'package-lock.json',
+    'server/package.json', 'server/package-lock.json',
+    'docs/hm-3.0.2-state.md', 'docs/hm-accounts-3.0.2.md'
   ]) {
     if (!fs.existsSync(path.join(repo, rel))) throw Error('Required source missing: ' + rel);
     files.add(rel);
   }
-  for (const dir of ['ops', 'js', 'css', 'fonts', 'tools', 'server/accounts', 'admin-analytics']) {
-    for (const rel of walkFiles(repo, dir)) files.add(rel);
+  for (const dir of ['ops', 'js', 'css', 'fonts', 'tools', 'server/rules', 'server/accounts', 'admin-analytics']) {
+    for (const rel of walkFiles(repo, dir)) {
+      if (isSecretPath(rel)) {
+        if (requiredSet.has(rel)) throw Error('Required file matches secret pattern, refusing to pack: ' + rel);
+        console.warn('SKIP secret-looking file: ' + rel);
+        continue;
+      }
+      files.add(rel);
+    }
   }
   for (const rel of REQUIRED_FILES) if (!files.has(rel)) throw Error('Required source missing: ' + rel);
   return [...files].sort();
 }
-function tarHeader(name, size, type) {
+function tarHeader(name, size, type, mode = 0o644) {
   const header = Buffer.alloc(512, 0);
   let short = name, prefix = '';
   if (Buffer.byteLength(name) > 100) {
@@ -214,7 +324,7 @@ function tarHeader(name, size, type) {
   }
   if (Buffer.byteLength(short) > 100) throw Error('Path too long for ustar: ' + name);
   header.write(short, 0, 100, 'utf8');
-  header.write('0000644\0', 100, 8, 'ascii');
+  header.write(mode.toString(8).padStart(7, '0') + '\0', 100, 8, 'ascii');
   header.write('0000000\0', 108, 8, 'ascii');
   header.write('0000000\0', 116, 8, 'ascii');
   header.write(size.toString(8).padStart(11, '0') + '\0', 124, 12, 'ascii');
@@ -223,21 +333,34 @@ function tarHeader(name, size, type) {
   header.write(type, 156, 1, 'ascii');
   header.write('ustar\0', 257, 6, 'ascii');
   header.write('00', 263, 2, 'ascii');
+  // Prefix MUST be written BEFORE the checksum is computed, otherwise the checksum excludes it.
+  if (prefix) header.write(prefix, 345, 155, 'utf8');
   let sum = 0;
   for (const byte of header) sum += byte;
   header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8, 'ascii');
-  if (prefix) header.write(prefix, 345, 155, 'utf8');
   return header;
+}
+function verifyTarHeaderChecksum(header) {
+  const field = header.subarray(148, 156).toString('ascii').replace(/\0.*$/, '').trim();
+  if (!field) return false;
+  const stored = parseInt(field, 8);
+  if (!Number.isFinite(stored) || stored < 0) return false;
+  let sum = 0;
+  for (let i = 0; i < 512; i++) {
+    sum += (i >= 148 && i < 156) ? 0x20 : header[i];
+  }
+  return sum === stored;
 }
 function packTar(entries) {
   const chunks = [];
   for (const entry of entries) {
     const fullName = TOP + '/' + entry.path;
+    const mode = entry.mode ?? (entry.type === 'dir' ? 0o755 : 0o644);
     if (entry.type === 'dir') {
-      chunks.push(tarHeader(fullName.replace(/\/?$/, '/'), 0, '5'));
+      chunks.push(tarHeader(fullName.replace(/\/?$/, '/'), 0, '5', mode));
       continue;
     }
-    chunks.push(tarHeader(fullName, entry.data.length, '0'));
+    chunks.push(tarHeader(fullName, entry.data.length, '0', mode));
     chunks.push(entry.data);
     const pad = (512 - (entry.data.length % 512)) % 512;
     if (pad) chunks.push(Buffer.alloc(pad, 0));
@@ -255,25 +378,32 @@ function buildArchive(repo, outFile) {
     const parts = rel.split('/');
     for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
   }
-  const entries = [...dirs].sort().map(rel => ({ path: rel, type: 'dir' }));
+  const entries = [...dirs].sort().map(rel => ({ path: rel, type: 'dir', mode: 0o755 }));
   const manifestFiles = [];
   for (const rel of selected) {
-    const data = fs.readFileSync(path.join(root, rel));
-    entries.push({ path: rel, type: 'file', data });
+    const abs = path.join(root, rel);
+    const original = fs.readFileSync(abs);
+    if (containsPrivateKey(original)) {
+      throw Error('Refusing to pack file containing private key material: ' + rel);
+    }
+    const data = normalizeTextBuffer(rel, original);
+    const mode = fileMode(rel, abs);
+    entries.push({ path: rel, type: 'file', data, mode });
     manifestFiles.push({ path: rel, size: data.length, sha256: sha256(data) });
   }
-  entries.sort((a, b) => (a.path === b.path ? (a.type === 'dir' ? -1 : 1) : a.path.localeCompare(b.path)));
+  const readmeData = normalizeTextBuffer('README-HM-3.0.2.md', Buffer.from(README, 'utf8'));
+  manifestFiles.push({ path: 'README-HM-3.0.2.md', size: readmeData.length, sha256: sha256(readmeData) });
   const manifest = {
     archive: 'hm-3.0.2-update',
     version: VERSION,
     resources: { art: resources.art, requiredSpellArt: resources.requiredSpellArt, css: resources.css },
     files: manifestFiles
   };
-  entries.push({ path: 'ARCHIVE-MANIFEST.json', type: 'file', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n') });
-  entries.push({ path: 'README-HM-3.0.2.md', type: 'file', data: Buffer.from(README) });
-  entries.sort((a, b) => (a.path === b.path ? 0 : a.path.localeCompare(b.path)));
+  entries.push({ path: 'ARCHIVE-MANIFEST.json', type: 'file', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n'), mode: 0o644 });
+  entries.push({ path: 'README-HM-3.0.2.md', type: 'file', data: readmeData, mode: 0o644 });
+  entries.sort((a, b) => a.path === b.path ? 0 : a.path.localeCompare(b.path));
   const tar = packTar(entries);
-  const gz = zlib.gzipSync(tar, { level: 9, mtime: 0 });
+  const gz = zlib.gzipSync(tar, { level: 9 });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.rmSync(out, { force: true });
   fs.writeFileSync(out, gz);
@@ -288,52 +418,90 @@ function parseTar(tar) {
   while (offset + 512 <= tar.length) {
     const header = tar.subarray(offset, offset + 512);
     if (header.every(byte => byte === 0)) break;
+    if (!verifyTarHeaderChecksum(header)) throw Error('Invalid tar header checksum at offset ' + offset);
     const name = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
     const prefix = header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
     const full = (prefix ? prefix + '/' : '') + name;
+    const modeStr = header.subarray(100, 108).toString('ascii').replace(/\0.*$/, '').trim();
+    const mode = parseInt(modeStr, 8);
     const sizeText = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim();
     const size = parseInt(sizeText, 8);
-    const type = header.subarray(156, 157).toString('ascii');
+    const rawType = header.subarray(156, 157).toString('ascii');
+    const type = rawType === '\0' || rawType === '' ? '0' : rawType;
+
+    // Reject unsafe paths (absolute, traversal, backslash).
+    if (!full || full.startsWith('/') || full.includes('\\') || full.split('/').includes('..')) {
+      throw Error('Unsafe tar entry path: ' + full);
+    }
+    // Reject duplicates.
+    if (entries.has(full)) throw Error('Duplicate tar entry: ' + full);
+    // Reject unsupported types (only regular file '0' and directory '5' allowed).
+    if (type !== '0' && type !== '5') {
+      throw Error('Unsupported tar entry type "' + type + '" for ' + full);
+    }
     if (!Number.isSafeInteger(size) || size < 0) throw Error('Invalid tar entry size: ' + full);
     const dataStart = offset + 512;
-    const data = tar.subarray(dataStart, dataStart + size);
-    if (type === '0') entries.set(full, Buffer.from(data));
+    if (dataStart + size > tar.length) throw Error('Truncated tar entry: ' + full);
+
+    if (type === '0') {
+      entries.set(full, { type, mode, size, data: Buffer.from(tar.subarray(dataStart, dataStart + size)) });
+    } else {
+      entries.set(full, { type, mode, size: 0, data: null });
+    }
     offset = dataStart + Math.ceil(size / 512) * 512;
   }
   return entries;
 }
-function extractArchive(file, dest) {
+function loadAndVerify(file) {
   const tar = zlib.gunzipSync(fs.readFileSync(file));
   const entries = parseTar(tar);
-  const prefix = TOP + '/';
-  const base = path.resolve(dest);
-  for (const [name, data] of entries) {
-    if (!name.startsWith(prefix)) continue;
-    const rel = name.slice(prefix.length);
-    if (!inside(base, rel)) throw Error('Unsafe archive path: ' + name);
-    const target = path.join(base, rel);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, data);
+  const manifestEntry = entries.get(TOP + '/ARCHIVE-MANIFEST.json');
+  if (!manifestEntry || manifestEntry.type !== '0') throw Error('ARCHIVE-MANIFEST.json missing');
+  let manifest;
+  try { manifest = JSON.parse(manifestEntry.data.toString('utf8')); }
+  catch { throw Error('Invalid ARCHIVE-MANIFEST.json'); }
+  if (manifest.version !== VERSION || !Array.isArray(manifest.files) || !manifest.files.length) {
+    throw Error('Invalid archive manifest');
   }
-  return entries.size;
-}
-function verifyArchive(file) {
-  const tar = zlib.gunzipSync(fs.readFileSync(file));
-  const entries = parseTar(tar);
-  const manifestBuf = entries.get(TOP + '/ARCHIVE-MANIFEST.json');
-  if (!manifestBuf) throw Error('ARCHIVE-MANIFEST.json missing');
-  const manifest = JSON.parse(manifestBuf.toString('utf8'));
-  if (manifest.version !== VERSION || !Array.isArray(manifest.files) || !manifest.files.length) throw Error('Invalid archive manifest');
   const seen = new Set();
   for (const item of manifest.files) {
-    const data = entries.get(TOP + '/' + item.path);
-    if (!data) throw Error('Missing manifest file in archive: ' + item.path);
+    const entry = entries.get(TOP + '/' + item.path);
+    if (!entry || entry.type !== '0') throw Error('Missing manifest file in archive: ' + item.path);
+    const data = entry.data;
     if (data.length !== item.size || sha256(data) !== item.sha256) throw Error('Checksum mismatch: ' + item.path);
     seen.add(item.path);
   }
   for (const rel of REQUIRED_FILES) if (!seen.has(rel)) throw Error('Archive missing required source: ' + rel);
-  if (!entries.has(TOP + '/README-HM-3.0.2.md')) throw Error('Archive README missing');
+  if (!seen.has('README-HM-3.0.2.md')) throw Error('Archive README missing from manifest');
+  for (const [name, entry] of entries) {
+    if (name === TOP + '/ARCHIVE-MANIFEST.json') continue;
+    if (entry.type === '5') continue;
+    const rel = name.startsWith(TOP + '/') ? name.slice(TOP.length + 1) : name;
+    if (!seen.has(rel)) throw Error('Unexpected file in archive: ' + name);
+  }
+  return { entries, manifest };
+}
+function verifyArchive(file) {
+  const { manifest } = loadAndVerify(file);
   return { files: manifest.files.length, resources: manifest.resources };
+}
+function extractArchive(file, dest) {
+  // Integrity check before any write.
+  const { entries } = loadAndVerify(file);
+  const prefix = TOP + '/';
+  const base = path.resolve(dest);
+  let count = 0;
+  for (const [name, entry] of entries) {
+    if (!name.startsWith(prefix)) continue;
+    if (entry.type !== '0') continue;
+    const rel = name.slice(prefix.length);
+    if (!inside(base, rel)) throw Error('Unsafe archive path: ' + name);
+    const target = path.join(base, rel);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, entry.data);
+    count++;
+  }
+  return count;
 }
 function main() {
   const args = process.argv.slice(2);
@@ -356,7 +524,12 @@ function main() {
   process.exitCode = 2;
 }
 
-module.exports = { VERSION, ARCHIVE_NAME, REQUIRED_FILES, README, verifyResources, buildArchive, verifyArchive, extractArchive, parseTar };
+module.exports = {
+  VERSION, ARCHIVE_NAME, TOP, REQUIRED_FILES, README,
+  verifyResources, buildArchive, verifyArchive, extractArchive, parseTar,
+  packTar, tarHeader, verifyTarHeaderChecksum,
+  normalizeTextBuffer, isTextFile, isSecretPath, containsPrivateKey, fileMode
+};
 
 if (require.main === module) {
   try { main(); }
