@@ -3,8 +3,9 @@ set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]]
-exec 9>/run/hm004.lock
-flock -n 9
+LOCK=/run/hm-deploy.lock
+mkdir "$LOCK" 2>/dev/null || { echo 'Другой установщик или обновление HM уже запущен.'; exit 1; }
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 D=$(readlink -f /opt/hm-analytics/current)
 A=$D/server/accounts
 U=$D/admin-analytics

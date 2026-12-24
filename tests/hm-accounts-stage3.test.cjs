@@ -385,7 +385,7 @@ function makeAccountUi(options = {}) {
     removeItem: key => sessionMap.delete(key)
   };
   const location = {
-    pathname: '/online/',
+    pathname: options.pathname || '/online/',
     hash: '',
     replaced: null,
     reloaded: 0,
@@ -407,10 +407,35 @@ function makeAccountUi(options = {}) {
     ] : options.history,
     devicesError: options.devicesError || null,
     historyError: options.historyError || null,
-    onRestore: options.onRestore || null
+    onRestore: options.onRestore || null,
+    consentVersion: options.consentVersion === undefined ? '2026-12' : options.consentVersion,
+    requestError: options.requestError || null,
+    verifyError: options.verifyError || null,
+    onVerify: options.onVerify || null
   };
-  const calls = { devices: 0, history: 0, restore: [], revoke: [], logout: 0 };
+  const calls = { devices: 0, history: 0, restore: [], revoke: [], logout: 0, status: 0, request: [], verify: [] };
   const account = {
+    async status() {
+      calls.status++;
+      return { ready: true, login: true, game: 'hm', ...(state.consentVersion ? { consentVersion: state.consentVersion } : {}) };
+    },
+    async request(email) {
+      calls.request.push(email);
+      if (state.requestError) throw state.requestError;
+      return { challenge: 'challenge-main-1' };
+    },
+    async verify(challenge, code, consent) {
+      calls.verify.push([challenge, code, consent]);
+      if (state.consentVersion && (consent?.accepted !== true || consent.version !== state.consentVersion)) {
+        const error = Error('consent_required');
+        error.code = 'consent_required';
+        error.status = 400;
+        throw error;
+      }
+      if (state.verifyError) throw state.verifyError;
+      if (state.onVerify) await state.onVerify({ challenge, code, consent, state });
+      return { verified: true };
+    },
     async devices() {
       calls.devices++;
       if (state.devicesError) throw state.devicesError;
@@ -482,6 +507,96 @@ function buttonByLabel(dialog, label) {
 function buttonByText(dialog, text) {
   return dialog.querySelectorAll('button').find(button => button.textContent === text);
 }
+function findBy(node, predicate) {
+  if (predicate(node)) return node;
+  for (const child of node.children) {
+    const found = findBy(child, predicate);
+    if (found) return found;
+  }
+  return null;
+}
+
+test('main page exposes direct email registration/login with consent and pending restore', async () => {
+  const unauthorized = Object.assign(Error('unauthorized'), { code: 'unauthorized', status: 401 });
+  const ui = makeAccountUi({ pathname: '/', devicesError: unauthorized });
+  ui.open();
+  await settleAll();
+  const dialog = ui.document.getElementById('hm-account-dialog');
+  assert.ok(dialog, 'main page dialog must stay open on 401');
+  assert.equal(ui.location.replaced, null, '401 on main page must not redirect to arena');
+  assert.match(dialog.textContent, /Вход и регистрация по почте/);
+  assert.match(dialog.textContent, /Новый аккаунт создаётся автоматически/);
+  const email = ui.document.getElementById('hm-account-email');
+  const code = ui.document.getElementById('hm-account-code');
+  const consent = ui.document.getElementById('hm-account-consent');
+  const consentRow = ui.document.getElementById('hm-account-consent-row');
+  const form = findBy(dialog, node => node.tagName === 'FORM');
+  assert.ok(email && code && consent && consentRow && form);
+  assert.equal(consentRow.hidden, false);
+  assert.match(dialog.textContent, /редакция 2026-12/);
+  assert.equal(Boolean(consent.checked), false);
+
+  email.value = ' new@example.invalid ';
+  await form.onsubmit({ preventDefault() {} });
+  await settleAll();
+  assert.deepEqual(ui.calls.request, ['new@example.invalid']);
+  assert.match(ui.sessionStorage.getItem('hm-arena-auth-pending-v1'), /challenge-main-1/);
+  assert.equal(email.readOnly, true);
+  assert.equal(code.required, true);
+  assert.match(dialog.textContent, /Введите код из письма\./);
+
+  code.value = '123456';
+  await form.onsubmit({ preventDefault() {} });
+  await settleAll();
+  assert.equal(ui.calls.verify.length, 0);
+  assert.match(dialog.textContent, /Подтвердите согласие на обработку данных\./);
+
+  ui.state.devicesError = null;
+  consent.checked = true;
+  await form.onsubmit({ preventDefault() {} });
+  await settleAll();
+  assert.deepEqual(ui.calls.verify, [['challenge-main-1', '123456', { accepted: true, version: '2026-12' }]]);
+  assert.equal(ui.sessionStorage.getItem('hm-arena-auth-pending-v1'), null);
+  assert.equal(ui.calls.devices, 2);
+  assert.equal(ui.calls.history, 1);
+  assert.match(dialog.textContent, /Вход выполнен\. Облачные сохранения и сеансы загружены\./);
+  assert.match(dialog.textContent, /Почта: owner@example\.invalid/);
+  assert.ok(buttonByLabel(dialog, 'Восстановить ревизию 2'));
+
+  buttonByText(dialog, 'Выйти на этом устройстве').click();
+  await settleAll();
+  assert.equal(ui.calls.logout, 1);
+  assert.equal(ui.location.replaced, null);
+  assert.ok(ui.document.getElementById('hm-account-email'), 'logout on main page returns to login');
+
+  const pendingUi = makeAccountUi({
+    pathname: '/',
+    devicesError: unauthorized,
+    session: {
+      'hm-arena-auth-pending-v1': JSON.stringify({ challenge: 'chal-restored', email: 'restore@example.invalid', at: Date.now() })
+    }
+  });
+  pendingUi.open();
+  await settleAll();
+  const pendingDialog = pendingUi.document.getElementById('hm-account-dialog');
+  assert.equal(pendingUi.document.getElementById('hm-account-email').value, 'restore@example.invalid');
+  assert.equal(pendingUi.document.getElementById('hm-account-email').readOnly, true);
+  assert.equal(pendingUi.document.getElementById('hm-account-pin-row').hidden, false);
+  assert.match(pendingDialog.textContent, /Введите ранее полученный код из письма\./);
+  buttonByText(pendingDialog, 'Изменить адрес').click();
+  assert.equal(pendingUi.sessionStorage.getItem('hm-arena-auth-pending-v1'), null);
+  assert.equal(pendingUi.document.getElementById('hm-account-email').readOnly, false);
+  assert.equal(pendingUi.document.getElementById('hm-account-pin-row').hidden, true);
+  assert.match(pendingDialog.textContent, /Введите почту, чтобы войти или зарегистрироваться\./);
+
+  const index = read('index.html');
+  const battleAt = index.indexOf('js/hm-network-battle.js');
+  const clientAt = index.indexOf('js/hm-account-client.js');
+  const uiAt = index.indexOf('js/hm-online-account.js');
+  const bootAt = index.indexOf('js/boot.js');
+  assert.ok(battleAt > 0 && battleAt < clientAt && clientAt < uiAt && uiAt < bootAt);
+  assert.ok(read('js/hm-online-account.js').includes('Вход и регистрация по почте'));
+});
 
 test('account dialog lists cloud saves, confirms restore, keeps history and reports conflicts', async () => {
   const ui = makeAccountUi();

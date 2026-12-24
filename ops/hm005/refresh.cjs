@@ -14,7 +14,7 @@ const DEFAULT_PATHS = {
   dropin: '/etc/systemd/system/wip-hm-network.service.d/005.conf',
   node: '/opt/wip-runtime/node24/bin/node',
   accountsNodeModules: '/opt/wip-accounts-1/node_modules',
-  lock: '/run/hm005-refresh.lock'
+  lock: '/run/hm-deploy.lock'
 };
 const DEFAULT_ONLINE_ROOTS = ['/opt', '/srv', '/var/www'];
 const SERVICES = ['wip-hm-network', 'hm-analytics'];

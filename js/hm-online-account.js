@@ -3,6 +3,8 @@
  if(typeof HMAccountClient!=='object'||typeof document==='undefined')return;
  if(/\/arena\.html$/.test(location.pathname))return;
  const account=HMAccountClient.create();
+ const localEntry=!/^\/online(?:\/|$)/.test(location.pathname||'/');
+ const pendingKey='hm-arena-auth-pending-v1';
  const button=document.createElement('button');
  button.id='hm-account-button';
  button.type='button';
@@ -33,6 +35,19 @@
   const date=new Date(value);
   return Number.isNaN(date.getTime())?'':date.toLocaleString('ru-RU');
  }
+ function readPending(){
+  try{
+   const pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');
+   if(pending&&typeof pending.challenge==='string'&&pending.challenge&&typeof pending.email==='string'&&pending.email&&Number.isFinite(pending.at)&&Date.now()-pending.at<=900000)return pending;
+  }catch{}
+  return null;
+ }
+ function rememberPending(value){
+  try{
+   if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));
+   else sessionStorage.removeItem('hm-arena-auth-pending-v1');
+  }catch{}
+ }
  function open(){
   if(document.getElementById('hm-account-dialog'))return;
   const dialog=el('dialog');
@@ -59,6 +74,134 @@
    node.type='button';
    node.style.cssText=style||small;
    return node;
+  }
+  function field(labelText,input){
+   const label=el('label',labelText);
+   label.style.cssText='display:block;margin-top:10px';
+   input.style.cssText='display:block;width:100%;margin-top:4px;box-sizing:border-box;padding:10px;background:#17120e;color:#fff2ce;border:1px solid #85623c;border-radius:6px;font:inherit';
+   label.append(input);
+   return label;
+  }
+  function showLogin(){
+   content.replaceChildren();
+   const intro=el('p','Вход и регистрация по почте. Новый аккаунт создаётся автоматически после подтверждения кода из письма.');
+   const form=el('form');
+   const email=el('input');
+   email.type='email';
+   email.id='hm-account-email';
+   email.required=true;
+   email.maxLength=254;
+   email.autocomplete='email';
+   const consentRow=el('label');
+   consentRow.id='hm-account-consent-row';
+   consentRow.hidden=true;
+   consentRow.style.cssText='display:flex;gap:8px;align-items:flex-start;margin-top:12px';
+   const consent=el('input');
+   consent.type='checkbox';
+   consent.id='hm-account-consent';
+   consent.style.cssText='width:auto;margin-top:3px';
+   const consentText=el('span','Согласен на обработку данных для входа и облачных сохранений ');
+   const consentVersionText=el('span','');
+   consentRow.append(consent,consentText,consentVersionText);
+   const pinRow=el('label','Код из письма');
+   pinRow.id='hm-account-pin-row';
+   pinRow.hidden=true;
+   pinRow.style.cssText='display:block;margin-top:10px';
+   const codeInput=el('input');
+   codeInput.type='text';
+   codeInput.id='hm-account-code';
+   codeInput.inputMode='numeric';
+   codeInput.autocomplete='one-time-code';
+   codeInput.maxLength=12;
+   codeInput.style.cssText='display:block;width:100%;margin-top:4px;box-sizing:border-box;padding:10px;background:#17120e;color:#fff2ce;border:1px solid #85623c;border-radius:6px;font:inherit';
+   pinRow.append(codeInput);
+   const submit=action('Получить код','background:#d5b36c;color:#241a10;border:1px solid #b18a48;border-radius:6px;padding:9px 12px;margin-top:12px;font-weight:600');
+   submit.type='submit';
+   const reset=action('Изменить адрес');
+   reset.type='button';
+   reset.hidden=true;
+   reset.style.marginTop='12px';
+   const note=el('p','Регистрация выполняется автоматически при первом входе по этой почте. Прогресс хранится на сервере и доступен на других устройствах после входа.');
+   note.style.cssText='opacity:.8;font-size:14px';
+   form.append(field('Электронная почта',email),consentRow,pinRow,note,submit,reset);
+   content.append(intro,form);
+   let challenge=null,consentVersion=null,loginBusy=false;
+   function setConsent(version){
+    consentVersion=version;
+    consentRow.hidden=!version;
+    consentVersionText.textContent=version?'(редакция '+version+')':'';
+   }
+   function step(value){
+    challenge=value;
+    email.readOnly=!!value;
+    pinRow.hidden=!value;
+    reset.hidden=!value;
+    codeInput.required=!!value;
+    codeInput.value='';
+    submit.textContent=value?'Войти':'Получить код';
+   }
+   reset.onclick=()=>{
+    rememberPending(null);
+    step(null);
+    status.textContent='Введите почту, чтобы войти или зарегистрироваться.';
+    email.focus();
+   };
+   form.onsubmit=async event=>{
+    if(event&&typeof event.preventDefault==='function')event.preventDefault();
+    if(loginBusy)return;
+    loginBusy=true;
+    const controls=[submit,reset,consent];
+    for(const control of controls)control.disabled=true;
+    try{
+     if(!challenge){
+      const address=email.value.trim();
+      const data=await account.request(address);
+      if(!data||typeof data.challenge!=='string'||!data.challenge)throw Error('network');
+      rememberPending({challenge:data.challenge,email:address,at:Date.now()});
+      step(data.challenge);
+      status.textContent='Введите код из письма.';
+      codeInput.focus();
+     }else{
+      if(consentVersion&&!consent.checked){
+       status.textContent=HMAccountClient.mapError({code:'consent_required'},{stage:'verify'});
+       return;
+      }
+      const consentPayload=consentVersion?HMAccountClient.consentPayload(consentVersion,true):undefined;
+      await account.verify(challenge,codeInput.value.trim(),consentPayload);
+      rememberPending(null);
+      challenge=null;
+      await load();
+      status.textContent='Вход выполнен. Облачные сохранения и сеансы загружены.';
+     }
+    }catch(e){
+     if(e&&(e.code==='consent_required'||e.message==='consent_required')&&typeof account.status==='function'){
+      try{
+       const info=await account.status();
+       setConsent(info&&typeof info.consentVersion==='string'&&info.consentVersion?info.consentVersion:null);
+      }catch{}
+     }
+     status.textContent=HMAccountClient.mapError(e,{stage:challenge?'verify':'request'});
+    }finally{
+     loginBusy=false;
+     for(const control of controls)control.disabled=false;
+    }
+   };
+   const pending=readPending();
+   if(pending){
+    email.value=pending.email;
+    step(pending.challenge);
+    status.textContent='Введите ранее полученный код из письма.';
+   }else{
+    status.textContent='Введите почту, чтобы войти или зарегистрироваться.';
+   }
+   if(typeof account.status==='function'){
+    Promise.resolve().then(async()=>{
+     try{
+      const info=await account.status();
+      setConsent(info&&typeof info.consentVersion==='string'&&info.consentVersion?info.consentVersion:null);
+     }catch{}
+    });
+   }
   }
   function renderSaves(box){
    box.replaceChildren();
@@ -202,7 +345,12 @@
    content.append(savesBox);
    const logout=action('Выйти на этом устройстве');
    logout.style.margin='10px 0 0';
-   logout.onclick=()=>run(async()=>{await account.logout();try{sessionStorage.removeItem('hm-arena-auth-pending-v1')}catch{}location.replace('/online/arena.html#start');});
+   logout.onclick=()=>run(async()=>{
+    await account.logout();
+    rememberPending(null);
+    if(localEntry){showLogin();return;}
+    location.replace('/online/arena.html#start');
+   });
    content.append(logout);
    status.textContent='';
   }
@@ -212,7 +360,12 @@
    for(const b of dialog.querySelectorAll('button'))b.disabled=true;
    try{await fn();}
    catch(e){
-    if(e.status===401){dialog.close();location.replace('/online/arena.html#start');return;}
+    if(e.status===401){
+     if(localEntry){showLogin();return;}
+     dialog.close();
+     location.replace('/online/arena.html#start');
+     return;
+    }
     if(e.code==='revision_conflict'||e.code==='missing_revision'){
      confirmRevision=null;
      try{await load();}catch{}

@@ -65,7 +65,7 @@ const root = path.join(out, 'online');
 fs.mkdirSync(root, { recursive: true });
 let html = source('index.html');
 const scripts = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1])
-  .filter(p => !new Set(['js/en.js', 'js/devjump.js', 'js/update.js', 'js/boot.js', 'js/telemetry.js']).has(p));
+  .filter(p => !new Set(['js/en.js', 'js/devjump.js', 'js/update.js', 'js/boot.js', 'js/telemetry.js', 'js/hm-account-client.js', 'js/hm-online-account.js']).has(p));
 const styles = [...html.matchAll(/href="(css\/[^"?]+)/g)].map(m => m[1]);
 const files = Object.fromEntries([...scripts, ...styles].map(p => [p, source(p)]));
 if (!scripts.includes('js/hm-network-battle.js')) throw Error('js/hm-network-battle.js is not included by index.html');

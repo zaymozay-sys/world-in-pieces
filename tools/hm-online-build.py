@@ -8,7 +8,7 @@ def source(path):
     assert re.fullmatch(r'[a-zA-Z0-9_./-]+',path) and '..' not in path
     return subprocess.check_output(['curl','--retry','2','--max-time','45','-fsSL','https://raw.githubusercontent.com/zaymozay-sys/world-in-pieces/'+sha+'/'+path]).decode()
 html=source('index.html')
-scripts=[p for p in re.findall(r'<script src="(js/[^"?]+)',html) if p not in {'js/en.js','js/devjump.js','js/update.js','js/boot.js','js/telemetry.js'}]
+scripts=[p for p in re.findall(r'<script src="(js/[^"?]+)',html) if p not in {'js/en.js','js/devjump.js','js/update.js','js/boot.js','js/telemetry.js','js/hm-account-client.js','js/hm-online-account.js'}]
 styles=re.findall(r'href="(css/[^"?]+)',html)
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
     files=dict(zip(scripts+styles,list(ex.map(source,scripts+styles))))

@@ -420,15 +420,15 @@ function main() {
   if (!fs.existsSync(path.join(SOURCE, 'runtime.cjs'))) fail('Accounts source missing');
   let locked = false;
   try {
-    fs.mkdirSync('/run/online-accounts.lock', { mode: 0o700 });
+    fs.mkdirSync('/run/hm-deploy.lock', { mode: 0o700 });
     locked = true;
-  } catch { fail('Another accounts deployment is running'); }
+  } catch { fail('Another HM install or upgrade is running'); }
   try {
     const deployed = fs.existsSync(APP) ? updateExisting(onlineDir) : installFresh(onlineDir);
     console.log('ONLINE ACCOUNTS OK', deployed.onlineDir);
     console.log('ONLINE ACCOUNTS BACKUP', deployed.backup);
   } finally {
-    if (locked) { try { fs.rmdirSync('/run/online-accounts.lock'); } catch {} }
+    if (locked) { try { fs.rmdirSync('/run/hm-deploy.lock'); } catch {} }
   }
 }
 module.exports = { apiBlock, insertApiRoutes, unitFiles, locateOnline, verifyHttp, rollbackBackup };

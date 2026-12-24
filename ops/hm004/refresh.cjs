@@ -11,7 +11,7 @@ const { spawnSync } = require('node:child_process');
 const DEFAULT_PATHS = {
   analyticsCurrent: '/opt/hm-analytics/current',
   sync: '/usr/local/sbin/hm004-sync',
-  lock: '/run/hm004-refresh.lock'
+  lock: '/run/hm-deploy.lock'
 };
 const SERVICE = 'hm-analytics';
 

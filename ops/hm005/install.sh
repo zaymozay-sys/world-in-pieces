@@ -3,8 +3,9 @@ set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $EUID == 0 ]]
-exec 9>/run/hm004.lock
-flock -n 9
+LOCK=/run/hm-deploy.lock
+mkdir "$LOCK" 2>/dev/null || { echo 'Другой установщик или обновление HM уже запущен.'; exit 1; }
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 trap 'echo "Установка остановлена на строке $LINENO. Сервисы ещё не переключены."' ERR
 ps(){ runuser -u postgres -- psql -XqAt -v ON_ERROR_STOP=1 "$@"; }
 N=/opt/wip-runtime/node24/bin/node
