@@ -161,23 +161,27 @@ function backupDir() {
   fs.chmodSync(dir, 0o700);
   return dir;
 }
-function backupFile(backup, file) {
+function backupFile(backup, file, saved = file.replace(/^\/+/, '')) {
   if (!fs.existsSync(file)) return false;
-  const dest = path.join(backup, file.replace(/^\/+/, ''));
+  const dest = path.join(backup, saved);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(file, dest);
   return true;
 }
-function restoreFile(backup, file, existed) {
+function restoreFile(backup, file, existed, saved = file.replace(/^\/+/, '')) {
   if (existed) {
-    writeAtomic(file, fs.readFileSync(path.join(backup, file.replace(/^\/+/, ''))));
+    const source = path.join(backup, saved);
+    writeAtomic(file, fs.readFileSync(source));
     try {
-      const saved = fs.statSync(path.join(backup, file.replace(/^\/+/, '')));
-      fs.chmodSync(file, saved.mode & 0o777);
+      const stat = fs.statSync(source);
+      fs.chmodSync(file, stat.mode & 0o777);
     } catch {}
   } else {
-    try { fs.unlinkSync(file); } catch {}
+    try { fs.unlinkSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
+}
+function writeManifest(backup, manifest) {
+  writeAtomic(path.join(backup, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 0o600);
 }
 function migrationSql() {
   const sql = fs.readFileSync(MIGRATION, 'utf8');
@@ -220,9 +224,10 @@ function commitRuntime(backup, targets) {
   for (const name of RUNTIME_FILES) {
     const target = path.join(APP, name);
     const existed = fs.existsSync(target);
-    if (existed) backupFile(backup, target);
+    const saved = existed ? 'runtime/' + name : null;
+    if (existed) backupFile(backup, target, saved);
     writeAtomic(target, fs.readFileSync(path.join(SOURCE, name)));
-    targets.push({ file: target, existed });
+    targets.push({ file: target, existed, saved });
     run(path.join(NODE, 'node'), ['--check', target]);
   }
 }
@@ -236,7 +241,7 @@ function installFresh(onlineDir) {
   if (oldConf.includes('location ^~ /api/v1/')) fail('API location already present');
   const newConf = insertApiRoutes(oldConf);
   const backup = backupDir();
-  backupFile(backup, confPath);
+  backupFile(backup, confPath, 'nginx.conf');
   const written = [];
   const units = unitFiles(APP, NODE);
   const socketUnits = Object.keys(units).filter(name => name.endsWith('.socket'));
@@ -251,12 +256,12 @@ function installFresh(onlineDir) {
       const target = path.join(APP, name);
       writeAtomic(target, fs.readFileSync(path.join(SOURCE, name)));
       run(path.join(NODE, 'node'), ['--check', target]);
-      written.push({ file: target, existed: false });
+      written.push({ file: target, existed: false, saved: null });
     }
     run(path.join(NODE, 'npm'), ['install', '--prefix', APP, '--ignore-scripts', '--no-audit', '--no-fund', '--save-exact', 'pg@8.13.1']);
     for (const [name, data] of Object.entries(units)) {
       writeAtomic(path.join(UNITS, name), data);
-      written.push({ file: path.join(UNITS, name), existed: false });
+      written.push({ file: path.join(UNITS, name), existed: false, saved: null });
     }
     writeAtomic(confPath, newConf);
     confChanged = true;
@@ -266,12 +271,17 @@ function installFresh(onlineDir) {
     run('systemctl', ['restart', ...SERVICES]);
     run('systemctl', ['reload', 'nginx']);
     verifyHttp();
+    writeManifest(backup, {
+      version: 1, fresh: true, onlineDir, app: APP, files: written,
+      nginx: { path: confPath, changed: true, saved: 'nginx.conf' },
+      services: SERVICES, socketUnits
+    });
     fs.writeFileSync(path.join(APP, 'installed'), '');
-    return onlineDir;
+    return { onlineDir, backup };
   } catch (error) {
     try { run('systemctl', ['disable', '--now', ...socketUnits]); } catch {}
     try { run('systemctl', ['stop', ...SERVICES]); } catch {}
-    for (const item of written.reverse()) restoreFile(backup, item.file, item.existed);
+    for (const item of [...written].reverse()) restoreFile(backup, item.file, item.existed, item.saved);
     if (confChanged) {
       try { writeAtomic(confPath, oldConf); run('nginx', ['-t']); run('systemctl', ['reload', 'nginx']); } catch {}
     }
@@ -294,7 +304,7 @@ function updateExisting(onlineDir) {
   const newConf = insertApiRoutes(oldConf);
   const confChanged = newConf !== oldConf;
   const backup = backupDir();
-  backupFile(backup, confPath);
+  backupFile(backup, confPath, 'nginx.conf');
   const targets = [];
   let nginxTouched = false, servicesRestarted = false;
   try {
@@ -317,9 +327,14 @@ function updateExisting(onlineDir) {
     servicesRestarted = true;
     if (nginxTouched) run('systemctl', ['reload', 'nginx']);
     verifyHttp();
-    return onlineDir;
+    writeManifest(backup, {
+      version: 1, fresh: false, onlineDir, app: APP, files: targets,
+      nginx: { path: confPath, changed: confChanged, saved: 'nginx.conf' },
+      services: SERVICES, socketUnits: []
+    });
+    return { onlineDir, backup };
   } catch (error) {
-    for (const item of targets.reverse()) restoreFile(backup, item.file, item.existed);
+    for (const item of [...targets].reverse()) restoreFile(backup, item.file, item.existed, item.saved);
     if (nginxTouched) {
       try { writeAtomic(confPath, oldConf); run('nginx', ['-t']); run('systemctl', ['reload', 'nginx']); } catch {}
     }
@@ -327,10 +342,79 @@ function updateExisting(onlineDir) {
     fail('Accounts update failed and was rolled back (backup ' + backup + '): ' + error.message);
   }
 }
+function validManifestPath(file) {
+  return typeof file === 'string' && path.isAbsolute(file) && !file.split(/[\\/]/).includes('..');
+}
+function validSavedPath(backup, saved) {
+  if (typeof saved !== 'string' || !saved || path.isAbsolute(saved)) return false;
+  const parts = saved.split(/[\\/]/);
+  if (parts.includes('..') || parts.includes('')) return false;
+  const full = path.resolve(backup, saved);
+  const base = path.resolve(backup);
+  return full.startsWith(base + path.sep) && fs.existsSync(full);
+}
+function rollbackBackup(backup, exec = run) {
+  const root = path.resolve(backup);
+  if (!/^online-accounts-[A-Za-z0-9]+$/.test(path.basename(root))) fail('Unexpected backup path');
+  let manifest;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')); }
+  catch { fail('Backup manifest missing or unreadable: ' + root); }
+  if (!manifest || manifest.version !== 1 || typeof manifest.fresh !== 'boolean'
+    || !Array.isArray(manifest.files) || !Array.isArray(manifest.services) || !Array.isArray(manifest.socketUnits)
+    || !manifest.nginx || typeof manifest.nginx !== 'object') fail('Invalid backup manifest');
+  for (const item of manifest.files) {
+    if (!item || !validManifestPath(item.file) || typeof item.existed !== 'boolean') fail('Invalid manifest file entry');
+    if (item.existed && !validSavedPath(root, item.saved)) fail('Missing saved file for ' + item.file);
+  }
+  if (!validManifestPath(manifest.nginx.path) || typeof manifest.nginx.changed !== 'boolean') fail('Invalid manifest nginx entry');
+  if (manifest.nginx.changed && !validSavedPath(root, manifest.nginx.saved)) fail('Missing saved nginx configuration');
+  if (manifest.fresh && !validManifestPath(manifest.app)) fail('Invalid manifest application path');
+  const errors = [];
+  const attempt = (label, fn) => { try { fn(); } catch (error) { errors.push(label + ': ' + error.message); } };
+  const attemptRun = (cmd, args) => attempt(cmd + ' ' + args.join(' '), () => exec(cmd, args));
+  if (manifest.fresh) {
+    if (manifest.socketUnits.length) attemptRun('systemctl', ['disable', '--now', ...manifest.socketUnits]);
+    if (manifest.services.length) attemptRun('systemctl', ['stop', ...manifest.services]);
+  }
+  for (const item of [...manifest.files].reverse()) {
+    attempt('restore ' + item.file, () => restoreFile(root, item.file, item.existed, item.saved));
+  }
+  if (manifest.nginx.changed) {
+    attempt('restore nginx configuration', () => {
+      const source = path.join(root, manifest.nginx.saved);
+      writeAtomic(manifest.nginx.path, fs.readFileSync(source));
+      try { fs.chmodSync(manifest.nginx.path, fs.statSync(source).mode & 0o777); } catch {}
+    });
+  }
+  if (manifest.fresh) {
+    attemptRun('systemctl', ['daemon-reload']);
+    if (manifest.nginx.changed) {
+      attemptRun('nginx', ['-t']);
+      attemptRun('systemctl', ['reload', 'nginx']);
+    }
+    attempt('remove ' + manifest.app, () => fs.rmSync(manifest.app, { recursive: true, force: true }));
+  } else {
+    if (manifest.nginx.changed) {
+      attemptRun('nginx', ['-t']);
+      attemptRun('systemctl', ['reload', 'nginx']);
+    }
+    if (manifest.services.length) attemptRun('systemctl', ['restart', ...manifest.services]);
+  }
+  if (errors.length) fail('Rollback incomplete (' + root + '): ' + errors.join(' | '));
+  return { backup: root, fresh: manifest.fresh, files: manifest.files.length };
+}
 function main() {
   if (typeof process.getuid !== 'function' || process.getuid() !== 0) fail('Root required');
   const args = process.argv.slice(2);
-  if (args.length > 1 || args[0] && args[0].startsWith('-')) fail('Usage: node ops/online-accounts-install.cjs [online-dir]');
+  if (args[0] === '--rollback') {
+    if (args.length !== 2) fail('Usage: node ops/online-accounts-install.cjs --rollback /root/online-accounts-XXXX');
+    const backup = path.resolve(args[1]);
+    if (path.dirname(backup) !== '/root' || !/^online-accounts-[A-Za-z0-9]+$/.test(path.basename(backup))) fail('Unexpected backup path');
+    const rolled = rollbackBackup(backup);
+    console.log('ONLINE ACCOUNTS ROLLED BACK', rolled.backup);
+    return;
+  }
+  if (args.length > 1 || args[0] && args[0].startsWith('-')) fail('Usage: node ops/online-accounts-install.cjs [online-dir] | --rollback /root/online-accounts-XXXX');
   const onlineDir = locateOnline(args[0]);
   if (!fs.existsSync(path.join(NODE, 'node'))) fail('Node runtime missing');
   if (!fs.existsSync(path.join(SOURCE, 'runtime.cjs'))) fail('Accounts source missing');
@@ -340,13 +424,14 @@ function main() {
     locked = true;
   } catch { fail('Another accounts deployment is running'); }
   try {
-    const updated = fs.existsSync(APP) ? updateExisting(onlineDir) : installFresh(onlineDir);
-    console.log('ONLINE ACCOUNTS OK', updated);
+    const deployed = fs.existsSync(APP) ? updateExisting(onlineDir) : installFresh(onlineDir);
+    console.log('ONLINE ACCOUNTS OK', deployed.onlineDir);
+    console.log('ONLINE ACCOUNTS BACKUP', deployed.backup);
   } finally {
     if (locked) { try { fs.rmdirSync('/run/online-accounts.lock'); } catch {} }
   }
 }
-module.exports = { apiBlock, insertApiRoutes, unitFiles, locateOnline, verifyHttp };
+module.exports = { apiBlock, insertApiRoutes, unitFiles, locateOnline, verifyHttp, rollbackBackup };
 
 if (require.main === module) {
   try { main(); }

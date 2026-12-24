@@ -26,11 +26,13 @@ on:
       - 'tools/hm-online-build.py'
       - 'ops/accounts-install.py'
       - 'ops/online-accounts-install.cjs'
+      - 'ops/hm-deploy-3.0.2.cjs'
       - 'ops/accounts-consent-v1.sql'
       - 'ops/database-v1.sh'
       - 'tests/hm-accounts-stage1.test.cjs'
       - 'tests/hm-accounts-stage2.test.cjs'
       - 'tests/hm-accounts-stage3.test.cjs'
+      - 'tests/hm-deploy-stage4.test.cjs'
       - 'tests/hm-production-contract.test.cjs'
       - '.github/workflows/accounts-stage.yml'
 permissions:
@@ -59,7 +61,7 @@ jobs:
           path: upstream
           ref: f0856afb33fdc06596e7a9174c5725818c4c2168
       - name: Cloud synchronization unit tests
-        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs tests/hm-accounts-stage1.test.cjs tests/hm-accounts-stage2.test.cjs tests/hm-accounts-stage3.test.cjs tests/hm-production-contract.test.cjs
+        run: node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs tests/hm-accounts-stage1.test.cjs tests/hm-accounts-stage2.test.cjs tests/hm-accounts-stage3.test.cjs tests/hm-deploy-stage4.test.cjs tests/hm-production-contract.test.cjs
       - name: Prepare disposable game hosts
         run: |
           sudo apt-get update -qq

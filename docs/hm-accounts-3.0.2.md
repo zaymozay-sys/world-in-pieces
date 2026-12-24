@@ -1,9 +1,9 @@
-# Этапы 1–3: аккаунты, wip_auth, `/online/`, правки 006/007 и восстановление сохранений (3.0.2)
+# Этапы 1–4: аккаунты, wip_auth, `/online/`, правки 006/007, история сохранений и накопительный установщик (3.0.2)
 
 Статус: код и локальные контрактные проверки подготовлены; на VPS не устанавливалось.
-Ветка: `integration/hm-3.0.2`. Этап 1 — коммит `8966d0f`, этап 2 — `5b8f86d`, этап 3 — отдельный
-следующий коммит ветки. Основные данные и аккаунты не переносились и не объединялись, `main` не
-изменялся.
+Ветка: `integration/hm-3.0.2`. Этап 1 — коммит `8966d0f`, этап 2 — `5b8f86d`, этап 3 — `60ca7bc`,
+этап 4 — отдельный следующий коммит ветки. Основные данные и аккаунты не переносились и не
+объединялись, `main` не изменялся.
 
 ## Что изменено
 
@@ -114,6 +114,38 @@
   `/api/v1/restore`, Origin, cookie, `account_changed`, ошибки ревизий) и исполнение диалога в VM.
   Тест добавлен в `tools/tests-list.json` и `.github/workflows/accounts-stage.yml`.
 
+### Этап 4: накопительный установщик VPS и откат аккаунтов
+
+- **Накопительный установщик (`ops/hm-deploy-3.0.2.cjs`).** Запуск от root:
+  `node ops/hm-deploy-3.0.2.cjs check [online-dir]` (только чтение) и `install [online-dir]`.
+  Проверяет runtime Node 24, исходники, `/online/` (по явному пути или единственному кандидату с
+  `HMCampaignStorage`) и маркеры установленных этапов: 004 (`004.conf`, `hm004-sync`,
+  `hm004-sync.service/.timer`), 005 (`/opt/hm005` + `005.conf`), `accounts` (`installed`). Частичные
+  маркеры, 005 без 004 и `accounts` без `installed` останавливают запуск до изменений.
+- **План и безопасность.** Свежий контур: `hm004 -> hm005 -> accounts`; после 004: `hm005 -> accounts`;
+  после 004+005: только обновление `accounts`. Пакет 005 собирается во временный каталог (проверяются
+  `install.sh`, `rollback.sh`, `online/*`, `core/server/accounts/hm-live.cjs`) до любых изменений
+  сервера и удаляется после. `/online/` передаётся установщикам явно.
+- **Обратный откат.** Установщики 004/005 запускаются штатно и печатают пути
+  `/root/hm004.*/rollback.sh` и `/root/hm005.*/rollback.sh`; `online-accounts-install.cjs` печатает
+  `ONLINE ACCOUNTS BACKUP /root/online-accounts-*`. При ошибке любого этапа или итоговой проверки
+  завершённые этапы откатываются в обратном порядке (`accounts --rollback`, затем 005, затем 004);
+  сбой одного отката не мешает остальным и выводится в ошибке. Итоговая проверка включает
+  `/api/v1/status`/`401` для обеих игр, `/qa/hm/campaign` (`410`) и админку (`403`).
+- **Откат backend аккаунтов (`ops/online-accounts-install.cjs`).** Успешная установка/обновление
+  сохраняет `manifest.json` в `/root/online-accounts-*` (изменённые runtime/unit-файлы, nginx и его
+  резервная копия, признак fresh). `ONLINE ACCOUNTS OK <online>` сохранён, добавлена строка
+  `ONLINE ACCOUNTS BACKUP <dir>`. Команда
+  `node ops/online-accounts-install.cjs --rollback /root/online-accounts-*` (и экспортируемая
+  `rollbackBackup`) восстанавливает файлы и nginx, перезапускает сервисы; для fresh-установки
+  отключает сокеты/сервисы и удаляет `/opt/wip-accounts-1`. Добавочная таблица согласий при откате
+  не удаляется.
+- **Тесты.** `tests/hm-deploy-stage4.test.cjs` (8 тестов): поиск/валидация `/online/`, состояния и
+  частичные маркеры, `check` без побочных действий, последовательность и resume, сборка/очистка
+  пакета, откат при ошибке 005/итоговой проверки/сбое отката, отказ без валидных путей
+  отката/бэкапа, manifest-откат аккаунтов для update/fresh на временных файлах. Тест добавлен в
+  `tools/tests-list.json` и `.github/workflows/accounts-stage.yml`.
+
 ## Что переиспользовано
 
 - Существующая схема OTP-входа (`identity_v1.accounts/challenges/sessions`), cookie `__Host-wip`,
@@ -133,11 +165,15 @@
 Локально установщик не запускался. На сервере:
 
 1. Сделать резервные копии штатными сервисами и убедиться в успешном завершении.
-2. Собрать пакет 005 (`node ops/hm005/package.cjs <repo> <out>`), развернуть `/online/` штатным
-   `ops/hm005/install.sh` (он требует установленный 004 и активные сервисы).
-3. Обновить backend аккаунтов: `node ops/online-accounts-install.cjs /путь/к/online` от root.
+2. Проверить план: `node ops/hm-deploy-3.0.2.cjs check /путь/к/online` (только чтение). Затем
+   выполнить накопительную установку `node ops/hm-deploy-3.0.2.cjs install /путь/к/online`: она сама
+   собирает пакет 005 во временный каталог, запускает недостающие этапы 004 → 005 → `accounts` и
+   откатывает завершённые этапы при ошибке. Эквивалентный ручной порядок: `bash ops/hm004/install.sh`
+   (если 004 ещё нет), `node ops/hm005/package.cjs . <out>`, `bash <out>/install.sh /путь/к/online`
+   (если 005 ещё нет), затем `node ops/online-accounts-install.cjs /путь/к/online` от root.
    Перед миграцией и перезапуском installer сам запускает backup-сервисы. Ожидаемый вывод:
-   `ONLINE ACCOUNTS OK ...`. Миграция создаёт только `identity_v1.consents`.
+   `ONLINE ACCOUNTS OK ...` и `ONLINE ACCOUNTS BACKUP ...`. Миграция создаёт только
+   `identity_v1.consents`.
 4. Проверить `/api/v1/status` на `wipgame.ru` и `wiparena.ru`: `ready:true`, `game`,
    `login:true`, `consentVersion` отсутствует. `/api/v1/save`, `/api/v1/history`,
    `/api/v1/restore` без сессии — `401`; `/network-lobby.html` перенаправляет на
@@ -169,6 +205,9 @@
 - Откат: установщик печатает путь резервной копии; миграция `consents` добавочная и может остаться
   (она не влияет на вход при выключенной версии). Удаление таблицы без отдельного согласования
   не выполнять.
+- Накопительный установщик: `check` не меняет систему; `install` на подготовленном тестовом контуре
+  проходит и при сбое откатывает выполненные этапы; `--rollback /root/online-accounts-*`
+  восстанавливает прежний backend аккаунтов и nginx.
 
 ## Локальные проверки (24.12.2026, Node v26.15.1, без VPS и браузера)
 
@@ -182,6 +221,9 @@
 - `node --test tests/hm-accounts-stage3.test.cjs` — 5/5: клиент `version`/`restore` и сообщения
   ошибок, восстановление в `cloud.cjs`, HTTP `/api/v1/history*` и `/api/v1/restore`, диалог
   «Аккаунт» в VM (история, подтверждение/отмена, успех, конфликт, деградация, выход, `401`).
+- `node --test tests/hm-deploy-stage4.test.cjs` — 8/8: накопительный установщик (поиск `/online/`,
+  состояния/частичные маркеры, `check`, план и resume, сборка/очистка, обратный откат при ошибке
+  005/проверки/сбое отката, отказ без путей отката/бэкапа) и manifest-откат аккаунтов update/fresh.
 - `node --test tests/hm-production-contract.test.cjs` — 7/7: серверные контракты 005, сборка
   пакета `package.cjs` с `?hm007`, наличием новых файлов и production-переопределений.
 - `node --test server/accounts/sync.test.mjs server/accounts/binding.test.cjs` — 16/16.
