@@ -19,7 +19,21 @@
   if(code==='unauthorized')return 'Сессия завершена. Войдите снова.';
   if(code==='unavailable'||code==='identity')return 'Сервис входа временно недоступен. Попробуйте позже.';
   if(code==='invalid_size'||code==='invalid_target')return 'Некорректные данные запроса.';
+  if(code==='revision_conflict')return 'Сохранение на сервере уже изменилось. Список обновлён, подтвердите восстановление ещё раз.';
+  if(code==='missing_revision')return 'Выбранное сохранение не найдено на сервере.';
+  if(code==='invalid_revision')return 'Это сохранение нельзя восстановить: нужна более ранняя ревизия.';
+  if(code==='account_changed')return 'Аккаунт изменился. Войдите снова.';
+  if(code==='invalid_profile'||code==='invalid_key')return 'Сервер отклонил данные сохранения.';
+  if(code==='battle_in_progress')return 'Бой ещё не завершён. Дождитесь конца боя и попробуйте снова.';
   return 'Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.';
+ }
+ function revisionNumber(value){
+  if(!Number.isSafeInteger(value)||value<1){
+   const error=Error('invalid_revision');
+   error.code='invalid_revision';error.status=0;
+   throw error;
+  }
+  return value;
  }
  function create(options){
   options=options||{};
@@ -63,8 +77,20 @@
    verify:(challenge,code,consent)=>call('/verify',{method:'POST',body:{challenge,code,...(consent?{consent}:{})}}),
    save:()=>call('/save'),
    history:()=>call('/history'),
+   version:revision=>call('/history/'+revisionNumber(revision)),
    devices:()=>call('/devices'),
    revoke:(account,target)=>call('/revoke',{method:'POST',body:{account,target}}),
+   restore:(account,expected,source)=>{
+    if(typeof account!=='string'||!account)throw Error('configuration');
+    revisionNumber(expected);
+    revisionNumber(source);
+    if(source>=expected){
+     const error=Error('invalid_revision');
+     error.code='invalid_revision';error.status=0;
+     throw error;
+    }
+    return call('/restore',{method:'POST',body:{account,expected,source}});
+   },
    logout:()=>call('/logout',{method:'POST'})
   });
  }

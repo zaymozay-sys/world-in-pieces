@@ -8,6 +8,7 @@
  button.type='button';
  button.textContent='Аккаунт';
  button.addEventListener('click',open);
+ const small='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:6px 10px;white-space:nowrap';
  function place(){
   const tools=document.getElementById('map-tools');
   if(tools&&!tools.contains(button)){
@@ -27,11 +28,16 @@
   if(text!==undefined)node.textContent=text;
   return node;
  }
+ function formatDate(value){
+  if(!value)return '';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':date.toLocaleString('ru-RU');
+ }
  function open(){
   if(document.getElementById('hm-account-dialog'))return;
   const dialog=el('dialog');
   dialog.id='hm-account-dialog';
-  dialog.style.cssText='background:#211b14;color:#ffe3ab;padding:22px;border:1px solid #ba9854;max-width:min(520px,92vw);width:100%;font:16px system-ui';
+  dialog.style.cssText='background:#211b14;color:#ffe3ab;padding:22px;border:1px solid #ba9854;max-width:min(560px,94vw);width:100%;font:16px system-ui';
   const title=el('h2','Аккаунт');
   title.style.margin='0 0 12px';
   const status=el('p','Загрузка…');
@@ -47,11 +53,120 @@
   document.body.append(dialog);
   if(typeof dialog.showModal==='function')dialog.showModal();
   else dialog.setAttribute('open','');
-  let accountId=null,busy=false;
+  let accountId=null,busy=false,confirmRevision=null,latestRevision=null,savesAvailable=false,saves=[];
+  function action(label,style){
+   const node=el('button',label);
+   node.type='button';
+   node.style.cssText=style||small;
+   return node;
+  }
+  function renderSaves(box){
+   box.replaceChildren();
+   const savesTitle=el('h3','Облачные сохранения');
+   savesTitle.style.margin='14px 0 6px';
+   box.append(savesTitle);
+   if(!savesAvailable){
+    box.append(el('p','История сохранений временно недоступна.'));
+    return;
+   }
+   if(!saves.length){
+    box.append(el('p','Сохранений пока нет.'));
+    return;
+   }
+   const latest=latestRevision;
+   for(const save of saves){
+    const row=el('div');
+    row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid #644c32';
+    const info=el('div');
+    info.style.cssText='min-width:0;overflow-wrap:anywhere';
+    const parts=['Ревизия '+save.revision,save.name||'Без имени'];
+    if(save.xp!==null)parts.push(save.xp+' опыта');
+    if(save.wins!==null)parts.push(save.wins+' побед');
+    const when=formatDate(save.savedAt);
+    if(when)parts.push(when);
+    if(save.revision===latest)parts.push('текущее');
+    info.append(el('span',parts.join(' · ')));
+    row.append(info);
+    if(save.revision!==latest){
+     if(confirmRevision===save.revision){
+      const actions=el('div');
+      actions.style.cssText='display:flex;gap:6px;flex:0 0 auto';
+      const confirm=action('Подтвердить','background:#d5b36c;color:#241a10;border:1px solid #b18a48;border-radius:6px;padding:6px 10px;white-space:nowrap');
+      confirm.setAttribute('aria-label','Подтвердить восстановление ревизии '+save.revision);
+      confirm.onclick=()=>run(()=>restoreSave(save.revision));
+      const cancel=action('Отмена');
+      cancel.onclick=()=>{confirmRevision=null;status.textContent='';renderSaves(box);};
+      actions.append(confirm,cancel);
+      row.append(actions);
+     }else{
+      const restore=action('Восстановить');
+      restore.setAttribute('aria-label','Восстановить ревизию '+save.revision);
+      restore.onclick=()=>{
+       confirmRevision=save.revision;
+       renderSaves(box);
+       status.textContent='Восстановить сохранение ревизии '+save.revision+'? Текущее сохранение (ревизия '+latest+') останется в истории, а восстановление создаст новую ревизию.';
+      };
+      row.append(restore);
+     }
+    }
+    box.append(row);
+   }
+  }
+  async function restoreSave(source){
+   const expected=latestRevision;
+   if(!Number.isSafeInteger(expected)||expected<1||source>=expected){
+    const error=Error('invalid_revision');
+    error.code='invalid_revision';error.status=0;
+    throw error;
+   }
+   const result=await account.restore(accountId,expected,source);
+   if(!result||result.account!==accountId||!Number.isSafeInteger(result.revision)||result.revision!==expected+1){
+    const error=Error('revision_conflict');
+    error.code='revision_conflict';error.status=0;
+    throw error;
+   }
+   confirmRevision=null;
+   await load();
+   status.textContent='Сохранение ревизии '+source+' восстановлено как новая ревизия '+result.revision+'. Перезагрузите игру, чтобы загрузить восстановленный прогресс.';
+  }
   async function load(){
+   confirmRevision=null;
    const data=await account.devices();
    if(typeof data.account!=='string'||!data.account)throw Error('network');
+   if(accountId&&data.account!==accountId){
+    const error=Error('account_changed');
+    error.code='account_changed';error.status=403;
+    throw error;
+   }
    accountId=data.account;
+   let nextSaves=[],available=false;
+   try{
+    const payload=await account.history();
+    if(payload&&typeof payload==='object'&&payload.account===accountId&&Array.isArray(payload.history)){
+     const rows=[];
+     let valid=true;
+     for(const item of payload.history){
+      if(!item||typeof item!=='object'||!Number.isSafeInteger(item.revision)||item.revision<1){valid=false;break;}
+      rows.push({
+       revision:item.revision,
+       savedAt:typeof item.savedAt==='string'?item.savedAt:null,
+       name:typeof item.name==='string'?item.name.slice(0,80):'',
+       xp:Number.isFinite(item.xp)&&item.xp>=0?item.xp:null,
+       wins:Number.isFinite(item.wins)&&item.wins>=0?item.wins:null
+      });
+     }
+     if(valid){
+      rows.sort((a,b)=>b.revision-a.revision);
+      for(let i=1;i<rows.length;i++)if(rows[i].revision===rows[i-1].revision)valid=false;
+      if(valid){nextSaves=rows;available=true;}
+     }
+    }
+   }catch(e){
+    if(e&&(e.status===401||e.status===403))throw e;
+   }
+   saves=nextSaves;
+   savesAvailable=available;
+   latestRevision=available&&saves.length?saves[0].revision:null;
    content.replaceChildren();
    const email=el('p','Почта: '+data.email);
    const consent=el('p',data.consent
@@ -64,13 +179,11 @@
    for(const dev of data.devices||[]){
     if(!dev.current)hasOther=true;
     const row=el('div');
-    row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #644c32';
-    const when=dev.createdAt?new Date(dev.createdAt).toLocaleString('ru-RU'):'';
+    row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid #644c32';
+    const when=formatDate(dev.createdAt);
     row.append(el('span',(dev.device||'Устройство')+' · '+(dev.game==='hm'?'Хрупкий мир':'Арена')+(when?' · '+when:'')+(dev.current?' · текущий':'')));
     if(!dev.current){
-     const stop=el('button','Завершить');
-     stop.type='button';
-     stop.style.cssText='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:6px 10px;white-space:nowrap';
+     const stop=action('Завершить');
      stop.onclick=()=>run(async()=>{await account.revoke(accountId,dev.id);await load();});
      row.append(stop);
     }
@@ -79,15 +192,16 @@
    if(!list.children.length)list.append(el('p','Других активных сеансов нет.'));
    content.append(email,consent,listTitle,list);
    if(hasOther){
-    const others=el('button','Завершить другие сеансы');
-    others.type='button';
-    others.style.cssText='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:8px 12px;margin:10px 6px 0 0';
+    const others=action('Завершить другие сеансы');
+    others.style.margin='10px 6px 0 0';
     others.onclick=()=>run(async()=>{await account.revoke(accountId,'others');await load();});
     content.append(others);
    }
-   const logout=el('button','Выйти на этом устройстве');
-   logout.type='button';
-   logout.style.cssText='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:8px 12px;margin:10px 0 0';
+   const savesBox=el('div');
+   renderSaves(savesBox);
+   content.append(savesBox);
+   const logout=action('Выйти на этом устройстве');
+   logout.style.margin='10px 0 0';
    logout.onclick=()=>run(async()=>{await account.logout();try{sessionStorage.removeItem('hm-arena-auth-pending-v1')}catch{}location.replace('/online/arena.html#start');});
    content.append(logout);
    status.textContent='';
@@ -99,6 +213,12 @@
    try{await fn();}
    catch(e){
     if(e.status===401){dialog.close();location.replace('/online/arena.html#start');return;}
+    if(e.code==='revision_conflict'||e.code==='missing_revision'){
+     confirmRevision=null;
+     try{await load();}catch{}
+     status.textContent=HMAccountClient.mapError(e);
+     return;
+    }
     status.textContent=HMAccountClient.mapError(e,{stage:'verify'});
    }
    finally{
