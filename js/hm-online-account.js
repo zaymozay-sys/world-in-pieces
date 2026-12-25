@@ -341,6 +341,8 @@
     content.append(others);
    }
    const savesBox=el('div');
+   const sync=el('p',window.hmProgressStatus||'Проверка сохранения…');
+   sync.id='hm-progress-status';sync.setAttribute('role','status');savesBox.append(sync);
    renderSaves(savesBox);
    content.append(savesBox);
    const logout=action('Выйти на этом устройстве');

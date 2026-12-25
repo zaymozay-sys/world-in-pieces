@@ -2182,6 +2182,7 @@ function retimer() {
 if (host.main) window.addEventListener('turn-timer-changed', retimer);
 
 function startTurnTimer(remaining = null) {
+  if (!LIVE && turnSide === 'left' && !over) protectRestrictedTurn('left');
   stopTurnTimer();
   if (autopilot) { kickAuto(); return; }            // нашу сторону ведёт ИИ — таймера нет
   if (TUT()) return;                               // в обучении таймера нет — учимся без спешки
@@ -2422,9 +2423,18 @@ function showOverlay(text, sub = '') {
   let personalNotice = '';
   if (!interrupted && host.main && !LIVE && !TUT() && !isTraining() && !isArena() && !isChallenge() && testMult() === 1 && !H.hpEdited && !E.hpEdited && !E.levelOverride && rec && !rec.personalRecorded && (result === 'loss' || heroActed()) && typeof Profile.notePersonalBattle === 'function') {
     rec.personalRecorded = true;
+    const previous = PersonalRecords.clean(Profile.data.records).best;
     const keys = Profile.notePersonalBattle({result, hit:rec.maxHit, damage:rec.dealt, turns:Math.max(rec.turns,moves), xp:gainedXp, blocks:rec.blocks, level:E.lvl, foe:String(E.name||'').slice(0,100), foeId: sel.boss ? 'boss:' + sel.boss : sel.zone ? 'zone:' + sel.zone : (E.swarmSize > 1 || sel.elite || sel.leader || sel.trait ? '' : E.monsterId)});
     const labels = {hit:_t("Самый сильный удар"),damage:_t("Урон за бой"),fastest:_t("Самая быстрая победа"),streak:_t("Серия побед"),xp:_t("Опыт за бой"),blocks:_t("Блоки за бой"),enemy:_t("Уровень побеждённого противника")};
-    if (keys.length) personalNotice = '<p class="hint" style="text-align:center;color:#eccc8c">✦ '+_t("Новый личный рекорд:")+' '+keys.map(k=>labels[k]).filter(Boolean).join(' · ')+'</p>';
+    if (keys.length) {
+      const icons={hit:'⚔',damage:'✹',fastest:'⌛',streak:'♛',xp:'✦',blocks:'⛨',enemy:'♜'};
+      personalNotice = '<section class="hm-records"><h3>'+_t("Новые личные рекорды")+'</h3>'+keys.map(k=>{
+        const before=previous[k]?.value, now=Profile.data.records.best[k].value;
+        const delta=Math.abs(now-before), sign=k==='fastest'?'−':'+';
+        const change=before ? before+' → '+now+' ('+sign+delta+' · '+sign+Number((100*delta/before).toFixed(1)).toLocaleString('ru-RU')+'%)' : now+' · '+_t("Впервые");
+        return '<div><span>'+icons[k]+' '+labels[k]+'</span><b>'+change+'</b></div>';
+      }).join('')+'</section>';
+    }
   }
   const xpMetric = gainedXp > 0 ? `<div class="result-earned-xp"><span>${_t("Получено опыта за бой")}</span><b>+${gainedXp}</b></div>` : '';
   const metric = (label, value) => `<div class="result-metric"><span>${label}</span><b>${value}</b></div>`;
@@ -2622,6 +2632,20 @@ const lockedCells = (side) => {
   for (const c of locks.cols) for (let r = 0; r < N; r++) out.push(r * N + c);
   return out;
 };
+// Effects can survive enemy moves; check the final board before accepting input.
+function protectRestrictedTurn(side) {
+  const hidden = side === 'left' ? veiled : foeVeiled;
+  const cols = locks.forSide === side ? [...locks.cols] : [];
+  if ((!hidden.size && !cols.length) || grid.length !== N || grid.some(row => row.length !== N)) return;
+  const tiles = grid.flat(), covered = [];
+  for (let i = 0; i < tiles.length; i++) if (hidden.has(tiles[i])) covered.push(i);
+  const repair = Engine.restrictionRepair(typOf(), cols, covered);
+  if (repair.clearLock) clearLocks(side);
+  for (const i of repair.reveal) {
+    const t = tiles[i];
+    if (t) { hidden.delete(t); t.el.classList.remove('veiled'); }
+  }
+}
 function veil(count) {
   const tiles = grid.flat().filter(Boolean);
   for (let k = 0; k < count && tiles.length; k++) {
@@ -2734,6 +2758,7 @@ async function refillBoard() {
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (grid[r][c] && grid[r][c].el) grid[r][c].el.remove(); grid[r][c] = null; }
   } else if (!calm && boardEl) await sleep(RULES.timing.clear);
   spawnFilled(fillEmpty());
+  if (!LIVE && turnSide === "left") protectRestrictedTurn("left");
   await sleep(RULES.timing.spawn + (calm ? 0 : 120));
 }
 
@@ -2887,7 +2912,8 @@ function startGame() {
   else if (!PET && !TUT() && typeof Duo !== 'undefined') Duo.solo();
   if (!PET && typeof fitBattleHeight === 'function') requestAnimationFrame(fitBattleHeight);
   // Проворство решает, кто ходит первым.
-  const chanceLeft = Combat.firstMoveChance(fighters.left, fighters.right);
+  const ordinaryMob = host.main && !LIVE && !TUT() && !PET && !isTraining() && !isArena() && !isChallenge() && !cardFight() && !fighters.right.shadowHero;
+  const chanceLeft = Combat.firstMoveChance(fighters.left, fighters.right, ordinaryMob ? fighters.right.lvl : 0);
     const first = LIVE ? liveSide(LIVE.first) : TUT() || isChallenge() ? 'left' : RULES.firstMove || (BattleRand.next() * 100 < chanceLeft ? 'left' : 'right');
   logEvent('left', _t("Проворство: ваш шанс первого хода {0}%", [chanceLeft]));
   if (first === 'left') {
@@ -4259,6 +4285,7 @@ async function enemyTurn() {
     await sleep(RULES.timing.think);
     await enemyUseElixirs();
     await enemyUseItems();
+    protectRestrictedTurn("right");
 
     const f = fighters.right;
     const v = Combat.aiView(f, fighters.left);          // ХП в «камнях» с учётом роста урона, Силы и Брони

@@ -124,16 +124,16 @@ for (const page of ['index', 'battle', 'arena']) {
 write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир Онлайн', short_name: 'ХМ', scope: '/online/', start_url: '/online/', display: 'fullscreen', background_color: '#211b14' }));
 
 // Production-only overrides from ops/hm005.
-for (const name of ['campaign.js', 'presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
+for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
   copyFile(path.join(pkg, name), path.join(root, name));
 }
 for (const page of ['index', 'battle', 'arena']) {
   const target = path.join(root, page + '.html');
   let text = fs.readFileSync(target, 'utf8');
-  text = text.replace('</body>', '<script src="/online/presence.js?hm007"></script></body>');
+  text = text.replace('</body>', '<script src="/online/presence.js?hm303"></script></body>');
   text = text.replace('Проверочный сетевой режим без рейтинговых наград.', 'Бой на ваших персонажах без рейтинговых наград.');
   text = text.replace(/<form id="hero-create".*?<\/form>/g, '<form id="hero-create" hidden></form>');
-  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm007"');
+  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm303"');
   fs.writeFileSync(target, text);
 }
 

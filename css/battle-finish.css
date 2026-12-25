@@ -29,3 +29,27 @@ body.mode-battle .fighter .hero-lvl {box-shadow:0 1px 3px #0008;}
  .overlay.battle-result .result-emblem {width:46px;height:46px;}
  .overlay.battle-result .result-foe {font-size:12px;}
 }
+
+.hm-records{margin:10px auto;padding:10px 12px;border:1px solid #96733b;border-radius:10px;background:linear-gradient(140deg,#382812,#191714);color:#ead3a3;text-align:left}
+.hm-records h3{text-align:center;margin:0 0 6px;color:#ffe3a1}
+.hm-records div{display:flex;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #ba935739}
+.hm-records b{font-variant-numeric:tabular-nums;color:#ffdf87}
+.overlay.battle-result .result-loot-entry:has(.result-loot-name){width:104px;min-width:min(104px,100%);max-width:100%}
+.overlay.battle-result .result-loot-entry .result-loot-name{white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none;width:auto;max-width:100%}
+@media(max-width:768px),(max-height:520px){
+ body.mode-map #map-card:has(.mc-art){bottom:max(68px,env(safe-area-inset-bottom));width:min(94vw,500px);z-index:12}
+ body.mode-map #map-card .map-card:has(.mc-art){display:block;box-sizing:border-box;max-height:calc(100dvh - 158px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;padding:8px}
+ #map-card .map-card .mc-art{width:100%;height:clamp(80px,20dvh,145px);min-height:0;display:grid;place-items:center;aspect-ratio:auto}
+ #map-card .map-card .mc-art>*{position:static;transform:none;height:100%;width:auto;max-height:clamp(80px,20dvh,145px);max-width:75%;object-fit:contain}
+ #map-card .map-card .mc-body{width:100%;box-sizing:border-box;min-width:0;padding:6px}
+ #map-card .mc-body .chips,#map-card .mc-body .reset{display:flex;flex-wrap:wrap;gap:5px}
+ #map-card .map-card:not(.mcv-c:not(.mc-open)) .mc-ability{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;height:auto;margin:8px 0;padding:8px;border:1px solid #896831;border-radius:8px;background:#211a12;font:13px/1.4 system-ui!important}
+ #map-card .mc-ability>.fam-ic,#map-card .mc-ability>.mc-ab-t{position:static;transform:none;margin:0}
+ #map-card .mc-ability>.fam-ic{width:34px;height:34px;object-fit:contain}
+ #map-card .mc-ability>.mc-ab-t{grid-column:2;white-space:normal;overflow-wrap:break-word}
+ #map-card .mc-ability>.mc-ab-t:only-child{grid-column:1/-1}
+}
+@media(max-width:768px),(max-height:520px){
+ #map-card .mc-body .mc-act{display:flex;flex-wrap:wrap;gap:6px}
+ #map-card .mc-body .mc-act button{min-height:40px;flex:1 1 102px;white-space:normal}
+}

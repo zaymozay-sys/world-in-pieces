@@ -313,9 +313,11 @@ const Combat = (() => {
   function applyFury(f) { f.doubleNext = true; }
 
   // Шанс героя (левого бойца) ходить первым, %.
-  const firstMoveChance = (left, right) => {
+  const firstMoveChance = (left, right, mobLevel = 0) => {
+    // Early PvE only. Fade the opening handicap by one point per level.
+    const handicap = Number.isInteger(mobLevel) && mobLevel >= 1 && mobLevel <= 20 ? Math.min(10,21-mobLevel) : 0;
     const I = C_B.initiative;
-    return Math.max(I.min, Math.min(I.max, I.base + left.stats.initiative - right.stats.initiative));
+    return Math.max(I.min, Math.min(I.max, I.base + handicap + left.stats.initiative - right.stats.initiative));
   };
 
   // Цена заклинания kind в камнях каждого вида при Магии бойца (по умолчанию — Шаровая молния, самое частое

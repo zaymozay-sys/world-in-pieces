@@ -5,6 +5,44 @@ const badge=document.createElement('button');
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
 let inBattle=false;
+function status(message){
+ window.hmProgressStatus=message;
+ const label=document.getElementById('hm-progress-status');
+ if(label)label.textContent=message;
+ badge.title=message;
+}
+function offline(){status('Нет соединения с сервером');badge.textContent='Нет связи · повтор…'}
+window.addEventListener('offline',()=>{if(!halted)offline()});
+async function migrate(save){
+ const parse=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+ const linkKey='wip-link-1:hm', queueKey='wip-pending-v1:hm:'+account;
+ const link=parse(linkKey),queue=parse(queueKey),device=parse(key);
+ const queued=queue?.account===account&&(queue.tail||queue.profile);
+ const old=queued||device;
+ if(!old?.pid||!old.name||!old.gender||!old.faction||!Array.isArray(old.items)||old.battle||old.ticket||old.activeBattle)return;
+ const linked=link?.account===account&&link.hero===old.pid;
+ if(!queued&&link&&!linked)return;
+ if(!queued&&!linked&&old.pid!==save.data?.pid)return;
+ const marker='hm303-migrated:'+account+':'+old.pid;
+ if(localStorage.getItem(marker))return;
+ const raw=JSON.stringify(old),same=d=>JSON.stringify(canonical(old))===JSON.stringify(canonical(d));
+ const backup=marker+':backup';
+ if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify({raw,save,link:linked?link:null,queue:queued?queue:null}));
+ let known=same(save.data);
+ if(!known&&!queued&&linked&&Number.isSafeInteger(link.revision)&&link.revision>0&&link.revision<save.version){
+  try{
+   const r=await fetch('/api/v1/history/'+link.revision,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(r.ok){const h=await r.json();known=h.account===account&&h.save?.revision===link.revision&&same(h.save.profile)}
+  }catch{}
+ }
+ const info=d=>d?String(d.name)+' · опыт '+d.xp+' · монеты '+d.coins:'нет героя';
+ if(!known&&confirm('Найдены данные прежней версии. Резервная копия создана.\nНа устройстве: '+info(old)+'\nНа сервере (№'+(save.version||0)+'): '+info(save.data)+'\nОК — записать местную версию на сервер. Отмена — продолжить с серверной.')){
+  pending=raw;dirty=true;persist();
+  if(!journalKey||!localStorage.getItem(journalKey))throw Error('journal');
+ }
+ localStorage.setItem(marker,known?'same':'chosen');
+ if(linked&&JSON.stringify(parse(linkKey))===JSON.stringify(link))localStorage.removeItem(linkKey);
+}
 let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;
 let journalKey,requestBody,releaseLock;
 async function lockAccount(){
@@ -26,7 +64,7 @@ function persist(){
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
  if(halted)return;
- halted=true;badge.textContent=text+' · Обновить';
+ halted=true;status(text);badge.textContent=text+' · Обновить';
  badge.onclick=()=>location.reload();
  const dialog=document.createElement('dialog');
  dialog.style.cssText='background:#211b14;color:#ffe3ab;padding:22px;border:1px solid #ba9854;max-width:80vw';
@@ -47,13 +85,13 @@ async function read(){
  return {version:save.revision,data:save.profile};
 }
 function committed(rev){
- version=rev;active=null;requestBody=null;dirty=!!pending;persist();
+ status(pending?'Сохранение выполняется':'Прогресс сохранён');version=rev;active=null;requestBody=null;dirty=!!pending;persist();
  badge.textContent=dirty?'Сохранение…':'⚔ Арена · ✓';return drain();
 }
 async function drain(){
  if(halted||active||!pending)return;
  active=pending;pending=null;
- badge.textContent='Сохранение…';
+ status('Сохранение выполняется');badge.textContent='Сохранение…';
  const body=requestBody=JSON.stringify({account,version,request:crypto.randomUUID(),data:JSON.parse(active)});
  persist();
  return send(body);
@@ -84,7 +122,7 @@ async function send(body){
    const next=await r.json();if(next.account!==account||next.revision!==expected+1)return stop('Не удалось подтвердить ревизию.');
    return committed(next.revision);
   }catch{
-   badge.textContent='Не сохранено · повтор…';
+   offline();
    await delay(Math.min(8000,800*(retry+1)));
   }
  }
@@ -93,7 +131,11 @@ window.addEventListener('beforeunload',e=>{if(dirty||active||pending){e.preventD
 badge.textContent='Загрузка героя…';
 badge.onclick=()=>{if(started&&!inBattle&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else {let invite;try{invite=sessionStorage.getItem('hm007-invite')}catch{} location.href=arena+(/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:'')}}};
 try{
- const save=await read();if(!save)return;
+ let save;
+ while(!halted){
+  try{save=await read();break}catch{offline();await delay(3000)}
+ }
+ if(!save)return;
  if(Object.keys(localStorage).some(k=>k.startsWith('hm-online-pending-v1:'+account+':')))return stop('Осталась несохранённая сессия старой версии. Требуется сверка до входа.');
  const exclusive=await lockAccount();
  if(navigator.locks&&!exclusive)return stop('Игра уже открыта в другой вкладке. Закройте её и обновите страницу.');
@@ -126,6 +168,11 @@ try{
   version=recovered.version;snapshot=recovered.data?JSON.stringify(recovered.data):null;
   journalKey=undefined;
  }
+ if(!candidates.length){
+  await migrate(save);
+  if(pending){snapshot=pending;await drain();if(halted)return}
+ }
+ status(version?'Прогресс сохранён':'Создайте героя');
  window.HMCampaignStorage={
   getItem:k=>k===key?snapshot:null,
   removeItem(){},
@@ -143,7 +190,9 @@ try{
  const refresh=async()=>{
   if(inBattle||document.hidden||active||pending||dirty||halted)return;
   const prior=version;
-  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!inBattle&&!halted&&newer.version!==version)location.reload()}catch{}
+  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!inBattle&&!halted&&newer.version!==version)return location.reload();
+   if(newer&&!active&&!dirty&&!halted){status(version?'Прогресс сохранён':'Создайте героя');badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'}
+  }catch{if(!halted)offline()}
  };
  setInterval(refresh,30000);window.addEventListener('focus',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
@@ -156,7 +205,7 @@ try{
   badge.className='mt-head';tools.prepend(badge);
  }
  if(!active&&!dirty)badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'},{once:true});
- const script=document.createElement('script');script.src='/online/game.js?hm007';
+ const script=document.createElement('script');script.src='/online/game.js?hm303';
  window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);
