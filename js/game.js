@@ -889,7 +889,7 @@ function useConsumable(side, key) {
     }
   }
   bag[key]--;
-  if (side === 'left') Profile.save();
+  if (side === 'left') {Profile.save();if(!busy)checkpoint304()}
   renderFighters();
   return true;
 }
@@ -1876,6 +1876,7 @@ function useElixir(kind, tier) {
   }
   Profile.save();
   renderFighters(); renderBag(); renderElxMenu();
+  if(!busy)checkpoint304();
   return true;
 }
 function elxRecalc() {                                     // характеристики с учётом действующих эликсиров (ХП не трогаем)
@@ -2099,7 +2100,7 @@ let battleLog = [], battleNo = 0;
 function logEvent(side, text, kind = '') {
   // 2.5.1: в журнале герой назван именем игрока, а не званием народа («Ящер-следопыт»)
   try { const hn = Profile.data && Profile.data.name && Profile.heroName(); const ft = fighters.left && fighters.left.name; if (hn && ft && !LIVE && fighters.left.name !== hn) text = String(text).split(ft).join(hn); } catch (e) { /* журнал не должен падать */ }
-  battleLog.push({ side, text }); if (battleLog.length > 600) battleLog.shift();
+  battleLog.push({ side, text, kind }); if (battleLog.length > 600) battleLog.shift();
   const list = $('log');
   if (!list) return;
   const li = document.createElement('li');
@@ -2137,7 +2138,7 @@ function setTurn(side) {
   if (side === 'left' && side !== prevTurn) rec.turns++;
   if (side === 'left' && fighters.left.skillCd > 0 && side !== prevTurn) fighters.left.skillCd--;
   if (side === 'left' && side !== prevTurn) for (const k of Object.keys(fighters.left.elxCds || {})) if (fighters.left.elxCds[k] > 0) fighters.left.elxCds[k]--;
-  if (side === 'left') fighters.left.ammoShot = false;     // боеприпас: один выстрел за свой ход
+  if (side === 'left' && !restoring304) fighters.left.ammoShot = false;     // боеприпас: один выстрел за свой ход
   // 2.3.8: бой вдвоём — победитель ждёт, пока решится судьба второго поля. Если это поле (пета) ещё не закончено,
   // при каждой смене хода даём шанс, что его противник прямо сейчас перескочит к ждущему, не дожидаясь исхода боя.
   if (host.coord && !over && side !== prevTurn) host.coord.turnChanged(host.id);
@@ -2182,6 +2183,7 @@ function retimer() {
 if (host.main) window.addEventListener('turn-timer-changed', retimer);
 
 function startTurnTimer(remaining = null) {
+  if(!opening304&&!restoring304&&campaign304())queueMicrotask(()=>{if(!busy&&!over&&turnSide==='left')checkpoint304()});
   if (!LIVE && turnSide === 'left' && !over) protectRestrictedTurn('left');
   stopTurnTimer();
   if (autopilot) { kickAuto(); return; }            // нашу сторону ведёт ИИ — таймера нет
@@ -2792,7 +2794,77 @@ function announceNewSpells() {
   if (fresh.length) logEvent('left', _t("Новое заклинание: {0} — кнопка подсвечена, нажмите её.", [fresh.map((k) => MAGICS[k].name).join(', ')]));
   renderMagic();
 }
+// Persist only a complete board or a command with its pre-action board.
+// The cloud revision covers both the inventory and the combat state.
+let restoring304=false,opening304=false;
+function campaign304(){
+  return host.main && !PET && !LIVE && !host.pvp && !TUT() && !isTraining() && !isArena()
+    && !isChallenge() && !cardFight() && !!window.HMCampaignStorage && !!Profile.data.battle
+    && !(typeof Duo!=='undefined' && Duo.on());
+}
+function checkpoint304(phase='left',action=null){
+  if(restoring304||opening304||over||!campaign304()||grid.length!==N)return;
+  const cells=grid.flat().map(t=>t?[t.ti,t.value,veiled.has(t),foeVeiled.has(t)]:null);
+  const frame={v:1,phase,action,cells,monster:selNow(),spawn:MapView.spawn304(),battle:Profile.data.battle,
+    fighters,moves,rec,battleStartXp,battleStyle:{...battleStyle,kinds:[...battleStyle.kinds]},
+    turnDamage,turnEvents,turnStats,skipStreak,invalidStreak,invalidStreakR,pet,petFell,petPrank,huntBonus,
+    locks:{cols:[...locks.cols],forSide:locks.forSide},battleNo,battleLog,specialDone,
+    shotKilledMonster,strikeKilledMonster,random:BattleRand.state304(),seconds:turnTimerHandle?turnTimerLeft:null};
+  Profile.data.hm304=frame;
+  try { if(!Profile.save())throw Error('Checkpoint failed'); }
+  finally {delete Profile.data.hm304}
+}
+function restore304(s){
+  if(!host.main||LIVE||!s||s.v!==1||s.cells?.length!==N*N||!s.battle||
+     !['left','right','move','cast','instant'].includes(s.phase)||!Bestiary.MONSTERS[s.monster?.id])throw Error('Invalid PvE checkpoint');
+  restoring304=true;
+  Profile.data.monster=s.monster;Profile.data.battle=s.battle;
+  hideOverlay();buildBoard();stopTurnTimer();applyBattleBg();over=false;
+  selected=null;aiming=false;busy=false;rewarded=false;itemsBeforeReward=null;
+  moves=s.moves;rec=s.rec;battleStartXp=s.battleStartXp;
+  battleStyle={...s.battleStyle,kinds:new Set(s.battleStyle.kinds)};
+  turnDamage=s.turnDamage;turnEvents=s.turnEvents;turnStats=s.turnStats;skipStreak=s.skipStreak;
+  invalidStreak=s.invalidStreak;invalidStreakR=s.invalidStreakR;pet=s.pet;petFell=s.petFell;
+  petPrank=s.petPrank;huntBonus=s.huntBonus;specialDone=s.specialDone;
+  shotKilledMonster=s.shotKilledMonster;strikeKilledMonster=s.strikeKilledMonster;
+  for(const side of ['left','right']){
+    const f=s.fighters[side];
+    if(!Number.isFinite(f.hp)||!Number.isFinite(f.max)||!f.counts||!Array.isArray(f.buffs))throw Error('Invalid fighter');
+    fighters[side]=f;
+  }
+  veiled.clear();foeVeiled.clear();
+  grid=Array.from({length:N},(_,r)=>Array.from({length:N},(_,c)=>{
+    const a=s.cells[r*N+c];if(a===null)return null;
+    const [ti,value,fog,other]=a;
+    if(!Number.isInteger(ti)||!GEM_TYPES[ti]||!Number.isInteger(value)||value<1)throw Error('Invalid stone');
+    const t=createTile({ti,type:GEM_TYPES[ti],value},r,c);
+    if(fog)veiled.add(t);if(other)foeVeiled.add(t);
+    if(fog||other)t.el.classList.add('veiled');
+    return t;
+  }));
+  locks={cols:new Set(s.locks.cols),forSide:s.locks.forSide};renderLocks();
+  battleNo=s.battleNo;battleLog=[];const list=$('log');if(list)list.textContent='';
+  for(const line of s.battleLog.slice(-600))logEvent(line.side,line.text,line.kind);
+  movesEl.textContent=moves;
+  for(const side of ['left','right']){buildFighter(side);renderCounters(side)}
+  renderFighters();renderBag();renderPetPanel();renderEnemyColumn();renderMagic();
+  if(typeof Duo!=='undefined')Duo.solo();
+  boardRand=BattleRand.next;BattleRand.seed(s.random);
+  turnSide='left';
+  if(s.phase==='left'){
+    setTurn('left');
+    if(s.seconds!=null)startTurnTimer(s.seconds);
+  }
+  restoring304=false;
+  if(s.phase==='right'){busy=true;enemyTurn()}
+  else if(s.phase==='move')playerMove(s.action.a,s.action.b);
+  else if(s.phase==='instant')playerInstant(s.action.kind,s.action.choice);
+  else if(s.phase==='cast'){aimKind=s.action.kind;playerCast(s.action.cell)}
+  requestAnimationFrame(fitBattleHeight);
+}
+
 function startGame() {
+  opening304=true;
   battleStartXp = host.main ? Number(Profile.data.xp || 0) : null;
   closeTidePicker();
   qaSelected=[];
@@ -2884,6 +2956,7 @@ function startGame() {
   }
   moves = 0;
   if (host.main && !TUT() && !isTraining()) Profile.battleStart({recordEligible: !LIVE && !isArena() && !isChallenge() && testMult() === 1 && !fighters.right.levelOverride});     // 1.6.6: «бой идёт» — закрытие вкладки после первого хода считается поражением
+  if (campaign304()) BattleRand.seed(crypto.getRandomValues(new Uint32Array(1))[0]);
   battleStyle = { spells: 0, elixirs: 0, kinds: new Set() };
   movesEl.textContent = 0;
   selected = null;
@@ -2923,6 +2996,8 @@ function startGame() {
     busy = true;
     setTimeout(() => { if (!over) enemyTurn(); }, 900);
   }
+  opening304=false;
+  checkpoint304(first==='left'?'left':'right');
   if (TUT()) Tutorial.event('board-ready');
   else if (typeof Tutorial !== 'undefined') Tutorial.event('battle');   // обычный бой: окно обучения на карте прячется
 }
@@ -4094,6 +4169,7 @@ async function playerCast(cell) {
   const kind = aimKind;
   if (!canAffordMagic('left', kind)) { stopAim(); note(_t("Не хватает камней на это заклинание")); tipOnce('short'); return; }
   if (!Combat.preparedSpellAvailable(fighters.left, kind)) { stopAim(); return; }
+  checkpoint304('cast',{cell:{r:cell.r,c:cell.c},kind});
   stopTurnTimer();
   skipStreak = 0;                             // реальный ход — сбрасывает счётчик пропусков по таймеру
   busy = true;
@@ -4207,6 +4283,7 @@ async function playerInstant(kind, choice) {
   if (kind === 'heal' && fighters.left.hp >= fighters.left.max) return;
   if (!Combat.preparedSpellAvailable(fighters.left, kind)) return;
   if (kind === 'fury' && !furyState().ok) return;
+  checkpoint304('instant',{kind,choice});
   stopTurnTimer();
   skipStreak = 0;                             // реальный ход — сбрасывает счётчик пропусков по таймеру
   busy = true;
@@ -4228,6 +4305,7 @@ async function playerMove(a, b) {
     note(_t("Этот столбец скован камнем — выберите другой ход"));
     return;
   }
+  checkpoint304('move',{a:{r:a.r,c:a.c},b:{r:b.r,c:b.c}});
   stopTurnTimer();
   skipStreak = 0;                               // реальный ход — сбрасывает счётчик пропусков по таймеру
   busy = true;
@@ -4277,6 +4355,7 @@ async function enemyTurn() {
     setTurn('left');
     return;
   }
+  checkpoint304('right');
   setTurn('right');
   if (await enemyTurnStart()) return;            // яд и приёмы существа; true — бой окончен
   // Оригинал Дикого гриба мог пасть (яд, рикошет), пока стоит его двойник — тогда ходит только двойник.
@@ -5347,6 +5426,7 @@ if (host.main) {
   battleNo: { get: () => battleNo, set: (v) => { battleNo = v; }, enumerable: true, configurable: true },
   heroActed: { get: () => heroActed, enumerable: true, configurable: true },
   rec: { get: () => rec, set: (v) => { rec = v; }, enumerable: true, configurable: true },
+  restore304: { get: () => restore304, enumerable:true, configurable:true },
   startGame: { get: () => startGame, enumerable: true, configurable: true },
   startPetGame: { get: () => startPetGame, enumerable: true, configurable: true },
   startTurnTimer: { get: () => startTurnTimer, enumerable: true, configurable: true },

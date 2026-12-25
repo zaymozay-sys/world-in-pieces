@@ -74,8 +74,9 @@ const mobShadow = (() => {
   return all;
 })();
 MapView.init();                 // игра начинается на карте; бой — при нападении на существо
-if (typeof Tutorial !== 'undefined') Tutorial.boot();   // 1.5.4: новичок — сразу в учебный бой; перезагрузка посреди обучения — заново
-MapView.marketNews();           // Торговые ряды: что купили, пока игра была закрыта
+if(window.hmResume304){MapView.resume304(window.hmResume304);delete window.hmResume304}
+else if (typeof Tutorial !== 'undefined') Tutorial.boot();   // 1.5.4: новичок — сразу в учебный бой; перезагрузка посреди обучения — заново
+if(!Profile.data.battle)MapView.marketNews();           // Торговые ряды: что купили, пока игра была закрыта
 window.dispatchEvent(new Event('wip-game-ready'));
 
 // Заставка на 2 секунды при запуске (поверх карты/регистрации — см. z-index в CSS). Фон зависит от

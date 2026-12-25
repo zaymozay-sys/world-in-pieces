@@ -154,7 +154,7 @@ const MapView = (() => {
     syncDefs();                                            // рисунки местностей, открытых сейчас; остальные подгружаются по мере открытия земель
     // 1.5.4: новичок без народа сначала идёт в учебный бой (Tutorial.boot); народ выбирается после него.
     if (!Profile.data.faction && ((Profile.data.tutorial && Profile.data.tutorial.done) || Profile.data.wins > 0)) Screens.openFactions(true);
-    if (Profile.data.faction && typeof Whatsnew !== 'undefined' && Whatsnew.check(Profile.data, GAME_VERSION)) { Profile.save(); setTimeout(() => Screens.open('whatsnew'), 900); }   // 2.0.9: «Что нового» один раз после обновления
+    if (!window.hmResume304 && Profile.data.faction && typeof Whatsnew !== 'undefined' && Whatsnew.check(Profile.data, GAME_VERSION)) { Profile.save(); setTimeout(() => Screens.open('whatsnew'), 900); }   // 2.0.9: «Что нового» один раз после обновления
     siegeReadyAt = Date.now() + 20000;                 // 1.7.0: осада не начинается в первые секунды после запуска
     setInterval(tick, 5000);
   }
@@ -225,7 +225,7 @@ const MapView = (() => {
     if (!isO(st.loot)) st.loot = {};                  // 2.0.4: трофейные эликсиры существ (Trophy)
     if (st.siege && !Siege.sane(st.siege)) st.siege = null;
     st.evUsed = isO(st.evUsed) ? st.evUsed : {}; st.lairCd = isO(st.lairCd) ? st.lairCd : {};
-    stripSpecial();                                   // перезагрузка посреди особого боя
+    if(!window.hmResume304)stripSpecial();                                   // перезагрузка посреди особого боя
     const home = map.start != null ? map.start : HexMap.center(map);
     if (st.pos == null || !map.cells[st.pos]) st.pos = home;
     else if (!HexMap.passable(map, st.pos)) {          // 1.7.1: на месте героя появилась река — встаём на ближайшую проходимую соту
@@ -3224,6 +3224,12 @@ const MapView = (() => {
 
   return {
     refreshMonsters() { if (map) renderMonsters(); },
+    spawn304:()=>battleSpawn,
+    resume304(frame){
+      closeCard();walking=null;
+      battleSpawn=frame.spawn?(map.spawns.find(x=>x.id===frame.spawn.id&&x.idx===frame.spawn.idx)||frame.spawn):null;
+      setMode('battle');enterBattle();restore304(frame);
+    },
     init, reset, returnFromBattle, focusSpecies, focusResource, focusQuestGiver, focusQuest, whatNext, renderHud, refreshPlayerArt, onFactionChanged, startTraining, coachRing, toast,
     get inBattle() { return !!battleSpawn; }, reviveOk() { if (!World.REVIVE_ON) return false; const sl = Profile.data.monster || {}; return !sl.arena && !sl.challenge && !sl.lair && (!!battleSpawn || !!sl.ambush); }, marketNews, focusBoss, reviveBosses,
     devEnterTower(f) { const t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 }; if (typeof t.seed !== 'number') t.seed = HexMap.sharedSeed('tower'); t.floor = Math.max(1, f | 0); t.best = Math.max(t.best || 1, t.floor); t.pos = null; t.revealed = []; t.defeated = {}; swapMap(true, 'tower'); },

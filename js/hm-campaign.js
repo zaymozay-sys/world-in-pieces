@@ -25,7 +25,12 @@ async function migrate(save){
  if(!queued&&!linked&&old.pid!==save.data?.pid)return;
  const marker='hm303-migrated:'+account+':'+old.pid;
  if(localStorage.getItem(marker))return;
- const raw=JSON.stringify(old),same=d=>JSON.stringify(canonical(old))===JSON.stringify(canonical(d));
+ const persistent=d=>{
+  if(!d)return d;
+  const {ui,uiVer,seenVersion,rotateHint,...progress}=d;
+  return JSON.stringify(canonical(progress));
+ };
+ const raw=JSON.stringify(old),same=d=>persistent(old)===persistent(d);
  const backup=marker+':backup';
  if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify({raw,save,link:linked?link:null,queue:queued?queue:null}));
  let known=same(save.data);
@@ -36,6 +41,8 @@ async function migrate(save){
   }catch{}
  }
  const info=d=>d?String(d.name)+' · опыт '+d.xp+' · монеты '+d.coins:'нет героя';
+ const baseline=queued?queue.expected:(linked?link.revision:null);
+ if(!known&&Number.isSafeInteger(baseline)&&baseline<save.version){localStorage.setItem(marker,"server-newer");return}
  if(!known&&confirm('Найдены данные прежней версии. Резервная копия создана.\nНа устройстве: '+info(old)+'\nНа сервере (№'+(save.version||0)+'): '+info(save.data)+'\nОК — записать местную версию на сервер. Отмена — продолжить с серверной.')){
   pending=raw;dirty=true;persist();
   if(!journalKey||!localStorage.getItem(journalKey))throw Error('journal');
@@ -168,11 +175,16 @@ try{
   version=recovered.version;snapshot=recovered.data?JSON.stringify(recovered.data):null;
   journalKey=undefined;
  }
- if(!candidates.length){
+ if(!candidates.length&&!save.data?.hm304){
   await migrate(save);
   if(pending){snapshot=pending;await drain();if(halted)return}
  }
  status(version?'Прогресс сохранён':'Создайте героя');
+ const initial=snapshot&&JSON.parse(snapshot);
+ if(initial?.hm304){
+  window.hmResume304=initial.hm304;inBattle=true;
+  delete initial.hm304;snapshot=JSON.stringify(initial);
+ }
  window.HMCampaignStorage={
   getItem:k=>k===key?snapshot:null,
   removeItem(){},
@@ -180,17 +192,26 @@ try{
    if(k!==key||halted||v===snapshot)return;
    let d;try{d=JSON.parse(v)}catch{return stop('Ошибка сериализации персонажа.')}
    if(!d||typeof d!=='object'||!Array.isArray(d.items))return stop('Повреждены данные героя.');
+   if(window.hmResume304&&!d.hm304)return;
+   if(d.activeBattle||d.ticket)return;
+   if(d.battle){
+    inBattle=true;
+    if(!d.hm304)return;
+    // Never send the local interrupted-game marker to the cloud API.
+    d.battle=null;
+    v=JSON.stringify(d);
+   }else inBattle=false;
+   if(v===snapshot)return;
    snapshot=v;
-   inBattle=!!(d.battle||d.activeBattle||d.ticket);if(inBattle)return;
    if(!version&&(!d.name||!d.gender||!d.faction))return;
    dirty=true;
    pending=v;persist();drain();
   }
  };
  const refresh=async()=>{
-  if(inBattle||document.hidden||active||pending||dirty||halted)return;
+  if(document.hidden||active||pending||dirty||halted)return;
   const prior=version;
-  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!inBattle&&!halted&&newer.version!==version)return location.reload();
+  try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!halted&&newer.version!==version)return location.reload();
    if(newer&&!active&&!dirty&&!halted){status(version?'Прогресс сохранён':'Создайте героя');badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'}
   }catch{if(!halted)offline()}
  };
@@ -205,7 +226,7 @@ try{
   badge.className='mt-head';tools.prepend(badge);
  }
  if(!active&&!dirty)badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'},{once:true});
- const script=document.createElement('script');script.src='/online/game.js?hm303';
+ const script=document.createElement('script');script.src='/online/game.js?hm304';
  window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);

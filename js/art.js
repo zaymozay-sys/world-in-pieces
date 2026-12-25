@@ -7,7 +7,11 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 const Art = (() => {
   const files = (typeof ART_FILES !== 'undefined') ? ART_FILES : {};
   const has = (key) => !!files[key];
-  const url = (key) => files[key] || null;
+  const url = (key) => {
+    const file=files[key];
+    if(!file)return null;
+    return typeof location!=='undefined'&&location.pathname?.startsWith('/online/')&&file.startsWith('art/')?'/'+file:file;
+  };
 
   // Обёртка: картинка в квадратном SVG. pad — отступ в долях, bg — фон под картинкой.
   function square(key, { bg = null, zoom = 1, dx = 0, dy = 0 } = {}) {
