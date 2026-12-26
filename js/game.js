@@ -583,7 +583,7 @@ const MAGICS = {
   mirror: { name: _t("Зеркало"), icon: mirrorIcon,
     tip: _t("Следующий полученный обычный удар целиком отражается атакующему. Ход не тратится; повторное применение до отражения недоступно.") },
   tide: { name: _t("Прилив"), icon: tideIcon,
-    tip: _t("Выберите цвет и замену. Обсидиан не меняется. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.") },
+    tip: _t("Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.") },
   sacrifice: { name: _t("Жертва"), icon: sacrificeIcon,
     tip: _t("Ход не тратится. Теряет 15% текущего здоровья; следующий обычный удар ×2. Не складывается с Кулаком ярости. Бонус ограничен 90% максимального ХП цели; обычный урон не снижается.") },
   temper: { name: _t("Закалка"), icon: (typeof furyIcon === 'function' ? furyIcon : strikeIcon),
@@ -2985,8 +2985,7 @@ function startGame() {
   else if (!PET && !TUT() && typeof Duo !== 'undefined') Duo.solo();
   if (!PET && typeof fitBattleHeight === 'function') requestAnimationFrame(fitBattleHeight);
   // Проворство решает, кто ходит первым.
-  const ordinaryMob = host.main && !LIVE && !TUT() && !PET && !isTraining() && !isArena() && !isChallenge() && !cardFight() && !fighters.right.shadowHero;
-  const chanceLeft = Combat.firstMoveChance(fighters.left, fighters.right, ordinaryMob ? fighters.right.lvl : 0);
+  const chanceLeft = boardInitiative().chance;
     const first = LIVE ? liveSide(LIVE.first) : TUT() || isChallenge() ? 'left' : RULES.firstMove || (BattleRand.next() * 100 < chanceLeft ? 'left' : 'right');
   logEvent('left', _t("Проворство: ваш шанс первого хода {0}%", [chanceLeft]));
   if (first === 'left') {
@@ -3618,6 +3617,26 @@ function checkEnd() {
 
 // Один ход стороны side. Возвращает 0 — обмен недопустим, 1 — обычный ход,
 // 2 — ход с линией из 4+ камней (даёт дополнительный ход).
+// A refill after a paid action starts a new initiative contest.
+// Free actions and earned bonus turns keep their owner.
+function boardInitiative() {
+  const ordinary = host.main && !LIVE && !TUT() && !PET && !isTraining() &&
+    !isArena() && !isChallenge() && !cardFight() && !fighters.right.shadowHero;
+  const lvl = ordinary ? fighters.right.lvl : 0;
+  const early = Number.isInteger(lvl) && lvl >= 1 && lvl <= 20;
+  const base = Combat.firstMoveChance(fighters.left, fighters.right);
+  const advantage = early ? 25 - 5 * Math.floor((lvl - 1) / 5) : 0;
+  return {early, chance: early ? Math.min(95, Math.max(51, base + advantage)) : base};
+}
+function contestRefill(side, refilled, earned) {
+  if (!refilled || earned || fighters[side].haste || LIVE || PET || RULES.firstMove) return false;
+  const {early, chance} = boardInitiative();
+  if (!early) return false;
+  const winner = BattleRand.next() * 100 < chance ? 'left' : 'right';
+  logEvent(winner, winner === 'left' ? _t("Первым ходит игрок") : _t("Первым ходит противник"));
+  return winner === side;
+}
+
 async function takeTurn(side, a, b) {
   const ok = await attemptSwap(a, b);
   if (!ok) return 0;
@@ -3634,8 +3653,9 @@ async function takeTurn(side, a, b) {
   if (checkEnd()) return 1;
 
   // Новые камни появляются, только когда поле пусто или ходов не осталось.
-  if (isEmptyBoard() || !Engine.hasMoves(typOf())) await refillBoard();
-  return finishAction(side, extra);
+  const refilled = isEmptyBoard() || !Engine.hasMoves(typOf());
+  if (refilled) await refillBoard();
+  return finishAction(side, extra, refilled);
 }
 
 
@@ -3830,10 +3850,11 @@ async function castFire(side, cell, opts = {}) {
 }
 
 // Конец действия стороны: баффы теряют по ходу, Свиток спешки даёт дополнительный ход.
-function finishAction(side, extra) {
+function finishAction(side, extra, refilled = false) {
   const f = fighters[side];
   const hasteName = f.haste === 'qa-wind' ? _t("Лесной ветер") : f.haste === 'speed' ? Elixirs.KINDS.speed.name : _t("Свиток спешки");
-  const r = Combat.finishAction(f, extra);
+  const retained = contestRefill(side, refilled, extra);
+  const r = Combat.finishAction(f, extra || retained);
   if (r.haste) {
     logEvent(side, _t("{0}: {1} — дополнительный ход", [f.name, hasteName]), 'extra');
     note(_t("{0}: дополнительный ход!", [hasteName]));
@@ -3856,8 +3877,9 @@ async function afterSpell(side, finish = true, cascadeMult = 1, collectTide = nu
   if (flushTurnDamage()) await sleep(500);
   renderMagic();
   if (checkEnd()) return 1;
-  if (isEmptyBoard() || !Engine.hasMoves(typOf())) await refillBoard();
-  return finish ? finishAction(side, extra) : (extra ? 2 : 1);
+  const refilled = isEmptyBoard() || !Engine.hasMoves(typOf());
+  if (refilled) await refillBoard();
+  return finish ? finishAction(side, extra, refilled) : (extra ? 2 : 1);
 }
 
 // Меняет номинал камня и его значок.
@@ -4083,7 +4105,7 @@ async function castTide(side, choice) {
   const to = directed ? choice.to : rest[rnd(rest.length)];
   note(_t("Прилив: {0} → {1}!", [GEM_NAMES[GEM_TYPES[from]], GEM_NAMES[GEM_TYPES[to]]]));
   SND.transmute();
-  const changed = [];
+  const changed = [], transformed = new WeakSet();
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const t = grid[r][c];
     if (t && t.ti === from) changed.push({ r, c, tile: t });
@@ -4094,10 +4116,15 @@ async function castTide(side, choice) {
   for (const { r, c, tile } of changed) {
     tile.el.remove();
     grid[r][c] = createTile({ type: GEM_TYPES[to], ti: to, value: tile.value }, r, c);
+    transformed.add(grid[r][c]);
     grid[r][c].el.classList.add('arrive');
   }
   await sleep(300);
-  return afterSpell(side, true, 1, Combat.tideCollector());
+  const collect = Combat.tideCollector();
+  if (typeof LIVE !== 'undefined' && LIVE) return afterSpell(side, true, 1, collect);
+  return afterSpell(side, true, 1, (types, values, bonuses, onyx, wisp) =>
+    collect(types, values, Array.from(bonuses, (b,i) =>
+      transformed.has(grid[Math.floor(i / N)][i % N]) ? 0 : b), onyx, wisp));
 }
 
 // Закалка: выбранный камень и четыре соседних (крест из пяти) поднимаются на ступень номинала (×1 → ×3 → ×5).
@@ -4628,7 +4655,7 @@ async function resolveBoard(side, cascadeMult = 1, collectTide = null, qaWind = 
       if (wispBlocks(side, tile)) { bumped.add(tile.type); tile.el.classList.add('pop'); continue; }   // Блуждающий огонь: камни x1 не засчитываются
       f.counts[tile.type] += amount;
       if (MAGIC_TYPES.includes(tile.type)) gained[tile.type] = (gained[tile.type] || 0) + amount;
-      if (tile.type === home&&!qaWind) charge += tile.value * bon[i];  // родные камни заряжают приём фракции
+      if (tile.type === home&&!qaWind) charge += tide && !LIVE ? amount : tile.value * bon[i];  // родные камни заряжают приём фракции
       // Урон наносит только обсидиан (или камни любого цвета в режиме Магии) — в том числе клетки,
       // взорванные взрывом обсидиана x5: если взорванный сосед сам не обсидиан, урона не даёт,
       // только ресурсы (так задумано: взрыв собирает соседей в копилку, но «боевой

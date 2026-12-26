@@ -1,5 +1,6 @@
 [
   "tests/tide.test.js",
+  "tests/hm305.test.cjs",
   "tests/loot-compare.test.js",
   "tests/syntax.test.js",
   "tests/lint.test.js",

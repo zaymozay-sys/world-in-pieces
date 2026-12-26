@@ -10,7 +10,7 @@ const grid=Array.from({length:6},(_,r)=>Array.from({length:6},(_,c)=>{
  return createTile({ti,type:names[ti],value:(r*6+c)%10===0?5:1});
 }));
 const player={counts:{sapphire:8,ruby:8,emerald:8,onyx:0},soloPreparation:true,prepUsed:{},buffs:[]};
-const ctx={qaEnabled:()=>false,grid,Engine,Combat,createTile,N:6,ONYX:3,MAGIC_TYPES:names.slice(0,3),GEM_TYPES:names,GEM_NAMES:{},
+const ctx={LIVE:null,qaEnabled:()=>false,grid,Engine,Combat,createTile,N:6,ONYX:3,MAGIC_TYPES:names.slice(0,3),GEM_TYPES:names,GEM_NAMES:{},
  fighters:{left:player,right:{}},typOf:()=>grid.flat().map(t=>t?.ti??-1),valOf:()=>grid.flat().map(t=>t?.value??0),
  spendMagic:()=>{for(const t of names.slice(0,3))player.counts[t]-=4;},turnStats:{},
  SND:{match:noop,transmute:noop},RULES:{timing:{}},_t:noop,_nn:noop,logEvent:noop,note:noop,clearSelection:noop,sleep:noop,
@@ -28,5 +28,12 @@ const cast=vm.runInNewContext(['resolveBoard','afterSpell','castTide'].map(block
  player.prepUsed={};
  assert.equal(await cast("left",{from:0,to:1}),1);
  assert.equal(player.counts.ruby,40);
+ // Only the unconverted ruby contributes; a cap-only test cannot catch this.
+ for(const row of grid) row.fill(null);
+ for(let c=0;c<3;c++)grid[0][c]=createTile({ti:c===1?1:0,type:names[c===1?1:0],value:c===1?2:5});
+ player.prepUsed={};
+ const before=player.counts.ruby;
+ await cast('left',{from:0,to:1});
+ assert.equal(player.counts.ruby,before-4+2);
  console.log('Tide: 104 reduced to 40, extra turn retained, second cast blocked');
 })().catch(e=>{console.error(e);process.exitCode=1;});

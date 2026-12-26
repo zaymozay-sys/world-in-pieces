@@ -1,6 +1,21 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Новые личные рекорды": "New personal records",
+  "Впервые": "First time",
+  "Обычный бой с существом продолжается с сохранённого хода после перезагрузки.": "After reloading, resume an ordinary creature battle from the saved turn.",
+  "В онлайн-игру вернулись фоны лесной поляны и замкового зала.": "The forest clearing and castle hall backgrounds are back online.",
+  "Убрана лишняя кнопка полноэкранного режима.": "Removed a duplicate fullscreen button.",
+  "Герой загружается из облака при входе. В кабинете виден статус сохранения.": "Your hero loads from the cloud on sign-in. The account panel shows save status.",
+  "Туман и Окаменение оставляют доступный ход. Против существ 1–20 уровней герой чаще начинает бой.": "Fog and Petrification leave a legal move. The hero starts more often against level 1–20 creatures.",
+  "После боя видны изменения личных рекордов. Улучшены карточки существ на телефонах.": "See personal record changes after a battle. Creature cards have been improved on phones.",
+  "На новых полях против существ 1–20 уровней герой чаще ходит первым. Бонусные ходы сохраняются.": "The hero is more likely to start each new board against level 1–20 creatures. Extra turns are preserved.",
+  "В одиночном бою «Прилив» больше не даёт ману за преобразованные камни.": "In solo battles, Tide no longer grants mana for transformed gems.",
+  "В бестиарии длинные названия переносятся целиком.": "Long creature names now wrap in the bestiary.",
+  "Преобразует камни одного цвета в другой, кроме обсидиана. Преобразованные камни участвуют в комбинациях, но не пополняют запас маны. Каскады заклинания не приносят эликсиров и свитков.": "Changes gems of one color to another, except obsidian. Transformed gems count toward matches but grant no mana. Spell cascades grant no elixirs or scrolls.",
+  "Вышло обновление {0}": "Update {0} available",
+  "Обновите страницу, чтобы получить исправления.": "Refresh the page to get the fixes.",
+
   "Открыт вход в «Хрупкий мир Онлайн»: сохранение героя на сервере, арена с другими игроками, приглашение друга и история боёв.": "World in Pieces Online is open: server-side hero saves, arena battles with other players, friend invitations and battle history.",
   "На страницах онлайн-версии работает полноэкранный режим на телефоне, а ходом боя и таймером управляет сервер.": "The online pages support fullscreen mode on phones, while the server controls battle turns and the timer.",
   "В центре управления добавлены рекорд онлайна, завершённые сессии, результаты боёв, ничьи, переподключения и метки персонажей.": "The control centre now shows peak online, completed sessions, battle results, draws, reconnects and character tags.",
