@@ -14,7 +14,7 @@ const {identify}=local('hm-network-identity.cjs');
 const {createHTTP}=local('hm-network-http.cjs');
 const {identity,battleProfile}=local('hm-hero-model.cjs');
 const {nativeHero:H,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
-const {openMatchRowsQA}=require('../../tools/hm-authoritative-pg-rows.cjs');
+const {openArenaStore}=require('../../tools/hm-authoritative-pg-rows.cjs');
 const {createMatchmakingQA}=require('../../tools/hm-authoritative-matchmaking.cjs');
 const origin='https://wipgame.ru';
 async function finish(c,r){
@@ -43,7 +43,7 @@ async function main(){
  const config={host:'/var/run/postgresql',database:'wip_hm',user:'hm_arena',connectionTimeoutMillis:4000,statement_timeout:10000};
  const pool=new Pool({...config,max:6}),reads=new Pool({...config,max:5});
  for(const p of [pool,reads])p.on('error',()=>console.error('HM database unavailable'));
- const storage=await openMatchRowsQA(pool,{tacticalProfile:'progress'});
+ const storage=await openArenaStore(pool);
  const load=async id=>(await reads.query('SELECT campaign,revision FROM hm_arena.cards WHERE account_id=$1',[id])).rows[0];
  const match=createMatchmakingQA({identify,origin,storage,tacticalProfile:'progress',restrictedStage:true,loadTrustedProfile:async id=>card((await load(id))?.campaign)});
  async function heroHandler({method,path,headers,raw}){

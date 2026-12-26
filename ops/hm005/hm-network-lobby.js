@@ -13,9 +13,7 @@
     }
     return Object.freeze({
       status:()=>request('status'),
-      action:cmd=>request('hero',cmd),
       hero:()=>request('hero'),
-      createHero:({name,faction,gender})=>request('hero',{name,faction,gender}),
       queue:()=>request('queue'),
       invite:()=>request('invite'),
       accept:code=>{if(!/^[a-f0-9]{32}$/.test(code))throw new Error('invalid-invite');return request('accept',{code});},

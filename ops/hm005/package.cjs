@@ -87,6 +87,8 @@ html = html.replace('<head>', '<head><base href="/">').replaceAll('href="css/', 
 html = html.replace('</body>', '<script src="/online/battle.js"></script></body>');
 write('online/battle.html', html);
 
+// Embed the same production-only transport in the battle and campaign bundles.
+files['js/hm-network-lobby.js'] = fs.readFileSync(path.join(pkg,'hm-network-lobby.js'),'utf8');
 let battleSource = scripts.map(p => files[p]).join(';\n').replaceAll('/network-lobby.html#return', '/online/arena.html#return');
 battleSource = `(function(localStorage){\n${battleSource}\n;startHMArena();\n})({getItem(){return null},setItem(){},removeItem(){}});\n`;
 write('online/battle.js', battleSource);

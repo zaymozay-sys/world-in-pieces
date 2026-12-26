@@ -175,7 +175,6 @@ el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.acce
 again.onclick=()=>run(()=>api.rematch(currentMatch));
 el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';history.replaceState(null,'',location.pathname);return data;});};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
-form.onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;const button=form.querySelector('button');button.disabled=true;try{await api.createHero(Object.fromEntries(new FormData(form)));}catch(e){el('status').textContent=e.message==='invalid-hero'?'Проверьте имя героя.':'Не удалось создать героя.';return;}finally{busy=false;button.disabled=false;}run(api.status);};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status);});
 const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status)};
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
