@@ -2,8 +2,28 @@
  * No client profile, bearer token or combat calculation is sent. */
 (function(root){
   'use strict';
+  // A legacy root worker can ignore Request.cache and replay another session.
+  // Wait for the narrower worker to claim this page before the first API call.
+  async function direct(){
+    const sw=root.navigator?.serviceWorker;
+    const url=root.location?.origin+'/online/arena-sw.js';
+    if(!sw?.controller||sw.controller.scriptURL===url)return;
+    await sw.register(url,{scope:'/online/',updateViaCache:'none'});
+    await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>finish(Error('worker-timeout')),8000);
+      function finish(error){
+        clearTimeout(timeout);
+        sw.removeEventListener('controllerchange',check);
+        if(error)reject(error);else resolve();
+      }
+      function check(){if(sw.controller?.scriptURL===url)finish();}
+      sw.addEventListener('controllerchange',check);
+      check();
+    });
+  }
   function create(fetcher=root.fetch.bind(root)){
     async function request(action,body){
+      await direct();
       const get=action==='status'||action==='history'||(action==='hero'&&body===undefined);
       const response=await fetcher('/qa/hm/'+action,{method:get?'GET':'POST',credentials:'same-origin',signal:AbortSignal.timeout(12000),cache:'no-store',...(get?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})});
       const data=await response.json();

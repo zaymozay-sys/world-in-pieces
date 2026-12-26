@@ -21,3 +21,25 @@ function harness(){
 test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
 test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
 test('network failure blocks input until reconnection',async()=>{const h=harness();await h.reply();h.poll();await h.reject();assert.match(h.text(),/подключение/);h.click(0);h.click(1);assert.equal(h.commands.length,0);h.poll();await h.reply();assert.equal(h.text(),'Ваш ход');h.click(0);h.click(1);assert.equal(h.commands.length,1);await h.reply(2)});
+test('only adjacent revisions animate, never initial, duplicate, gap or reload',()=>{
+ const client=require('../js/authoritative-live-qa.js');
+ const f={hp:2,max:2};
+ const v={v:2,matchId:'m',ruleId:'hm-authoritative-qa-1',you:'left',turn:'left',
+  fighters:{left:f,right:f},board:{typ:Array(36).fill(0),val:Array(36).fill(1)}};
+ const start=()=>client.create({...v,newRequestId:()=> 'id'});
+ const session=start();
+ assert.deepEqual([2,3,3,6,7].map(revision=>session.receive({...v,revision}).animate),[false,true,false,false,true]);
+ assert.equal(start().receive({...v,revision:7}).animate,false);
+});
+test('visual plan requires complete server moves, including compaction and final values',()=>{
+ const frames=vm.runInNewContext(source+'\narenaFrames');
+ const tiles=()=>Array.from({length:36},(_,i)=>({ti:i%4,value:1}));
+ const wave={kind:'wave',cells:[6],down:[{from:0,to:6,type:0,value:1}],right:[]};
+ const v={revision:2,effects:{revision:2,events:[wave]},board:{typ:tiles().map(t=>t.ti),val:Array(36).fill(1)}};
+ v.board.typ[0]=-1;v.board.val[0]=0;v.board.typ[6]=0;
+ assert.equal(frames(tiles(),v).length,2);
+ v.board.val[6]=3;
+ assert.equal(frames(tiles(),v).length,0);
+ v.board.val[6]=1;delete wave.down;
+ assert.equal(frames(tiles(),v).length,0);
+});

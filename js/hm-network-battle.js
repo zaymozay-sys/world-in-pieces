@@ -1,4 +1,50 @@
 'use strict';
+// Validate the complete public trace against both snapshots before touching DOM.
+// The array contains references to existing tiles, never a playable board.
+function arenaFrames(tiles,v){
+ const events=v.effects?.events;
+ if(!events?.length||v.effects.revision!==v.revision||v.board.typ.includes(null))return [];
+ const frames=[];
+ for(const e of events){
+  if(e.kind==='swap'||e.kind==='wave'){
+   if(e.kind==='wave'){
+    if(!e.cells?.length||!e.cells.every(i=>tiles[i]))return [];
+    frames.push({pop:e.cells.map(i=>tiles[i])});
+    for(const i of e.cells)tiles[i]=null;
+   }
+   for(const axis of e.kind==='swap'?['moves']:['down','right']){
+    const moves=e[axis];
+    if(!moves||axis==='moves'&&!moves.length)return [];
+    if(!moves.length)continue;
+    const frame=[];
+    for(const {from,to,type,value} of moves){
+     const tile=tiles[from],dx=to%6-from%6,dy=Math.floor(to/6)-Math.floor(from/6);
+     if(!tile||tile.ti!==type||tile.value!==value||
+       (axis==='down'?dx!==0||dy<=0:axis==='right'?dy!==0||dx<=0:Math.abs(dx)+Math.abs(dy)!==1))return [];
+     tiles[from]=null;
+     frame.push({tile,to});
+    }
+    for(const {tile,to} of frame){
+     if(tiles[to])return [];
+     tiles[to]=tile;
+    }
+    frames.push({moves:frame});
+   }
+  }
+ }
+ return tiles.every((t,i)=>(t?.ti??-1)===v.board.typ[i]&&(t?.value??0)===v.board.val[i])?frames:[];
+}
+async function animateArena(b,v){
+ if(document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const frames=arenaFrames(b.grid.flat(),v);
+ for(const {pop,moves} of frames){
+  if(document.hidden)break;
+  if(pop)for(const tile of pop)tile.el.classList.add('pop');
+  else for(const {tile,to} of moves)b.setPos(tile,Math.floor(to/6),to%6);
+  await new Promise(resolve=>setTimeout(resolve,pop?210:260));
+  if(pop)for(const tile of pop)tile.el.remove();
+ }
+}
 // The arena uses the main HM battle instance. Never call startGame, setTurn,
 // playerMove or other offline reducers for a server snapshot.
 function startHMArena(){
@@ -70,9 +116,21 @@ function startHMArena(){
   el('turn-timer').hidden=!!v.result;
   el('restart').title='Вернуться в лобби';el('restart').textContent=v.result?'К реваншу':'В лобби';
   timer();label();b.fitBattleHeight();
+  if(v.result){
+   const outcome=document.createElement('div');
+   outcome.id='arena-result';
+   outcome.setAttribute('role','status');
+   outcome.textContent=status.textContent;
+   outcome.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;white-space:nowrap;color:#ffe5a1;background:#20150bf5;border:2px solid #cda65e;border-radius:12px;padding:.35em .7em;font:bold clamp(18px,5vw,36px) Georgia,serif;box-shadow:0 4px 22px #0009';
+   const back=document.createElement('button');
+   back.id='arena-return';back.type='button';back.textContent='В лобби';
+   back.style.cssText='display:block;pointer-events:auto;margin:10px auto 0;padding:8px 16px;font:600 16px Georgia,serif;color:#fff3c4;border:1px solid #cda65e;border-radius:6px;background:#553514;cursor:pointer';
+   outcome.append(back);
+   board.append(outcome);
+  }
  }
  async function sync(cmd){
-  if(sending)return;
+  if(sending||view?.result)return;
   sending=true;
   polling=!cmd&&!session?.retry();
   try{
@@ -87,6 +145,10 @@ function startHMArena(){
    const result=session.receive(v);
    if(!result.ok)throw Error(result.reason);
    if(!view||view.revision!==v.revision){
+    if(result.animate){
+     polling=false;first=aim=down=null;
+     try{await animateArena(b,v);}catch(error){console.warn('HM motion skipped',error);}
+    }
     try{paint(v,result.animate);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
    delete status.dataset.offline;
@@ -129,7 +191,7 @@ function startHMArena(){
  function cell(e){const p=b.cellFromEvent(e);return p?p.r*6+p.c:null;}
  board.style.touchAction='none';
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])window.addEventListener(type,e=>{
-  if(!board.contains(e.target)&&down===null)return;
+  if(view?.result||!board.contains(e.target)&&down===null)return;
   e.stopImmediatePropagation();
   if(type==='pointerdown'){down=cell(e);board.setPointerCapture(e.pointerId);}
   if(type==='pointercancel')down=null;
@@ -148,7 +210,7 @@ function startHMArena(){
   if(!e.target.closest('main.game'))return;
   if(e.target.closest('#mute,#fullscreen,#log-wrap'))return;
   e.stopImmediatePropagation();e.preventDefault();
-  if(e.target.closest('#restart'))return lobby();
+  if(e.target.closest('#restart,#arena-return'))return lobby();
   const k=e.target.closest('[data-network]')?.dataset.network;
   if(!k||queued||(sending&&!polling)||!turn())return;
   first=null;
