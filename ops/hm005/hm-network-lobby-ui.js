@@ -87,30 +87,33 @@ async function refreshHero(){
 let busy=false,state='',search=false,lastQueue=0;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
 const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
+function set(node,key,value){if(node[key]!==value)node[key]=value;}
 function render(data){
  if(state==='invited'&&data.state==='idle')expired=true;
  if(data.state!=='idle')expired=false;
- el('resume').hidden=data.state!=='matched';
+ set(el('resume'),'hidden',data.state!=='matched');
  if(data.state==='matched'&&(location.hash!=='#return'||state==='finished'||state==='queued'||state==='invited'||state==='idle'))location.replace('/online/battle.html#hm-arena');
  state=data.state;
- login.hidden=true;
+ set(login,'hidden',true);
  currentMatch=data.view?.matchId;
- again.hidden=!data.rematchAvailable||!!data.rematch?.mine;
- again.textContent=data.rematch?.opponent?'Принять реванш':'Предложить реванш';
- el('leave').textContent=state==='finished'?'Выйти из боя':'Отменить ожидание';
- el('status').textContent=expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.';
- el('actions').hidden=state!=='idle'||!heroReady;
- el('accept').hidden=!/^[a-f0-9]{32}$/.test(code||'');
- el('leave').hidden=!['queued','invited','finished'].includes(state);
- el('linkbox').hidden=state!=='invited';
- if(state==='invited')el('link').value=api.invitationURL(data.code);
+ set(again,'hidden',!data.rematchAvailable||!!data.rematch?.mine);
+ set(again,'textContent',data.rematch?.opponent?'Принять реванш':'Предложить реванш');
+ set(el('leave'),'textContent',state==='finished'?'Выйти из боя':'Отменить ожидание');
+ set(el('status'),'textContent',expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.');
+ set(el('actions'),'hidden',state!=='idle'||!heroReady);
+ set(el('accept'),'hidden',!/^[a-f0-9]{32}$/.test(code||''));
+ set(el('leave'),'hidden',!['queued','invited','finished'].includes(state));
+ set(el('linkbox'),'hidden',state!=='invited');
+ if(state==='invited')set(el('link'),'value',api.invitationURL(data.code));
  if(['matched','finished','invited'].includes(state))search=false;
 }
-async function run(fn){
+async function run(fn,background=false){
  if(busy)return;
  busy=true;
- for(const button of document.querySelectorAll('button'))button.disabled=true;
+ const buttons=background?[]:document.querySelectorAll('button:enabled');
+ for(const button of buttons)button.disabled=true;
  try{if((!heroReady||fn===api.status)&&!await refreshHero()){el('actions').hidden=true;el('status').textContent=missingMessage||'Серверный профиль пока недоступен.';login.hidden=true;return;}render(await fn());}catch(e){
+ if(background&&heroReady&&e.status!==401){el('status').textContent='Восстанавливаем связь…';return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
   if(!challenge)restore();state='';currentMatch=null;expired=false;
@@ -120,7 +123,7 @@ async function run(fn){
  }
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
- }finally{busy=false;for(const button of document.querySelectorAll('button'))button.disabled=false;}
+ }finally{busy=false;for(const button of buttons)button.disabled=false;}
 }
 async function queue(){lastQueue=Date.now();return api.queue();}
 el('queue').onclick=()=>{search=true;run(queue);};
@@ -136,5 +139,5 @@ window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
 run(api.status);
-setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;});},2000);
+setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
 })();
