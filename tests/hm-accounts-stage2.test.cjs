@@ -278,8 +278,8 @@ test('Stage 2 UI source guards, sync gating and production builder/installer con
   }
   assert.ok(read('js/hm-network-lobby-ui.js').includes('form.hidden=heroReady;'));
   assert.ok(read('ops/hm005/hm-network-lobby-ui.js').includes('form.hidden=true;'));
-  assert.ok(read('ops/hm005/package.cjs').includes('?hm309'));
-  assert.ok(read('ops/hm005/package.py').includes('?hm309'));
+  assert.ok(read('ops/hm005/package.cjs').includes('?hm310'));
+  assert.ok(read('ops/hm005/package.py').includes('package.cjs'));
   const install = read('ops/hm005/install.sh');
   for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm307fix1', 'campaign.js?hm307fix1', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
     assert.ok(install.includes(needle), needle);

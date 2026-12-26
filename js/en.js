@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "На арене видны все заклинания и причины недоступности.": "The arena shows all spells and why they are unavailable.",
+  "Восстановлены эффекты боя.": "Battle effects have been restored.",
   "Новые личные рекорды": "New personal records",
   "Впервые": "First time",
   "Обычный бой с существом продолжается с сохранённого хода после перезагрузки.": "After reloading, resume an ordinary creature battle from the saved turn.",
