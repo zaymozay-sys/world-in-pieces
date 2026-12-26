@@ -6,7 +6,7 @@ function startHMArena(){
  const lobby=()=>location.replace('/online/arena.html#return');
  const status=el('status'), board=el('board'), bar=el('spellbar');
  let session,view,sending=false,aim=null,first=null,down=null,dir=1;
- let serverClock=null;
+ let serverClock=null,polling=false,queued=null;
  const now=()=>serverClock?serverClock.time+performance.now()-serverClock.at:Date.now();
  const side=s=>s===view.you?'left':'right';
  const message=t=>{status.textContent=t;};
@@ -14,7 +14,9 @@ function startHMArena(){
  const label=()=>message(view.result?(view.result.winner==='draw'?'Ничья':view.result.winner===view.you?'Победа':'Поражение'):turn()?'Ваш ход':'Ход противника');
  function timer(){
   if(!view||view.result)return;
-  b.turnTimerLeft=Math.max(0,Math.ceil((view.deadlineMs-now())/1000));
+  const seconds=Math.max(0,Math.ceil((view.deadlineMs-now())/1000));
+  if(seconds===b.turnTimerLeft&&!el('turn-timer').hidden&&el('turn-timer').textContent)return;
+  b.turnTimerLeft=seconds;
   b.renderTurnTimer();
  }
  function paint(v,animate){
@@ -71,13 +73,14 @@ function startHMArena(){
  async function sync(cmd){
   if(sending)return;
   sending=true;
+  polling=!cmd&&!session?.retry();
   try{
    const pending=cmd||session?.retry();
    const data=pending?await api.command(pending):await api.status();
    if(!data.view)return lobby();
    const v=data.view;
    if(Number.isFinite(data.serverTimeMs))serverClock={time:data.serverTimeMs,at:performance.now()};
-   if(view&&view.matchId!==v.matchId)return location.reload();
+   if(view&&(view.matchId!==v.matchId||view.you!==v.you))return location.reload();
    if(!session)session=AuthoritativeLiveQA.create({...v,newRequestId:()=>crypto.randomUUID()});
    if(pending&&!session.receipt(data.receipt))return location.reload();
    const result=session.receive(v);
@@ -86,24 +89,31 @@ function startHMArena(){
     try{paint(v,result.animate);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
    delete status.dataset.offline;
-   label();
+   if(!aim&&first===null)label();
    bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=!turn());
    if(data.reason)message('Действие отклонено. Проверьте цель и запас камней.');
   }catch(e){
-   if(e.status===401)return lobby();
+   queued=null;
+   if(e.status===401||e.message==='no-match')return lobby();
    status.dataset.offline='1';first=aim=down=null;
    bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=true);
    message('Не удалось обновить бой. Повторяем подключение…');
-  }finally{sending=false;}
+   }finally{
+   sending=polling=false;
+   const q=queued;queued=null;
+   if(q&&turn()&&q.revision===view.revision&&q.matchId===view.matchId)act(q.kind,q.payload);
+  }
  }
  function act(kind,payload){
-  if(sending||!turn())return;
+  if(!turn()||queued)return;
+  if(polling){queued={kind,payload,revision:view.revision,matchId:view.matchId};return;}
+  if(sending)return;
   const cmd=session.command(kind,payload);
   aim=first=null;
   if(cmd)sync(cmd);else message('Проверьте выбранные клетки.');
  }
  function pick(i){
-  if(i==null||!turn()||sending)return;
+  if(i==null||!turn()||queued||(sending&&!polling))return;
   const faction=view.fighters[view.you].faction;
   if(aim==='faction'&&faction==='elf')return act('faction',{cell:i,dir});
   if(aim==='faction'&&faction==='dwarf'){
@@ -138,7 +148,7 @@ function startHMArena(){
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#restart'))return lobby();
   const k=e.target.closest('[data-network]')?.dataset.network;
-  if(!k||sending||!turn())return;
+  if(!k||queued||(sending&&!polling)||!turn())return;
   first=null;
   if(k==='faction'){
    const f=view.fighters[view.you].faction;
