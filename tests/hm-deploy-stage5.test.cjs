@@ -98,7 +98,8 @@ test('HM 004 refresh updates existing analytics, admin and sync files and can be
     assert.equal(manifest.sync.path, ws.syncTarget);
     assert.deepEqual(manifest.analytics.map(item => item.name), HM004_NAMES);
     assert.deepEqual(calls.map(call => call.cmd + ' ' + call.args[0]),
-      ['systemctl is-active', 'systemctl restart', 'curl -sS']);
+      ['systemctl is-active', 'systemctl restart', 'curl --retry']);
+    assert.ok(calls[2].args.includes('-sS') && calls[2].args.includes('--retry-connrefused'));
 
     const rollbackCalls = [];
     const rolled = hm004.rollbackRefresh(hm004Context(ws, { calls: rollbackCalls }), result.backup);

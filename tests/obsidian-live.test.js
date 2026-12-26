@@ -80,6 +80,9 @@ ctx.window.document = documentStub;
 ctx.self = ctx;
 ctx.globalThis = ctx;
 vm.createContext(ctx);
+ctx.fetch=async()=>({ok:false,status:401,json:async()=>({})});
+ctx.URLSearchParams=URLSearchParams;
+ctx.location={pathname:'/',hash:'',search:'',origin:'https://wipgame.ru'};
 vm.runInContext(src, ctx, { filename: 'bundle.js' });
 
 // ---- прогон реального хода внутри той же лексической области (чтобы иметь прямой доступ к

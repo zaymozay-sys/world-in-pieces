@@ -130,10 +130,10 @@ for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.j
 for (const page of ['index', 'battle', 'arena']) {
   const target = path.join(root, page + '.html');
   let text = fs.readFileSync(target, 'utf8');
-  text = text.replace('</body>', '<script src="/online/presence.js?hm305"></script></body>');
+  text = text.replace('</body>', '<script src="/online/presence.js?hm306"></script></body>');
   text = text.replace('Проверочный сетевой режим без рейтинговых наград.', 'Бой на ваших персонажах без рейтинговых наград.');
   text = text.replace(/<form id="hero-create".*?<\/form>/g, '<form id="hero-create" hidden></form>');
-  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm305"');
+  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm306"');
   fs.writeFileSync(target, text);
 }
 

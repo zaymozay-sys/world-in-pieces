@@ -258,7 +258,7 @@ test('valid invite hash persists for campaign, invalid is ignored and successful
   const campaign = read('ops/hm005/campaign.js');
   assert.equal(read('js/hm-campaign.js'), campaign);
   assert.ok(campaign.includes("const endpoint='/api/v1/save'"));
-  assert.ok(campaign.includes("script.src='/online/game.js?hm305'"));
+  assert.ok(campaign.includes("script.src='/online/game.js?hm306'"));
   assert.ok(campaign.includes("sessionStorage.getItem('hm007-invite')"));
   assert.ok(campaign.includes('/^[a-f0-9]{32}$/'));
   assert.ok(campaign.includes("'#invite='+invite"));
@@ -278,10 +278,10 @@ test('Stage 2 UI source guards, sync gating and production builder/installer con
   }
   assert.ok(read('js/hm-network-lobby-ui.js').includes('form.hidden=heroReady;'));
   assert.ok(read('ops/hm005/hm-network-lobby-ui.js').includes('form.hidden=true;'));
-  assert.ok(read('ops/hm005/package.cjs').includes('?hm305'));
-  assert.ok(read('ops/hm005/package.py').includes('?hm305'));
+  assert.ok(read('ops/hm005/package.cjs').includes('?hm306'));
+  assert.ok(read('ops/hm005/package.py').includes('?hm306'));
   const install = read('ops/hm005/install.sh');
-  for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm305', 'campaign.js?hm305', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
+  for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm306', 'campaign.js?hm306', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
     assert.ok(install.includes(needle), needle);
   }
 });
