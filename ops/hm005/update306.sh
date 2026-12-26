@@ -12,7 +12,8 @@ if [[ ${1:-} == rollback ]]; then
   exit
 fi
 [[ ! -e $B ]] || { echo "Existing $B - preserve it first"; exit 1; }
-cd "$(dirname "$0")/../.."
+D=$(cd "$(dirname "$0")" && pwd)
+if [[ -d $D/online && -f $D/admin.js ]]; then cd "$D"; else cd "$D/../.."; fi
 N=/opt/wip-runtime/node24/bin/node
 [[ -x $N ]] || N=$(command -v node)
 T=$(mktemp -d /root/hm306.XXXXXX)
@@ -28,7 +29,7 @@ done)
 W=${candidates[0]}
 A=$(realpath -e /opt/hm-analytics/current/admin-analytics/admin.js)
 grep -q playersTab "$A"
-"$N" ops/hm005/package.cjs . "$T/pkg"
+if [[ -f ./admin.js && -d ./online ]]; then ln -s "$PWD" "$T/pkg"; else "$N" ops/hm005/package.cjs . "$T/pkg"; fi
 files=(campaign.js game.js battle.js hm-network-lobby-ui.js arena.html battle.html index.html)
 paths=("${A#/}")
 for f in "${files[@]}"; do
