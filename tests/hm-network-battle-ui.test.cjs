@@ -62,3 +62,22 @@ test('actual server spell deltas replay through cascades and hide concealed cell
   assert.ok(hidden.events.every(e=>!e.changes&&!e.cells));
  }
 });
+test('HM core emits the original spell identifier for every faction and cast',()=>{
+ const {assembleCard}=require('../tools/hm-authoritative-card.cjs');
+ const {rules}=require('../tools/hm-authoritative-core.cjs').createHMCoreCandidate(()=>{});
+ const {publicEffects}=require('../tools/hm-authoritative-effects.cjs');
+ for(const faction of ['human','dwarf','elf','lizard']){
+  for(const spell of 'strike fire lightning heal tide square transmute pierce mirror sacrifice temper fury chaos'.split(' ')){
+   const left=assembleCard({level:65,faction,gear:{},spells:[spell]});
+   const state=rules.createBattle({left,right:left,seed:123,first:'left',nowMs:1});
+   const f=state.fighters.left;
+   f.hp-=1;
+   if(spell==='fury')state.board.val=state.board.typ.map(t=>t===({human:0,dwarf:3,elf:2,lizard:1})[faction]?5:1);
+   Object.assign(f.counts,{ruby:100,sapphire:100,emerald:100});
+   const cell=spell==='chaos'?14:state.board.typ.findIndex(t=>t>=0&&t<3);
+   const r=rules.cast(state,{side:'left',revision:0,spell,cell},2);
+   assert.ok(r.ok,[faction,spell,r.reason].join(' '));
+   assert.ok(publicEffects(state,r.state,r.events).events.some(e=>e.kind==='spell'&&e.spell===spell),spell);
+  }
+ }
+});

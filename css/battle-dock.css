@@ -690,3 +690,6 @@ body.bt-gold.ui-columns:not(.phone) .fighter.left .fi-btn { right: auto; left: 1
 .tide-picker-cancel { margin-top: 6px; min-height: 30px; padding: 3px 15px; }
 body:not(.mode-battle) .tide-picker { display: none; }
 
+
+body.hm-arena #more[hidden] { display: none !important; }
+@media (orientation: portrait) { body.hm-arena.bt-gold.ui-columns.phone:is(.mode-battle, .mode-map) { --dock-fighter: 94px; --board: max(156px, min(calc((100vw - 2px) / 1.109), calc((100dvh - var(--dock-top) - env(safe-area-inset-bottom, 0px) - var(--dock-fighter) - var(--dock-pet-row) - 2 * var(--dock-spell-h) - var(--dock-bag-rows, 2) * var(--dock-bag-h) - var(--dock-actions) - 70px) / 1.109))); } }

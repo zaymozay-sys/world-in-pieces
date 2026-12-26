@@ -65,6 +65,10 @@ function viewFighter(f,own,tactical=false){
     const key=typeof item==='string'?item:item?.id;
     if(id(slot)&&id(key)&&slot!=='__proto__')r.equipment[slot]={id:key,tier:integer(item?.tier,1,10)?item.tier:1};
   }
+  if(own&&!tactical){
+    for(const key of ['magicCommitted','mirrorReady','tripleNext','doubleNext'])r[key]=!!f[key];
+    r.prepUsed=Object.fromEntries(Object.keys(spellTargets).filter(k=>f.prepUsed?.[k]).map(k=>[k,true]));
+  }
   if(own){r.bag=Object.fromEntries(Object.entries(f.bag||{}).filter(([k,v])=>/^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(k)&&integer(v,0,Number.MAX_SAFE_INTEGER)));r.cooldowns=safeNumbers(f.elxCds,['health','stones','swap']);r.spells=Array.isArray(f.spells)?f.spells.filter(k=>Object.hasOwn(spellTargets,k)):null;}
   r.elixirs=Object.fromEntries(Object.entries(f.elx||{}).filter(([k,v])=>/^[a-z]{1,24}$/.test(k)&&v&&v.left>0).map(([k,v])=>[k,safeNumbers(v,['tier','left'])]));
   return r;

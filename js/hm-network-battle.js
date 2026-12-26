@@ -133,12 +133,15 @@ function startHMArena(){
    if(fac){
     if(f.factionUsed)reasons.push('Уже использовано в этом ходу');
     if(f.charge<cost)reasons.push('Недостаточно заряда');
-   }else if(!(k==='lightning'&&f.magic)){
+   }else if(k==='lightning'&&f.magic){
+    if(f.magicCommitted)reasons.push('Молнию уже нельзя отменить');
+   }else{
     const level=Balance.spellUnlock[k]||1;
     if(f.level<level)reasons.push('С уровня '+level);
     else if(k!=='strike'&&f.spells&&!f.spells.includes(k))reasons.push('Не экипировано');
     if(['ruby','sapphire','emerald'].some(t=>(f.counts[t]||0)<cost))reasons.push('Недостаточно камней');
     if(f.magic&&!['transmute','pierce'].includes(k))reasons.push('Активна молния');
+    if(k==='fury'&&!view.board.typ.includes(null)&&Engine.dominantType(view.board.typ,view.board.val)!==GEM_TYPES.indexOf(Factions.LIST[f.faction].gem))reasons.push('На поле не преобладает цвет вашего народа');
     if(k==='heal'&&f.hp>=f.max)reasons.push('Полное здоровье');
     if(!Combat.preparedSpellAvailable(b.fighters.left,k))reasons.push('Подготовка недоступна');
    }
@@ -161,7 +164,7 @@ function startHMArena(){
  }
  function paint(v,animate){
   const previous=view;highlight(null);
-  view=v;first=aim=null;noticeRevision=null;
+  view=v;first=aim=down=null;noticeRevision=null;
   b.busy=true;b.turnSide=side(v.turn);
   board.classList.toggle('enemy-turn',v.turn!==v.you||!!v.result);
   const rebuild=!previous||animate&&v.effects?.events?.some(e=>e.changes?.length)||JSON.stringify(previous.board)!==JSON.stringify(v.board);
@@ -210,6 +213,7 @@ function startHMArena(){
   el('restart').title='Вернуться в лобби';el('restart').textContent=v.result?'К реваншу':'В лобби';
   timer();label();spells();if(!previous)b.fitBattleHeight();
   if(v.result){
+   pause();
    const outcome=document.createElement('div');
    outcome.id='arena-result';
    outcome.setAttribute('role','status');
@@ -236,6 +240,7 @@ function startHMArena(){
    if(!session)session=AuthoritativeLiveQA.create({...v,newRequestId:()=>crypto.randomUUID()});
    if(pending&&!session.receipt(data.receipt))return location.reload();
    const result=session.receive(v);
+   if(result.reason==='stale-view')return;
    if(!result.ok)throw Error(result.reason);
    if(!view||view.revision!==v.revision){
     if(result.animate){
@@ -303,7 +308,7 @@ function startHMArena(){
  },true);
  window.addEventListener('click',e=>{
   if(!e.target.closest('main.game'))return;
-  if(e.target.closest('#mute,#fullscreen,#log-wrap'))return;
+  if(e.target.closest('#mute,#fullscreen,#log-wrap,#dock-menu'))return;
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#restart,#arena-return'))return lobby();
   const button=e.target.closest('[data-network]');
@@ -330,13 +335,25 @@ function startHMArena(){
   if(['fire','square','transmute','pierce','temper','chaos'].includes(k)){aim=k;return message('Выберите цель на поле.');}
   act('cast',{spell:k});
  },true);
- document.body.classList.remove('mode-map');document.body.classList.add('mode-battle');
+ document.body.classList.remove('mode-map');document.body.classList.add('mode-battle','hm-arena');
  el('splash')?.remove();b.enterBattle();b.busy=true;b.stopTurnTimer();
  for(const id of ['hint','gear','bestiary','credits','timer-btn','more','bagbar'])el(id).hidden=true;
  message('Подключение к бою…');
  window.dispatchEvent(new Event('wip-game-ready'));
- sync();setInterval(()=>{if(!document.hidden&&!view?.result)sync();},1200);
- setInterval(timer,250);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
- window.addEventListener('online',()=>sync());
- window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
+ let pollId,timerId;
+ function pause(){
+  clearInterval(pollId);clearInterval(timerId);
+  pollId=timerId=undefined;
+ }
+ function resume(){
+  if(document.hidden||view?.result||pollId!==undefined)return;
+  pollId=setInterval(()=>sync(),1200);
+  timerId=setInterval(timer,250);
+  sync();
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
+ window.addEventListener('pagehide',pause);
+ window.addEventListener('online',()=>{if(!document.hidden)sync()});
+ window.addEventListener('pageshow',resume);
+ resume();
 }
