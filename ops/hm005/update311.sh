@@ -48,7 +48,13 @@ check(){
   [[ ! -e $R/$f && ! -L $R/$f ]]
   "$N" --check "$P/core/$f"
  done
- NODE_PATH=/opt/wip-accounts-1/node_modules "$N" -e "require(process.argv[1])" "$P/core/server/accounts/hm-live.cjs"
+ (
+  stage=$(mktemp -d)
+  trap 'rm -rf "$stage"' EXIT
+  cp -r "$R/js" "$R/tools" "$R/server" "$stage/"
+  cp -r "$P/core/." "$stage/"
+  NODE_PATH=/opt/wip-accounts-1/node_modules "$N" -e "require(process.argv[1])" "$stage/server/accounts/hm-live.cjs"
+ )
  health; web index.html | cmp - "$W/index.html"; grep -q "GAME_VERSION = '3.1.0'" "$W/game.js"; grep -q "GAME_VERSION = '3.1.1'" "$P/online/game.js"; [[ ! -e $B ]]; for f in "${files[@]}"; do [[ -f $W/$f && ! -L $W/$f ]]; done; for f in "${server[@]}"; do [[ -f $R/$f && ! -L $R/$f ]]; "$N" --check "$P/core/$f"; done; [[ -z $(find "$W" "$R/tools" "$R/js" "$R/server" -type l -print -quit) ]]; quiet; }
 verify(){
  [[ $(ps -c "SELECT has_function_privilege('hm_arena','$sig','EXECUTE')") == t ]]
