@@ -72,19 +72,20 @@ async function refreshHero(){
  if(location.hash==='#start'){location.replace('/online/');return false}
  signout.hidden=false;login.hidden=true;heroReady=!!data.character;
  form.hidden=true;
+ let name=data.character?.profile?.name||"";
  if(!heroReady){
   const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
   const payload=await cloud.json();
-  if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';returnLink.textContent='Открыть игру и создать героя';}
-  else if(payload.save?.profile){missingMessage='Сохранение найдено (ревизия '+payload.save.revision+'), но арена не видит героя. Прогресс не изменён.';returnLink.textContent='Открыть сохранённую игру';}
+  if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
+  else if(payload.save?.profile){name=payload.save.profile.name||'';missingMessage='Сохранение найдено (ревизия '+payload.save.revision+'), но арена не видит героя. Прогресс не изменён.';set(returnLink,'textContent','Открыть сохранённую игру');}
   else throw Error('cloud-unavailable');
  }else{returnLink.textContent='Вернуться в игру';}
- el('hero-summary').hidden=!heroReady;
- el('hero-summary').textContent=heroReady?data.character.profile.name:'';
+ set(el('hero-summary'),'hidden',!name);
+ set(el('hero-summary'),'textContent',name);
  return heroReady;
 }
-let busy=false,state='',search=false,lastQueue=0;
+let deferred=null,busy=false,state='',search=false,lastQueue=0;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
 const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node[key]!==value)node[key]=value;}
@@ -108,12 +109,12 @@ function render(data){
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
- if(busy)return;
+ if(busy){if(!background&&fn!==api.status&&!deferred)deferred=fn;return;}
  busy=true;
  const buttons=background?[]:document.querySelectorAll('button:enabled');
  for(const button of buttons)button.disabled=true;
- try{if((!heroReady||fn===api.status)&&!await refreshHero()){el('actions').hidden=true;el('status').textContent=missingMessage||'Серверный профиль пока недоступен.';login.hidden=true;return;}render(await fn());}catch(e){
- if(background&&heroReady&&e.status!==401){el('status').textContent='Восстанавливаем связь…';return;}
+ try{if((!heroReady||fn===api.status)&&!await refreshHero()){set(el('actions'),'hidden',true);set(el('status'),'textContent',missingMessage);return;}render(await fn());}catch(e){
+ if(heroReady&&e.status!==401){set(el('status'),'textContent',errors[e.message]||'Восстанавливаем связь…');return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
   if(!challenge)restore();state='';currentMatch=null;expired=false;
@@ -123,7 +124,7 @@ async function run(fn,background=false){
  }
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
- }finally{busy=false;for(const button of buttons)button.disabled=false;}
+ }finally{busy=false;for(const button of buttons)button.disabled=false;const next=deferred;deferred=null;if(next&&heroReady)run(next);}
 }
 async function queue(){lastQueue=Date.now();return api.queue();}
 el('queue').onclick=()=>{search=true;run(queue);};
