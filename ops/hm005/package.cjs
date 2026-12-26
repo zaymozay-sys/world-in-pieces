@@ -69,7 +69,7 @@ const scripts = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1])
 const styles = [...html.matchAll(/href="(css\/[^"?]+)/g)].map(m => m[1]);
 const files = Object.fromEntries([...scripts, ...styles].map(p => [p, source(p)]));
 if (!scripts.includes('js/hm-network-battle.js')) throw Error('js/hm-network-battle.js is not included by index.html');
-if (!files["js/version.js"].includes("GAME_VERSION = '3.0.10'")) throw Error("Expected 3.0.10");
+if (!files["js/version.js"].includes("GAME_VERSION = '3.1.0'")) throw Error("Expected 3.1.0");
 if (countOf(files['js/balance.js'], 'unlockAll: true') !== 1) throw Error('Unexpected unlockAll flag in js/balance.js');
 files['js/balance.js'] = files['js/balance.js'].replaceAll('unlockAll: true', 'unlockAll: false');
 for (const p of scripts) {
