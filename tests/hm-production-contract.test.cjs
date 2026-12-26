@@ -225,7 +225,7 @@ test('hm005 shell scripts parse and production client stays on the cloud/online 
   assert.ok(presence.includes("zone"));
 });
 
-test('node package builder creates a complete, loadable 005 install tree', () => {
+test('node package builder creates a complete, loadable 005 install tree', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hm005-package-test-'));
   const out = path.join(tmp, 'build');
   try {
@@ -243,22 +243,22 @@ test('node package builder creates a complete, loadable 005 install tree', () =>
     ]) assert.ok(fs.existsSync(path.join(out, rel)), 'missing ' + rel);
     assert.ok(read('ops/hm005/hm-live.cjs').includes('local('));
     const index = fs.readFileSync(path.join(out, 'online/index.html'), 'utf8');
-    assert.ok(index.includes('/online/campaign.js?hm306'));
-    assert.ok(index.includes('/online/presence.js?hm306'));
-    assert.ok(index.includes('/online/hm-account-client.js?hm306'));
-    assert.ok(index.includes('/online/hm-online-account.js?hm306'));
+    assert.ok(index.includes('/online/campaign.js?hm307'));
+    assert.ok(index.includes('/online/presence.js?hm307'));
+    assert.ok(index.includes('/online/hm-account-client.js?hm307'));
+    assert.ok(index.includes('/online/hm-online-account.js?hm307'));
     assert.ok(!index.includes('?hm005'));
     assert.ok(!index.includes('Проверочный сетевой режим'));
     assert.ok(!index.includes('id="hero-create"'));
     const arena = fs.readFileSync(path.join(out, 'online/arena.html'), 'utf8');
     assert.ok(arena.includes('id="consent"'));
     assert.ok(arena.includes('id="return-game"'));
-    assert.ok(arena.includes('/online/hm-account-client.js?hm306'));
-    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm306'));
-    assert.ok(arena.includes('/online/presence.js?hm306'));
+    assert.ok(arena.includes('/online/hm-account-client.js?hm307'));
+    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm307'));
+    assert.ok(arena.includes('/online/presence.js?hm307'));
     const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
     assert.ok(battle.includes('/online/screen.js'));
-    assert.ok(battle.includes('/online/presence.js?hm306'));
+    assert.ok(battle.includes('/online/presence.js?hm307'));
     const game = fs.readFileSync(path.join(out, 'online/game.js'), 'utf8');
     assert.ok(game.includes('/online/arena.html'));
     assert.ok(!game.includes('unlockAll: true'));
@@ -276,6 +276,59 @@ test('node package builder creates a complete, loadable 005 install tree', () =>
     // Core copies stay byte-identical to the repository; only the online build disables debug unlocks.
     const coreBalance = fs.readFileSync(path.join(out, 'core/js/balance.js'), 'utf8');
     assert.equal(coreBalance, read('js/balance.js'));
+    // Use the shipped handlers directly, without a database or external services.
+    const {createMatchmakingQA}=require(path.join(out,'core/tools/hm-authoritative-matchmaking.cjs'));
+    const {createHero}=require(path.join(out,'core/server/accounts/hm-hero-model.cjs'));
+    const {card}=loadLive();
+    const players={};
+    for(const id of ['a','b','c']){
+      const profile=createHero({name:'Hero'+id,gender:'m',faction:id==='a'?'human':'elf'});
+      if(id==='b')profile.xp=100000;
+      players[id]=card(profile);
+    }
+    assert.ok(players.b.level>players.a.level+5);
+    let now=100000;
+    const origin='http://127.0.0.1:18144';
+    const mm=createMatchmakingQA({origin,clock:()=>now,tacticalProfile:'progress',
+      identify:async token=>token[0],loadTrustedProfile:async id=>players[id]});
+    async function send(id,action,body){
+      const res=await mm.request({method:body?'POST':'GET',path:'/qa/hm/'+action,raw:JSON.stringify(body),
+        headers:{cookie:'__Host-wip='+id.repeat(64),origin,'content-type':'application/json'}});
+      assert.equal(res.status,200,res.body.reason);
+      return res.body;
+    }
+    const {code}=await send('a','invite',{});
+    const b=await send('b','accept',{code}),a=await send('a','status');
+    assert.equal(a.view.matchId,b.view.matchId);
+    assert.notEqual(a.view.you,b.view.you);
+    assert.deepEqual(a.view.board,b.view.board);
+    assert.equal(a.view.fighters[b.view.you].level,players.b.level);
+    assert.equal((await send('c','status')).state,'idle');
+    const mover=a.view.turn===a.view.you?'a':'b';
+    const move=require(path.join(out,'core/tools/vendor/hm-core/engine.cjs')).legalMoves(a.view.board.typ.slice())[0];
+    const cmd={v:2,kind:'swap',a:move.a,b:move.b,matchId:a.view.matchId,requestId:'swap307',revision:a.view.revision};
+    const first=await send(mover,'command',cmd);
+    assert.ok(first.receipt.ok);
+    assert.equal((await send(mover,'command',cmd)).view.revision,first.view.revision);
+    assert.deepEqual((await send(mover==='a'?'b':'a','status')).view.board,first.view.board);
+    async function finish(){
+      for(let i=0;i<20;i++){
+        now+=60000;await mm.tick();
+        if((await send('a','status')).state==='finished')return;
+      }
+      assert.fail('Unfinished match');
+    }
+    await finish();
+    await send('a','rematch',{matchId:a.view.matchId});
+    const next=await send('b','rematch',{matchId:a.view.matchId});
+    assert.equal(next.state,'matched');
+    assert.notEqual(next.view.matchId,a.view.matchId);
+    await finish();
+    for(const id of ['a','b'])await send(id,'leave',{});
+    assert.equal((await send('a','history')).totals.battles,2);
+    assert.equal((await send('a','queue',{})).state,'queued');
+    assert.equal((await send('b','queue',{})).state,'queued');
+    assert.equal((await send('c','queue',{})).state,'matched');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

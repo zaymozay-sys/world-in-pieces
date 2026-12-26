@@ -39,8 +39,8 @@ grep -q '/online/hm-online-account.js' online/index.html
 grep -q 'hm-arena-auth-pending-v1' online/hm-network-lobby-ui.js
 grep -q 'hm007-invite' online/hm-network-lobby-ui.js
 grep -q 'hm007-invite' online/campaign.js
-grep -q 'hm-network-lobby-ui.js?hm306' online/arena.html
-grep -q 'campaign.js?hm306' online/index.html
+grep -q 'hm-network-lobby-ui.js?hm307' online/arena.html
+grep -q 'campaign.js?hm307' online/index.html
 B=$(mktemp -d /root/hm005.XXXXXXXX)
 echo "Резервная копия. Откат командой bash $B/rollback.sh"
 echo "$W" > "$B/webpath"
