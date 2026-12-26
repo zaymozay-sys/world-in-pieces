@@ -40,14 +40,8 @@ async function migrate(save){
    if(r.ok){const h=await r.json();known=h.account===account&&h.save?.revision===link.revision&&same(h.save.profile)}
   }catch{}
  }
- const info=d=>d?String(d.name)+' · опыт '+d.xp+' · монеты '+d.coins:'нет героя';
- const baseline=queued?queue.expected:(linked?link.revision:null);
- if(!known&&Number.isSafeInteger(baseline)&&baseline<save.version){localStorage.setItem(marker,"server-newer");return}
- if(!known&&confirm('Найдены данные прежней версии. Резервная копия создана.\nНа устройстве: '+info(old)+'\nНа сервере (№'+(save.version||0)+'): '+info(save.data)+'\nОК — записать местную версию на сервер. Отмена — продолжить с серверной.')){
-  pending=raw;dirty=true;persist();
-  if(!journalKey||!localStorage.getItem(journalKey))throw Error('journal');
- }
- localStorage.setItem(marker,known?'same':'chosen');
+ // Legacy data stays in the backup. Only the revisioned journal can resume writes.
+ localStorage.setItem(marker,known?"same":"server-authoritative");
  if(linked&&JSON.stringify(parse(linkKey))===JSON.stringify(link))localStorage.removeItem(linkKey);
 }
 let account,version,active,pending,halted=false,snapshot,started=false,dirty=false;

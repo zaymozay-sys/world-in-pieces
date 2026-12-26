@@ -64,13 +64,13 @@ const tick=()=>new Promise(r=>setTimeout(r,35));
  c.write({...c.read(),xp:239});await tick();assert.ok(c.window.blocked);assert.equal(remote.profile.xp,230);
  assert.ok([...c.local.map.keys()].some(k=>k.startsWith('hm-conflict:')));
  const l=storage();l.setItem(key,JSON.stringify({...profile,xp:250}));const e=await boot(l,true);
- assert.equal(remote.profile.xp,250);assert.ok([...l.map.keys()].some(k=>k.endsWith(':backup')));
+ assert.equal(remote.profile.xp,230);assert.ok([...l.map.keys()].some(k=>k.endsWith(':backup')));
  const rev=remote.revision;await boot(l,true);assert.equal(remote.revision,rev);
  const foreign=storage();foreign.setItem(key,JSON.stringify({...profile,xp:999}));
  foreign.setItem('wip-link-1:hm',JSON.stringify({account:'b',hero:profile.pid,revision:2}));
- await boot(foreign,true);assert.equal(remote.profile.xp,250);
+ await boot(foreign,true);assert.equal(remote.profile.xp,230);
  const queue=storage();queue.setItem('wip-pending-v1:hm:a',JSON.stringify({account:'a',expected:39,profile,tail:{...profile,xp:265}}));
- await boot(queue,true);assert.equal(remote.profile.xp,265);
+ await boot(queue,true);assert.equal(remote.profile.xp,230);
  const f=await boot(storage(),false,{request:async(_,o,fn)=>fn(null)});assert.ok(f.window.blocked);
  owner='b';await e.events.focus();assert.ok(e.window.blocked);
  console.log('PASS cloud, fog, locks, initiative, records')
