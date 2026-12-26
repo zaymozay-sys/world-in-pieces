@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # HM 3.0.6 -> 3.0.7. No database writes or migrations.
-set -euo pipefail
+set -Eeuo pipefail
 [[ $EUID == 0 ]]
 umask 077
 exec 9>/run/hm-deploy.lock
 flock -n 9
-B=/root/hm307-backup
+stage=preflight
+trap 'echo "STOP: $stage, line $LINENO, exit $?" >&2' ERR
+B=$(cd "$(dirname "$0")" && pwd)
 S=wip-hm-network
 if [[ ${1:-} == rollback ]]; then
+ [[ $B == /root/hm307-backup.* ]] || exit 2
  tar -tf "$B/files.tar" >/dev/null
  tar -C / -xpf "$B/files.tar"
  systemctl restart "$S"
  echo "Restored $B"
  exit
 fi
-[[ ! -e $B ]] || { echo "Existing $B; check the installed version"; exit 1; }
+
 D=$(cd "$(dirname "$0")" && pwd)
 N=/opt/wip-runtime/node24/bin/node
 [[ -x $N ]] || N=$(command -v node)
@@ -66,22 +69,53 @@ SQL
 }
 dbcheck
 echo "Online: $W; server: $R"
-mkdir "$B"
+probe(){
+ local route url code pass
+ for route in hero status history; do
+  for url in "http://127.0.0.1:18144/qa/hm/$route" "https://wipgame.ru/qa/hm/$route"; do
+   for pass in {1..20}; do
+    code=$(curl -q -s --noproxy '*' --max-time 3 --resolve wipgame.ru:443:127.0.0.1 -H 'Host: wipgame.ru' -o /dev/null -w '%{http_code}' "$url") || code=000
+    if [[ $code == 401 ]]; then break; fi
+    echo "WAIT $pass $url HTTP $code"
+    sleep 1
+   done
+   if [[ $code != 401 ]]; then echo "FAIL $url HTTP $code"; return 1; fi
+  done
+  echo "$route: 401 direct + nginx OK"
+ done
+}
+stage=baseline
+probe
+stage=backup
+B=$(mktemp -d /root/hm307-backup.XXXXXX)
+echo "Backup: $B"
 cp "$D/update307.sh" "$B/update307.sh"
 tar -C / -cpf "$B/files.tar" "${paths[@]}"
 tar -tf "$B/files.tar" >/dev/null
-restore(){ trap - ERR INT TERM; tar -C / -xpf "$B/files.tar"; systemctl restart "$S"; echo 'Rolled back'; exit 1; }
-trap restore ERR INT TERM
+restore(){
+ trap - ERR INT TERM
+ echo "FAILED $stage line $1. Restoring $B" >&2
+ journalctl -u "$S" -n 12 --no-pager -o cat || true
+ tar -C / -xpf "$B/files.tar"
+ systemctl restart "$S"
+ probe
+ echo 'Rolled back, API available'
+ exit 1
+}
+trap 'if (( BASH_SUBSHELL == 0 )); then restore "$LINENO"; else exit 1; fi' ERR INT TERM
+stage=server-files
 replace(){ install -m 0644 "$1" "$2.hm307.$$"; mv -fT "$2.hm307.$$" "$2"; }
 for f in "${core[@]}"; do replace "$P/core/$f" "$R/$f"; done
+stage=restart
 systemctl restart "$S"
-for route in hero status; do
- code=$(curl --retry 8 --retry-delay 1 --max-time 12 -sS --resolve wipgame.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' "https://wipgame.ru/qa/hm/$route")
- [[ $code == 401 ]] || restore
-done
+stage=network-ready
+probe
+stage=web-files
 for f in "${files[@]}"; do replace "$P/online/$f" "$W/$f"; done
-for f in "" "${files[@]}"; do web "$f" | cmp - "$P/online/${f:-index.html}"; done
+for f in "" "${files[@]}"; do stage="web-check:/online/$f"; web "$f" | cmp - "$P/online/${f:-index.html}"; done
+stage=final-service-check
 systemctl is-active --quiet "$S"
+stage=final-db-check
 dbcheck
 trap - ERR INT TERM
 echo "HM 3.0.7 OK. Backup: $B"
