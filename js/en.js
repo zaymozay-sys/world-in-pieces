@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "На арене можно применять свитки и эликсиры из ранца героя.": "Use scrolls and elixirs from your backpack in the arena.",
+  "Сервер проверяет расход предметов и защищает от повторного списания.": "The server checks item use and prevents duplicate charges.",
   "Недоступно": "Unavailable",
   "На арене видны все заклинания и причины недоступности.": "The arena shows all spells and why they are unavailable.",
   "Восстановлены эффекты боя.": "Battle effects have been restored.",
