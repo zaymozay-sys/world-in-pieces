@@ -43,3 +43,22 @@ test('visual plan requires complete server moves, including compaction and final
  v.board.val[6]=1;delete wave.down;
  assert.equal(frames(tiles(),v).length,0);
 });
+test('actual server spell deltas replay through cascades and hide concealed cells',()=>{
+ const {assembleCard}=require('../tools/hm-authoritative-card.cjs');
+ const {publicEffects}=require('../tools/hm-authoritative-effects.cjs');
+ const rules=require('../tools/hm-tactical-offline.cjs').createTacticalHM('progress');
+ const frames=vm.runInNewContext(source+'\narenaFrames');
+ for(const spell of ['fire','square','chaos','pierce','temper','tide','transmute']){
+  const left=assembleCard({level:65,faction:'human',gear:{},spells:[spell]});
+  const state=rules.createBattle({left,right:left,seed:123,first:'left',nowMs:1});
+  Object.assign(state.fighters.left.counts,{ruby:100,sapphire:100,emerald:100});
+  const cell=spell==='chaos'?14:state.board.typ.findIndex(t=>t>=0&&t<3);
+  const r=rules.cast(state,{side:'left',revision:0,spell,cell},2);
+  assert.ok(r.ok,spell+' '+r.reason);
+  const effects=publicEffects(state,r.state,r.events);
+  const tiles=state.board.typ.map((ti,i)=>({ti,value:state.board.val[i]}));
+  assert.ok(frames(tiles,{...r.state,effects}).length,spell);
+  const hidden=publicEffects({...state,veiled:[1]},r.state,r.events);
+  assert.ok(hidden.events.every(e=>!e.changes&&!e.cells));
+ }
+});

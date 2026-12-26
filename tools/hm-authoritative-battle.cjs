@@ -403,6 +403,14 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     }
     if(monstersEnabled&&side==='left'&&(!free||['chaos','pierce'].includes(spell))){if(!free)clearHeroEffects(next);else next.veiled=[];}
     if(next.streaks&&!free){next.streaks[side].invalid=0;next.streaks[side].skips=0;}
+    // Visual delta after the spell, before any cascade. No additional simulation.
+    if(tactical){
+      const fx=events[0];
+      if(aimed)fx.cells=picks;
+      fx.changes=[];
+      for(let i=0;i<36;i++)if(typ[i]!==t[i]||val[i]!==v[i])
+        fx.changes.push({index:i,type:typ[i],value:val[i]});
+    }
     if(!next.result){const extra=wave(next,side,c,events,cascadeMult,spell==='tide',recolored);completeAction(next,side,c,rng,events,extra,!free);}
     next.rng=rng.snapshot();
     return {ok:true,state:next,events};

@@ -6,6 +6,16 @@ function arenaFrames(tiles,v){
  if(!events?.length||v.effects.revision!==v.revision||v.board.typ.includes(null))return [];
  const frames=[];
  for(const e of events){
+  if(e.kind==='spell'&&e.changes?.length){
+   const changed=[];
+   for(const {index,type,value} of e.changes){
+    if(!Number.isInteger(index)||index<0||index>=36)return [];
+    const tile=type<0?null:{ti:type,value};
+    changed.push({index,tile,old:tiles[index]});
+    tiles[index]=tile;
+   }
+   frames.push({changed});
+  }
   if(e.kind==='swap'||e.kind==='wave'){
    if(e.kind==='wave'){
     if(!e.cells?.length||!e.cells.every(i=>tiles[i]))return [];
@@ -35,10 +45,41 @@ function arenaFrames(tiles,v){
  return tiles.every((t,i)=>(t?.ti??-1)===v.board.typ[i]&&(t?.value??0)===v.board.val[i])?frames:[];
 }
 async function animateArena(b,v){
+ if(v.effects?.revision!==v.revision)return;
  if(document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const frames=arenaFrames(b.grid.flat(),v);
- for(const {pop,moves} of frames){
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ for(const e of v.effects.events){
+  const s=e.side===v.you?'left':'right';
+  if(e.kind==='faction'){
+   b.spellFeedback(s,({vow:'qaVow',resonance:'qaRune',wind:'qaWind',venom:'fang'})[e.ability]);
+  }
+  if(e.kind!=='spell')continue;
+  b.spellFeedback(s,e.spell);
+  if(e.spell==='heal')b.showRain(s);
+  if(!frames.length||!e.changes?.length)continue;
+  const indices=e.cells||e.changes.map(x=>x.index);
+  for(const i of indices){
+   const t=b.grid.flat()[i];
+   if(!t)continue;
+   if(['fire','square','pierce'].includes(e.spell))b.showFlame(t,0);
+   else if(e.spell==='chaos')t.el.classList.add('chaos');
+   else if(['temper','transmute','tide'].includes(e.spell))t.el.classList.add('morph');
+  }
+  if(e.spell!=='heal')await wait(550);
+ }
+ for(const {pop,moves,changed} of frames){
   if(document.hidden)break;
+  if(changed){
+   for(const {old,index,tile} of changed){
+    old?.el.remove();
+    if(!tile)continue;
+    Object.assign(tile,b.createTile({...tile,type:GEM_TYPES[tile.ti]},Math.floor(index/6),index%6));
+    tile.el.classList.add('arrive');
+   }
+   await wait(350);
+   continue;
+  }
   if(pop)for(const tile of pop)tile.el.classList.add('pop');
   else for(const {tile,to} of moves)b.setPos(tile,Math.floor(to/6),to%6);
   await new Promise(resolve=>setTimeout(resolve,pop?210:260));
@@ -122,14 +163,17 @@ function startHMArena(){
   const previous=view;highlight(null);
   view=v;first=aim=null;noticeRevision=null;
   b.busy=true;b.turnSide=side(v.turn);
-  board.classList.toggle('enemy-turn',v.turn!==v.you&&!v.result);
-  const rebuild=!previous||JSON.stringify(previous.board)!==JSON.stringify(v.board);
+  board.classList.toggle('enemy-turn',v.turn!==v.you||!!v.result);
+  const rebuild=!previous||animate&&v.effects?.events?.some(e=>e.changes?.length)||JSON.stringify(previous.board)!==JSON.stringify(v.board);
   if(rebuild){
-  b.buildBoard();b.grid=Array.from({length:6},()=>Array(6).fill(null));
+  if(!previous)b.buildBoard();
+  else board.querySelectorAll('.tile').forEach(n=>n.remove());
+  b.grid=Array.from({length:6},()=>Array(6).fill(null));
   v.board.typ.forEach((ti,i)=>{
    if(ti===null||ti<0)return;
    const r=Math.floor(i/6),c=i%6;
    const tile=b.createTile({ti,type:GEM_TYPES[ti],value:v.board.val[i]},r,c);
+   if(animate&&previous.board.typ[i]===-1&&!v.effects.events.some(e=>e.kind==='wave'||e.kind==='swap'))tile.el.classList.add('arrive');
    b.grid[r][c]=tile;
    if(v.board.runes?.[i]){tile.el.classList.add('on');tile.el.title='Резонанс рун';tile.el.style.outline='2px solid gold';}
   });
@@ -149,7 +193,8 @@ function startHMArena(){
    if(!old||changed.length)b.paintCounters(s,animate?changed:[]);
    if(animate&&old&&old.hp!==f.hp){
     const delta=f.hp-old.hp;
-    b.showFloat(s,(delta>0?'+':'')+delta,delta>0?'heal':'hit');
+    if(delta>0)b.showFloat(s,'+'+delta,'heal');
+    else {b.showDamage(s,-delta);Sound.hit?.(-delta);}
    }
    const ability=Factions.abilityFor(fac,true);
    const badge=panel.querySelector('.ability-line')||panel.querySelector('.badge');
@@ -159,7 +204,7 @@ function startHMArena(){
   if(animate)for(const e of v.effects?.events||[]){
    const name=({swap:'Обмен',spell:'Заклинание',faction:'Умение народа',hit:'Урон',heal:'Лечение',timeout:'Время вышло',end:'Бой завершён',extra:'Дополнительный ход',poison:'Яд'})[e.kind];
    if(name)b.logEvent(side(e.side||v.turn),name);
-   if(e.kind==='hit'){el('fighter-'+side(e.side)).animate([{opacity:.6},{opacity:1}],250);Sound.hit?.(e.amount||1);}
+   if(e.kind==='wave'&&e.step>1)b.showFloat(side(e.side),'Каскад ×'+e.step,'cascade');
   }
   el('turn-timer').hidden=!!v.result;
   el('restart').title='Вернуться в лобби';el('restart').textContent=v.result?'К реваншу':'В лобби';
@@ -197,7 +242,7 @@ function startHMArena(){
      polling=false;first=aim=down=null;highlight(null);
      try{await animateArena(b,v);}catch(error){console.warn('HM motion skipped',error);}
     }
-    try{paint(v,result.animate);}catch(error){view=null;console.error('HM arena render',error);throw error;}
+    try{paint(v,result.animate&&!!view&&v.effects?.revision===v.revision);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
    delete status.dataset.offline;
    if(!aim&&first===null&&noticeRevision!==view.revision)label();
