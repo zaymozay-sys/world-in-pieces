@@ -39,6 +39,20 @@ function card(d){
   return battleProfile({...d,...checked,spells});
  }catch{return null}
 }
+// Most intervals require no lock. tick rechecks deadlines inside the room transaction.
+function deadlineWorker(reads,match){
+ let running=false;
+ return async function advance(){
+  if(running)return;
+  running=true;
+  try{
+   const due=await reads.query(`SELECT 1 FROM hm_arena.rooms
+    WHERE record #>> '{state,result}' IS NULL
+    AND (record #>> '{state,clock,deadlineMs}')::bigint <= $1 LIMIT 1`,[Date.now()]);
+   if(due.rows.length)await match.tick();
+  }finally{running=false}
+ };
+}
 async function main(){
  const config={host:'/var/run/postgresql',database:'wip_hm',user:'hm_arena',connectionTimeoutMillis:4000,statement_timeout:10000};
  const pool=new Pool({...config,max:6}),reads=new Pool({...config,max:5});
@@ -61,12 +75,16 @@ async function main(){
   }
   const row=await load(id);
   const campaign=row?.campaign;
-  return reply(200,{character:campaign&&typeof campaign==='object'?{profile:{name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null});
+  const ready=card(campaign);
+  const blocked=campaign&&!ready?(campaign.battle||campaign.activeBattle||campaign.pve||campaign.ticket?'campaign-busy':'profile-invalid'):null;
+  return reply(200,{blocked,character:campaign&&typeof campaign==='object'?{profile:{level:ready?.level,faction:ready?.faction,name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null});
  }
  const server=createHTTP(match,{origin,heroHandler});
+ const advance=deadlineWorker(reads,match);
+ const deadlines=setInterval(()=>advance().catch(()=>console.error('HM deadline update failed')),1000);
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
- process.once('SIGTERM',()=>{clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
+ process.once('SIGTERM',()=>{clearInterval(timer);clearInterval(deadlines);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
-module.exports={finish,card};
+module.exports={finish,card,deadlineWorker};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

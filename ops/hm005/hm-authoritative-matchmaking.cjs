@@ -126,7 +126,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    if(offer.actor===actor)return ok(describe(actor,now));
    // Both must still be eligible; profiles are loaded on the server again.
    const [pa,pb]=await Promise.all([profile(other,!!room.record.friendly),profile(actor,!!room.record.friendly)]);
-   if(!pa||!pb||Math.abs(pa.level-pb.level)>5)return fail(409,'rematch-ineligible');
+   if(!pa||!pb||(!room.record.friendly&&Math.abs(pa.level-pb.level)>5))return fail(409,'rematch-ineligible');
    if(offer.expires<=clock())return fail(409,'rematch-expired');
    const previous=room.record.matchId;
    // Build the fresh room before dropping the old binding; failure leaves old match intact.
@@ -172,7 +172,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    const i=invites.get(input.code);if(!i||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
    const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    const host=await profile(i.actor,true);if(!host)return fail(409,'no-trusted-profile');if(i.expires<=clock())return fail(409,'invalid-invite');
-   if(Math.abs(host.level-p.level)>5)return fail(409,'level-gap');
+   // Private unrated invitations are independent of the public queue level band.
    if(!await pair(i.actor,actor,host,p,clock(),true))return fail(503,'capacity');
    return ok(describe(actor,clock()));
   }
