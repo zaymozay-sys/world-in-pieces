@@ -40,7 +40,41 @@ function details(d){
 function balanceView(d){const root=el('div');root.append(el('p','Доля побед среди результатов персонажей. Малые выборки: менее 30 результатов.'));const chart=el('div',null,'metrics');for(const [id,name] of Object.entries(nations)){const rows=d.factions.filter(x=>x.faction===id),n=rows.reduce((a,x)=>a+x.results,0),w=rows.reduce((a,x)=>a+x.wins,0);const card=el('div',null,'metric');const emblem=el('img',null,'faction-emblem');emblem.src='/art/ui/emblem-'+id+'.webp';emblem.alt='';emblem.loading='lazy';card.append(emblem,el('span',name),el('strong',n?fmt(100*w/n)+'%':'—'));if(n){const bar=el('progress');bar.max=100;bar.value=100*w/n;bar.setAttribute('aria-label',name+' — доля побед');card.append(bar)}card.append(el('small',n+' результатов'+(n>0&&n<30?' · малая выборка':'')));chart.append(card)}root.append(chart,table(['Народ','Цвет','Результаты','Победы, %'],d.factions.map(x=>[nations[x.faction],x.tier,x.results,x.winRate==null?null:x.winRate*100])),el('h2','Применение магии'),table(['Заклинание','Применения','Персонажи'],d.spells.map(x=>[named('spells',x.spell),x.casts,x.users])),el('h2','Экономика — все режимы'),table(['Направление','Причина','Операции','Монеты'],d.economy.map(x=>[x.direction==='income'?'Доход':'Расход',x.reason,x.operations,money(x.amount)])));return root}
 async function openHero(id){const g=++generation;$('status').textContent='Загрузка досье…';try{const [d,n]=await Promise.all([api('characters/'+encodeURIComponent(id)),api('characters/'+encodeURIComponent(id)+'/notes')]);if(g!==generation)return;const node=el('div'),back=el('button','К списку');back.onclick=refresh;const heading=el('div',null,'hero-heading');heading.append(portrait(d),el('h2',d.name||'Без имени'));node.append(back,heading,table(['Показатель','Значение'],[['Народ',nations[d.faction]],['Роль',roles[d.role]],['Опыт',d.xp],['Монеты',money(d.coins)],['Победы',d.wins],['Ревизия',d.revision],['Сохранено',new Date(d.savedAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК'],['Предметы',d.items],['Уровень',d.progress?.level],['Метки',(d.tags||[]).join(', ')||'—']]));const form=el('form'),role=el('select');for(const [v,l] of Object.entries(roles)){const o=el('option',l);o.value=v;role.append(o)}role.value=d.role;const save=el('button','Сохранить роль');save.type='button';const fav=el('button',d.favorite?'Убрать из избранного':'В избранное');fav.type='button';const note=el('textarea');note.maxLength=2000;note.placeholder='Служебный комментарий';note.required=true;const add=el('button','Добавить комментарий');const tags=el('input');tags.placeholder='Метки через запятую';tags.maxLength=600;tags.value=(d.tags||[]).join(', ');const tagsSave=el('button','Сохранить метки');tagsSave.type='button';async function change(kind,value){if(g!==generation)return;for(const b of form.querySelectorAll('button'))b.disabled=true;try{await api('characters/'+encodeURIComponent(id),{kind,value});if(g===generation)await openHero(id)}catch(e){if(g===generation)$('status').textContent=e.status===403?'Нет прав на изменение':e.message}finally{for(const b of form.querySelectorAll('button'))b.disabled=false}}save.onclick=()=>change('role_change',role.value);fav.onclick=()=>change('favorite_change',!d.favorite);tagsSave.onclick=()=>{const list=tags.value.split(',').map(v=>v.trim()).filter(Boolean);if(list.length>20||list.some(v=>v.length>60)){$('status').textContent='Не более 20 меток, каждая до 60 символов';return}change('tags_change',list)};form.onsubmit=e=>{e.preventDefault();if(note.value.trim())change('note_add',note.value.trim())};form.append(role,save,fav,tags,tagsSave,note,add);node.append(details(d),form,el('h2','Служебные комментарии'));for(const x of n.notes)node.append(el('p',x.body),el('small',x.created_at));$('sectionTitle').textContent='Досье персонажа';$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g===generation){if(e.status===403)showLogin();$('status').textContent=e.message}}}
 function trendView(d){const root=el('section');root.append(el('h2','Динамика активности'),el('p','Даты по Москве. Отсутствующие дни не означают нулевую активность.'));const select=el('select'),chart=el('div');const labels={active:'Активные персонажи',sessions:'Сессии',battles:'Результаты боёв',levels:'Повышения уровня',errors:'Ошибки сохранения',seconds:'Средняя сессия, сек.'};for(const [v,l] of Object.entries(labels)){const o=el('option',l);o.value=v;select.append(o)}function draw(){const key=select.value,points=d.points.filter(p=>p[key]!=null),max=Math.max(1,...points.map(p=>p[key]));chart.replaceChildren();if(!points.length){chart.append(el('p','Нет зарегистрированных событий'));return}for(const p of points){const row=el('div'),bar=el('progress');bar.max=max;bar.value=p[key];bar.setAttribute('aria-label',p.day+' '+labels[key]);row.append(el('small',p.day+' · '+fmt(p[key])),bar);chart.append(row)}}select.onchange=draw;root.append(select,chart);draw();return root}
-async function refresh(){const g=++generation;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='online'){
+let polling=false,opening=false;
+async function pollOnline(){
+ if(polling||opening||document.hidden||tab!=='online'||$('dashboard').hidden)return;
+ const list=$('content').querySelector('[data-online-list]');
+ if(!list)return;
+ const g=generation;
+ polling=true;
+ try{
+  const d=await api('online');
+  if(g!==generation||!list.isConnected)return;
+  const body=list.querySelector('tbody'),rows=new Map([...body.rows].map(r=>[r.dataset.player,r]));
+  d.items.forEach((x,i)=>{
+   let row=rows.get(x.public_id);
+   if(!row){
+    row=document.createElement('tr');row.dataset.player=x.public_id;
+    for(let j=0;j<4;j++)row.insertCell();
+   }
+   rows.delete(x.public_id);
+   if(body.rows[i]!==row)body.insertBefore(row,body.rows[i]||null);
+   const [who,zone,start,last]=row.cells;
+   if(!who.firstChild||who.dataset.hero!==(x.character_id||'')){
+    const b=el(x.character_id?'button':'span');
+    if(x.character_id)b.onclick=()=>openHero(x.character_id);
+    who.dataset.hero=x.character_id||'';who.replaceChildren(b);
+   }
+   const values=[x.name||'Игрок '+x.public_id.slice(0,8),({game:'Кампания',lobby:'Арена',battle:'Сетевой бой'})[x.zone],dateMSK(x.started),dateMSK(x.seen)];
+   [who.firstChild,zone,start,last].forEach((n,j)=>{if(n.textContent!==values[j])n.textContent=values[j]});
+  });
+  rows.forEach(r=>r.remove());
+  if(d.items.length)list.querySelector('p')?.remove();
+  else if(!list.querySelector('p'))list.append(el('p','Сейчас никого нет в игре.'));
+ }catch(e){if(g===generation&&e.status===403)showLogin()}
+ finally{polling=false}
+}
+async function refresh(){const g=++generation;opening=true;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='online'){
  title='Онлайн · последние 60 секунд';
  const d=await api('online');
  node=table(['Игрок','Экран','В сети с','Активность'],d.items.map(x=>{
@@ -48,13 +82,13 @@ async function refresh(){const g=++generation;$('status').textContent='Загр�
  if(x.character_id)b.onclick=()=>openHero(x.character_id);
  return [b,({game:'Кампания',lobby:'Арена',battle:'Сетевой бой'})[x.zone],dateMSK(x.started),dateMSK(x.seen)];
  }));
- node.dataset.onlineList='1';if(!d.items.length)node.append(el('p','Сейчас никого нет в игре.'));
+ [...node.querySelectorAll('tbody tr')].forEach((r,i)=>{r.dataset.player=d.items[i].public_id;r.cells[0].dataset.hero=d.items[i].character_id||''});node.dataset.onlineList='1';if(!d.items.length)node.append(el('p','Сейчас никого нет в игре.'));
  }else if(tab==='matches'){
  title='Последние 100 сетевых боёв';
  const d=await api('matches');
  node=table(['Завершён','Режим','Первый игрок','Второй игрок','Результат'],d.items.map(x=>[dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил']));
  if(!d.items.length)node.append(el('p','Завершённых боёв пока нет.'));
- }else if(tab==='players'){title='Игроки ХМ';node=playersView(await api('players'+(cursor?'?after='+encodeURIComponent(cursor):'')))}else if(tab==='characters'){const d=await api('characters?limit=50'+(cursor?'&after='+encodeURIComponent(cursor):'')+filterQuery());title='Персонажи';node=roster(d)}else{const d=await api('balance?'+q);title='Баланс PvP';node=balanceView(d)}if(g!==generation)return;showDashboard();$('sectionTitle').textContent=title;$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g!==generation)return;if(e.status===403)showLogin();$('status').textContent=e.status===403?'Войдите в систему':e.message}}
+ }else if(tab==='players'){title='Игроки ХМ';node=playersView(await api('players'+(cursor?'?after='+encodeURIComponent(cursor):'')))}else if(tab==='characters'){const d=await api('characters?limit=50'+(cursor?'&after='+encodeURIComponent(cursor):'')+filterQuery());title='Персонажи';node=roster(d)}else{const d=await api('balance?'+q);title='Баланс PvP';node=balanceView(d)}if(g!==generation)return;showDashboard();$('sectionTitle').textContent=title;$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g!==generation)return;if(e.status===403)showLogin();$('status').textContent=e.status===403?'Войдите в систему':e.message}finally{if(g===generation)opening=false}}
 const rememberLabel=el('label'),rememberBox=el('input');
 rememberBox.type='checkbox';rememberBox.name='remember';rememberLabel.append(rememberBox,' Запомнить меня на 7 дней');
 $('loginForm').querySelector('button').before(rememberLabel);
@@ -78,5 +112,10 @@ document.querySelector('[data-tab="overview"]').after(playersTab);
 for(const [id,title] of [['matches','Сетевые бои'],['online','Онлайн']]){
  const b=el('button',title);b.dataset.tab=id;playersTab.after(b)
 }
-setInterval(()=>{if(!document.hidden&&tab==='online'&&!$('dashboard').hidden&&$('content').querySelector('[data-online-list]'))refresh()},15000);
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;cursor=null;history=[];refresh()}));$('refresh').addEventListener('click',refresh);$('days').addEventListener('change',refresh);$('staff').addEventListener('change',refresh);refresh();
+setInterval(pollOnline,15000);
+const tabs=[...document.querySelectorAll('[data-tab]')];
+function readTab(){return tabs.find(b=>b.dataset.tab===location.hash.slice(1))?.dataset.tab||'overview'}
+tab=readTab();
+window.addEventListener('hashchange',()=>{tab=readTab();cursor=null;history=[];refresh()});
+tabs.forEach(b=>b.addEventListener('click',()=>{if(tab!==b.dataset.tab)location.hash=b.dataset.tab}));
+$('refresh').addEventListener('click',refresh);$('days').addEventListener('change',refresh);$('staff').addEventListener('change',refresh);refresh();
