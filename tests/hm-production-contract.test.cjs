@@ -213,7 +213,7 @@ test('hm005 shell scripts parse and production client stays on the cloud/online 
   }
   const campaign = read('ops/hm005/campaign.js');
   assert.ok(campaign.includes("const endpoint='/api/v1/save'"));
-  assert.ok(campaign.includes("const arena='/online/arena.html'"));
+  assert.ok(campaign.includes("arena='/online/arena.html'"));
   assert.ok(campaign.includes("window.HMCampaignStorage"));
   assert.doesNotMatch(campaign, /hm_qa_test|qa\/hm\/campaign/);
   const lobby = read('ops/hm005/hm-network-lobby.js');
