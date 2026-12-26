@@ -78,6 +78,11 @@ async function refreshHero(){
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
   const payload=await cloud.json();
   if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
+  else if(payload.account&&payload.save?.revision>0&&payload.save.profile?.name&&payload.save.profile.faction&&Array.isArray(payload.save.profile.items)){
+   // Display only. The match server independently loads both cards for the signed-in accounts.
+   name=payload.save.profile.name;heroReady=true;missingMessage='';
+   set(returnLink,'textContent','Вернуться в игру');
+  }
   else if(payload.save?.profile){name=payload.save.profile.name||'';missingMessage='Сохранение найдено (ревизия '+payload.save.revision+'), но арена не видит героя. Прогресс не изменён.';set(returnLink,'textContent','Открыть сохранённую игру');}
   else throw Error('cloud-unavailable');
  }else{returnLink.textContent='Вернуться в игру';}

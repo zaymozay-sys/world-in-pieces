@@ -285,3 +285,15 @@ test('Stage 2 UI source guards, sync gating and production builder/installer con
     assert.ok(install.includes(needle), needle);
   }
 });
+
+test('production lobby recovers the signed-in cloud hero without writing a profile',async()=>{
+ const h=await loadUi('ops/hm005/hm-network-lobby-ui.js',{
+  hero:async()=>({character:null}),
+  fetch:async()=>({ok:true,json:async()=>({account:'a',save:{revision:5,profile:{name:'Лес',faction:'elf',items:[]}}})})
+ });
+ assert.equal(h.el('hero-summary').textContent,'Лес');
+ assert.equal(h.el('hero-create').hidden,true);
+ assert.equal(h.el('actions').hidden,false);
+ assert.equal(h.calls.status,1);
+ assert.equal(h.calls.fetch[0][1].method,undefined);
+});
