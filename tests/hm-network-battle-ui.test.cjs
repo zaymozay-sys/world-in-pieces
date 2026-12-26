@@ -10,7 +10,7 @@ function harness(){
  const f={faction:'human',level:1,hp:10,max:10,counts:{},spells:[]};
  const view=(revision=1)=>({revision,matchId:'m',you:'left',turn:'left',deadlineMs:Date.now()+60000,board:{typ:Array(36).fill(-1),val:[]},fighters:{left:f,right:f}});
  let pending=[];const api={status:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),command:c=>{commands.push(c);return new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
- const b={fighters:{left:{},right:{}},buildBoard(){},buildFighter(){},renderTurnTimer(){},fitBattleHeight(){},enterBattle(){},stopTurnTimer(){},spellIconHtml(){return ''},cellFromEvent:e=>({r:0,c:e.cell})};
+ const b={fighters:{left:{},right:{}},paintHealth(){},paintCounters(){},buildSpellbar(){},buildBoard(){},buildFighter(){},renderTurnTimer(){},fitBattleHeight(){},enterBattle(){},stopTurnTimer(){},spellIconHtml(){return ''},cellFromEvent:e=>({r:0,c:e.cell})};
  const ctx={HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>0},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
  vm.runInNewContext(source+'\nstartHMArena();',ctx);
  const flush=()=>new Promise(r=>setImmediate(r));

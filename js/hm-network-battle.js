@@ -59,16 +59,72 @@ function startHMArena(){
  const notice=t=>{noticeRevision=view?.revision??null;message(t);};
  const turn=()=>!!view&&!status.dataset.offline&&view.turn===view.you&&!view.result&&now()<view.deadlineMs;
  const label=()=>message(view.result?(view.result.winner==='draw'?'Ничья':view.result.winner===view.you?'Победа':'Поражение'):turn()?'Ваш ход':'Ход противника');
+ let marked,barState,barFaction;
+ function highlight(i){
+  marked?.classList.remove('selected');
+  marked=i==null?null:b.grid?.[Math.floor(i/6)]?.[i%6]?.el;
+  marked?.classList.add('selected');
+ }
+ function spells(){
+  const active=turn(),f=view.fighters[view.you];
+  const state=[view.revision,active,f.faction,aim].join('/');
+  if(state===barState)return;
+  const ability=Factions.abilityFor(Factions.LIST[f.faction],true);
+  if(barFaction!==f.faction){
+   b.buildSpellbar();
+   for(const btn of bar.querySelectorAll('button.magic')){
+    const k=btn.dataset.kind;
+    btn.dataset.network=k;
+    delete btn.dataset.key;
+    if(k==='faction'&&Art.has('spells/ability-'+ability.id)){
+     const img=document.createElement('img');
+     img.className='magic-icon';img.src=Art.url('spells/ability-'+ability.id);img.alt=ability.name;
+     btn.append(img);
+    }else btn.innerHTML=b.spellIconHtml(k,'net-'+k);
+   }
+   barFaction=f.faction;
+  }
+  for(const btn of bar.querySelectorAll('[data-network]')){
+   const k=btn.dataset.network,fac=k==='faction',def=fac?ability:b.MAGICS[k];
+   const cost=fac?Factions.CHARGE:b.magicCostOf('left',k);
+   const reasons=[];
+   if(!active)reasons.push(view.result?'Бой завершён':status.dataset.offline?'Нет связи':now()>=view.deadlineMs?'Время вышло':'Ход противника');
+   if(fac){
+    if(f.factionUsed)reasons.push('Уже использовано в этом ходу');
+    if(f.charge<cost)reasons.push('Недостаточно заряда');
+   }else if(!(k==='lightning'&&f.magic)){
+    const level=Balance.spellUnlock[k]||1;
+    if(f.level<level)reasons.push('С уровня '+level);
+    else if(k!=='strike'&&f.spells&&!f.spells.includes(k))reasons.push('Не экипировано');
+    if(['ruby','sapphire','emerald'].some(t=>(f.counts[t]||0)<cost))reasons.push('Недостаточно камней');
+    if(f.magic&&!['transmute','pierce'].includes(k))reasons.push('Активна молния');
+    if(k==='heal'&&f.hp>=f.max)reasons.push('Полное здоровье');
+    if(!Combat.preparedSpellAvailable(b.fighters.left,k))reasons.push('Подготовка недоступна');
+   }
+   btn.title=[def.name,def.tip||def.desc,fac?'Заряд '+f.charge+'/'+cost:'Каждого цвета по '+cost,...reasons].filter(Boolean).join(' · ');
+   btn.setAttribute('aria-label',btn.title);
+   btn.setAttribute('aria-disabled',String(!!reasons.length));
+   btn.style.opacity=reasons.length?'.45':'';
+   btn.classList.toggle('ready',!reasons.length);
+   btn.classList.toggle('on',aim===k||k==='lightning'&&!!f.magic);
+  }
+  barState=state;
+ }
  function timer(){
   if(!view||view.result)return;
   const seconds=Math.max(0,Math.ceil((view.deadlineMs-now())/1000));
   if(seconds===b.turnTimerLeft&&!el('turn-timer').hidden&&el('turn-timer').textContent)return;
   b.turnTimerLeft=seconds;
   b.renderTurnTimer();
+  if(!seconds){spells();if(!status.dataset.offline)message("Время вышло");}
  }
  function paint(v,animate){
+  const previous=view;highlight(null);
   view=v;first=aim=null;noticeRevision=null;
   b.busy=true;b.turnSide=side(v.turn);
+  board.classList.toggle('enemy-turn',v.turn!==v.you&&!v.result);
+  const rebuild=!previous||JSON.stringify(previous.board)!==JSON.stringify(v.board);
+  if(rebuild){
   b.buildBoard();b.grid=Array.from({length:6},()=>Array(6).fill(null));
   v.board.typ.forEach((ti,i)=>{
    if(ti===null||ti<0)return;
@@ -77,45 +133,37 @@ function startHMArena(){
    b.grid[r][c]=tile;
    if(v.board.runes?.[i]){tile.el.classList.add('on');tile.el.title='Резонанс рун';tile.el.style.outline='2px solid gold';}
   });
+  }
   for(const key of ['left','right']){
    const s=side(key),f=v.fighters[key],fac=Factions.LIST[f.faction];
    const unit=b.fighters[s];
    Object.assign(unit,f,{name:f.name||fac.hero,lvl:f.level,gear:{...Gear.emptyLoadout(),...f.equipment},gearBudget:1,
     shadowHero:{faction:f.faction,gender:f.gender||'m'},monsterId:null,elx:f.elixirs||{},buffs:[]});
-   b.buildFighter(s);
-   const panel=el('fighter-'+s);
-   panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,f.gender||'m'),unit.gear);
-   panel.querySelector('.hpbar i').style.width=(100*f.hp/f.max)+'%';
-   panel.querySelector('.hptext').textContent=f.hp+' / '+f.max;
+   const panel=el('fighter-'+s),old=previous?.fighters[key];
+   if(!old){
+    b.buildFighter(s);
+    panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,f.gender||'m'),unit.gear);
+   }
    panel.classList.toggle('active',key===v.turn&&!v.result);
-   panel.querySelectorAll('.counter').forEach(n=>n.querySelector('b').textContent=f.counts[n.dataset.type]||0);
-   document.querySelectorAll('.mc-'+s+' [data-type]').forEach(n=>n.querySelector('b').textContent=f.counts[n.dataset.type]||0);
+   const changed=Object.keys(f.counts).filter(k=>old?.counts[k]!==f.counts[k]);
+   if(!old||changed.length)b.paintCounters(s,animate?changed:[]);
+   if(animate&&old&&old.hp!==f.hp){
+    const delta=f.hp-old.hp;
+    b.showFloat(s,(delta>0?'+':'')+delta,delta>0?'heal':'hit');
+   }
    const ability=Factions.abilityFor(fac,true);
    const badge=panel.querySelector('.ability-line')||panel.querySelector('.badge');
    if(badge)badge.textContent=ability.name+' · '+f.charge;
   }
+  b.paintHealth();
   if(animate)for(const e of v.effects?.events||[]){
    const name=({swap:'Обмен',spell:'Заклинание',faction:'Умение народа',hit:'Урон',heal:'Лечение',timeout:'Время вышло',end:'Бой завершён',extra:'Дополнительный ход',poison:'Яд'})[e.kind];
    if(name)b.logEvent(side(e.side||v.turn),name);
    if(e.kind==='hit'){el('fighter-'+side(e.side)).animate([{opacity:.6},{opacity:1}],250);Sound.hit?.(e.amount||1);}
   }
-  bar.replaceChildren();
-  const self=v.fighters[v.you],ability=Factions.abilityFor(Factions.LIST[self.faction],true);
-  for(const k of [...(self.spells||[]),'faction']){
-   const btn=document.createElement('button'),def=k==='faction'?ability:b.MAGICS[k];
-   if(!def)continue;
-   btn.className='magic '+k;btn.type='button';btn.dataset.network=k;
-   btn.title=def.name+' — '+(def.tip||def.desc||'');btn.setAttribute('aria-label',def.name);
-   btn.disabled=!turn();
-   const art='spells/ability-'+ability.id;
-   if(k==='faction'&&Art.has(art)){
-    const img=document.createElement('img');img.className='magic-icon';img.src=Art.url(art);img.alt=def.name;btn.append(img);
-   }else btn.innerHTML=b.spellIconHtml(k,'net-'+k);
-   bar.append(btn);
-  }
   el('turn-timer').hidden=!!v.result;
   el('restart').title='Вернуться в лобби';el('restart').textContent=v.result?'К реваншу':'В лобби';
-  timer();label();b.fitBattleHeight();
+  timer();label();spells();if(!previous)b.fitBattleHeight();
   if(v.result){
    const outcome=document.createElement('div');
    outcome.id='arena-result';
@@ -146,20 +194,20 @@ function startHMArena(){
    if(!result.ok)throw Error(result.reason);
    if(!view||view.revision!==v.revision){
     if(result.animate){
-     polling=false;first=aim=down=null;
+     polling=false;first=aim=down=null;highlight(null);
      try{await animateArena(b,v);}catch(error){console.warn('HM motion skipped',error);}
     }
     try{paint(v,result.animate);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
    delete status.dataset.offline;
    if(!aim&&first===null&&noticeRevision!==view.revision)label();
-   bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=!turn());
+   spells();
    if(data.reason||data.receipt?.ok===false)notice('Действие отклонено. Проверьте цель и запас камней.');
   }catch(e){
    queued=null;noticeRevision=null;
    if(e.status===401||e.message==='no-match')return lobby();
    status.dataset.offline='1';first=aim=down=null;
-   bar.querySelectorAll('[data-network]').forEach(btn=>btn.disabled=true);
+   highlight(null);if(view)spells();
    message('Не удалось обновить бой. Повторяем подключение…');
    }finally{
    sending=polling=false;
@@ -169,8 +217,9 @@ function startHMArena(){
   }
  }
  function act(kind,payload){
+  highlight(null);
   if(!turn()||queued)return;
-  if(polling){queued={kind,payload,revision:view.revision,matchId:view.matchId};return;}
+  if(polling){first=aim=null;queued={kind,payload,revision:view.revision,matchId:view.matchId};return;}
   if(sending)return;
   const cmd=session.command(kind,payload);
   aim=first=null;noticeRevision=null;
@@ -185,7 +234,8 @@ function startHMArena(){
    return act('faction',{cells:first===i?[i]:[first,i]});
   }
   if(aim)return act('cast',{spell:aim,cell:i});
-  if(first===null){first=i;return message('Выберите соседнюю клетку.');}
+  if(first===i){first=null;highlight(null);return label();}
+  if(first===null){first=i;highlight(i);return message('Ваш ход · Выберите соседнюю клетку.');}
   act('swap',{a:first,b:i});
  }
  function cell(e){const p=b.cellFromEvent(e);return p?p.r*6+p.c:null;}
@@ -193,17 +243,17 @@ function startHMArena(){
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])window.addEventListener(type,e=>{
   if(view?.result||!board.contains(e.target)&&down===null)return;
   e.stopImmediatePropagation();
-  if(type==='pointerdown'){down=cell(e);board.setPointerCapture(e.pointerId);}
-  if(type==='pointercancel')down=null;
+  if(type==='pointerdown'){down=cell(e);if(turn()&&!aim&&!queued&&(!sending||polling))highlight(down);board.setPointerCapture(e.pointerId);}
+  if(type==='pointercancel'){down=null;highlight(first);}
   if(type==='pointerup'){
    const i=cell(e),from=down;down=null;
-   if(i===null||from===null)return;
+   if(i===null||from===null){highlight(first);return;}
    if(!aim&&from!==i)first=from;
    pick(i);
   }
  },true);
  window.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){first=aim=null;noticeRevision=null;if(view&&!status.dataset.offline)label();}
+  if(e.key==='Escape'){highlight(null);first=aim=null;noticeRevision=null;if(view&&!status.dataset.offline)label();}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey)e.stopImmediatePropagation();
  },true);
  window.addEventListener('click',e=>{
@@ -211,9 +261,21 @@ function startHMArena(){
   if(e.target.closest('#mute,#fullscreen,#log-wrap'))return;
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#restart,#arena-return'))return lobby();
-  const k=e.target.closest('[data-network]')?.dataset.network;
+  const button=e.target.closest('[data-network]');
+  if(button?.getAttribute('aria-disabled')==='true'){
+   if(!el('arena-description')){
+    const dialog=document.createElement('dialog');
+    dialog.id='arena-description';dialog.textContent=button.title;
+    dialog.style.maxWidth='min(80vw,28em)';
+    const close=document.createElement('button');close.textContent='Закрыть';
+    close.onclick=()=>dialog.close();dialog.append(document.createElement('br'),close);
+    dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+   }
+   return;
+  }
+  const k=button?.dataset.network;
   if(!k||queued||(sending&&!polling)||!turn())return;
-  first=null;
+  highlight(null);first=null;
   if(k==='faction'){
    const f=view.fighters[view.you].faction;
    if(f==='elf'){dir=aim===k?-dir:1;aim=k;return message('Левый верхний камень квадрата 2×2 '+(dir===1?'↻':'↺')+' · повторное нажатие меняет направление');}
