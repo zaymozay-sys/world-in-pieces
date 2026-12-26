@@ -3,9 +3,10 @@
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
 const inviteKey='hm007-invite';
-const code=new URLSearchParams(location.hash.slice(1)).get('invite');
+let code=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(/^[a-f0-9]{32}$/.test(code||'')){try{sessionStorage.setItem(inviteKey,code)}catch{}}
 const returnLink=el('return-game');
+let blocked=null,historyRead=0;
 let missingMessage='';
 const login=el('login'),again=el('rematch');
 let currentMatch=null,expired=false;
@@ -68,11 +69,17 @@ signout.onclick=async()=>{
 const form=el('hero-create');
 async function refreshHero(){
  const data=await api.hero();
+ blocked=data.blocked||null;
+ const past=el('past');
+ if(past)past.hidden=false;
  remember(null);
  if(location.hash==='#start'){location.replace('/online/');return false}
  signout.hidden=false;login.hidden=true;heroReady=!!data.character;
  form.hidden=true;
- let name=data.character?.profile?.name||"";
+ const profile=data.character?.profile;
+ const nation=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',lizard:'Ящеры'})[profile?.faction];
+ let name=profile?.name||'';
+ if(profile?.level&&nation)name+=' · '+nation+' · ур. '+profile.level;
  if(!heroReady){
   const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
@@ -105,8 +112,14 @@ function render(data){
  set(again,'hidden',!data.rematchAvailable||!!data.rematch?.mine);
  set(again,'textContent',data.rematch?.opponent?'Принять реванш':'Предложить реванш');
  set(el('leave'),'textContent',state==='finished'?'Выйти из боя':'Отменить ожидание');
- set(el('status'),'textContent',expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.');
- set(el('actions'),'hidden',state!=='idle'||!heroReady);
+ const unavailable=blocked&&state==="idle";
+ set(el('status'),'textContent',unavailable?'Герой временно недоступен.':state==='finished'&&data.view?.result&&!data.rematch?(data.view.result.winner==='draw'?'Ничья':data.view.result.winner===data.view.you?'Победа':'Поражение'):expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.');
+ const notice=el('availability');
+ if(notice){
+  set(notice,'hidden',!unavailable);
+  if(unavailable)set(notice,'textContent',blocked==='campaign-busy'?'Завершите бой в кампании и вернитесь на арену.':'Не удалось собрать бойца. Проверьте экипировку в кампании. Сохранение не изменено.');
+ }
+ set(el('actions'),'hidden',state!=='idle'||!heroReady||!!blocked);
  set(el('accept'),'hidden',!/^[a-f0-9]{32}$/.test(code||''));
  set(el('leave'),'hidden',!['queued','invited','finished'].includes(state));
  set(el('linkbox'),'hidden',state!=='invited');
@@ -114,14 +127,20 @@ function render(data){
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
- if(busy){if(!background&&fn!==api.status&&!deferred)deferred=fn;return;}
+ if(busy){if(!background&&fn!==api.status&&!deferred)deferred={fn,state,currentMatch};return;}
  busy=true;
  const buttons=background?[]:document.querySelectorAll('button:enabled');
  for(const button of buttons)button.disabled=true;
  try{if((!heroReady||fn===api.status)&&!await refreshHero()){set(el('actions'),'hidden',true);set(el('status'),'textContent',missingMessage);return;}render(await fn());}catch(e){
+ if(e.message==='invalid-invite'){code=null;
+  try{sessionStorage.removeItem(inviteKey)}catch{}
+  el('accept').hidden=true;
+ }
  if(heroReady&&e.status!==401){set(el('status'),'textContent',errors[e.message]||'Восстанавливаем связь…');return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
+  historyRead++;
+  if(el('past')){el('past').hidden=true;el('past').open=false;el('results').replaceChildren();el('availability').hidden=true;}
   if(!challenge)restore();state='';currentMatch=null;expired=false;
   search=false;login.hidden=false;signout.hidden=true;form.hidden=true;heroReady=false;el('hero-summary').hidden=true;el('hero-summary').textContent='';
   for(const id of ['actions','linkbox','leave','rematch','resume'])el(id).hidden=true;
@@ -129,10 +148,28 @@ async function run(fn,background=false){
  }
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
- }finally{busy=false;for(const button of buttons)button.disabled=false;const next=deferred;deferred=null;if(next&&heroReady)run(next);}
+ }finally{busy=false;for(const button of buttons)button.disabled=false;const next=deferred;deferred=null;if(next&&heroReady&&next.state===state&&next.currentMatch===currentMatch)run(next.fn);}
 }
+const past=el('past');
+if(past)past.ontoggle=async()=>{
+ const seq=++historyRead;
+ if(!past.open)return;
+ const out=el('results');
+ out.textContent='Загрузка…';
+ try{
+  const {items,totals}=await api.history();
+  if(seq!==historyRead||!past.open)return;
+  out.textContent='Побед: '+totals.wins+' · Поражений: '+totals.losses+' · Ничьих: '+totals.draws;
+  for(const item of items){
+   const row=document.createElement('p');
+   row.textContent=new Date(item.endedAt).toLocaleString('ru-RU')+' · '+({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result]+' · Соперник ур. '+item.opponent.level;
+   out.append(row);
+  }
+ }catch{if(seq===historyRead)out.textContent='История временно недоступна.'}
+};
+window.addEventListener('hashchange',()=>location.reload());
 async function queue(){lastQueue=Date.now();return api.queue();}
-el('queue').onclick=()=>{search=true;run(queue);};
+el('queue').onclick=()=>run(()=>{search=true;return queue()});
 el('invite').onclick=()=>{search=false;run(api.invite);};
 el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.accept(code);try{sessionStorage.removeItem(inviteKey)}catch{}return result;});};
 again.onclick=()=>run(()=>api.rematch(currentMatch));
