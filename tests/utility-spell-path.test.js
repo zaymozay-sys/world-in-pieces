@@ -119,7 +119,7 @@ function fixture(){
   // The player keeps the action after a failed cast AND after a paid preparation.
   for(const res of [0,1]){
     const calls={pass:0,clear:0};
-    const ctx={busy:false,over:false,aimKind:'temper',fighters:{left:{hp:50}},
+    const ctx={checkpoint304:noop,busy:false,over:false,aimKind:'temper',fighters:{left:{hp:50}},
       Combat,canAffordMagic:()=>true,stopAim:noop,note:noop,_t:s=>s,tipOnce:noop,stopTurnTimer:noop,
       skipStreak:0,renderMagic:noop,invalidStreak:0,LIVE:null,castTemper:async()=>res,
       endPlayerAction:()=>calls.clear++,TUT:()=>false,renderCounters:noop,startTurnTimer:noop,
@@ -130,7 +130,7 @@ function fixture(){
   }
   for(const solo of [true,false]){
     const calls={pass:0,clear:0};
-    const ctx={busy:false,over:false,aiming:false,fighters:{left:{hp:50,soloPreparation:solo}},Combat,
+    const ctx={checkpoint304:noop,busy:false,over:false,aiming:false,fighters:{left:{hp:50,soloPreparation:solo}},Combat,
       canAffordMagic:()=>true,spellOpen:()=>true,furyState:()=>({ok:true}),stopTurnTimer:noop,
       skipStreak:0,invalidStreak:0,renderMagic:noop,LIVE:null,INSTANT_CASTERS:{fury:async()=>1},
       endPlayerAction:()=>calls.clear++,TUT:()=>false,renderCounters:noop,note:noop,_t:s=>s,startTurnTimer:noop,

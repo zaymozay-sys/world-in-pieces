@@ -30,14 +30,25 @@ async function finish(c,r){
   await c.query("INSERT INTO hm_analytics.events(event_id,character_id,kind,source,game_version,data) VALUES(gen_random_uuid(),$1,'battle_end','server','hm005',$2::jsonb)",[linked.id,JSON.stringify(data)]);
  }
 }
-function card(d){
- if(!d||d.battle||d.activeBattle||d.pve||d.ticket)return null;
+function inspectCard(d){
+ if(!d)return {card:null,blocked:null,detail:'missing-save'};
+ let checked,level;
+ try{checked=identity({name:d.name,gender:d.gender,faction:d.faction});}catch{return {card:null,blocked:'profile-invalid',detail:'identity'};}
+ if(Number.isSafeInteger(d.xp)&&d.xp>=0)level=H.levelOf(d.xp).level;
+ const profile={name:checked.name,faction:checked.faction,level};
+ if(d.battle||d.activeBattle||d.pve||d.ticket)return {card:null,blocked:'campaign-busy',detail:'campaign-marker',profile};
+ if(level===undefined)return {card:null,blocked:'profile-invalid',detail:'experience',profile};
+ if(!Array.isArray(d.items)||!d.loadout)return {card:null,blocked:'profile-invalid',detail:'inventory',profile};
  try{
-  const checked=identity({name:d.name,gender:d.gender,faction:d.faction});
-  const lvl=H.levelOf(d.xp).level,unlock=coreConfig().balance.spellUnlock;
-  const spells=Array.isArray(d.spells)?[...new Set(d.spells)].filter(k=>k==='lightning'||Object.hasOwn(unlock,k)&&unlock[k]<=lvl).slice(0,H.spellSlots(lvl)):undefined;
-  return battleProfile({...d,...checked,spells});
- }catch{return null}
+  const unlock=coreConfig().balance.spellUnlock;
+  const spells=Array.isArray(d.spells)?[...new Set(d.spells)].filter(k=>k==='lightning'||Object.hasOwn(unlock,k)&&unlock[k]<=level).slice(0,H.spellSlots(level)):undefined;
+  return {card:battleProfile({...d,...checked,spells}),blocked:null,detail:null,profile};
+ }catch{return {card:null,blocked:'profile-invalid',detail:'equipment-or-rules',profile};}
+}
+function card(d){return inspectCard(d).card;}
+function heroResponse(row){
+ const campaign=row?.campaign, result=inspectCard(campaign);
+ return {blocked:result.blocked,detail:result.detail,character:campaign&&typeof campaign==='object'?{profile:result.profile||{name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null};
 }
 async function main(){
  const config={host:'/var/run/postgresql',database:'wip_hm',user:'hm_arena',connectionTimeoutMillis:4000,statement_timeout:10000};
@@ -59,16 +70,12 @@ async function main(){
    await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
    return reply(200,{ok:true});
   }
-  const row=await load(id);
-  const campaign=row?.campaign;
-  const ready=card(campaign);
-  const blocked=campaign&&!ready?(campaign.battle||campaign.activeBattle||campaign.pve||campaign.ticket?'campaign-busy':'profile-invalid'):null;
-  return reply(200,{blocked,character:campaign&&typeof campaign==='object'?{profile:{level:ready?.level,faction:ready?.faction,name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null});
+  return reply(200,heroResponse(await load(id)));
  }
  const server=createHTTP(match,{origin,heroHandler});
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
  process.once('SIGTERM',()=>{clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
-module.exports={finish,card};
+module.exports={finish,card,inspectCard,heroResponse};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

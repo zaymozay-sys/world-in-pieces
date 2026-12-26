@@ -5117,6 +5117,10 @@
   "Жертва и Кулак ярости сохраняют ход, не складываются и ограничивают добавочный урон.": "Sacrifice and Fist of Fury retain the turn, cannot stack and limit bonus damage.",
   "Целебный дождь и Закалка стоят по три камня, а Прилив позволяет выбирать оба цвета.": "Healing Rain and Temper cost three stones of each colour; Tide lets you choose both colours.",
   "Изменения магии относятся к одиночным боям; сетевые правила сохранены.": "Magic changes apply to solo battles; network rules are unchanged.",
+  "По приглашению можно играть с другом любого уровня. В очереди сохраняется ограничение в пять уровней.": "You can invite a friend of any level. Matchmaking retains the five-level limit.",
+  "На арене доступны история боёв и данные героя кампании. Ходы во время обновления поля проверяются по версии боя.": "Battle history and campaign hero details are available in the arena. Moves made during board updates are checked against the battle revision.",
+  "Кнопки арены остаются активными при обновлении данных.": "Arena buttons remain active while data is refreshed.",
+  "При входе загружается серверный прогресс. Старые локальные данные сохраняются отдельно.": "Server progress is loaded on sign-in. Older local data is kept separately.",
   "за варку": "per brew",
 };
 if (typeof module !== 'undefined') module.exports = (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT;

@@ -258,7 +258,7 @@ test('valid invite hash persists for campaign, invalid is ignored and successful
   const campaign = read('ops/hm005/campaign.js');
   assert.equal(read('js/hm-campaign.js'), campaign);
   assert.ok(campaign.includes("const endpoint='/api/v1/save'"));
-  assert.ok(campaign.includes("script.src='/online/game.js?hm307'"));
+  assert.ok(campaign.includes("script.src='/online/game.js?hm307fix1'"));
   assert.ok(campaign.includes("sessionStorage.getItem('hm007-invite')"));
   assert.ok(campaign.includes('/^[a-f0-9]{32}$/'));
   assert.ok(campaign.includes("'#invite='+invite"));
@@ -271,29 +271,40 @@ test('Stage 2 UI source guards, sync gating and production builder/installer con
     assert.ok(ui.includes("location.pathname!=='/online/arena.html'"), rel);
     assert.ok(ui.includes(pendingKey), rel);
     assert.ok(ui.includes(inviteKey), rel);
-    assert.ok(ui.includes("const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status)}"), rel);
+    assert.ok(ui.includes(rel.startsWith("ops/")?"const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status,true)}":"const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status)}"), rel);
     assert.ok(ui.includes("e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.')"), rel);
     assert.ok(ui.includes("location.replace('/online/battle.html#hm-arena')"), rel);
     assert.ok(ui.includes("el('reset').onclick=()=>{remember(null);step(null);}"), rel);
   }
   assert.ok(read('js/hm-network-lobby-ui.js').includes('form.hidden=heroReady;'));
   assert.ok(read('ops/hm005/hm-network-lobby-ui.js').includes('form.hidden=true;'));
-  assert.ok(read('ops/hm005/package.cjs').includes('?hm307'));
-  assert.ok(read('ops/hm005/package.py').includes('?hm307'));
+  assert.ok(read('ops/hm005/package.cjs').includes('?hm307fix1'));
+  assert.ok(read('ops/hm005/package.py').includes('?hm307fix1'));
   const install = read('ops/hm005/install.sh');
-  for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm307', 'campaign.js?hm307', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
+  for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm307fix1', 'campaign.js?hm307fix1', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
     assert.ok(install.includes(needle), needle);
   }
 });
 
-test('production lobby recovers the signed-in cloud hero without writing a profile',async()=>{
+test('production lobby displays cloud hero but requires trusted arena profile',async()=>{
  const h=await loadUi('ops/hm005/hm-network-lobby-ui.js',{
   hero:async()=>({character:null}),
   fetch:async()=>({ok:true,json:async()=>({account:'a',save:{revision:5,profile:{name:'Лес',faction:'elf',items:[]}}})})
  });
  assert.equal(h.el('hero-summary').textContent,'Лес');
  assert.equal(h.el('hero-create').hidden,true);
- assert.equal(h.el('actions').hidden,false);
+ assert.equal(h.el('actions').hidden,true);
  assert.equal(h.calls.status,1);
  assert.equal(h.calls.fetch[0][1].method,undefined);
 });
+
+ test('production lobby resumes active match even without trusted profile',async()=>{
+ const h=await loadUi('ops/hm005/hm-network-lobby-ui.js',{
+ hero:async()=>({character:{profile:{name:'Лес'}},blocked:'campaign-busy'}),
+ api:{status:async()=>({state:'matched',view:{matchId:'existing'}})}
+ });
+ assert.equal(h.el('resume').hidden,false);
+ assert.equal(h.el('actions').hidden,true);
+ assert.equal(h.location.pathname,'/online/arena.html');
+ assert.equal(h.calls.replaced,'/online/battle.html#hm-arena');
+ });

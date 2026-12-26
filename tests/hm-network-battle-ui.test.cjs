@@ -1,0 +1,23 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../js/hm-network-battle.js'),'utf8');
+// Exercise the actual controller with a minimal DOM and controllable network, not a browser rendering test.
+function harness(){
+ const nodes=new Map(), listeners={}, intervals=[], commands=[]; let writes=0, text='';
+ function node(){return {dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},querySelector(){return node()},querySelectorAll(){return []},replaceChildren(){},append(){},setAttribute(){},remove(){},contains(){return true},setPointerCapture(){}}}
+ const el=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+ Object.defineProperty(el('status'),'textContent',{get:()=>text,set:v=>{writes++;text=v}});
+ const f={faction:'human',level:1,hp:10,max:10,counts:{},spells:[]};
+ const view=(revision=1)=>({revision,matchId:'m',you:'left',turn:'left',deadlineMs:Date.now()+60000,board:{typ:Array(36).fill(-1),val:[]},fighters:{left:f,right:f}});
+ let pending=[];const api={status:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),command:c=>{commands.push(c);return new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
+ const b={fighters:{left:{},right:{}},buildBoard(){},buildFighter(){},renderTurnTimer(){},fitBattleHeight(){},enterBattle(){},stopTurnTimer(){},spellIconHtml(){return ''},cellFromEvent:e=>({r:0,c:e.cell})};
+ const ctx={HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>0},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
+ vm.runInNewContext(source+'\nstartHMArena();',ctx);
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
+ const click=cell=>{for(const k of ['pointerdown','pointerup'])listeners[k]({target:el('board'),cell,pointerId:1,stopImmediatePropagation(){}})};
+ return {reply,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
+}
+test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
+test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
+test('network failure blocks input until reconnection',async()=>{const h=harness();await h.reply();h.poll();await h.reject();assert.match(h.text(),/подключение/);h.click(0);h.click(1);assert.equal(h.commands.length,0);h.poll();await h.reply();assert.equal(h.text(),'Ваш ход');h.click(0);h.click(1);assert.equal(h.commands.length,1);await h.reply(2)});

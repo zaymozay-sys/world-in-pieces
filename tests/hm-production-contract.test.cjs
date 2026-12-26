@@ -243,22 +243,22 @@ test('node package builder creates a complete, loadable 005 install tree', async
     ]) assert.ok(fs.existsSync(path.join(out, rel)), 'missing ' + rel);
     assert.ok(read('ops/hm005/hm-live.cjs').includes('local('));
     const index = fs.readFileSync(path.join(out, 'online/index.html'), 'utf8');
-    assert.ok(index.includes('/online/campaign.js?hm307'));
-    assert.ok(index.includes('/online/presence.js?hm307'));
-    assert.ok(index.includes('/online/hm-account-client.js?hm307'));
-    assert.ok(index.includes('/online/hm-online-account.js?hm307'));
+    assert.ok(index.includes('/online/campaign.js?hm307fix1'));
+    assert.ok(index.includes('/online/presence.js?hm307fix1'));
+    assert.ok(index.includes('/online/hm-account-client.js?hm307fix1'));
+    assert.ok(index.includes('/online/hm-online-account.js?hm307fix1'));
     assert.ok(!index.includes('?hm005'));
     assert.ok(!index.includes('Проверочный сетевой режим'));
     assert.ok(!index.includes('id="hero-create"'));
     const arena = fs.readFileSync(path.join(out, 'online/arena.html'), 'utf8');
     assert.ok(arena.includes('id="consent"'));
     assert.ok(arena.includes('id="return-game"'));
-    assert.ok(arena.includes('/online/hm-account-client.js?hm307'));
-    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm307'));
-    assert.ok(arena.includes('/online/presence.js?hm307'));
+    assert.ok(arena.includes('/online/hm-account-client.js?hm307fix1'));
+    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm307fix1'));
+    assert.ok(arena.includes('/online/presence.js?hm307fix1'));
     const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
     assert.ok(battle.includes('/online/screen.js'));
-    assert.ok(battle.includes('/online/presence.js?hm307'));
+    assert.ok(battle.includes('/online/presence.js?hm307fix1'));
     const game = fs.readFileSync(path.join(out, 'online/game.js'), 'utf8');
     assert.ok(game.includes('/online/arena.html'));
     assert.ok(!game.includes('unlockAll: true'));
@@ -334,7 +334,48 @@ test('node package builder creates a complete, loadable 005 install tree', async
     assert.equal((await send('a','queue',{})).state,'queued');
     assert.equal((await send('b','queue',{})).state,'queued');
     assert.equal((await send('c','queue',{})).state,'matched');
+    // Restart the actual matchmaking handler with a persisted snapshot (no live database).
+    let snapshot={version:1,queue:[],invites:[],rooms:[],byAccount:[],history:[]};
+    const storage={async transact(fn){const out=await fn(structuredClone(snapshot));snapshot=structuredClone(out.snapshot);return out.response;}};
+    const make=()=>createMatchmakingQA({origin,clock:()=>now,storage,identify:async token=>token[0],loadTrustedProfile:async id=>players[id]});
+    let restarted=make();
+    const request=(id,action,body)=>restarted.request({method:body?'POST':'GET',path:'/qa/hm/'+action,raw:JSON.stringify(body),headers:{cookie:'__Host-wip='+id.repeat(64),origin,'content-type':'application/json'}});
+    const invitation=await request('a','invite',{});
+    assert.equal(invitation.status,200);
+    restarted=make();
+    const joined=await request('b','accept',{code:invitation.body.code});
+    assert.equal(joined.status,200);
+    restarted=make();
+    const left=await request('a','status'),right=await request('b','status');
+    assert.equal(left.body.state,'matched');
+    assert.equal(left.body.view.matchId,joined.body.view.matchId);
+    assert.deepEqual(left.body.view.board,right.body.view.board);
+    assert.equal((await request('a','leave',{})).body.reason,'active-match');
+    assert.equal((await request('a','queue',{})).body.reason,'active-match');
+    assert.equal((await request('a','status')).body.view.matchId,left.body.view.matchId);
+
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('arena profile diagnostics preserve saved battle and show real identity without authorizing entry',()=>{
+ const {card,heroResponse}=loadLive();
+ const {createHero}=require('../server/accounts/hm-hero-model.cjs');
+ const hero=createHero({name:'Эльфи',faction:'elf',gender:'f'});
+ for(const flag of ['battle','activeBattle','pve','ticket']){
+  const campaign={...hero,[flag]:{id:'existing'}};
+  const before=JSON.stringify(campaign);
+  const response=heroResponse({campaign,revision:7});
+  assert.equal(response.blocked,'campaign-busy');
+  assert.equal(response.detail,'campaign-marker');
+  assert.deepEqual(response.character.profile,{name:'Эльфи',faction:'elf',level:1});
+  assert.equal(card(campaign),null);
+  assert.equal(JSON.stringify(campaign),before);
+ }
+ assert.equal(heroResponse({campaign:{...hero,xp:-1}}).detail,'experience');
+ assert.equal(heroResponse({campaign:{...hero,items:null}}).detail,'inventory');
+ assert.equal(heroResponse({campaign:{...hero,loadout:{main:'missing'}}}).detail,'equipment-or-rules');
+ assert.equal(heroResponse(null).detail,'missing-save');
+ assert.equal(heroResponse({campaign:hero}).blocked,null);
 });

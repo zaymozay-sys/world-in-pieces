@@ -220,7 +220,7 @@ try{
   badge.className='mt-head';tools.prepend(badge);
  }
  if(!active&&!dirty)badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'},{once:true});
- const script=document.createElement('script');script.src='/online/game.js?hm307';
+ const script=document.createElement('script');script.src='/online/game.js?hm307fix1';
  window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');
  document.body.append(script);

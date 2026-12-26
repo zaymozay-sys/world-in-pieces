@@ -74,30 +74,30 @@ async function refreshHero(){
  if(past)past.hidden=false;
  remember(null);
  if(location.hash==='#start'){location.replace('/online/');return false}
- signout.hidden=false;login.hidden=true;heroReady=!!data.character;
+ signout.hidden=false;login.hidden=true;heroReady=!!data.character&&!blocked;
  form.hidden=true;
  const profile=data.character?.profile;
  const nation=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',lizard:'Ящеры'})[profile?.faction];
  let name=profile?.name||'';
  if(profile?.level&&nation)name+=' · '+nation+' · ур. '+profile.level;
- if(!heroReady){
+ if(!data.character){
   const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
   const payload=await cloud.json();
   if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
   else if(payload.account&&payload.save?.revision>0&&payload.save.profile?.name&&payload.save.profile.faction&&Array.isArray(payload.save.profile.items)){
    // Display only. The match server independently loads both cards for the signed-in accounts.
-   name=payload.save.profile.name;heroReady=true;missingMessage='';
+   name=payload.save.profile.name;missingMessage='Сохранение найдено, но серверный профиль арены пока недоступен.';
    set(returnLink,'textContent','Вернуться в игру');
   }
   else if(payload.save?.profile){name=payload.save.profile.name||'';missingMessage='Сохранение найдено (ревизия '+payload.save.revision+'), но арена не видит героя. Прогресс не изменён.';set(returnLink,'textContent','Открыть сохранённую игру');}
   else throw Error('cloud-unavailable');
- }else{returnLink.textContent='Вернуться в игру';}
+ }else{set(returnLink,'textContent','Вернуться в игру');missingMessage=blocked==='campaign-busy'?'Завершите бой в кампании.':'Серверный профиль персонажа пока недоступен.';}
  set(el('hero-summary'),'hidden',!name);
  set(el('hero-summary'),'textContent',name);
  return heroReady;
 }
-let deferred=null,busy=false,state='',search=false,lastQueue=0;
+let deferred=[],busy=false,state='',search=false,lastQueue=0,lastStatusMessage=null;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
 const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node[key]!==value)node[key]=value;}
@@ -112,26 +112,34 @@ function render(data){
  set(again,'hidden',!data.rematchAvailable||!!data.rematch?.mine);
  set(again,'textContent',data.rematch?.opponent?'Принять реванш':'Предложить реванш');
  set(el('leave'),'textContent',state==='finished'?'Выйти из боя':'Отменить ожидание');
- const unavailable=blocked&&state==="idle";
- set(el('status'),'textContent',unavailable?'Герой временно недоступен.':state==='finished'&&data.view?.result&&!data.rematch?(data.view.result.winner==='draw'?'Ничья':data.view.result.winner===data.view.you?'Победа':'Поражение'):expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.');
+ const unavailable=(!heroReady||blocked)&&state==="idle";
+ const statusMessage=unavailable?(missingMessage||'Герой временно недоступен.'):state==='finished'&&data.view?.result&&!data.rematch?(data.view.result.winner==='draw'?'Ничья':data.view.result.winner===data.view.you?'Победа':'Поражение'):expired?'Срок приглашения истёк. Создайте новую ссылку.':data.rematch?.mine?'Ждём ответа на предложение реванша…':messages[state]||'Неизвестное состояние сервера.';
+ if(statusMessage!==lastStatusMessage){set(el('status'),'textContent',statusMessage);lastStatusMessage=statusMessage;}
  const notice=el('availability');
  if(notice){
   set(notice,'hidden',!unavailable);
   if(unavailable)set(notice,'textContent',blocked==='campaign-busy'?'Завершите бой в кампании и вернитесь на арену.':'Не удалось собрать бойца. Проверьте экипировку в кампании. Сохранение не изменено.');
  }
  set(el('actions'),'hidden',state!=='idle'||!heroReady||!!blocked);
- set(el('accept'),'hidden',!/^[a-f0-9]{32}$/.test(code||''));
+ set(el('accept'),'hidden',state!=='idle'||!heroReady||!!blocked||!/^[a-f0-9]{32}$/.test(code||''));
  set(el('leave'),'hidden',!['queued','invited','finished'].includes(state));
  set(el('linkbox'),'hidden',state!=='invited');
  if(state==='invited')set(el('link'),'value',api.invitationURL(data.code));
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
- if(busy){if(!background&&fn!==api.status&&!deferred)deferred={fn,state,currentMatch};return;}
+ if(busy){if(!background&&fn!==api.status)deferred.push({fn,state,currentMatch});return;}
  busy=true;
- const buttons=background?[]:document.querySelectorAll('button:enabled');
- for(const button of buttons)button.disabled=true;
- try{if((!heroReady||fn===api.status)&&!await refreshHero()){set(el('actions'),'hidden',true);set(el('status'),'textContent',missingMessage);return;}render(await fn());}catch(e){
+ try{
+  if(fn===api.status||!heroReady){
+   try{await refreshHero();}catch(e){if(e.status===401)throw e;heroReady=false;missingMessage="Сетевой сервер недоступен. Попробуйте позже.";}
+   if(fn!==api.status&&!background&&!heroReady){render(await api.status());return;}
+  }
+  render(await fn());
+ }catch(e){
+ lastStatusMessage=null;
+ if(e.message==='active-match'){try{render(await api.status());return;}catch{}}
+ if(e.message==='no-trusted-profile'){heroReady=false;set(el('actions'),'hidden',true);}
  if(e.message==='invalid-invite'){code=null;
   try{sessionStorage.removeItem(inviteKey)}catch{}
   el('accept').hidden=true;
@@ -148,7 +156,7 @@ async function run(fn,background=false){
  }
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
- }finally{busy=false;for(const button of buttons)button.disabled=false;const next=deferred;deferred=null;if(next&&heroReady&&next.state===state&&next.currentMatch===currentMatch)run(next.fn);}
+ }finally{busy=false;while(deferred.length){const next=deferred.shift();if(next.state===state&&next.currentMatch===currentMatch){run(next.fn);break;}else{set(el('status'),'textContent','Состояние арены изменилось. При необходимости повторите действие.');}}}
 }
 const past=el('past');
 if(past)past.ontoggle=async()=>{
@@ -175,11 +183,11 @@ el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.acce
 again.onclick=()=>run(()=>api.rematch(currentMatch));
 el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';history.replaceState(null,'',location.pathname);return data;});};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status);});
-const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status,true);});
+const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status,true)};
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
-run(api.status);
-setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
+run(api.status,true);
+setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(heroReady&&search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
 })();
