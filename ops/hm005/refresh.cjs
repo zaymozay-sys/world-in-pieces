@@ -154,7 +154,7 @@ function refreshSql() {
   let sql;
   try { sql = fs.readFileSync(file, 'utf8'); } catch { fail('Missing refresh.sql'); }
   if (!sql.includes("current_database()<>'wip_hm'") || !sql.includes('hm_arena.online_peak')) fail('Unexpected refresh SQL');
-  return sql;
+  return sql + '\n' + fs.readFileSync(path.join(__dirname, 'arena-items.sql'), 'utf8');
 }
 function overlayTree(src, dest) {
   fs.mkdirSync(dest, { recursive: true });

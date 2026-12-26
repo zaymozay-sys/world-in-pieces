@@ -10,7 +10,7 @@ const ok=body=>({status:200,body});
 function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin='https://wipgame.ru',storage=null,tacticalProfile=null,restrictedStage=false}={}){
  const stageOrigin=restrictedStage===true&&storage&&typeof origin==='string'&&/^https:\/\/[^/]+$/.test(origin);
  if(tacticalProfile!==null&&(!['flat','progress'].includes(tacticalProfile)||(storage&&!require('./hm-authoritative-pg-rows.cjs').tacticalStoreMatches(storage,tacticalProfile))||(!stageOrigin&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))))throw Error('Tactical matchmaking requires loopback or restricted HTTPS stage and matching isolated QA storage');
- const candidate=load=>tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(load,tacticalProfile):createHMCoreCandidate(load);
+ const candidate=load=>tacticalProfile?require('./hm-tactical-server.cjs').createTacticalServer(load,tacticalProfile,storage?.arenaItems===true):createHMCoreCandidate(load);
  if(typeof identify!=='function'||typeof loadTrustedProfile!=='function')throw Error('QA dependencies required');
  const queue=new Map(),invites=new Map(),rooms=new Map(),byAccount=new Map(),history=new Map();
  if(storage&&typeof storage.transact!=='function')throw Error('Invalid QA storage');
@@ -97,7 +97,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   rooms.set(matchId,{rules,server,record:friendly?{...record,friendly:true}:record});byAccount.set(a,matchId);byAccount.set(b,matchId);
   removeWaiting(a);removeWaiting(b);return true;
  }
- async function dispatch(actor,route,input){
+ async function dispatch(actor,route,input,debit){
   const now=clock();clean(now);
   const room=roomFor(actor);if(room)expire(room,now);
   if(route==='GET /qa/hm/status')return ok(describe(actor,now));
@@ -105,8 +105,15 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(route==='POST /qa/hm/command'){
    if(!room)return fail(409,'no-match');
    const out=room.server.apply(room.record,actor,JSON.stringify(input),now);
+   if(out.ok&&!out.duplicate&&input.kind==='item'){
+    const side=room.record.players.left===actor?'left':'right';
+    const f=out.record.state.fighters[side];
+    const revision=await debit(actor,room.record.matchId,input.revision,input.key,f.saveRevision);
+    if(!revision)return {status:409,body:{reason:'inventory-changed',receipt:{...out.receipt,ok:false,reason:'inventory-changed'},view:room.server.view(room.record,actor)}};
+    f.saveRevision=String(revision);
+   }
    if(out.ok)room.record=out.record;
-   return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:room.server.view(room.record,actor)}};
+   return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:out.view||room.server.view(room.record,actor)}};
   }
   const keys=Object.keys(input);
   if(route==='POST /qa/hm/rematch'){
@@ -155,18 +162,18 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    for(const [a,q] of queue){const delta=Math.abs(q.profile.level-p.level);if(a!==actor&&delta<dist){best=[a,q];dist=delta;}}
    if(best&&best[1].expires>clock()){const opponent=await profile(best[0]);
    if(!opponent||best[1].expires<=clock()||Math.abs(opponent.level-p.level)>5){
-    queue.delete(best[0]);removeWaiting(actor);queue.set(actor,{profile:p,expires:clock()+20000});return ok({state:'queued'});
+    queue.delete(best[0]);removeWaiting(actor);queue.set(actor,{profile:{level:p.level},expires:clock()+20000});return ok({state:'queued'});
    }
    if(!await pair(best[0],actor,opponent,p,clock()))return fail(503,'capacity');return ok(describe(actor,clock()));}
    if(queue.size>=256)return fail(503,'capacity');
-   removeWaiting(actor);queue.set(actor,{profile:p,expires:clock()+20000});return ok({state:'queued'});
+   removeWaiting(actor);queue.set(actor,{profile:{level:p.level},expires:clock()+20000});return ok({state:'queued'});
   }
   if(route==='POST /qa/hm/invite'){
    const previous=waiting(actor);if(previous.state==='invited')return ok(previous);
    const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    if(invites.size>=256)return fail(503,'capacity');
    removeWaiting(actor);const code=randomBytes(16).toString('hex'),expires=clock()+300000;
-   invites.set(code,{actor,profile:p,expires});return ok({state:'invited',code,expiresAt:expires});
+   invites.set(code,{actor,expires});return ok({state:'invited',code,expiresAt:expires});
   }
   if(route==='POST /qa/hm/accept'){
    const i=invites.get(input.code);if(!i||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
@@ -191,11 +198,20 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(method==='POST'){if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail(413,'size');try{input=JSON.parse(raw);}catch{return fail(400,'json');}if(!input||Object.getPrototypeOf(input)!==Object.prototype)return fail(400,'invalid-input');}
   try{
    const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');
+   if(route==='GET /qa/hm/status'&&storage?.readActive){
+    const record=await storage.readActive(actor);
+    if(record&&!record.state.result&&clock()<record.state.clock.deadlineMs){
+     const view=restored.server.view(record,actor);
+     if(view)return ok({state:'matched',mode:'qa-unrated',view});
+    }
+    // Expiry and rematch changes must still take the transactional path.
+   }
    return await run(async()=>{if(!storage)return dispatch(actor,route,input);
-    return storage.transact(async saved=>{restore(saved);const response=await dispatch(actor,route,input);return {response,snapshot:snapshot()};},{actor,route});});
+    return storage.transact(async (saved,debit)=>{restore(saved);const response=await dispatch(actor,route,input,debit);return {response,snapshot:snapshot()};},{actor,route});});
   }catch{return fail(503,'unavailable');}
  }
  async function tick(){
+  if(storage?.due&&!await storage.due(clock()))return;
   return run(async()=>{
    const advance=()=>{const now=clock();clean(now);for(const room of rooms.values())expire(room,now);};
    if(!storage){advance();return;}

@@ -51,6 +51,8 @@ async function animateArena(b,v){
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  for(const e of v.effects.events){
   const s=e.side===v.you?'left':'right';
+  if(e.kind==='item')b.arenaItemFeedback(s,e);
+  if(e.kind==='hit'&&e.counter)b.showFloat(s,'Контрудар!','ricochet');
   if(e.kind==='faction'){
    b.spellFeedback(s,({vow:'qaVow',resonance:'qaRune',wind:'qaWind',venom:'fang'})[e.ability]);
   }
@@ -110,6 +112,9 @@ function startHMArena(){
   const active=turn(),f=view.fighters[view.you];
   const state=[view.revision,active,f.faction,aim].join('/');
   if(state===barState)return;
+  if(f.bag&&b.renderBag){
+   b.renderBag({bag:f.bag,active:active&&!aim,blocked:new Set(f.blockedItems||[])});
+  }
   const ability=Factions.abilityFor(Factions.LIST[f.faction],true);
   if(barFaction!==f.faction){
    b.buildSpellbar();
@@ -185,7 +190,7 @@ function startHMArena(){
    const s=side(key),f=v.fighters[key],fac=Factions.LIST[f.faction];
    const unit=b.fighters[s];
    Object.assign(unit,f,{name:f.name||fac.hero,lvl:f.level,gear:{...Gear.emptyLoadout(),...f.equipment},gearBudget:1,
-    shadowHero:{faction:f.faction,gender:f.gender||'m'},monsterId:null,elx:f.elixirs||{},buffs:[]});
+    shadowHero:{faction:f.faction,gender:f.gender||'m'},monsterId:null,elx:f.elixirs||{},elxUsed:f.elxUsed||{},itemsUsed:Object.fromEntries((f.itemsUsed||[]).map(k=>[k,true])),buffs:[]});
    const panel=el('fighter-'+s),old=previous?.fighters[key];
    if(!old){
     b.buildFighter(s);
@@ -196,7 +201,7 @@ function startHMArena(){
    if(!old||changed.length)b.paintCounters(s,animate?changed:[]);
    if(animate&&old&&old.hp!==f.hp){
     const delta=f.hp-old.hp;
-    if(delta>0)b.showFloat(s,'+'+delta,'heal');
+    if(delta>0){if(!v.effects.events.some(e=>e.kind==='item'&&e.side===key))b.showFloat(s,'+'+delta,'heal');}
     else {b.showDamage(s,-delta);Sound.hit?.(-delta);}
    }
    const ability=Factions.abilityFor(fac,true);
@@ -204,6 +209,8 @@ function startHMArena(){
    if(badge)badge.textContent=ability.name+' · '+f.charge;
   }
   b.paintHealth();
+  b.renderElxBadges?.();
+  b.renderEnemyElx?.();
   if(animate)for(const e of v.effects?.events||[]){
    const name=({swap:'Обмен',spell:'Заклинание',faction:'Умение народа',hit:'Урон',heal:'Лечение',timeout:'Время вышло',end:'Бой завершён',extra:'Дополнительный ход',poison:'Яд'})[e.kind];
    if(name)b.logEvent(side(e.side||v.turn),name);
@@ -252,7 +259,8 @@ function startHMArena(){
    delete status.dataset.offline;
    if(!aim&&first===null&&noticeRevision!==view.revision)label();
    spells();
-   if(data.reason||data.receipt?.ok===false)notice('Действие отклонено. Проверьте цель и запас камней.');
+   if(data.reason==='inventory-changed')notice('Сохранение изменилось. Расходник не списан. Обновите инвентарь после боя.');
+   else if(data.reason||data.receipt?.ok===false)notice('Действие отклонено. Проверьте цель и запас камней.');
   }catch(e){
    queued=null;noticeRevision=null;
    if(e.status===401||e.message==='no-match')return lobby();
@@ -303,14 +311,20 @@ function startHMArena(){
   }
  },true);
  window.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){highlight(null);first=aim=null;noticeRevision=null;if(view&&!status.dataset.offline)label();}
+  if(e.key==='Escape'){highlight(null);first=aim=null;noticeRevision=null;if(view&&!status.dataset.offline){label();spells();}}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey)e.stopImmediatePropagation();
  },true);
  window.addEventListener('click',e=>{
   if(!e.target.closest('main.game'))return;
-  if(e.target.closest('#mute,#fullscreen,#log-wrap,#dock-menu'))return;
+  if(e.target.closest('#mute,#fullscreen,#log-wrap,#dock-menu,.bag-arrow'))return;
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#restart,#arena-return'))return lobby();
+  const item=e.target.closest('#bagbar [data-elx],#bagbar [data-item]');
+  if(item){
+   const key=item.dataset.elx||item.dataset.item;
+   if(!item.disabled&&!aim&&turn()&&view.fighters[view.you].bag?.[key]>0)act('item',{key});
+   return;
+  }
   const button=e.target.closest('[data-network]');
   if(button?.getAttribute('aria-disabled')==='true'){
    if(!el('arena-description')){
@@ -337,7 +351,7 @@ function startHMArena(){
  },true);
  document.body.classList.remove('mode-map');document.body.classList.add('mode-battle','hm-arena');
  el('splash')?.remove();b.enterBattle();b.busy=true;b.stopTurnTimer();
- for(const id of ['hint','gear','bestiary','credits','timer-btn','more','bagbar'])el(id).hidden=true;
+ for(const id of ['hint','gear','bestiary','credits','timer-btn','more' ])el(id).hidden=true;
  message('Подключение к бою…');
  window.dispatchEvent(new Event('wip-game-ready'));
  let pollId,timerId;

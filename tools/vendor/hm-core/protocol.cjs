@@ -69,6 +69,36 @@ function viewFighter(f,own,tactical=false){
     for(const key of ['magicCommitted','mirrorReady','tripleNext','doubleNext'])r[key]=!!f[key];
     r.prepUsed=Object.fromEntries(Object.keys(spellTargets).filter(k=>f.prepUsed?.[k]).map(k=>[k,true]));
   }
+  if(f.elxUsed)r.elxUsed=Object.fromEntries(Object.entries(f.elxUsed).filter(([,used])=>used===true));
+  if(own&&f.itemsUsed){
+    r.itemsUsed=Object.keys(f.itemsUsed).filter(k=>f.itemsUsed[k]);
+    r.blockedItems=Object.keys(f.bag).filter(key=>{
+      if(!f.bag[key])return false;
+      const [kind,tier]=key.split(/[:@]/);
+      if(!key.includes(':')){
+        if(f.itemsUsed[kind])return true;
+        switch(kind){
+          case 'scroll':return !!f.haste;
+          case 'scrollvenom':return !!f.scrollVenom;
+          case 'scrollregen':return !!f.scrollRegen;
+          case 'storm':return !!f.magic;
+          case 'potion':return f.hp>=f.max;
+          case 'luck':return !!f.luck;
+          case 'elixir':return f.buffs.some(b=>b.kind==='power');
+          default:return false;
+        }
+      }
+      if(f.itemsUsed['elx:'+kind]||f.elxCds[kind]>0)return true;
+      if(kind==='health')return f.hp>=f.max;
+      if(kind==='endure')return !!f.endure;
+      if(kind==='swap'){
+        const values=['sapphire','ruby','emerald'].map(k=>f.counts[k]);
+        return Math.max(...values)-Math.min(...values)<2;
+      }
+      const active=f.elx[kind];
+      return active?.left>0&&(active.tier>Number(tier)||(active.tier===Number(tier)&&['power','venom','leech'].includes(kind)));
+    });
+  }
   if(own){r.bag=Object.fromEntries(Object.entries(f.bag||{}).filter(([k,v])=>/^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(k)&&integer(v,0,Number.MAX_SAFE_INTEGER)));r.cooldowns=safeNumbers(f.elxCds,['health','stones','swap']);r.spells=Array.isArray(f.spells)?f.spells.filter(k=>Object.hasOwn(spellTargets,k)):null;}
   r.elixirs=Object.fromEntries(Object.entries(f.elx||{}).filter(([k,v])=>/^[a-z]{1,24}$/.test(k)&&v&&v.left>0).map(([k,v])=>[k,safeNumbers(v,['tier','left'])]));
   return r;

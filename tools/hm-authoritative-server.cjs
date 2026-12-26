@@ -11,7 +11,8 @@ function createServerAdapter({rules,protocol,loadProfile,tacticalQA=false}={}){
  async function create({matchId,leftId,rightId,seed,nowMs}){
   if(![matchId,leftId,rightId].every(valid)||leftId===rightId)throw Error('Invalid match');
   const [a,b]=await Promise.all([loadProfile(leftId),loadProfile(rightId)]);
-  const state=rules.createBattle({left:assembleCard(a),right:assembleCard(b),seed,nowMs});
+  const fighter=p=>({...assembleCard(p),...(rules.arenaItems?p.inventory:{})});
+  const state=rules.createBattle({left:fighter(a),right:fighter(b),seed,nowMs});
   return protocol.createMatch({matchId,leftId,rightId,state});
  }
  function view(record,actor){

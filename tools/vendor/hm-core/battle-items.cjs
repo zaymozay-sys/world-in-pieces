@@ -5,13 +5,13 @@ const TYPES=['sapphire','ruby','emerald'];
 const DEFAULT_CAPS={initiative:50,ricochet:40,block:50,fury:35,cunning:30,venom:30,leech:50,leechPower:30};
 function createBattleItems({balance,caps={},duration='one-turn',extra=0}={}){
   if(!balance?.consumables||!Number.isInteger(extra)||extra<0||extra>100)throw new TypeError('Invalid item rules');
-  const E=createElixirs({duration}),limits={...DEFAULT_CAPS,...caps},mult=1+.05*extra;
+  const E=createElixirs({duration}),limits={...DEFAULT_CAPS,...caps};
   function parse(key){
     if(typeof key!=='string')return null;
     const m=/^([a-z]+)(?:@([1-9]|10))?$/.exec(key);
     if(m&&LEGACY.includes(m[1]))return {kind:m[1],legacy:true,tier:Number(m[2]||0)};
     const e=/^([a-z]+):([1-9]|10)$/.exec(key);
-    if(e&&Object.hasOwn(E.KINDS,e[1])&&!['road','food'].includes(e[1]))return {kind:e[1],legacy:false,tier:Number(e[2])};
+    if(e&&Object.hasOwn(E.KINDS,e[1])&&e[1]!=='food')return {kind:e[1],legacy:false,tier:Number(e[2])};
     return null;
   }
   function initialize(f){
@@ -33,8 +33,10 @@ function createBattleItems({balance,caps={},duration='one-turn',extra=0}={}){
   }
   function endTurn(f){E.tick(f.elx);recalc(f);f.itemsUsed={};}
   function beginTurn(f){for(const k of Object.keys(f.elxCds))f.elxCds[k]=Math.max(0,f.elxCds[k]-1);}
+  const defaultExtra=extra;
   function use(f,key,c){
     const reject=reason=>({ok:false,reason});
+    const extra=f.elixirExtra??defaultExtra,mult=1+.05*extra;
     const p=parse(key);if(!p)return reject('unsupported-item');
     if(!Object.hasOwn(f.bag,key)||!(f.bag[key]>0))return reject('item-unavailable');
     const {kind,tier,legacy}=p,used=legacy?kind:'elx:'+kind;
@@ -55,7 +57,7 @@ function createBattleItems({balance,caps={},duration='one-turn',extra=0}={}){
       }else if(kind==='endure'){
         if(f.endure)return reject('effect-unavailable');f.endure=true;effect={kind};
       }else{
-        const active=f.elx[kind];if(active&&active.left>0&&active.tier>tier)return reject('stronger-active');
+        const active=f.elx[kind];if(active&&active.left>0&&(active.tier>tier||(K.mode==='turn'&&active.tier===tier)))return reject('stronger-active');
         if(!E.drink(f.elx,kind,tier,extra))return reject('effect-unavailable');
         if(K.haste)f.haste=true;
         f.elxUsed[kind]=false;recalc(f);effect={kind,tier,turns:f.elx[kind].left};

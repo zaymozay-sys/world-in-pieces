@@ -664,21 +664,28 @@ function bagTier(tier) {
   const t = Tiers.get(tier);
   return `data-tier="${t.id}" style="--tier-color:${t.color};--tier-edge:${t.edge};--tier-ink:${t.ink}"`;
 }
-function renderBag() {
+function renderBag(network) {
   if (!bagEl) return;
-  const bag = Profile.data.backpack;
+  const bag = network ? network.bag : Profile.data.backpack;
+  const disabled = key => network ? (!network.active || network.blocked.has(key)) : bagDisabled(key);
+  const doses = network ? Object.entries(bag).filter(([k,n])=>k.includes(':')&&n>0).map(([k,n])=>({...Elixirs.split(k),n})) : Profile.elixirBag();
   // Подписи под иконками убраны (экономят место в бою) — название и описание уходят в title (подсказка при наведении).
+  let ammoHtml = '';
+  if (!network) {
   const ak = Profile.shotKey(), A = Ammo.CATALOG[Ammo.parse(ak).kind], an = Profile.ammo(ak), av = Ammo.parse(ak).variant;
   const ammoBtn = _t("<button type=\"button\" class=\"bagitem ammo {0}\" data-ammo=\"{1}\" title=\"{2} (выстрел хода не тратит, один за ход): {3}\" {4}>\n       {5}<b>{6}</b></button>", [aiming && aimKind === 'bomb' ? 'on' : '', ak, Ammo.stockName(ak), A.desc + (av ? ' ' + Ammo.VDESC[av] : ''), ammoDisabled() ? 'disabled' : '', bagIcon('ammo:'+ak, () => Ammo.icon(ak)), an]);
   const cycBtn = Profile.shotStocks().length > 1 ? `<button type="button" class="bagitem ammocycle" data-ammocycle title="${_t("Сменить заряд")}" aria-label="${_t("Сменить заряд")}" ${busy || over || aiming || turnSide !== 'left' ? 'disabled' : ''}><b>⇄</b></button>` : '';
-  const elix = Profile.elixirBag().map((e) => {
+  ammoHtml = (an > 0 ? ammoBtn : '') + cycBtn;
+  }
+  const elix = doses.map((e) => {
     const key = Elixirs.key(e.kind, e.tier);
-    const why = !inBattle || cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
+    const why = network ? (disabled(key) ? _t("Недоступно") : "") : !inBattle || cardFight() || LIVE ? _t("Здесь эликсиры не пьют") : elxWhy(e.kind, e.tier);
     const title = _t("{0} · цвет «{1}» × {2}", [Elixirs.KINDS[e.kind].name, Tiers.get(e.tier).name, e.n]) + ': ' + Elixirs.describe(e.kind, e.tier) + (why ? ' — ' + why : '');
     return { key, html: `<button type="button" class="bagitem elixir" data-elx="${key}" ${bagTier(e.tier)} data-state="${(fighters.left.itemsUsed || {})['elx:' + e.kind] ? 'used' : why ? 'wait' : 'ready'}" title="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="${title.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" ${why ? 'disabled' : ''}>${bagIcon('elixir:'+key, () => Elixirs.icon(e.kind,e.tier))}<b>${e.n}</b></button>` };
   });
-  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" ${bagTier(Gear.parseCons(k).tier)} data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : bagDisabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${bagDisabled(k) ? 'disabled' : ''}>${bagIcon('cons:'+k, () => itemIcon(k))}<b>${bag[k] || 0}</b></button>`}));
-  const bagHtml = (an > 0 ? ammoBtn : '') + cycBtn + Profile.sortByBagOrder([...elix,...cons], x=>x.key).map(x=>x.html).join('');
+  const cons = Gear.heldCons(bag).map(([k,c]) => ({key:'c:'+k,html:`<button type="button" class="bagitem ${Gear.parseCons(k).base}" data-item="${k}" ${bagTier(Gear.parseCons(k).tier)} data-state="${(fighters.left.itemsUsed || {})[Gear.parseCons(k).base] ? 'used' : disabled(k) ? 'wait' : 'ready'}" title="${c.name}: ${c.desc}" aria-label="${c.name}: ${bag[k] || 0}" ${disabled(k) ? 'disabled' : ''}>${bagIcon('cons:'+k, () => itemIcon(k))}<b>${bag[k] || 0}</b></button>`}));
+  const slots = [...elix,...cons];
+  const bagHtml = ammoHtml + (network ? slots : Profile.sortByBagOrder(slots,x=>x.key)).map(x=>x.html).join('');
   if (bagEl._html === bagHtml) return;            // ничего не изменилось — кнопки не пересоздаём (иначе значки мигают)
   const left = bagEl.scrollLeft;
   bagEl._html = bagHtml;
@@ -811,15 +818,8 @@ function useAmmo(stockKey, cell = null) {
 }
 
 // Использует расходник (ход не тратится). Возвращает true, если использован.
-function useConsumable(side, key) {
-  const f = fighters[side], kind = Gear.parseCons(key).base;   // 2.4.8: в ранце ключ «вид@цвет», вид — без цвета
-  const bag = side === 'left' ? Profile.data.backpack : f.bag;
-  if (!(bag[key] > 0)) return false;
-  const usedNow = f.itemsUsed || (f.itemsUsed = {});
-  if (usedNow[kind]) { if (side === 'left') note(_t("Этот предмет уже использован в этот ход")); return false; }   // 2.4.0: один предмет каждого вида за ход
-  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);
-  if (!ef) return false;
-  usedNow[kind] = true;
+function consumableFeedback(side,kind,ef,network=false) {
+  const f = fighters[side];
   if (kind === 'potion') {
     SND.heal();
     showCenterPop('+' + ef.heal, 'heal', _t("Эликсир жизни"));
@@ -827,20 +827,20 @@ function useConsumable(side, key) {
   } else if (kind === 'elixir') {
     SND.lightning();
     logEvent(side, _t("{0}: Эликсир силы, +{1}% к урону до конца хода", [f.name, ef.pct]));
-    note(_t("{0}: Эликсир силы", [f.name]));
+    if (!network) note(_t("{0}: Эликсир силы", [f.name]));
   } else if (kind === 'dust') {
-    renderCounters(side);
+    if (!network) renderCounters(side);
     SND.match(4, 1);
     logEvent(side, _t("{0}: Каменная пыль, +{1} каждого вида", [f.name, _nn(ef.stones, 'камень', 'камня', 'камней')]));
   } else if (kind === 'scroll') {
     SND.lightning();
     logEvent(side, _t("{0}: Свиток спешки", [f.name]));
-    note(_t("{0}: следующий ход даст дополнительный ход", [f.name]));
+    if (!network) note(_t("{0}: следующий ход даст дополнительный ход", [f.name]));
   } else if (kind === 'storm') {
     SND.lightning();
-    renderMagic();
+    if (!network) renderMagic();
     logEvent(side, _t("{0}: Зелье грозы — Шаровая молния на этот ход", [f.name]));
-    note(_t("Зелье грозы: Шаровая молния включена!"));
+    if (!network) note(_t("Зелье грозы: Шаровая молния включена!"));
   } else if (kind === 'scrollvenom') {
     SND.heal();
     showFloat(side, _t("Свиток отравы"), 'buff');
@@ -856,7 +856,7 @@ function useConsumable(side, key) {
   } else if (kind === 'luck') {
     SND.lightning();
     logEvent(side, _t("{0}: Свиток удачи — +{1}% к монетам и ресурсам за победу в этом бою", [f.name, ef.pct]));
-    note(_t("{0}: Свиток удачи применён", [f.name]));
+    if (!network) note(_t("{0}: Свиток удачи применён", [f.name]));
   } else if (kind === 'honeyjar') {
     SND.heal();
     if (ef.mode === 'hp') {
@@ -864,9 +864,30 @@ function useConsumable(side, key) {
       logEvent(side, _t("{0}: Настой стойкости — +{1} к максимуму ХП до конца боя", [f.name, ef.amount]));
     } else {
       logEvent(side, _t("{0}: Настой стойкости — следующий удар по нему будет заблокирован", [f.name]));
-      note(_t("{0}: Настой стойкости даёт заряд блока", [f.name]));
+      if (!network) note(_t("{0}: Настой стойкости даёт заряд блока", [f.name]));
     }
   }
+}
+function arenaItemFeedback(side, event) {
+  if (!event.key.includes(':')) return consumableFeedback(side,Gear.parseCons(event.key).base,event,true);
+  const {kind,tier}=Elixirs.split(event.key), K=Elixirs.KINDS[kind];
+  if (!K) return;
+  if (kind==='health') { SND.heal(); showCenterPop('+'+event.heal,'heal',K.name); }
+  else if (kind==='stones') SND.match(4,1);
+  else if (kind==='swap') SND.transmute();
+  else { SND.lightning(); showFloat(side,K.name,'buff'); }
+  logEvent(side,fighters[side].name+': '+K.name+' — '+Elixirs.describe(kind,tier));
+}
+function useConsumable(side, key) {
+  const f = fighters[side], kind = Gear.parseCons(key).base;   // 2.4.8: в ранце ключ «вид@цвет», вид — без цвета
+  const bag = side === 'left' ? Profile.data.backpack : f.bag;
+  if (!(bag[key] > 0)) return false;
+  const usedNow = f.itemsUsed || (f.itemsUsed = {});
+  if (usedNow[kind]) { if (side === 'left') note(_t("Этот предмет уже использован в этот ход")); return false; }   // 2.4.0: один предмет каждого вида за ход
+  const ef = Combat.useConsumable(f, key, MAGIC_TYPES);
+  if (!ef) return false;
+  usedNow[kind] = true;
+  consumableFeedback(side,kind,ef);
   bag[key]--;
   if (side === 'left') {Profile.save();if(!busy)checkpoint304()}
   renderFighters();
@@ -1924,7 +1945,7 @@ function elxTurnEnd() {                                    // конец ход�
 // Служебное число ходов для эффекта на весь бой не показываем игроку.
 function elxBadgeDuration(kind, active, player) {
   if (Elixirs.KINDS[kind].road) {
-    const n = player ? 1 + Math.max(0, Number(Profile.data.elixirs?.road?.fights) || 0) : 0;
+    const n = player && document.body.classList.contains('hm-arena') ? Elixirs.ROAD_FIGHTS : player ? 1 + Math.max(0, Number(Profile.data.elixirs?.road?.fights) || 0) : 0;
     return { text: player ? _nn(n, 'бой', 'боя', 'боёв') : _t("До конца боя"), badge: player ? n + '⚔' : '∞' };
   }
   if (active.left > 100) return { text: _t("До конца боя"), badge: '∞' };
@@ -5409,9 +5430,11 @@ if (host.main) {
   refreshEnemyGear: { get: () => refreshEnemyGear, enumerable: true, configurable: true },
   renderAvatar: { get: () => renderAvatar, enumerable: true, configurable: true },
   renderBadge: { get: () => renderBadge, enumerable: true, configurable: true },
+  arenaItemFeedback: { get: () => arenaItemFeedback, enumerable: true, configurable: true },
   renderBag: { get: () => renderBag, enumerable: true, configurable: true },
   renderClonePanel: { get: () => renderClonePanel, enumerable: true, configurable: true },
   renderCounters: { get: () => renderCounters, enumerable: true, configurable: true },
+  renderEnemyElx: { get: () => renderEnemyElx, enumerable: true, configurable: true },
   renderElxBadges: { get: () => renderElxBadges, enumerable: true, configurable: true },
   renderEnemyColumn: { get: () => renderEnemyColumn, enumerable: true, configurable: true },
   renderFactionButton: { get: () => renderFactionButton, enumerable: true, configurable: true },

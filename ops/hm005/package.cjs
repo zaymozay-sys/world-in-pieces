@@ -44,7 +44,7 @@ function check(file) {
 }
 
 for (const [folder, names] of [
-  ['js', ['tiers', 'balance', 'hero', 'items', 'factions', 'stones', 'runes', 'elixirs', 'combat', 'ammo'].map(k => k + '.js')],
+  ['js', ['tiers', 'balance', 'hero', 'items', 'factions', 'stones', 'runes', 'elixirs', 'combat', 'ammo', 'village', 'bestiary', 'medals'].map(k => k + '.js')],
   ['server/accounts', ['hm-hero-model.cjs', 'hm-network-http.cjs', 'hm-network-identity.cjs']],
   ['tools', ['hm-authoritative-card.cjs', 'hm-authoritative-battle.cjs', 'hm-authoritative-core.cjs', 'hm-authoritative-server.cjs', 'hm-authoritative-effects.cjs', 'hm-tactical-offline.cjs', 'hm-tactical-server.cjs', 'hm-tactical-rules.cjs']],
 ]) {
@@ -127,6 +127,7 @@ for (const page of ['index', 'battle', 'arena']) {
 write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир Онлайн', short_name: 'ХМ', scope: '/online/', start_url: '/online/', display: 'fullscreen', background_color: '#211b14' }));
 
 // Production-only overrides from ops/hm005.
+copyFile(path.join(pkg,'arena-items.sql'),path.join(out,'arena-items.sql'));
 copyFile(path.join(pkg,'arena-sw.js'),path.join(root,'arena-sw.js'));
 for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
   copyFile(path.join(pkg, name), path.join(root, name));
@@ -138,6 +139,7 @@ for (const page of ['index', 'battle', 'arena']) {
   text = text.replace('Проверочный сетевой режим без рейтинговых наград.', 'Бой на ваших персонажах без рейтинговых наград.');
   text = text.replace(/<form id="hero-create".*?<\/form>/g, '<form id="hero-create" hidden></form>');
   text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm310"');
+  if(page==='battle')text=text.replace('/online/battle.js?hm310','/online/battle.js?hm310-items1');
   fs.writeFileSync(target, text);
 }
 

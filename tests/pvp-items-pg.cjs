@@ -1,0 +1,126 @@
+// NODE_PATH=<isolated prefix>/node_modules node tests/pvp-items-pg.cjs <built tree>
+'use strict';
+const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/strict'),fs=require('node:fs');
+const root=require('node:path').resolve(process.argv[2]);
+const {openArenaStore}=require(root+'/core/tools/hm-authoritative-pg-rows.cjs');
+const {createMatchmakingQA}=require(root+'/core/tools/hm-authoritative-matchmaking.cjs');
+const {arenaInventory}=require(root+'/core/tools/hm-authoritative-card.cjs');
+const read=p=>fs.readFileSync(p,'utf8');
+(async()=>{
+ const db=new PGlite();
+ const schema=read('ops/hm005/schema.sql'),cloud=read('ops/database-v1.sh');
+ await db.exec('CREATE ROLE hm_arena; CREATE SCHEMA cloud_v1;'+cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+schema.slice(schema.indexOf('CREATE SCHEMA hm_arena'),schema.indexOf('CREATE INDEX IF NOT EXISTS hm_arena_members_room')));
+ await db.exec('BEGIN;'+read(root+'/arena-items.sql')+'COMMIT;');
+ const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
+ const payload={backpack:{scroll:2,scrollvenom:1,dust:2},elixirs:{bag:{'stones:1':2,'health:1':1,'defense:6':2}},coins:123};
+ for(const id of ids)await db.query('SELECT cloud_v1.save($1,0,$2)',[id,JSON.stringify(payload)]);
+ const latest=async id=>(await db.query('select * from cloud_v1.saves where account_id=$1 order by revision desc limit 1',[id])).rows[0];
+ await db.exec('GRANT USAGE ON SCHEMA hm_arena TO hm_arena; GRANT SELECT,UPDATE,INSERT,DELETE ON ALL TABLES IN SCHEMA hm_arena TO hm_arena');
+ let fault=false;
+ const client={release(){},async query(q,v){
+  if(q.startsWith('UPDATE hm_arena.rooms')&&fault)throw Error('injected failure');
+  if(q==='BEGIN'){await db.exec('BEGIN; SET LOCAL ROLE hm_arena');return {}}
+  const r=await db.query(q,v);return {...r,rowCount:r.affectedRows};
+ }};
+ const storage=await openArenaStore({query:async(q,v)=>q.includes('current_database')?{rows:[{db:'wip_hm',role:'hm_arena'}]}:db.query(q,v),connect:async()=>client});
+ let now=1000;
+ const match=createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[Number(t[0])],clock:()=>now,
+ loadTrustedProfile:async id=>{const r={payload,revision:1};return {level:10,faction:'human',gear:{},inventory:arenaInventory(r.payload,r.revision)}}});
+ const req=(i,path,body={})=>match.request({method:path==='status'?'GET':'POST',path:'/qa/hm/'+path,headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+String(i).repeat(64)},raw:JSON.stringify(body)});
+ let start;
+ if(process.env.CHROMIUM){
+  const invite=(await req(0,'invite')).body;
+  assert.equal(invite.state,'invited');
+  start=(await req(1,'accept',{code:invite.code})).body.view;
+ }else{
+ assert.equal((await req(0,'queue')).body.state,'queued');
+ assert.equal(await storage.due(now),false);
+ assert.equal(await storage.due(now+21000),true);
+ start=(await req(1,'queue')).body.view;
+ }
+ const i=start.you===start.turn?1:0,other=1-i;
+ const cmd=(key,revision,requestId)=>({v:2,kind:'item',matchId:start.matchId,key,revision,requestId});
+ if(process.env.CHROMIUM){
+  const browser=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM});
+  try{
+   const pages=[],errors=[];
+   for(const [n,width,height] of [[i,360,740],[other,1366,768]]){
+    const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
+    pages.push(page);
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,100))});
+    await page.addInitScript(()=>Object.defineProperty(navigator,'serviceWorker',{value:undefined}));
+    await page.route('**/*',async route=>{
+     const r=route.request(),path=new URL(r.url()).pathname;
+     if(['/qa/hm/command','/qa/hm/status'].includes(path)){
+      const result=await req(n,path.split('/').pop(),r.postDataJSON()||{});
+      return route.fulfill({status:result.status,json:{...result.body,serverTimeMs:1000}});
+     }
+     const file=path.startsWith('/online/')?root+path:process.cwd()+path;
+     if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});
+     return route.fulfill({json:{}});
+    });
+    await page.goto('http://127.0.0.1:8145/online/battle.html#hm-arena');
+    await page.waitForSelector('#bagbar [data-item="scroll"]',{timeout:6000});
+    assert.equal(await page.locator('#bagbar [data-item="scroll"]').isEnabled(),n===i);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth));
+   }
+   const [me,them]=pages;
+   await me.locator('#bagbar [data-item="scroll"]').click({timeout:3000});
+   await me.waitForSelector('#bagbar [data-item="scroll"]:disabled',{timeout:4000});
+   await them.waitForFunction(()=>document.body.textContent.includes('Свиток спешки'),null,{timeout:5000});
+   await me.locator('#bagbar [data-elx="stones:1"]').click({timeout:3000});
+   await me.waitForSelector('#bagbar [data-elx="stones:1"]:disabled',{timeout:4000});
+   await me.locator('#bagbar [data-elx="defense:6"]').click({timeout:3000});
+   await me.waitForSelector('#fighter-left .elx-badge',{timeout:4000});
+   await them.waitForSelector('#fighter-right .elx-badge',{timeout:5000});
+   await me.reload();
+   await me.waitForSelector('#bagbar [data-elx="stones:1"]:disabled',{timeout:6000});
+   assert.equal(await me.locator('#bagbar [data-item="scroll"] b').textContent(),'1');
+   assert.equal(await me.locator('#fighter-left .elx-badge i').textContent(),'10');
+   assert.deepEqual(errors,[]);
+   console.log('PASS: two Chromium clients, scroll, elixir, reconnect');
+  }finally{await browser.close()}
+  await db.close();return;
+ }
+ const first=cmd('scroll',0,'a');
+ assert.equal((await req(other,'command',first)).body.reason,'wrong-turn');
+ assert.equal((await req(i,'command',{...first,amount:2})).status,409);
+ assert.equal((await req(i,'command',cmd('health:1',0,'full'))).body.reason,'full-health');
+ fault=true;
+ assert.equal((await req(i,'command',first)).status,503);
+ fault=false;
+ assert.equal((await latest(ids[i])).revision,1);
+ const [one,two]=await Promise.all([req(i,'command',first),req(i,'command',first)]);
+ for(const x of [one,two]){
+  assert.equal(x.status,200,JSON.stringify(x.body.reason));
+  assert.equal(x.body.view.revision,1);
+  assert.equal(x.body.view.fighters[start.turn].bag.scroll,1);
+ }
+ assert.equal((await req(i,'command',cmd('scroll',1,'b'))).body.reason,'already-used-this-turn');
+ assert.equal((await req(i,'command',cmd('stones:1',1,'c'))).status,200);
+ const opp=(await req(other,'status')).body.view;
+ assert.equal(opp.fighters[start.turn].bag,undefined);
+ assert.equal(opp.effects.events[0].key,'stones:1');
+ const saved=await latest(ids[i]);
+ assert.equal(saved.revision,3);assert.equal(saved.payload.backpack.scroll,1);
+ assert.equal(saved.payload.elixirs.bag['stones:1'],1);assert.equal(saved.payload.coins,123);
+ assert.equal((await latest(ids[other])).revision,1);
+ await db.query('select cloud_v1.save($1,3,$2)',[ids[i],JSON.stringify({...saved.payload,coins:456})]);
+ assert.equal((await req(i,'command',cmd('dust',2,'d'))).body.reason,'inventory-changed');
+ assert.equal((await latest(ids[i])).revision,4);
+ assert.equal((await req(i,'status')).body.view.revision,2);
+ assert.equal(await storage.due(now),false);
+ now=start.deadlineMs+1;
+ assert.equal(await storage.due(now),true);
+ await match.tick();
+ assert.equal((await req(other,'status')).body.view.revision,3);
+ const turn=(await req(other,'status')).body.view;
+ assert.equal(turn.turn,turn.you);
+ const {a,b}=require(root+'/core/tools/vendor/hm-core/engine.cjs').legalMoves(turn.board.typ.slice())[0];
+ const move={v:2,kind:'swap',matchId:start.matchId,requestId:'swap1',a,b,revision:turn.revision};
+ const after=(await req(other,'command',move)).body.view;
+ assert.equal(after.revision,4);
+ assert.deepEqual((await req(i,'status')).body.view.board,after.board);
+ await db.close();console.log('PASS: two players, ownership, rejection, rollback, duplicate, public FX, private stock, stale save');
+})().catch(e=>{console.error(e);process.exit(1)});

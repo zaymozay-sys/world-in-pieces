@@ -29,9 +29,15 @@ function publicEffects(previous,next,events){
      fx.changes=e.changes.map(({index,type,value})=>({index,type,value}));
    }
   }
+  else if(e.kind==='item'){
+   if(typeof e.key!=='string'||! /^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(e.key))continue;
+   fx.key=e.key;
+   for(const k of ['heal','amount','stones','pct','venom','leech','leechPower','armor'])if(Number.isFinite(e.effect?.[k]))fx[k]=e.effect[k];
+   if(e.effect?.mode==='hp')fx.mode='hp';
+  }
   else if(e.kind==='faction'){if(!abilities.has(e.ability))continue;fx.ability=e.ability;if(!hidden&&['resonance','wind'].includes(e.ability)&&Array.isArray(e.cells)&&new Set(e.cells).size===e.cells.length&&e.cells.every(cell)&&(e.ability==='resonance'?e.cells.length>=1&&e.cells.length<=2:e.cells.length===4&&[-1,1].includes(e.dir))){fx.cells=[...e.cells];if(e.ability==='wind')fx.dir=e.dir;}}
   else if(e.kind==='rune-wave'){if(e.resonated===true)fx.resonated=true;if(Number.isInteger(e.triggered)&&e.triggered>0&&e.triggered<=36)fx.triggered=e.triggered;}
-  else if(e.kind==='hit'){if(!hidden&&Array.isArray(e.hit?.qaEffects)){const q=e.hit.qaEffects.filter(h=>['vow-guard','vow-counter'].includes(h.kind)&&Number.isSafeInteger(h.amount)&&h.amount>0).slice(0,2).map(({kind,amount})=>({kind,amount}));if(q.length)fx.vow=q;}}
+  else if(e.kind==='hit'){if(e.hit?.reactions?.some(r=>r.kind==='block'))fx.counter=true;if(!hidden&&Array.isArray(e.hit?.qaEffects)){const q=e.hit.qaEffects.filter(h=>['vow-guard','vow-counter'].includes(h.kind)&&Number.isSafeInteger(h.amount)&&h.amount>0).slice(0,2).map(({kind,amount})=>({kind,amount}));if(q.length)fx.vow=q;}}
   else if(!['hit','heal','poison','extra','timeout','invalid-swap','venom','rune-wave','wind-haste'].includes(e.kind))continue;
   out.push(fx);
  }

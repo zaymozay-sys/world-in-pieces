@@ -29,13 +29,13 @@ const AuthoritativeLiveQA=(()=>{
    }
    if(v.result!=null&&(!object(v.result)||![you,other(you),'draw'].includes(v.result.winner)))return {ok:false,reason:'invalid-result'};
    if(v.effects!==undefined){
-    const e=v.effects;if(!object(e)||e.revision!==v.revision||!Array.isArray(e.events)||e.events.length>33||e.events.some(x=>!object(x)||!['wave','swap','spell','spell-cancel','faction','hit','heal','poison','extra','timeout','invalid-swap','venom','end','rune-wave','wind-haste'].includes(x.kind)||(x.kind!=='end'&&!side(x.side))||(x.cells!==undefined&&(!Array.isArray(x.cells)||x.cells.length>36||x.cells.some(i=>!int(i,0,35))))))return {ok:false,reason:'invalid-effects'};
+    const e=v.effects;if(!object(e)||e.revision!==v.revision||!Array.isArray(e.events)||e.events.length>33||e.events.some(x=>!object(x)||!['item','wave','swap','spell','spell-cancel','faction','hit','heal','poison','extra','timeout','invalid-swap','venom','end','rune-wave','wind-haste'].includes(x.kind)||(x.kind==='item'&&(typeof x.key!=='string'||! /^[a-z]{1,24}(?:[@:]([1-9]|10))?$/.test(x.key)))||(x.kind!=='end'&&!side(x.side))||(x.cells!==undefined&&(!Array.isArray(x.cells)||x.cells.length>36||x.cells.some(i=>!int(i,0,35))))))return {ok:false,reason:'invalid-effects'};
    }
    if(v.effects?.events.some(e=>['moves','down','right'].some(k=>e[k]!==undefined&&(!Array.isArray(e[k])||e[k].length>(k==='moves'?2:36)||e[k].some(m=>!object(m)||!int(m.from,0,35)||!int(m.to,0,35)||!int(m.type,0,3)||![1,3,5].includes(m.value))))))return {ok:false,reason:'invalid-motion'};
    if(state&&v.revision<state.revision)return {ok:false,reason:'stale-view'};
    const gap=!!state&&v.revision>state.revision+1;
    const initial=!state,consecutive=!!state&&v.revision===state.revision+1;
-   state=clone(v);
+   if(initial||v.revision!==state.revision)state=clone(v);
    return {ok:true,gap,initial,animate:consecutive};
   }
   function command(kind,payload={}){
@@ -64,7 +64,7 @@ const AuthoritativeLiveQA=(()=>{
   function receipt(r){
    if(!pending||!object(r)||r.matchId!==matchId||r.requestId!==pending.requestId||typeof r.ok!=='boolean')return false;
    if(r.ok&&(!int(r.committedRevision,pending.revision+1,Number.MAX_SAFE_INTEGER)))return false;
-   if(!r.ok&&!['stale-revision','invalid-command','wrong-turn','battle-ended','request-id-conflict','deadline-expired','invalid-cells','locked-cell','no-match','unsupported-spell','spell-not-equipped','spell-locked','lightning-committed','lightning-active','preparation-unavailable','insufficient-stones','invalid-cell','no-target','full-health','wrong-dominant-color','no-faction','invalid-tide','unchanged-layout','factions-disabled','no-faction-ability','insufficient-charge','growth-already-used','items-disabled','invalid-target-shape','invalid-runes','invalid-wind','faction-used','vow-active','wrong-rule'].includes(r.reason))return false;
+   if(!r.ok&&!['stale-revision','invalid-command','wrong-turn','battle-ended','request-id-conflict','deadline-expired','invalid-cells','locked-cell','no-match','unsupported-spell','spell-not-equipped','spell-locked','lightning-committed','lightning-active','preparation-unavailable','insufficient-stones','invalid-cell','no-target','full-health','wrong-dominant-color','no-faction','invalid-tide','unchanged-layout','factions-disabled','no-faction-ability','insufficient-charge','growth-already-used','items-disabled','inventory-changed','unsupported-item','item-unavailable','already-used-this-turn','effect-unavailable','cooldown','no-imbalance','stronger-active','invalid-target-shape','invalid-runes','invalid-wind','faction-used','vow-active','wrong-rule'].includes(r.reason))return false;
    if(r.ok)minRevision=Math.max(minRevision,r.committedRevision);
    else if(r.reason==='stale-revision')minRevision=Math.max(minRevision,pending.revision+1);
    pending=null;return true;

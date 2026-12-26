@@ -32,6 +32,11 @@ async function openArenaStore(pool){
   const x=await c.query('UPDATE hm_arena.rooms SET record=$1::jsonb,revision=revision+1 WHERE id=$2 AND revision=$3',[JSON.stringify(record),row.id,row.revision]);
   if(x.rowCount!==1)throw Error('Room CAS conflict');
  }
+ // Runs under the existing room lock and commits only with its new revision.
+ const debit=c=>async(actor,match,revision,key,expected)=>{
+  const {rows:[r]}=await c.query('SELECT hm_arena.consume_item($1,$2,$3,$4,$5) AS revision',[actor,match,revision,key,expected]);
+  return r.revision;
+ };
  async function global(c,fn,finished){
   // Lock hierarchy: lobby -> rooms in ID order. Fast path never acquires lobby.
   const {rows:[lobby]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
@@ -39,7 +44,7 @@ async function openArenaStore(pool){
   const {rows:members}=await c.query('SELECT actor,room FROM hm_arena.members ORDER BY actor');
   const snapshot={version:1,queue:lobby.waiting.queue,invites:lobby.waiting.invites,rooms:rows.map(r=>[r.id,r.record]),byAccount:members.map(m=>[m.actor,m.room]),history:lobby.waiting.history||[]};
   const before=copy(snapshot),originalRows=new Map(rows.map(r=>[r.id,{...r,record:copy(r.record)}]));
-  const out=await fn(snapshot),next=out.snapshot;
+  const out=await fn(snapshot,debit(c)),next=out.snapshot;
   const oldMembers=new Map(before.byAccount),newMembers=new Map(next.byAccount),newRooms=new Map(next.rooms);
   for(const [actor,room] of oldMembers)if(newMembers.get(actor)!==room)await c.query('DELETE FROM hm_arena.members WHERE actor=$1',[actor]);
   for(const row of originalRows.values())if(!newRooms.has(row.id))await c.query('DELETE FROM hm_arena.rooms WHERE id=$1',[row.id]);
@@ -66,7 +71,7 @@ async function openArenaStore(pool){
     const before=copy(row.record);
     const {rows:members}=await c.query('SELECT actor,room FROM hm_arena.members WHERE room=$1 ORDER BY actor',[row.id]);
     const bindings=members.map(m=>[m.actor,m.room]);
-    const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:bindings});
+    const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:bindings},debit(c));
     const next=out.snapshot;
     if(next.rooms.length!==1||next.rooms[0][0]!==row.id||!eq(next.byAccount,bindings)||next.queue.length||next.invites.length||next.history?.length)throw Error('Invalid scoped mutation');
     await updateRoom(c,{...row,record:before},next.rooms[0][1]);
@@ -78,7 +83,23 @@ async function openArenaStore(pool){
   }
   return transaction((c,finished)=>global(c,fn,finished));
  }
- const store=Object.freeze({transact});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ // MVCC snapshot of one active room, without locks or the lobby transaction.
+ async function readActive(actor){
+  const {rows:[row]}=await pool.query(`SELECT r.record FROM hm_arena.members m
+   JOIN hm_arena.rooms r ON r.id=m.room WHERE m.actor=$1`,[actor]);
+  return row?.record;
+ }
+ // Avoid taking every room lock on a timer tick that has no work.
+ async function due(now){
+  const {rows:[r]}=await pool.query(`SELECT
+   EXISTS (SELECT FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL
+    AND (record#>>'{state,clock,deadlineMs}')::bigint <= $1)
+   OR EXISTS (SELECT FROM hm_arena.lobby l,
+    jsonb_array_elements((l.waiting->'queue') || (l.waiting->'invites')) entry
+    WHERE (entry#>>'{1,expires}')::bigint <= $1) AS due`,[now]);
+  return r.due;
+ }
+ const store=Object.freeze({transact,arenaItems:true,readActive,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

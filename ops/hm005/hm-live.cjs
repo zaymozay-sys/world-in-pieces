@@ -13,7 +13,7 @@ function local(name){
 const {identify}=local('hm-network-identity.cjs');
 const {createHTTP}=local('hm-network-http.cjs');
 const {identity,battleProfile}=local('hm-hero-model.cjs');
-const {nativeHero:H,coreConfig}=require('../../tools/hm-authoritative-card.cjs');
+const {nativeHero:H,coreConfig,arenaInventory}=require('../../tools/hm-authoritative-card.cjs');
 const {openArenaStore}=require('../../tools/hm-authoritative-pg-rows.cjs');
 const {createMatchmakingQA}=require('../../tools/hm-authoritative-matchmaking.cjs');
 const origin='https://wipgame.ru';
@@ -56,7 +56,10 @@ async function main(){
  for(const p of [pool,reads])p.on('error',()=>console.error('HM database unavailable'));
  const storage=await openArenaStore(pool);
  const load=async id=>(await reads.query('SELECT campaign,revision FROM hm_arena.cards WHERE account_id=$1',[id])).rows[0];
- const match=createMatchmakingQA({identify,origin,storage,tacticalProfile:'progress',restrictedStage:true,loadTrustedProfile:async id=>card((await load(id))?.campaign)});
+ const match=createMatchmakingQA({identify,origin,storage,tacticalProfile:'progress',restrictedStage:true,loadTrustedProfile:async id=>{
+  const row=await load(id),profile=card(row?.campaign);
+  return profile&&{...profile,inventory:arenaInventory(row.campaign,row.revision)};
+ }});
  async function heroHandler({method,path,headers,raw}){
   const reply=(status,body)=>({status,body});
   if(path!=='/qa/hm/hero')return reply(410,{reason:'use-cloud'});

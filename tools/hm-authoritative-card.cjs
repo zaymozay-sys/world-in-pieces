@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..','js');
 const ctx=vm.createContext({_t:s=>s,console});
-for(const file of ['tiers','balance','hero','items','factions','stones','runes','elixirs','combat','ammo']){
+for(const file of ['tiers','balance','hero','items','factions','stones','runes','elixirs','combat','ammo','village','bestiary','medals']){
  vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx,{filename:file+'.js',timeout:5000});
 }
 const {Hero,Gear,Factions,Runes,Balance,Combat,Ammo,Elixirs}=vm.runInContext('({Hero,Gear,Factions,Runes,Balance,Combat,Ammo,Elixirs})',ctx);
@@ -31,5 +31,19 @@ function assembleCard(profile){
 }
 // QA explicitly excludes the current browser's unlockAll debug flag.
 const coreConfig=()=>clone({balance:{...Balance,unlockAll:false},caps:Gear.CAPS,factions:Factions.LIST});
-module.exports={assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes,nativeAmmo:Ammo,nativeElixirs:Elixirs};
+const {Village,Medals}=vm.runInContext('({Village,Medals})',ctx);
+function arenaInventory(d,revision){
+ const bag={};
+ for(const [k,n] of Object.entries(d.backpack||{})){
+  if(Gear.parseCons(k).base!=='luck'&&/^[a-z]+(?:@(?:[1-9]|10))?$/.test(k)&&Object.hasOwn(Gear.CONSUMABLES,Gear.parseCons(k).base)&&Number.isSafeInteger(n)&&n>0)bag[k]=n;
+ }
+ for(const [k,n] of Object.entries(d.elixirs?.bag||{})){
+  const kind=k.split(':')[0];
+  if(/^[a-z]+:(?:[1-9]|10)$/.test(k)&&Object.hasOwn(Elixirs.KINDS,kind)&&kind!=='food'&&Number.isSafeInteger(n)&&n>0)bag[k]=n;
+ }
+ const earned=Array.isArray(d.medals?.earned)?d.medals.earned.filter(Boolean):[];
+ const extra=(Village.elixirExtra(d.village)||0)+(Medals.hasPerk(earned,'elixir')?4:0);
+ return {bag,elixirExtra:extra,saveRevision:String(revision)};
+}
+module.exports={arenaInventory,assembleCard,coreConfig,nativeCombat:Combat,nativeGear:Gear,nativeHero:Hero,nativeFactions:Factions,nativeRunes:Runes,nativeAmmo:Ammo,nativeElixirs:Elixirs};
 

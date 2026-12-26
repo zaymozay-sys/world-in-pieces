@@ -25,7 +25,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   if(typeof ruleId!=='string'||!ruleId)throw new TypeError('Missing rule id');
   if(!['local','legacy-enemy'].includes(chaosMode))throw new TypeError('Invalid chaos mode');
   const items=itemsEnabled?createBattleItems({balance:B,caps,duration:elixirDuration,extra:elixirExtra}):null;
-  if(tactical&&(!['flat','progress','wind4','wind8','release'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||itemsEnabled))throw Error('Isolated symmetric tactical rules only');
+  if(tactical&&(!['flat','progress','wind4','wind8','release'].includes(tactical)||!ruleId.startsWith('hm-tactical-offline-')||monstersEnabled||(itemsEnabled&&tactical!=='progress')))throw Error('Isolated symmetric tactical rules only');
   const round=n=>Math.round(n*1000)/1000;
   const cfg=f=>{const p=tactical==='flat'?1:Math.floor((f.level-1)/10)/9;return {...Tactical.config,...(tactical==='release'?{vowTurns:5}:{}),vowReduce:.6,vowCap:.2,vowMulti:true,vowCounterMult:round(1.5+.5*p),vowCounterCap:round(.25+.05*p),runePower:1,runeCap:.35,runeResonance:round(3+p)};};
   let hitFx=null;
@@ -78,7 +78,7 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
   const lockOK=(state,m)=>!monstersEnabled||state.turn!=='left'||state.lockCol==null||(m.a%6!==state.lockCol&&m.b%6!==state.lockCol);
   function clearHeroEffects(state){if(monstersEnabled){state.lockCol=null;state.veiled=[];}}
   function ensureUnlocked(state,events){if(monstersEnabled&&state.lockCol!=null&&!Engine.legalMoves(state.board.typ.slice()).some(m=>m.a%6!==state.lockCol&&m.b%6!==state.lockCol)){state.lockCol=null;events.push({kind:'lock-released',reason:'no-legal-move'});}}
-  const hitWithItems=(c,...args)=>{if(!tactical)return items?items.hit(c,...args):c.hit(...args);hitFx=[];try{const hit=c.hit(...args);return hitFx.length?{...hit,qaEffects:hitFx}:hit;}finally{hitFx=null;}};
+  const hitWithItems=(c,...args)=>{if(!tactical)return items?items.hit(c,...args):c.hit(...args);hitFx=[];try{const hit=items?items.hit(c,...args):c.hit(...args);return hitFx.length?{...hit,qaEffects:hitFx}:hit;}finally{hitFx=null;}};
   function finish(state,events){
     // Source checkEnd gives right defeat priority; retain for prototype.
     const winner=(monstersEnabled?cDefeated(state.fighters.right):state.fighters.right.hp<=0)?'left':state.fighters.left.hp<=0?'right':null;
@@ -484,6 +484,6 @@ function createBattleRules({balance,caps,factions={},ruleId='wip-swap-v1', spell
     return {ok:true,state:next,events:[{kind:'item',side,key,effect:r.effect}]};
   }
   function legalMoves(state){return state.result?[]:Engine.legalMoves(state.board.typ.slice()).filter(m=>lockOK(state,m));}
-  return Object.freeze({createBattle,swap:timed(swap,'swap'),cast:timed(cast,'cast'),factionAbility:timed(factionAbility,'faction'),useItem:timed(useItem,'item'),expireTurn,legalMoves,ruleId});
+  return Object.freeze({arenaItems:!!items&&tactical==='progress',createBattle,swap:timed(swap,'swap'),cast:timed(cast,'cast'),factionAbility:timed(factionAbility,'faction'),useItem:timed(useItem,'item'),expireTurn,legalMoves,ruleId});
 }
 module.exports=Object.freeze({createBattleRules,VERSION});
