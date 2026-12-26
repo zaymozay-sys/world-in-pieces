@@ -515,20 +515,7 @@ function renderSkyFx() {
 }
 
 function renderFighters() {
-  for (const side of ['left', 'right']) {
-    const f = fighters[side];
-    const el = fEl(side);
-    if (!el.querySelector('.hpbar')) continue;             // панели ещё не построены (игрок на карте)
-    el.querySelector('.hpbar i').style.width = (f.hp / f.max) * 100 + '%';
-    { // 2.0.9: бледный «след» потерянного ХП догоняет полосу с задержкой; лечение — без следа
-      const bar = el.querySelector('.hpbar'); let tr = bar.querySelector('.trail');
-      if (!tr) { tr = document.createElement('b'); tr.className = 'trail'; tr.style.width = '100%'; bar.insertBefore(tr, bar.firstChild); }
-      const w = Math.max(0, (f.hp / f.max) * 100), cur = parseFloat(tr.style.width) || 0;
-      if (w >= cur) { tr.style.transition = 'none'; tr.style.width = w + '%'; void tr.offsetWidth; tr.style.transition = ''; } else tr.style.width = w + '%';
-    }
-    el.querySelector('.hptext').textContent = `${f.hp} / ${f.max}`;
-    el.classList.toggle('dead', f.hp <= 0);
-  }
+  paintHealth();
   renderSkyFx();
   renderClonePanel();                                      // двойник Дикого гриба (скрыт, если его нет)
   renderElxBadges();
@@ -538,15 +525,7 @@ function renderFighters() {
 
 function renderCounters(side, bumped = []) {
   const f = fighters[side];
-  for (const d of fEl(side).querySelectorAll('.counter')) {
-    d.querySelector('b').textContent = f.counts[d.dataset.type];
-    if (bumped.includes(d.dataset.type)) {
-      d.classList.remove('bump');
-      void d.offsetWidth;
-      d.classList.add('bump');
-    }
-  }
-  miniCounters(side);
+  paintCounters(side, bumped);
   renderMagic();
 }
 // 1.8.3: на коротких телефонах стоя счётчики камней уходят из карточек бойцов — дублируем их мелко по краям строки хода (видны только там, см. .mini-cnt в CSS)
@@ -1634,6 +1613,57 @@ async function growthBody(cell, side = 'left') {
 }
 
 // Короткий декоративный отклик на применение магии, отдельно от механики боя.
+function showRain(side) {
+  const rain = document.createElement('div');
+  rain.className = 'rain';
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement('i');
+    d.style.left = 6 + Math.random() * 88 + '%';
+    d.style.animationDelay = Math.random() * 0.5 + 's';
+    rain.appendChild(d);
+  }
+  fEl(side).appendChild(rain);
+  setTimeout(() => rain.remove(), 1700);
+}
+
+function showFlame(tile, dist) {
+      tile.el.style.setProperty('--d', dist * 70 + 'ms');
+      tile.el.classList.add('burn');
+      const flame = document.createElement('div');
+      flame.className = 'flame';
+      tile.el.appendChild(flame);
+}
+
+function paintHealth() {
+  for (const side of ['left', 'right']) {
+    const f = fighters[side];
+    const el = fEl(side);
+    if (!el.querySelector('.hpbar')) continue;             // панели ещё не построены (игрок на карте)
+    el.querySelector('.hpbar i').style.width = (f.hp / f.max) * 100 + '%';
+    { // 2.0.9: бледный «след» потерянного ХП догоняет полосу с задержкой; лечение — без следа
+      const bar = el.querySelector('.hpbar'); let tr = bar.querySelector('.trail');
+      if (!tr) { tr = document.createElement('b'); tr.className = 'trail'; tr.style.width = '100%'; bar.insertBefore(tr, bar.firstChild); }
+      const w = Math.max(0, (f.hp / f.max) * 100), cur = parseFloat(tr.style.width) || 0;
+      if (w >= cur) { tr.style.transition = 'none'; tr.style.width = w + '%'; void tr.offsetWidth; tr.style.transition = ''; } else tr.style.width = w + '%';
+    }
+    el.querySelector('.hptext').textContent = `${f.hp} / ${f.max}`;
+    el.classList.toggle('dead', f.hp <= 0);
+  }
+}
+
+function paintCounters(side, bumped) {
+  const f = fighters[side];
+  for (const d of fEl(side).querySelectorAll('.counter')) {
+    d.querySelector('b').textContent = f.counts[d.dataset.type];
+    if (bumped.includes(d.dataset.type)) {
+      d.classList.remove('bump');
+      void d.offsetWidth;
+      d.classList.add('bump');
+    }
+  }
+  miniCounters(side);
+}
+
 function spellFeedback(side, kind) {
   const fighter = fEl(side);
   if (!fighter) return;
@@ -3809,11 +3839,7 @@ async function castFire(side, cell, opts = {}) {
           if (facOn(side) && factionOf(side) && tile.type === factionOf(side).gem) charge += tile.value;
         }
       } else dmg += tile.value * mult;              // дыхание: урон по номиналу камня
-      tile.el.style.setProperty('--d', dist * 70 + 'ms');
-      tile.el.classList.add('burn');
-      const flame = document.createElement('div');
-      flame.className = 'flame';
-      tile.el.appendChild(flame);
+      showFlame(tile, dist);
       burning.push({ r, c });
     }
   }
@@ -3906,17 +3932,7 @@ async function castHeal(side) {
   note(_t("Целебный дождь!"));
   SND.heal();
 
-  const rain = document.createElement('div');
-  rain.className = 'rain';
-  for (let i = 0; i < 12; i++) {
-    const d = document.createElement('i');
-    d.style.left = 6 + Math.random() * 88 + '%';
-    d.style.animationDelay = Math.random() * 0.5 + 's';
-    rain.appendChild(d);
-  }
-  fEl(side).appendChild(rain);
-  setTimeout(() => rain.remove(), 1700);
-
+  showRain(side);
   f.hp += amount;
   renderFighters();
   logEvent(side, _t("{0}: Целебный дождь, +{1} ХП", [f.name, amount]));
@@ -5445,6 +5461,7 @@ if (host.main) {
   specialDone: { get: () => specialDone, set: (v) => { specialDone = v; }, enumerable: true, configurable: true },
   specialResult: { get: () => specialResult, enumerable: true, configurable: true },
   spellDisabled: { get: () => spellDisabled, enumerable: true, configurable: true },
+  spellFeedback, showRain, showFlame, paintHealth, paintCounters,
   spellIconHtml: { get: () => spellIconHtml, enumerable: true, configurable: true },
   spellOpen: { get: () => spellOpen, enumerable: true, configurable: true },
   spellbarEl: { get: () => spellbarEl, enumerable: true, configurable: true },
