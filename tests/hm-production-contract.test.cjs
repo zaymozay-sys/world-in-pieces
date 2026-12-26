@@ -274,6 +274,11 @@ test('node package builder creates a complete, loadable 005 install tree', async
     assert.ok(onlineLobbyUi.includes('form.hidden=true'));
     assert.ok(onlineLobbyUi.includes("location.replace('/online/battle.html#hm-arena')"));
     // Core copies stay byte-identical to the repository; only the online build disables debug unlocks.
+    const storeSource=fs.readFileSync(path.join(out,"core/tools/hm-authoritative-pg-rows.cjs"),"utf8");
+    assert.match(storeSource,/identity.db!==.wip_hm./);
+    assert.match(storeSource,/hm_arena\.rooms/);
+    assert.doesNotMatch(storeSource,/hm_qa_test|hm_match_rows_qa|hm_server_heroes/);
+    assert.doesNotMatch(onlineLobbyUi,/api\.createHero/);
     const coreBalance = fs.readFileSync(path.join(out, 'core/js/balance.js'), 'utf8');
     assert.equal(coreBalance, read('js/balance.js'));
     // Use the shipped handlers directly, without a database or external services.
