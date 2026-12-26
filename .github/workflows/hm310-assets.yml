@@ -1,0 +1,23 @@
+name: Attach verified HM 3.1.0 package
+on:
+  push:
+    branches: [release/hm310-assets]
+    paths: ['.github/workflows/hm310-assets.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tag and attach assets to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/tags/v3.1.0 --jq .object.sha)" = aeee9679739926d47505e3580b6eaaad7f6ab332
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/498895212 --jq .draft)" = true
+          sha256sum -c SHA256SUMS
+          gh release upload v3.1.0 HM-3.1.0.tar.gz INSTALL.md SHA256SUMS
