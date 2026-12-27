@@ -8,22 +8,17 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
  try{
   const p=await b.newPage({locale:'ru-RU'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  // A private ordinary profile, not DevJump: no delayed sandbox activation or hash changes.
-  await p.addInitScript(version=>{
-    const key='gem-match-profile-v2', marker='wip-relic-fixture';
+  // Start in an isolated village, then exercise the ordinary save path.
+  // File URLs can have separate storage keys during document initialization.
+  await p.goto(url+'#dev-map-village');
+  await p.waitForFunction(()=>typeof Profile!=='undefined'&&Profile.isSandbox()&&!!Profile.data.faction&&typeof MapView!=='undefined'&&!!MapView.map);
+  await p.evaluate(()=>{
+    history.replaceState(null,'',location.href.split('#')[0]);
     localStorage.setItem('wip-sync-off','1');
-    if(!sessionStorage.getItem(marker)){
-      sessionStorage.setItem(marker,'1');
-      const now=new Date(), day=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-      localStorage.setItem(key,JSON.stringify({name:'Relic QA',faction:'dwarf',gender:'m',wins:10,xp:0,tutorial:{done:true,rewarded:true},seenVersion:version,streak:{last:day,claimed:day,run:1,best:1,total:1,pos:1}}));
-    }
-    try{
-      const raw=JSON.parse(localStorage.getItem(key));
-      window.__relicBoot=raw?{flags:raw.medals?.relics||{},earned:(raw.medals?.earned||[]).map(m=>m.id).sort()}:null;
-    }catch(e){window.__relicBoot={error:String(e)};}
-  },require('../package.json').version);
-  await p.goto(url);
-  await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Medals!=='undefined'&&typeof MapView!=='undefined'&&!!MapView.map&&Profile.data.faction==='dwarf'&&Profile.data.tutorial?.done&&!Profile.isSandbox()&&!Tutorial.active);
+    Profile.sandbox(false);
+    delete Profile.data.testX10;
+    delete Profile.data.testAllSpells;
+  });
   const rows=await p.evaluate(()=>{
     const check=(ok,msg)=>{if(!ok)throw Error(msg);};
     const d=Profile.data;
@@ -64,6 +59,10 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
   });
   assert.equal(Object.values(saved.flags).filter(Boolean).length,9,'all nine flags on disk before reload');
   assert.equal(saved.relics,0,'deleted relics absent on disk');
+  await p.addInitScript(()=>{
+    const raw=JSON.parse(localStorage.getItem('gem-match-profile-v2'));
+    window.__relicBoot=raw?{flags:raw.medals?.relics||{},earned:(raw.medals?.earned||[]).map(m=>m.id).sort()}:null;
+  });
   await p.reload();
   await p.waitForFunction(()=>typeof Profile!=='undefined'&&typeof Medals!=='undefined'&&typeof MapView!=='undefined'&&!!MapView.map);
   const loaded=await p.evaluate(()=>({

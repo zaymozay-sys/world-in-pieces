@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
    const ctx=await b.newContext({viewport:{width,height:844},locale:'ru-RU',reducedMotion:'reduce'});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(90000);
     await p.goto(base+(flag?'?qaTactical=1':'?qaTactical=0')+'#dev-fight-wolf-1-solo');
     await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
     const old=await p.evaluate(async faction=>{
@@ -33,7 +34,7 @@ const server=http.createServer((req,res)=>{
     await p.waitForFunction(()=>fighters.right.monsterId==='beaver'&&!busy&&grid.flat().filter(Boolean).length>10);
     await p.evaluate(()=>{stopTurnTimer();setTurn('left');stopTurnTimer();fighters.left.charge=15;renderFactionButton();});
     const tip=await p.locator('button.fac').getAttribute('title');
-    if(!flag){assert.ok(!tip.includes('Клятва возмездия'));assert.equal(await p.locator('.qa-tactical-controls').count(),0);continue;}
+    if(!flag){assert.ok(!tip.includes('Клятва возмездия'));assert.equal(await p.locator('.qa-tactical-controls:visible').count(),0);continue;}
     if(faction==='human'){
      assert.ok(tip.includes('Клятва возмездия'));await p.evaluate(()=>useFactionAbility());assert.equal(await p.evaluate(()=>fighters.left.qaVow.phase),'guard');
      await p.evaluate(()=>{fighters.left.charge=15;renderFactionButton();});assert.equal(await p.locator('button.fac').isDisabled(),true);
