@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL:', m); } };
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(URL + '#dev-map-meadow'); await p.waitForTimeout(7000);
   ok(await p.evaluate(() => Profile.storageOk === false && /сохранять/.test(document.getElementById('map-toast').textContent)), 'без хранилища — предупреждение на карте');
-  await p.click('#m-more'); await p.click('#mm-lang'); await p.waitForTimeout(2500);
+  await p.click('#m-more'); await p.click('.mm-head.g-display'); await p.click('#mm-lang'); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => I18N.lang === 'en'), 'без хранилища язык всё равно переключается');
   ok(errs.length === 0, 'без хранилища: ошибки ' + errs.join('; '));
   await b.close();

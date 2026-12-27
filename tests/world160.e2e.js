@@ -48,10 +48,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* 2. События, быстрый бой, элитные, стражи, логово */
   p = await page('map-meadow');
   await sleep(2600);
-  await p.evaluate(() => { Profile.data.coins = 1e7; Profile.data.backpack.potion = 5; Profile.data.petStay = true; });
+  await p.evaluate(() => { Profile.data.coins = 1e7; Profile.data.elixirs.bag['health:1'] = 5; Profile.data.petStay = true; });
   ok(await p.evaluate(() => MapView.world.events.length >= 20 && MapView.world.lairs.length === 5), 'на карте есть события и логова');
-  const ev = async (kind, sel) => p.evaluate(([k, sel]) => { const e = MapView.world.events.find((x) => x.kind === k); if (!e) return null; MapView.state.evUsed[e.id] = 0; MapView.showEvent(e); const before = { coins: Profile.data.coins, potion: Profile.data.backpack.potion }; document.querySelector('#map-card ' + (sel || '[data-ev]')).click(); return { before, after: { coins: Profile.data.coins, potion: Profile.data.backpack.potion }, used: MapView.state.evUsed[e.id] > Date.now() || !!(MapView.state.evShop || {})[e.id], bless: Profile.data.blessing }; }, [kind, sel]);
-  const cache = await ev('cache', '[data-ev=take][data-mode=safe]');   // осторожный вариант: быстрый — с риском засады, и тест бывал случайно красным if (cache) ok(cache.after.coins > cache.before.coins && cache.used, 'тайник: монеты и событие закрыто');
+  const ev = async (kind, sel) => p.evaluate(([k, sel]) => { const e = MapView.world.events.find((x) => x.kind === k); if (!e) return null; MapView.state.evUsed[e.id] = 0; MapView.showEvent(e); const before = { coins: Profile.data.coins, potion: Profile.elixirBag().reduce((n,x)=>n+(x.kind==='health'?x.n:0),0) }; document.querySelector('#map-card ' + (sel || '[data-ev]')).click(); return { before, after: { coins: Profile.data.coins, potion: Profile.elixirBag().reduce((n,x)=>n+(x.kind==='health'?x.n:0),0) }, used: MapView.state.evUsed[e.id] > Date.now() || !!(MapView.state.evShop || {})[e.id], bless: Profile.data.blessing }; }, [kind, sel]);
+  const cache = await ev('cache', '[data-ev=take][data-mode=safe]');   // осторожный вариант: быстрый — с риском засады, и тест бывал случайно красным
+  if (cache) ok(cache.after.coins > cache.before.coins && cache.used, 'тайник: монеты и событие закрыто');
   const altar = await ev('altar'); if (altar) ok(altar.bless && altar.bless.fights === 3, 'алтарь: благословение на 3 боя');
   const beast = await ev('beast'); if (beast) ok(beast.after.potion === beast.before.potion - 1 && beast.used, 'зверь: тратится зелье');
   const merch = await ev('merchant'); if (merch) ok(merch.after.coins < merch.before.coins, 'торговец: покупка');
@@ -69,6 +70,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(await p.evaluate(() => !document.querySelector('.overlay .revive-btn') && !!document.querySelector('.overlay .to-map')), 'воскрешение выключено: кнопки нет, «На карту» есть');
   await toMap(p);
   // горячие клавиши боя: H — подсказка, 1 — первое заклинание (по коду клавиши, не по букве)
+  await p.ctx.close();
+  p = await page("map-meadow");
+  await p.waitForFunction(() => typeof MapView !== "undefined" && MapView.map?.spawns?.length);
   await p.evaluate(() => { window.__w = Profile.data.wins; Profile.data.wins = 99; });   // 1.9.7: у новичка (<10 побед) подсказка остаётся
   await p.evaluate(async () => { MapView.startSpecial({ id: 'rat', tier: 1 }); await new Promise((r) => setTimeout(r, 1500)); window.__k = { h: 0, s: 0 }; document.getElementById('hint').addEventListener('click', () => window.__k.h++); const sb = spellbarEl.children[0]; sb.disabled = false; sb.addEventListener('click', () => window.__k.s++); });
   await p.keyboard.press('KeyH');
@@ -78,7 +82,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.evaluate(() => { Profile.data.wins = window.__w; });
   ok(kk.h === 0 && kk.s === 1, 'горячие клавиши боя: 1 работает, H (подсказки после обучения нет) нет → ' + JSON.stringify(kk));
   // 1.5.9: долгое нажатие на кнопку заклинания (сенсор) показывает описание и не нажимает кнопку
-  const lp = await p.evaluate(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const b = spellbarEl.children[1]; let clicks = 0; b.addEventListener('click', () => clicks++); const ev = (t) => b.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', bubbles: true, clientX: 50, clientY: 50 })); ev('pointerdown'); await w(700); const tip = document.querySelector('.lp-tip'); const shown = !!tip && !tip.hidden && tip.textContent === b.title && b.title.length > 3; ev('pointerup'); b.click(); await w(100); return { shown, clicks, title: b.title }; });
+  const lp = await p.evaluate(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const b = spellbarEl.children[1]; let clicks = 0; b.addEventListener('click', () => clicks++); const ev = (t) => b.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', bubbles: true, clientX: 50, clientY: 50 })); const title = b.title; ev('pointerdown'); await w(700); const tip = document.querySelector('.lp-tip'); const shown = !!tip && !tip.hidden && tip.textContent === title && title.length > 3; ev('pointerup'); b.click(); await w(100); return { shown, clicks, title: b.title }; });
   ok(lp.shown && lp.clicks === 0, 'долгое нажатие: описание показано, нажатия нет: ' + JSON.stringify(lp));
   // 1.5.9: карточка вещи открывается поверх экрана победы/поражения (а не под ним)
   const top = await p.evaluate(async () => { try { const w = (ms) => new Promise((r) => setTimeout(r, ms)); fighters.left.hp = 0; checkEnd(); await w(600); const it = Profile.data.items[0]; if (!it) return 'нет вещей'; ItemInfo.open(it.uid); await w(300); const t = document.elementFromPoint(innerWidth / 2, innerHeight / 2); const r = !!(t && t.closest('.item-info-back')); document.querySelector('.item-info-back [data-act=close]').click(); return r; } catch (e) { return String(e); } });

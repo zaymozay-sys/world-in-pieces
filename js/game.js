@@ -5103,6 +5103,7 @@ if (host.main) document.addEventListener('keydown', (e) => {
   const hide = () => { pop.hidden = true; clearTimeout(hideT); };
   for (const box of [spellbarEl, bagEl].filter((x) => x && typeof x.addEventListener === 'function')) {
     box.addEventListener('pointerdown', (e) => {
+      clearTimeout(timer); restore(); swallow = false;
       if (e.pointerType === 'mouse') return;
       const b = e.target.closest('button[title]');
       if (!b || !b.title) return;
@@ -5112,7 +5113,7 @@ if (host.main) document.addEventListener('keydown', (e) => {
         pop.textContent = tipText; pop.hidden = false; swallow = true;
         const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
         pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-        pop.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10) + 'px';
+        pop.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10)) + 'px';
         if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) { /* не страшно */ } }
       }, HOLD);
     });

@@ -84,6 +84,49 @@ L.hello(6, 'p9'); L.message(6, { t: 'resume', room, have: 0 }); assert.strictEqu
 // тот, кто в бою, в очередь не встаёт
 L.message(5, { t: 'queue', card: card(5) }); assert.ok(!last(5, 'queued'));
 
+// One player cannot be matched twice through independent browser sessions.
+{
+ const events=[];const core=mk({},e=>events.push(e));
+ core.hello(11,'same');core.hello(12,'same');core.hello(13,'other1');core.hello(14,'other2');
+ core.message(11,{t:'queue',card:card(5)});
+ core.message(12,{t:'queue',card:card(5)});
+ assert.equal(core.stats().queue,1);
+ assert.ok(last(11,'noopp'));
+ core.message(13,{t:'queue',card:card(5)});core.message(14,{t:'queue',card:card(5)});
+ assert.equal(core.stats().rooms,1);assert.equal(core.stats().queue,1);
+ assert.ok(!last(11,'matched')&&!last(14,'matched'));
+ const room=last(12,'matched').room;
+ // Resume while the original socket is still open (e.g. switching devices).
+ core.hello(15,'same');core.message(15,{t:'resume',room,have:0});
+ assert.ok(last(15,'resumed'));assert.ok(last(12,'gone'));
+ core.message(12,{t:'act',n:1,a:{k:'move'},done:true});
+ assert.ok(!last(13,'act'));
+ core.message(12,{t:'result',winner:'B'});
+ core.message(12,{t:'forfeit'});
+ core.message(12,{t:'resume',room,have:0});
+ assert.equal(events.length,0);assert.ok(!last(12,'resumed'));
+ core.close(12);assert.ok(!last(13,'opp-away'));
+ core.message(15,{t:'act',n:1,a:{k:'move'},done:true});
+ assert.equal(last(13,'act').n,1);
+ core.message(13,{t:'act',n:2,a:{k:'move'},done:true});
+ assert.equal(last(15,'act').n,2);
+ core.message(15,{t:'result',winner:'A'});core.message(13,{t:'result',winner:'A'});
+ assert.equal(events.length,1);assert.equal(events[0].winner,'A');
+ core.message(15,{t:'result',winner:'A'});core.message(13,{t:'forfeit'});
+ assert.equal(events.length,1,'one room produces only one end event');
+}
+// Tournament allocation cannot create a room against oneself or leave a duplicate ticket.
+{
+ const core=mk({},()=>{});
+ core.hello(21,'a');core.hello(22,'a');core.hello(23,'b');core.hello(24,'c');
+ core.message(21,{t:'queue',card:card(5)});
+ assert.equal(core.startTour({pid:'a',card:card(5)},{pid:'a',card:card(5)},{}),false);
+ assert.ok(core.startTour({pid:'a',card:card(5)},{pid:'b',card:card(5)},{}));
+ assert.equal(core.stats().queue,0);
+ core.message(24,{t:'queue',card:card(5)});
+ assert.equal(core.stats().rooms,1);assert.equal(core.stats().queue,1);
+}
+
 // --- настоящий WebSocket ---
 (async () => {
   const { create: mkApp, cleanCard, sha } = require('../src/app');

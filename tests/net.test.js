@@ -64,7 +64,8 @@ d.pid = 'мусор'; assert.ok(Net.validPid(n.pidFor(d)), 'битый номе�
   const rn = Net.create({ serverUrl: url, fetch: doFetch, guest: 'q'.repeat(40), getPid: () => pidX, saveVersion: (v) => { saved = v; } }, { delay: 5, setTimeout: (f) => f(), clearTimeout: () => {} });
   await rn.init(); assert.ok(rn.remote && rn.remote.enabled);
   assert.strictEqual(rn.mirror(JSON.stringify({ a: 1, xp: 1500, wins: 5 })), true);
-  await new Promise((r) => setTimeout(r, 100)); assert.ok(saved > 0, 'версия сохранена после отправки');
+  for (let attempt = 0; !saved && attempt < 100; attempt++) await new Promise((r) => setTimeout(r, 20));
+  assert.ok(saved > 0, 'версия сохранена после отправки');
   assert.strictEqual(await rn.remote.newer(), null, 'своё сохранение не новее');
   // второе устройство: тот же гость отправил более новое
   const rn2 = Net.create({ serverUrl: url, fetch: doFetch, guest: 'q'.repeat(40), getPid: () => pidX, lastVersion: 0 }, { now: () => saved + 5000, delay: 5, setTimeout: (f) => f(), clearTimeout: () => {} });

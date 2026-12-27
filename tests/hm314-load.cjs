@@ -35,10 +35,10 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal((await db.query('SELECT campaign FROM hm_arena.cards WHERE account_id=$1',[ids[1]])).rows[0].campaign.coins,10100);
  assert.equal((await act(1,'claim',(await act(2,'list')).body.code)).body.coins,0);
  let now=Date.now();
- const workers=Array.from({length:4},()=>createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[parseInt(t.slice(0,2),16)],clock:()=>now,
+ const workers=Array.from({length:4},()=>createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[parseInt(t.slice(0,8),16)],clock:()=>now,
  loadTrustedProfile:async()=>({level:10,faction:'human',gear:{},inventory:arenaInventory(payload,1)})}));
  const req=async(i,path='status',body={})=>{
-  const r=await workers[i%4].request({path:'/qa/hm/'+path,method:['status','history'].includes(path)?'GET':'POST',headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+i.toString(16).padStart(2,'0').padEnd(64,'0')},raw:JSON.stringify(body)});
+  const r=await workers[i%4].request({path:'/qa/hm/'+path,method:['status','history'].includes(path)?'GET':'POST',headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+i.toString(16).padStart(8,'0').padEnd(64,'0')},raw:JSON.stringify(body)});
   assert.equal(r.status,200,JSON.stringify(r.body).slice(0,150));return r.body;
  };
  let queries=0,locks=0;

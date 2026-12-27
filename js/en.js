@@ -2,6 +2,8 @@
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
   "Подбор соперников больше не блокирует соседние бои.": "Matchmaking no longer locks unrelated battles.",
+  "Исправлены подсказки в бою и кнопки Лавки.": "Fixed battle tooltips and Shop buttons.",
+  "В сетевой очереди устранены повторные заявки одного игрока.": "Fixed duplicate entries for the same player in the network queue.",
   "Улучшены переподключение к Арене, облачные сохранения и прокрутка карты.": "Improved Arena reconnection, cloud saves and map scrolling.",
   "В Арене появились друзья, личные вызовы и таблица лидеров.": "The Arena now has friends, private challenges and a leaderboard.",
   "Номер завершённого сетевого боя доступен в истории.": "Completed online battles now have a number in your history.",

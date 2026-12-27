@@ -83,17 +83,30 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
 
   const leaveQueue = (conn) => { const i = queue.findIndex((q) => q.conn === conn); if (i >= 0) queue.splice(i, 1); };
 
+  // One queue ticket per player, not per browser/socket.
+  const leavePidQueue = (pid, keep = null) => {
+    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].pid === pid) {
+      const q = queue.splice(i, 1)[0];
+      if (q.conn !== keep) to(q.conn, { t: 'noopp' });
+    }
+  };
+  const activeRoom = (conn) => {
+    const c = conns.get(conn), room = c && rooms.get(c.room);
+    return room && !room.over && room.p[c.role]?.conn === conn ? room : null;
+  };
+
   const enqueue = (conn, card) => {
     const c = conns.get(conn); if (!c || !card) return false;
     const old = rooms.get(byPid.get(c.pid) || c.room);
     if (old && old.over) { drop(old); c.room = null; c.role = null; }                 // прошлый бой закончен — комната больше не держит игрока
     else if (old || c.room) { to(conn, { t: 'err', e: 'busy' }); return false; }
-    leaveQueue(conn); queue.push({ conn, pid: c.pid, level: card.level, card, since: now() });
+    leavePidQueue(c.pid, conn); queue.push({ conn, pid: c.pid, level: card.level, card, since: now() });
     to(conn, { t: 'queued' }); tick(); return true;
   };
 
   const act = (conn, m) => {
-    const c = conns.get(conn); const room = c && rooms.get(c.room); if (!room || room.over) return;
+    const room = activeRoom(conn); if (!room) return;
+    const c = conns.get(conn);
     const role = c.role;
     if (role !== room.owner) return to(conn, { t: 'err', e: 'not-your-turn' });
     if (m.n !== room.n + 1 || room.n >= C.maxAct) return to(conn, { t: 'err', e: 'order', n: room.n });
@@ -107,7 +120,8 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
   };
 
   const result = (conn, m) => {
-    const c = conns.get(conn); const room = c && rooms.get(c.room); if (!room || room.over) return;
+    const room = activeRoom(conn); if (!room) return;
+    const c = conns.get(conn);
     const w = m.winner === 'A' || m.winner === 'B' || m.winner === 'draw' ? m.winner : null; if (!w) return;
     room.results[c.role] = w;
     const A = room.results.A, B = room.results.B;
@@ -125,7 +139,14 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
     if (!room || room.over) return to(conn, { t: 'gone' });
     const role = room.p.A.pid === c.pid ? 'A' : room.p.B.pid === c.pid ? 'B' : null; if (!role) return to(conn, { t: 'gone' });
     if(room.mastery&&!c.mastery)return to(conn,{t:'gone'});
-    const p = room.p[role]; p.conn = conn; p.away = false; c.room = room.id; c.role = role; clearTimer(room.dropTimer);
+    if (c.room && c.room !== room.id) return to(conn, { t: 'gone' });
+    leavePidQueue(c.pid, conn);
+    const p = room.p[role], previous = p.conn;
+    if (previous !== null && previous !== conn) {
+      // Superseded sockets cannot act, report results, forfeit or reclaim the room.
+      conns.delete(previous); to(previous, { t: 'gone' });
+    }
+    p.conn = conn; p.away = false; c.room = room.id; c.role = role; clearTimer(room.dropTimer);
     to(conn, { t: 'resumed', mastery: room.mastery, room: room.id, role, seed: room.seed, first: room.first, n: room.n, owner: room.owner, turnMs: Math.max(0, room.deadline - now()),
       acts: room.log.filter((x) => x.t === 'act' && x.by !== role && x.n > (have | 0)), strikes: room.strikes, opp: room.p[other(role)].card });
     const o = room.p[other(role)]; if (o.conn) to(o.conn, { t: 'opp-back' });
@@ -147,8 +168,8 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
   const sendPid = (pid, msg) => { const id = connOf(pid); if (id !== null) to(id, msg); };
   // a, b: { pid, card } — карточки только для показа; meta: { send, ...}, уходит в onEnd
   const startTour = (a, b, meta) => {
-    const ca = connOf(a.pid), cb = connOf(b.pid); if (ca === null || cb === null || byPid.has(a.pid) || byPid.has(b.pid)) return false;
-    leaveQueue(ca); leaveQueue(cb);
+    const ca = connOf(a.pid), cb = connOf(b.pid); if (a.pid === b.pid || ca === null || cb === null || byPid.has(a.pid) || byPid.has(b.pid)) return false;
+    leavePidQueue(a.pid, ca); leavePidQueue(b.pid, cb);
     match({ conn: ca, pid: a.pid, card: a.card }, { conn: cb, pid: b.pid, card: b.card }, meta); return true;
   };
   const abortTour = (aPid) => { const r = rooms.get(byPid.get(aPid)); if (r && !r.over) finish(r, 'draw', 'abort'); };
@@ -160,7 +181,7 @@ const create = ({ send, now = Date.now, setTimer = setTimeout, clearTimer = clea
     if (m.t === 'act') return act(conn, m);
     if (m.t === 'result') return result(conn, m);
     if (m.t === 'resume') return resume(conn, String(m.room || ''), m.have);
-    if (m.t === 'forfeit') { const c = conns.get(conn); const room = c && rooms.get(c.room); if (room && !room.over) finish(room, other(c.role), 'forfeit'); }
+    if (m.t === 'forfeit') { const room = activeRoom(conn); if (room) finish(room, other(conns.get(conn).role), 'forfeit'); }
   };
 
   return { hello, message, close, tick, online, sendPid, startTour, abortTour, stats: () => ({ queue: queue.length, rooms: rooms.size }) };

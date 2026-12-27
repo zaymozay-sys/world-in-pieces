@@ -34,7 +34,7 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
       return { sets, own, onSet: on && on.dataset.catset, n: buy.length, allKnown: buy.every((s) => ids.has(s.split(':')[0])), tiers: [...new Set(buy.map((s) => Number(s.split(':')[1])))], top, kinds: [...document.querySelectorAll('[data-catkind]')].length, tryons: document.querySelectorAll('[data-tryon]').length, legacy: document.querySelectorAll('[data-buy-item]').length };
     });
     ok('вкладки: «Все», комплекты народа и других, «Без комплекта»', r.sets[0] === 'all' && r.sets.includes('none') && r.sets.length >= 6, r.sets.join(','));
-    ok('по умолчанию открыт комплект своего народа (' + r.own + ')', r.onSet === r.own, String(r.onSet));
+    ok('по умолчанию открыты все комплекты', r.onSet === 'all', String(r.onSet));
     ok('в каталоге только вещи своего народа, цвет — ваш (' + r.top + ')', r.n > 0 && r.allKnown && r.tiers.length === 1 && r.tiers[0] === r.top, JSON.stringify(r));
     ok('есть виды и кнопки «Примерить» у каждой вещи, старой витрины нет', r.kinds >= 5 && r.tryons === r.n && r.legacy === 0, JSON.stringify([r.kinds, r.tryons, r.n, r.legacy]));
     // постоянство: список один и тот же после закрытия/открытия, смены витрины и «боя»
@@ -47,8 +47,10 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
     const total = await p.evaluate(async () => {
       const w = (ms) => new Promise((x) => setTimeout(x, ms)); const o = {};
       document.querySelector('[data-catset="all"]').click(); await w(150);
+      for (let i=0; i<100 && document.querySelector('.catalog-more'); i++) document.querySelector('.catalog-more').click();
       o.all = document.querySelectorAll('[data-buy-cat]').length; o.expect = Gear.itemsFor(Profile.data.faction || 'dwarf').filter((i) => i.rarity !== 'epic').length;      // 1.6.6: эпических вещей в Лавке нет
       const t = [...document.querySelectorAll('[data-cattier]')]; o.tierBtns = t.length; t[0].click(); await w(150);
+      for (let i=0; i<100 && document.querySelector('.catalog-more'); i++) document.querySelector('.catalog-more').click();
       o.low = [...new Set([...document.querySelectorAll('[data-buy-cat]')].map((x) => x.dataset.buyCat.split(':')[1]))].join(',');
       o.lowN = document.querySelectorAll('[data-buy-cat]').length;
       return o;
@@ -178,6 +180,7 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
         if (!base) { o.skipped.push(type + ':нет'); continue; }
         Screens.openShop(); await w(250); const tip = document.querySelector('.modal .tip-box button'); if (tip) { tip.click(); await w(150); }
         document.querySelector('[data-catset="all"]').click(); await w(120);
+        for (let i=0; i<100 && document.querySelector('.catalog-more'); i++) document.querySelector('.catalog-more').click();
         const tb = document.querySelector('[data-tryon="shop:' + base.id + ':' + top + '"]'); if (!tb) { o.skipped.push(type + ':нет кнопки'); Screens.close(); continue; }
         tb.click(); await w(250);
         const pop = document.querySelector('.tryon'), shown = {};

@@ -95,7 +95,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const safe=clone(p);assembleCard(safe);return safe;
  }
  async function pair(a,b,pa,pb,now,friendly=false){
-  if(a===b||byAccount.has(a)||byAccount.has(b)||otherActors.has(a)||otherActors.has(b)||rooms.size+otherRooms>=128)return false;
+  if(a===b||byAccount.has(a)||byAccount.has(b)||otherActors.has(a)||otherActors.has(b)||rooms.size+otherRooms>=256)return false;
   // Pin both server-owned loadouts for this match. No client card or level.
   const profiles=new Map([[a,pa],[b,pb]]);
   const {rules,server}=candidate(async id=>profiles.get(id));
