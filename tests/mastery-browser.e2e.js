@@ -1,14 +1,24 @@
 // Real browser faction actions; sandboxed profile, mobile/desktop, Russian/English.
 const assert=require('node:assert/strict'),path=require('node:path');
 const {launch}=require('../tools/browser');
+const http=require('node:http'),fs=require('node:fs');
+const root=path.resolve(__dirname,'..');
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const server=http.createServer((req,res)=>{
+ try{const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+rel);
+  if(!file.startsWith(root+path.sep)){res.writeHead(404);return res.end();}
+  fs.readFile(file,(e,data)=>{if(e){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);});
+ }catch(e){res.writeHead(400);res.end();}
+});
 (async()=>{
  const b=await launch();
  try{
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
   for(const [faction,width,locale] of [['human',390,'ru-RU'],['dwarf',1280,'en-US'],['elf',390,'en-US'],['lizard',1280,'ru-RU']]){
    const ctx=await b.newContext({viewport:{width,height:844},locale});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-    await p.goto('file://'+path.join(__dirname,'..','index.html')+'#dev-fight-wolf-1-solo');
+    await p.goto('http://127.0.0.1:'+server.address().port+'/index.html?qaTactical=0#dev-fight-wolf-1-solo');
     await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
     const r=await p.evaluate(async faction=>{
      window.GEM_FAST=true;stopTurnTimer();Profile.data.faction=faction;Profile.data.xp=Hero.totalFor(91);
@@ -32,5 +42,5 @@ const {launch}=require('../tools/browser');
     assert.deepEqual(errors,[]);console.log('MASTERY_BROWSER '+JSON.stringify({faction,width,locale,tip:r.tip,charge:r.charge}));
    }finally{await ctx.close();}
   }
- }finally{await b.close();}
+ }finally{server.close();await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -73,7 +73,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.ctx.close();
   p = await page("map-meadow");
   await p.waitForFunction(() => typeof MapView !== "undefined" && MapView.map?.spawns?.length);
-  await p.evaluate(() => { window.__w = Profile.data.wins; Profile.data.wins = 99; });   // 1.9.7: у новичка (<10 побед) подсказка остаётся
+  await p.evaluate(() => { window.__w = Profile.data.wins; Profile.data.tutorial = {done:true,rewarded:true}; Profile.data.petStay = true; Profile.data.wins = 99; });   // 1.9.7: у новичка (<10 побед) подсказка остаётся
   await p.evaluate(async () => { MapView.startSpecial({ id: 'rat', tier: 1 }); await new Promise((r) => setTimeout(r, 1500)); window.__k = { h: 0, s: 0 }; document.getElementById('hint').addEventListener('click', () => window.__k.h++); const sb = spellbarEl.children[0]; sb.disabled = false; sb.addEventListener('click', () => window.__k.s++); });
   await p.keyboard.press('KeyH');
   await p.evaluate(() => { spellbarEl.children[0].disabled = false; document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true })); });   // в одном вызове: игра не успеет снова выключить кнопку
