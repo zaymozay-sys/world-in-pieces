@@ -10,7 +10,7 @@ for sc in ['health_stale','success','active','race','verify_failure','health_fai
   w=t/'live/online';r=t/'live/core'
   for name in ['systemctl','runuser','curl']:
    f=t/name;f.write_text(mock);f.chmod(0o700)
-  s=(p/'update.sh').read_text().replace('$EUID','0').replace('/root/',d+'/').replace('/run/',d+'/').replace('/opt/hm005',str(r)).replace('/opt/hm-analytics/current',str(t/'live')).replace('(opt|srv|var/www)','tmp').replace('sleep 1','true')
+  s=(p/'update.sh').read_text().replace('$EUID','0').replace('/root/',d+'/').replace('/run/',d+'/').replace('/opt/hm005',str(r)).replace('(opt|srv|var/www)','tmp').replace('sleep 1','true')
   (p/'mock.sh').write_text(s)
   def run(mode,arg,yes=True):
    x=subprocess.run(['bash',p/'mock.sh',mode,arg],env=dict(os.environ,D=d,W=str(w),R=str(r),SC=sc,PATH=d+':'+os.environ['PATH']),capture_output=True)

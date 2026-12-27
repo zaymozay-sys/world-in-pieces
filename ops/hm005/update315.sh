@@ -9,8 +9,6 @@ P=$(cd "$(dirname "$0")" && pwd)
 mode=${1:-check}
 R=/opt/hm005
 S=wip-hm-network
-A=$(realpath -e /opt/hm-analytics/current)
-[[ -d $A/admin-analytics && -d $A/server/accounts ]]
 pause=/run/hm-arena-maintenance
 B=
 owned=no
@@ -73,7 +71,6 @@ dest(){
  case $1 in
   online/*) printf '%s/%s' "$W" "${1#online/}";;
   core/*) printf '%s/%s' "$R" "${1#core/}";;
-  admin-analytics/*|server/accounts/*) printf '%s/%s' "$A" "$1";;
   *) return 1;;
  esac
 }
@@ -98,7 +95,7 @@ served(){
   if [[ $f == online/* ]]; then web "${f#online/}" | cmp -s "$from/$f" - || { echo "Сайт отдаёт другой файл: $f" >&2; return 1; }; fi
  done
 }
-backup_ok(){ [[ $(cat "$B/ROOT") == "$W" && $(cat "$B/ADMIN") == "$A" && -f $B/READY ]] && (cd "$B" && sha256sum --quiet -c SUMS); }
+backup_ok(){ [[ $(cat "$B/ROOT") == "$W" && -f $B/READY ]] && (cd "$B" && sha256sum --quiet -c SUMS); }
 replace_from(){
  local f target
  for f in "${paths[@]}"; do target=$(dest "$f"); put "$1/$f" "$target" || return 1; done
@@ -146,9 +143,8 @@ case $mode in
   matches "$P/previous"
   B=$(mktemp -d /root/hm315-backup.XXXXXXXX)
   printf '%s\n' "$W" > "$B/ROOT"
-  printf '%s\n' "$A" > "$B/ADMIN"
   for f in "${paths[@]}"; do mkdir -p "$B/${f%/*}"; cp -p "$(dest "$f")" "$B/$f"; done
-  (cd "$B" && sha256sum ROOT ADMIN "${paths[@]}" > SUMS)
+  (cd "$B" && sha256sum ROOT "${paths[@]}" > SUMS)
   touch "$B/READY"; backup_ok
   echo "Backup: $B"
   printf "%s\n" "$B" > "$P/BACKUP"
