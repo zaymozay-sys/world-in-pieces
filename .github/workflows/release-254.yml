@@ -1,9 +1,6 @@
 name: Release 2.5.4 candidate
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/release-254.yml'
 permissions:
   contents: write
 jobs:
@@ -23,22 +20,6 @@ jobs:
           mkdir -p test-results
           set -o pipefail
           npm test 2>&1 | tee test-results/release-regression.log
-      - name: Save failure diagnostics to repository
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -f test-results/release-regression.log ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            mkdir -p release-diagnostics
-            tail -c 120000 test-results/release-regression.log > release-diagnostics/latest.log
-            git add release-diagnostics/latest.log
-            if ! git diff --cached --quiet; then
-              git commit -m "Save release regression diagnostics"
-              git push origin HEAD:main
-            fi
-          fi
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wip-server.log 2>&1 &
