@@ -54,3 +54,38 @@ jobs:
           path: |
             HM-3.1.6.tar.gz
             SHA256SUMS
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/delivery/hm-3.1.6-verified' && github.event.before == '5e4682587a291a5d6f94f18367c0c2f2e2db2bfb'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HM-3.1.6
+      - name: Publish verified package and verify public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: zaymozay-sys/world-in-pieces
+        run: |
+          set -Eeuo pipefail
+          F=HM-3.1.6.tar.gz
+          echo '109562006a33fee089345972cd39803f7ea78594d32cf653bb98fb198fe2edff  HM-3.1.6.tar.gz' | sha256sum -c -
+          test "$(tar xOf "$F" HM-3.1.6/COMMIT)" = 'b337c3135c850f26e931ccb3255171cdd7e61533'
+          gh api 'repos/{owner}/{repo}/contents/HM-3.1.6-INSTALL.md?ref=5e4682587a291a5d6f94f18367c0c2f2e2db2bfb' --jq .content | base64 -d > INSTALL.md
+          grep -Fq '109562006a33fee089345972cd39803f7ea78594d32cf653bb98fb198fe2edff' INSTALL.md
+          sha256sum "$F" INSTALL.md > SHA256SUMS
+          cat > NOTES.md <<'NOTES'
+          Улучшено управление на сенсорных экранах и увеличена область нажатия кнопок Лавки. Лимит Арены online повышен со 128 до 256 комнат. В локальном тесте прошли 250 боёв с 500 виртуальными игроками. Реальная вместимость VPS зависит от нагрузки.
+
+          В исходниках старого WebSocket-сервера устранены повторные заявки. Восстановлены проверки тумана, сетевого боя и сохранений. Баланс и схема базы данных не изменены.
+
+          Архив HM-3.1.6.tar.gz предназначен для обновления online с 3.1.5. См. INSTALL.md. Обычный откат возвращает файлы 3.1.5 и сохраняет новый прогресс.
+          NOTES
+          gh release create v3.1.6 "$F" INSTALL.md SHA256SUMS --title "Хрупкий мир 3.1.6" --target b337c3135c850f26e931ccb3255171cdd7e61533 --notes-file NOTES.md --latest
+          mkdir verify
+          gh release download v3.1.6 -D verify
+          (cd verify; sha256sum -c SHA256SUMS)
+          gh release view v3.1.6 --json url,isDraft,isPrerelease,tagName
