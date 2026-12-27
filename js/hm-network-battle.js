@@ -238,7 +238,9 @@ function startHMArena(){
    board.append(outcome);
   }
  }
+ let failures=0,retryAt=0;
  async function sync(cmd){
+  if(!cmd && (performance.now()<retryAt || globalThis.navigator?.onLine===false))return;
   if(sending||view?.result)return;
   sending=true;
   polling=!cmd&&!session?.retry();
@@ -261,6 +263,7 @@ function startHMArena(){
     }
     try{paint(v,result.animate&&!!view&&v.effects?.revision===v.revision);}catch(error){view=null;console.error('HM arena render',error);throw error;}
    }
+   failures=retryAt=0;
    delete status.dataset.offline;
    if(!aim&&first===null&&noticeRevision!==view.revision)label();
    spells();
@@ -269,6 +272,9 @@ function startHMArena(){
   }catch(e){
    queued=null;noticeRevision=null;
    if(e.status===401||e.message==='no-match')return lobby();
+   // Keep the session's pending command and its original request ID.
+   failures++;
+   if(failures>1)retryAt=performance.now()+Math.min(9000,1200*2**Math.min(3,failures-1))+Math.random()*350;
    status.dataset.offline='1';first=aim=down=null;
    highlight(null);if(view)spells();
    message('Не удалось обновить бой. Повторяем подключение…');
@@ -366,13 +372,19 @@ function startHMArena(){
  }
  function resume(){
   if(document.hidden||view?.result||pollId!==undefined)return;
+  retryAt=0;
   pollId=setInterval(()=>sync(),1200);
   timerId=setInterval(timer,250);
   sync();
  }
  document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
  window.addEventListener('pagehide',pause);
- window.addEventListener('online',()=>{if(!document.hidden)sync()});
+ window.addEventListener('offline',()=>{
+  if(view?.result)return;
+  queued=first=aim=down=null;noticeRevision=null;status.dataset.offline='1';
+  highlight(null);if(view)spells();message('Нет сети. Восстановим бой при подключении.');
+ });
+ window.addEventListener('online',()=>{retryAt=0;if(!document.hidden)sync()});
  window.addEventListener('pageshow',resume);
  resume();
 }

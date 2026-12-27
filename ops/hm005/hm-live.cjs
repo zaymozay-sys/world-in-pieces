@@ -20,13 +20,13 @@ const origin='https://wipgame.ru';
 async function finish(c,r){
  const {left,right}=r.players;
  const w=r.state.result.winner;
- const inserted=await c.query('INSERT INTO hm_arena.results(match_id,a,b,winner,friendly) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[r.matchId,left,right,w,!!r.friendly]);
+ const inserted=await c.query('INSERT INTO hm_arena.results(match_id,a,b,winner,friendly,reason,moves,queue_ms) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',[r.matchId,left,right,w,!!r.friendly,r.state.result.reason||null,r.state.moves??null,r.waitMs??null]);
  if(!inserted.rowCount)return;
  for(const side of ['left','right']){
   const f=r.state.fighters[side];
   const {rows:[linked]}=await c.query('SELECT hm_arena.link_player($1) AS id',[r.players[side]]);
   if(!linked?.id)continue;
-  const data={mode:r.friendly?'friendly':'pvp',result:w==='draw'?'draw':w===side?'win':'loss',turns:null,level:f.level,faction:f.faction};
+  const data={mode:r.friendly?'friendly':'pvp',result:w==='draw'?'draw':w===side?'win':'loss',turns:r.state.moves??null,level:f.level,faction:f.faction};
   await c.query("INSERT INTO hm_analytics.events(event_id,character_id,kind,source,game_version,data) VALUES(gen_random_uuid(),$1,'battle_end','server','hm005',$2::jsonb)",[linked.id,JSON.stringify(data)]);
  }
 }
@@ -84,6 +84,10 @@ async function main(){
   if(!id)return reply(401,{reason:'unauthorized'});
   if(method==='POST'){
    let body;try{body=JSON.parse(raw)}catch{}
+   if(body?.social){
+    const {social}=require('../../tools/hm-authoritative-social.cjs');
+    return social(pool,id,body.social,fs.existsSync('/run/hm-arena-maintenance'));
+   }
    if(!['game','lobby','battle'].includes(body?.zone))return reply(400,{reason:'zone'});
    await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
    return reply(200,{ok:true});

@@ -65,7 +65,7 @@ fi
 touch "$B/ready" 
 trap '[[ $BASH_SUBSHELL == 0 ]] || exit 1; trap - ERR; echo "Ошибка на строке $LINENO"; bash "$B/rollback.sh"; exit 1' ERR
 useradd --system --user-group --no-create-home --shell /usr/sbin/nologin hm_arena
-{ echo 'CREATE ROLE hm_arena LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE; GRANT CONNECT ON DATABASE wip_hm TO hm_arena;';cat schema.sql arena-items.sql; } | ps wip_hm -1 -f -
+{ echo 'CREATE ROLE hm_arena LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE; GRANT CONNECT ON DATABASE wip_hm TO hm_arena;';cat schema.sql arena-items.sql arena-social.sql; } | ps wip_hm -1 -f -
 touch "$B/migrated"
 runuser -u hm_arena -- psql -X -v ON_ERROR_STOP=1 wip_hm -c 'SELECT revision FROM hm_arena.cards LIMIT 0'
 cp -r core /opt/hm005

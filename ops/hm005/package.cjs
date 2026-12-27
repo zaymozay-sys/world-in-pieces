@@ -128,6 +128,7 @@ write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир О
 
 // Production-only overrides from ops/hm005.
 copyFile(path.join(pkg,'arena-items.sql'),path.join(out,'arena-items.sql'));
+copyFile(path.join(pkg,"arena-social.sql"),path.join(out,"arena-social.sql"));
 copyFile(path.join(pkg,'arena-sw.js'),path.join(root,'arena-sw.js'));
 copyFile(path.join(pkg,'maintenance.html'),path.join(root,'maintenance.html'));
 for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {

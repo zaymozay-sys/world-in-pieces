@@ -100,7 +100,7 @@ async function openArenaStore(pool){
   if(!row)return null;
   if(row.queue.some(([a,q])=>a===actor&&q.expires>now))return {state:'queued'};
   const invite=row.invites.find(([,q])=>q.actor===actor&&q.expires>now);
-  return invite?{state:'invited',code:invite[0],expiresAt:invite[1].expires}:{state:'idle'};
+  return invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
  }
  async function readActive(actor){
   const {rows:[row]}=await pool.query(`SELECT r.record FROM hm_arena.members m
@@ -117,7 +117,28 @@ async function openArenaStore(pool){
     WHERE (entry#>>'{1,expires}')::bigint <= $1) AS due`,[now]);
   return r.due;
  }
- const store=Object.freeze({transact,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ // Timer work must never lock unrelated battles. Always acquire the lobby before rooms.
+ async function advanceDue(now,advance){
+  return transaction(async(c,finished)=>{
+   const {rows:[lobby]}=await c.query(`SELECT waiting FROM hm_arena.lobby l WHERE id=1
+    AND EXISTS (SELECT 1 FROM jsonb_array_elements((l.waiting->'queue') || (l.waiting->'invites')) entry
+      WHERE (entry#>>'{1,expires}')::bigint <= $1) FOR UPDATE SKIP LOCKED`,[now]);
+   if(lobby){
+    const waiting=lobby.waiting;
+    for(const key of ['queue','invites'])waiting[key]=waiting[key].filter(([,v])=>v.expires>now);
+    await c.query('UPDATE hm_arena.lobby SET waiting=$1::jsonb WHERE id=1',[JSON.stringify(waiting)]);
+   }
+   const {rows}=await c.query(`SELECT id,record,revision FROM hm_arena.rooms
+    WHERE record#>>'{state,result}' IS NULL AND (record#>>'{state,clock,deadlineMs}')::bigint <= $1
+    ORDER BY (record#>>'{state,clock,deadlineMs}')::bigint,id LIMIT 32 FOR UPDATE SKIP LOCKED`,[now]);
+   for(const row of rows){
+    const next=advance(copy(row.record));
+    await updateRoom(c,row,next);
+    if(next.state.result)finished.push(next);
+   }
+  });
+ }
+ const store=Object.freeze({transact,advanceDue,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

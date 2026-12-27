@@ -1,7 +1,14 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бой на арене — Хрупкий мир</title>
 <script>if(location.pathname!=='/online/arena.html')location.replace('/online/arena.html'+location.hash);</script>
-<style>body{background:#211b14;color:#efdfb9;font:17px system-ui;margin:0}main{max-width:540px;margin:8vh auto;padding:24px;border:1px solid #96723d;background:#30251a}button,input,select{font:inherit;padding:12px;margin:5px 0;box-sizing:border-box;width:100%}button{background:#d5b36c;color:#241a10;border:1px solid #b18a48;cursor:pointer}button:disabled{opacity:.5}a{color:#efdfb9}[hidden]{display:none!important}body{min-height:100vh;background:linear-gradient(#120e0ab0,#120e0ae0),url('/art/ui/bg-battle.webp') center/cover fixed}main{margin:6vh auto;border-radius:12px;box-shadow:0 15px 70px #0009;background:#241a12f5}h1{font:32px Georgia;color:#ffdf9e;margin:0 0 12px}button,input,select{border-radius:6px}input,select{background:#17120e;color:#fff2ce;border:1px solid #85623c}button{background:linear-gradient(#ffe3a2,#c69752);font-weight:600}#signout,#reset,#leave{background:none;color:#ebcd94}#status{padding:12px 0;border-block:1px solid #644c32}#hero-summary{color:#fff0ba}#resume{display:block;text-align:center;padding:14px}label{display:block;margin-top:10px}#consent{width:auto;margin:0 8px 0 0;vertical-align:middle}#consent-version{opacity:.75}</style><link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>
+<style>body{background:#211b14;color:#efdfb9;font:17px system-ui;margin:0}main{max-width:540px;margin:8vh auto;padding:24px;border:1px solid #96723d;background:#30251a}button,input,select{font:inherit;padding:12px;margin:5px 0;box-sizing:border-box;width:100%}button{background:#d5b36c;color:#241a10;border:1px solid #b18a48;cursor:pointer}button:disabled{opacity:.5}a{color:#efdfb9}[hidden]{display:none!important}body{min-height:100vh;background:linear-gradient(#120e0ab0,#120e0ae0),url('/art/ui/bg-battle.webp') center/cover fixed}main{margin:6vh auto;border-radius:12px;box-shadow:0 15px 70px #0009;background:#241a12f5}h1{font:32px Georgia;color:#ffdf9e;margin:0 0 12px}button,input,select{border-radius:6px}input,select{background:#17120e;color:#fff2ce;border:1px solid #85623c}button{background:linear-gradient(#ffe3a2,#c69752);font-weight:600}#signout,#reset,#leave{background:none;color:#ebcd94}#status{padding:12px 0;border-block:1px solid #644c32}#hero-summary{color:#fff0ba}#resume{display:block;text-align:center;padding:14px}label{display:block;margin-top:10px}#consent{width:auto;margin:0 8px 0 0;vertical-align:middle}#consent-version{opacity:.75}#friends { margin:1rem 0; padding:12px; border:1px solid #907247; border-radius:10px; overflow-wrap:anywhere }
+#friends summary {cursor:pointer;color:#ffd58b;padding:8px 0}
+#friends code {user-select:all;color:#ffd58b}
+#friends input {width:100%;box-sizing:border-box;min-width:0}
+#contacts section {border-top:1px solid #907247;padding:8px 0}
+#contacts strong {display:block;overflow-wrap:anywhere}
+#friends button {white-space:normal;min-height:44px;max-width:100%}
+</style><link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>
 <body>
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">
  <strong>Арена обновляется</strong>
@@ -17,6 +24,14 @@
 <form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Найти противника</button><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
 <div id="linkbox" hidden><label for="link">Ссылка для друга</label><input id="link" readonly><button id="copy">Копировать ссылку</button></div>
 <p id="availability" hidden></p>
+<details id="friends" hidden><summary>Друзья и вызовы</summary>
+<p>Мой код <code id="my-code"></code></p>
+<p>Друзья видят, когда вы в сети. Вызов действует 5 минут.</p>
+<form id="friend-add"><label for="friend-code">Код друга</label>
+<input id="friend-code" required pattern="[a-fA-F0-9]{16}" maxlength="16" autocomplete="off" spellcheck="false">
+<button type="submit">Добавить в друзья</button></form>
+<button type="button" id="friend-refresh">Обновить список</button>
+<p role="status" id="friend-note"></p><div id="contacts"></div></details>
 <details id="past" hidden><summary>История моих боёв</summary><div id="results"></div></details>
 <button id="leave"  hidden>Отменить ожидание</button><p><a id="return-game" href="/online/">Вернуться в игру</a></p></main>
 <script src="/js/hm-account-client.js"></script><script src="/js/hm-network-lobby.js"></script><script src="/js/hm-network-lobby-ui.js"></script></body></html>

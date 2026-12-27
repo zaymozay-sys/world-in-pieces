@@ -17,18 +17,24 @@ function createHandler({pool,identify,verifyWrite,services}){
   return reply(200,{items:rows});
  }
  if(u.pathname==='/api/analytics/matches'){
-  const {rows}=await pool.query(`SELECT r.ended,r.winner,r.friendly,a.campaign->>'name' AS first,b.campaign->>'name' AS second
+  const {rows}=await pool.query(`SELECT r.ended,r.winner,r.friendly,r.moves,r.reason,r.queue_ms,a.campaign->>'name' AS first,b.campaign->>'name' AS second
   FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON r.a=a.account_id
   LEFT JOIN hm_analytics.latest b ON r.b=b.account_id ORDER BY r.ended DESC LIMIT 100`);
   const {rows:daily}=await pool.query(`WITH days AS (
     SELECT (now() AT TIME ZONE 'Europe/Moscow')::date - i AS day FROM generate_series(0,6) AS i
    ), recent AS (
-    SELECT (ended AT TIME ZONE 'Europe/Moscow')::date AS day,a,b,winner,friendly
+    SELECT (ended AT TIME ZONE 'Europe/Moscow')::date AS day,a,b,winner,friendly,reason,moves,queue_ms
     FROM hm_arena.results WHERE ended >= ((SELECT min(day) FROM days)::timestamp AT TIME ZONE 'Europe/Moscow')
    ), participants AS (
     SELECT day,a FROM recent UNION SELECT day,b FROM recent
    )
    SELECT to_char(d.day,'YYYY-MM-DD') AS day, count(r.a)::int AS battles,
+    count(*) FILTER (WHERE reason='timeout-limit')::int AS timeouts,
+    count(*) FILTER (WHERE reason='invalid-limit')::int AS invalid,
+    round(avg(moves),1)::float AS avg_moves,
+    count(queue_ms)::int AS samples,
+    percentile_disc(0.5) WITHIN GROUP (ORDER BY queue_ms) AS median_ms,
+    percentile_disc(0.95) WITHIN GROUP (ORDER BY queue_ms) AS p95_ms,
     count(*) FILTER (WHERE friendly)::int AS invitations,
     count(*) FILTER (WHERE winner='draw')::int AS draws,
     (SELECT count(*)::int FROM participants p WHERE p.day=d.day) AS players

@@ -16,7 +16,7 @@ function harness(){
  const flush=()=>new Promise(r=>setImmediate(r));
  const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
  const click=cell=>{for(const k of ['pointerdown','pointerup'])listeners[k]({target:el('board'),cell,pointerId:1,stopImmediatePropagation(){}})};
- return {reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
+ return {fire:key=>listeners[key](),pending:()=>pending.length,reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
 }
 test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
 test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
@@ -90,4 +90,14 @@ test('arena counter uses the authoritative moves after gaps and a reload',async(
  const reopened=harness();await reopened.reply(7,{view:{...reopened.view(7),moves:2}});
  assert.equal(reopened.moves(),'2');
  const legacy=harness();await legacy.reply();assert.equal(legacy.moves(),'–');
+});
+test('offline locks input, repeated failures slow polling and online forces resync',async()=>{
+ const h=harness();await h.reply();
+ h.fire('offline');h.click(0);h.click(1);
+ assert.equal(h.commands.length,0);
+ h.fire('online');await h.reply();
+ h.poll();await h.reject();h.poll();await h.reject();
+ h.poll();assert.equal(h.pending(),0);
+ h.fire('online');await h.reply(2);
+ h.click(0);h.click(1);assert.equal(h.commands.length,1);
 });

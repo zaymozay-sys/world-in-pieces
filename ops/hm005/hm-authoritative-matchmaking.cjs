@@ -37,7 +37,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  }
  function waiting(actor){
   const invite=[...invites].find(([,i])=>i.actor===actor);
-  return queue.has(actor)?{state:'queued'}:invite?{state:'invited',code:invite[0],expiresAt:invite[1].expires}:{state:'idle'};
+  return queue.has(actor)?{state:'queued'}:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
  }
  function expire(room,now){
   const state=room.record.state;
@@ -94,7 +94,9 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const {rules,server}=candidate(async id=>profiles.get(id));
   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
-  rooms.set(matchId,{rules,server,record:friendly?{...record,friendly:true}:record});byAccount.set(a,matchId);byAccount.set(b,matchId);
+  const since=queue.get(a)?.since;
+  const metadata=friendly?{friendly:true}:Number.isSafeInteger(since)?{waitMs:Math.min(2147483647,Math.max(0,now-since))}:{};
+  rooms.set(matchId,{rules,server,record:{...record,...metadata}});byAccount.set(a,matchId);byAccount.set(b,matchId);
   removeWaiting(a);removeWaiting(b);return true;
  }
  async function dispatch(actor,route,input,debit){
@@ -162,11 +164,11 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    for(const [a,q] of queue){const delta=Math.abs(q.profile.level-p.level);if(a!==actor&&delta<dist){best=[a,q];dist=delta;}}
    if(best&&best[1].expires>clock()){const opponent=await profile(best[0]);
    if(!opponent||best[1].expires<=clock()||Math.abs(opponent.level-p.level)>5){
-    queue.delete(best[0]);removeWaiting(actor);queue.set(actor,{profile:{level:p.level},expires:clock()+20000});return ok({state:'queued'});
+    queue.delete(best[0]);removeWaiting(actor);queue.set(actor,{profile:{level:p.level},since:clock(),expires:clock()+20000});return ok({state:'queued'});
    }
    if(!await pair(best[0],actor,opponent,p,clock()))return fail(503,'capacity');return ok(describe(actor,clock()));}
    if(queue.size>=256)return fail(503,'capacity');
-   removeWaiting(actor);queue.set(actor,{profile:{level:p.level},expires:clock()+20000});return ok({state:'queued'});
+   removeWaiting(actor);queue.set(actor,{profile:{level:p.level},since:clock(),expires:clock()+20000});return ok({state:'queued'});
   }
   if(route==='POST /qa/hm/invite'){
    const previous=waiting(actor);if(previous.state==='invited')return ok(previous);
@@ -176,7 +178,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    invites.set(code,{actor,expires});return ok({state:'invited',code,expiresAt:expires});
   }
   if(route==='POST /qa/hm/accept'){
-   const i=invites.get(input.code);if(!i||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
+   const i=invites.get(input.code);if(!i||(i.target&&i.target!==actor)||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
    const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    const host=await profile(i.actor,true);if(!host)return fail(409,'no-trusted-profile');if(i.expires<=clock())return fail(409,'invalid-invite');
    // Private unrated invitations are independent of the public queue level band.
@@ -223,6 +225,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  }
  async function tick(){
   if(storage?.due&&!await storage.due(clock()))return;
+  if(storage?.advanceDue){
+   const now=clock();
+   return storage.advanceDue(now,record=>{
+    if(record.state.ruleId!==restored.rules.ruleId)throw Error('QA rule mismatch');
+    const room={...restored,record};expire(room,now);return room.record;
+   });
+  }
   return run(async()=>{
    const advance=()=>{const now=clock();clean(now);for(const room of rooms.values())expire(room,now);};
    if(!storage){advance();return;}

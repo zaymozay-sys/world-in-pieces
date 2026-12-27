@@ -112,6 +112,7 @@ const messages={idle:'Выберите способ подключения.',que
 const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node[key]!==value)node[key]=value;}
 function render(data){
+ if(el('friends'))el('friends').hidden=!heroReady;
  const pause=el('hm-break');
  if(pause)pause.hidden=!data.maintenance;
  for(const id of ['queue','invite','accept','rematch'])set(el(id),'disabled',!!data.maintenance);
@@ -137,7 +138,7 @@ function render(data){
  set(el('actions'),'hidden',state!=='idle'||!heroReady||!!blocked);
  set(el('accept'),'hidden',state!=='idle'||!heroReady||!!blocked||!/^[a-f0-9]{32}$/.test(code||''));
  set(el('leave'),'hidden',!['queued','invited','finished'].includes(state));
- set(el('linkbox'),'hidden',state!=='invited');
+ set(el('linkbox'),'hidden',state!=='invited'||!!data.direct);
  if(location.hash==='#history' && past && !past.hidden && !past.open){
   history.replaceState(null,'',location.pathname);
   past.open=true;
@@ -148,7 +149,8 @@ function render(data){
   el('invite').focus();
   el('status').textContent='Нажмите «Пригласить друга», чтобы создать ссылку для друга.';
  }
- if(state==='invited')set(el('link'),'value',api.invitationURL(data.code));
+ if(state==='invited'&&data.direct)set(el('status'),'textContent','Вызов отправлен другу. Ждём ответа…');
+ if(state==='invited'&&!data.direct)set(el('link'),'value',api.invitationURL(data.code));
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
@@ -171,6 +173,7 @@ async function run(fn,background=false){
  if(heroReady&&e.status!==401){set(el('status'),'textContent',errors[e.message]||'Восстанавливаем связь…');return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
+  if(el('friends')){el('friends').hidden=true;el('friends').open=false;el('contacts').replaceChildren();el('my-code').textContent='';}
   historyRead++;
   if(el('past')){el('past').hidden=true;el('past').open=false;el('results').replaceChildren();el('availability').hidden=true;}
   if(!challenge)restore();state='';currentMatch=null;expired=false;
@@ -181,6 +184,64 @@ async function run(fn,background=false){
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
  }finally{busy=false;while(deferred.length){const next=deferred.shift();if(next.state===state&&next.currentMatch===currentMatch){run(next.fn);break;}else{set(el('status'),'textContent','Состояние арены изменилось. При необходимости повторите действие.');}}}
+}
+// Poll only while the panel is open. Never render untrusted names as markup.
+const friends=el('friends');
+if(friends){
+ let loading=false,epoch=0,signature='';
+ const note=el('friend-note'),list=el('contacts');
+ const captions={request:'Заявка отправлена',accept:'Теперь вы друзья',remove:'Список обновлён',decline:'Вызов отклонён',challenge:'Вызов действует пять минут'};
+ const failures={'invalid-contact':'Проверьте код друга и обновите список.','contact-limit':'Достигнут лимит друзей и заявок.','already-waiting':'Сначала завершите поиск или отмените приглашение.'};
+ function draw(data){
+  el('my-code').textContent=data.code;
+  const next=JSON.stringify([data.friends,state,el('hm-break')?.hidden]);
+  if(signature===next)return;
+  signature=next;list.replaceChildren();
+  if(!data.friends.length)list.textContent='Список пока пуст. Обменяйтесь кодами с другом.';
+  for(const f of data.friends){
+   const row=document.createElement('section'),title=document.createElement('strong');
+   const label=f.state==='sent'?'заявка отправлена':f.state==='received'?'входящая заявка':f.online?'в сети':'не в сети';
+   title.textContent=(f.name||'Герой')+' · '+label;
+   row.append(title);
+   function button(text,fn,disabled=false){
+    const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;b.disabled=disabled;row.append(b);
+   }
+   const unavailable=state!=='idle'||!el('hm-break').hidden;
+   if(f.state==='received')button('Принять заявку',()=>refresh('accept',f.code));
+   if(f.invitation){
+    button('Принять вызов',()=>run(()=>api.accept(f.invitation)),unavailable);
+    button('Отклонить вызов',()=>refresh('decline',f.code));
+   }else if(f.state==='friend')button('Вызвать на бой',()=>refresh('challenge',f.code),unavailable);
+   button(f.state==='friend'?'Удалить из друзей':f.state==='sent'?'Отменить заявку':'Отклонить заявку',()=>{
+    if(f.state!=='friend'||confirm('Удалить друга и отменить взаимные вызовы?'))refresh('remove',f.code);
+   });
+   list.append(row);
+  }
+ }
+ async function refresh(action='list',target){
+  if(loading||!friends.open||friends.hidden||document.hidden)return;
+  const current=epoch;loading=true;
+  try{
+   const data=await api.social(action,target);
+   if(current!==epoch||friends.hidden)return;
+   draw(data);
+   if(action!=='list'){
+    note.textContent=captions[action];
+    if(action==='request')el('friend-code').value='';
+    if(action==='challenge'||action==='remove')run(api.status,true);
+   }
+  }catch(e){
+   if(current===epoch)note.textContent=failures[e.message]||errors[e.message]||'Не удалось обновить список друзей.';
+   if(e.status===401)run(api.status,true);
+  }finally{loading=false;}
+ }
+ friends.ontoggle=()=>{
+  epoch++;signature='';note.textContent='';list.replaceChildren();el('my-code').textContent='';
+  if(friends.open)refresh();
+ };
+ el('friend-add').onsubmit=e=>{e.preventDefault();refresh('request',el('friend-code').value.trim().toLowerCase());};
+ el('friend-refresh').onclick=()=>refresh();
+ setInterval(()=>refresh(),10000);
 }
 const past=el('past');
 if(past)past.ontoggle=async()=>{

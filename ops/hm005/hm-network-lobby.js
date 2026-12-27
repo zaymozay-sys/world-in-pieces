@@ -34,6 +34,7 @@
     return Object.freeze({
       status:()=>request('status'),
       hero:()=>request('hero'),
+      social:(action,code)=>request('hero',{social:{action,code}}),
       queue:()=>request('queue'),
       invite:()=>request('invite'),
       accept:code=>{if(!/^[a-f0-9]{32}$/.test(code))throw new Error('invalid-invite');return request('accept',{code});},

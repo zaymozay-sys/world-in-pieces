@@ -11,16 +11,20 @@ const read=p=>fs.readFileSync(p,'utf8');
  const schema=read('ops/hm005/schema.sql'),cloud=read('ops/database-v1.sh');
  await db.exec('CREATE ROLE hm_arena; CREATE SCHEMA cloud_v1;'+cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+schema.slice(schema.indexOf('CREATE SCHEMA hm_arena'),schema.indexOf('CREATE INDEX IF NOT EXISTS hm_arena_members_room')));
  await db.exec('BEGIN;'+read(root+'/arena-items.sql')+'COMMIT;');
+ await db.exec('CREATE VIEW hm_arena.cards AS SELECT account_id,payload AS campaign FROM cloud_v1.saves; CREATE VIEW hm_arena.online AS SELECT account_id FROM hm_arena.cards; CREATE TABLE hm_arena.results(match_id text PRIMARY KEY);');
+ await db.exec(read(root+'/arena-social.sql'));
  const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
  const payload={backpack:{scroll:2,scrollvenom:1,dust:2},elixirs:{bag:{'stones:1':2,'health:1':1,'defense:6':2}},coins:123};
  for(const id of ids)await db.query('SELECT cloud_v1.save($1,0,$2)',[id,JSON.stringify(payload)]);
  const latest=async id=>(await db.query('select * from cloud_v1.saves where account_id=$1 order by revision desc limit 1',[id])).rows[0];
- await db.exec('GRANT USAGE ON SCHEMA hm_arena TO hm_arena; GRANT SELECT,UPDATE,INSERT,DELETE ON ALL TABLES IN SCHEMA hm_arena TO hm_arena');
- let fault=false;
+ await db.exec('GRANT USAGE ON SCHEMA hm_arena TO hm_arena; GRANT SELECT,UPDATE,INSERT,DELETE ON hm_arena.rooms,hm_arena.members,hm_arena.lobby TO hm_arena; GRANT SELECT ON hm_arena.cards TO hm_arena');
+ let fault=false,locked=0;
  const client={release(){},async query(q,v){
   if(q.startsWith('UPDATE hm_arena.rooms')&&fault)throw Error('injected failure');
   if(q==='BEGIN'){await db.exec('BEGIN; SET LOCAL ROLE hm_arena');return {}}
-  const r=await db.query(q,v);return {...r,rowCount:r.affectedRows};
+  const r=await db.query(q,v);
+  if(q.includes('FROM hm_arena.rooms')&&q.includes('FOR UPDATE'))locked+=r.rows.length;
+  return {...r,rowCount:r.affectedRows};
  }};
  const storage=await openArenaStore({query:async(q,v)=>q.includes('current_database')?{rows:[{db:'wip_hm',role:'hm_arena'}]}:db.query(q,v),connect:async()=>client});
  let now=1000;
@@ -36,18 +40,44 @@ const read=p=>fs.readFileSync(p,'utf8');
  assert.equal(past.body.items[0].opponent.name,'Opponent');
  assert.equal(past.body.totals.wins,1);
  assert.equal((await req(1,'history')).body.items.length,0);
+ const {social}=require(root+'/core/tools/hm-authoritative-social.cjs');
+ const contact=(i,action,code,paused)=>social({connect:async()=>client},ids[i],{action,code},paused);
+ const ca=(await contact(0,'list')).body.code,cb=(await contact(1,'list')).body.code;
+ assert.equal((await contact(0,'request',cb)).body.friends[0].online,false);
+ assert.notEqual((await contact(0,'accept',cb)).status,200);
+ assert.notEqual((await contact(0,'challenge',cb)).status,200);
+ assert.equal((await contact(1,'accept',ca)).body.friends[0].online,true);
+ assert.equal((await contact(0,'challenge',cb,true)).status,503);
+ const challenge=async()=>{
+  assert.equal((await contact(0,'challenge',cb)).status,200);
+  const status=(await req(0,'status')).body;
+  assert.ok(status.direct&&!status.code);
+  const token=(await contact(1,'list')).body.friends[0].invitation;
+  assert.ok(token);return token;
+ };
+ const token=await challenge();
+ ids.push('33333333-3333-4333-8333-333333333333');
+ assert.equal((await req(2,'accept',{code:token})).body.reason,'invalid-invite');
+ ids.pop();
+ await contact(1,'remove',ca);
+ assert.equal((await req(1,'accept',{code:token})).body.reason,'invalid-invite');
+ await contact(1,'request',ca);await contact(0,'accept',cb);
+ await challenge();await contact(1,'decline',ca);
+ assert.equal((await req(0,'status')).body.state,'idle');
  let start;
  if(process.env.CHROMIUM){
   const invite=(await req(0,'invite')).body;
   assert.equal(invite.state,'invited');
   assert.equal((await req(0,"status")).body.code,invite.code);
-  start=(await req(1,'accept',{code:invite.code})).body.view;
+  await req(0,'leave');
+  start=(await req(1,'accept',{code:await challenge()})).body.view;
  }else{
  assert.equal((await req(0,'queue')).body.state,'queued');
  assert.equal((await req(0,"status")).body.state,"queued");
  assert.equal((await storage.readWaiting(ids[0],now+21000)).state,"idle");
  assert.equal(await storage.due(now),false);
  assert.equal(await storage.due(now+21000),true);
+ now+=1234;
  start=(await req(1,'queue')).body.view;
  }
  const i=start.you===start.turn?1:0,other=1-i;
@@ -123,9 +153,16 @@ const read=p=>fs.readFileSync(p,'utf8');
  assert.equal((await latest(ids[i])).revision,4);
  assert.equal((await req(i,'status')).body.view.revision,2);
  assert.equal(await storage.due(now),false);
+ await db.query(`INSERT INTO hm_arena.rooms(id,record)
+  SELECT 'load-'||i,jsonb_set(jsonb_set(record,'{matchId}',to_jsonb('load-'||i)),'{state,clock,deadlineMs}',to_jsonb($1::bigint))
+  FROM hm_arena.rooms CROSS JOIN generate_series(1,24) i`,[start.deadlineMs+60000]);
+ locked=0;
  now=start.deadlineMs+1;
  assert.equal(await storage.due(now),true);
  await match.tick();
+ assert.equal(locked,1);
+ assert.equal((await db.query("SELECT record FROM hm_arena.rooms WHERE id=$1",[start.matchId])).rows[0].record.waitMs,1234);
+ await db.query("DELETE FROM hm_arena.rooms WHERE id LIKE 'load-%'");
  assert.equal((await req(other,'status')).body.view.revision,3);
  const turn=(await req(other,'status')).body.view;
  assert.equal(turn.turn,turn.you);

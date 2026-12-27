@@ -50,6 +50,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.directory = str(dist if path.startswith('/online/') else project)
         return super().do_GET()
 
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/qa/hm/hero' and 'social' in body:
+            return self.reply({'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
+        return self.reply({})
+
     def do_PUT(self):
         content = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         fixture['save'] = {'revision':content['expected']+1, 'profile':content['profile']}
@@ -153,8 +159,16 @@ with sync_playwright() as pw:
     expect(page.locator('#results')).to_contain_text('Побед: 1')
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
+    page.set_viewport_size({'width':320,'height':568})
+    page.locator('#friends summary').click()
+    expect(page.locator('#my-code')).to_have_text('b'*16)
+    challenge = page.get_by_role('button',name='Вызвать на бой')
+    expect(challenge).to_be_disabled()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     server.paused = False
     expect(page.locator('#queue')).to_be_enabled(timeout=9000)
     expect(page.locator('#hm-break')).to_be_hidden()
+    page.locator('#friend-refresh').click()
+    expect(challenge).to_be_enabled()
     print('Arena building, history, maintenance and recovery OK')
     browser.close()

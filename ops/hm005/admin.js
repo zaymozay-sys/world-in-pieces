@@ -90,7 +90,13 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  if(d.daily)node.append(el('h3','Завершённые бои за 7 дней · МСК'),
   table(['Дата','Уникальные игроки','Всего боёв','Подбор','По приглашению','Ничьи','Боёв на игрока'],
     d.daily.map(x=>[x.day,x.players,x.battles,x.battles-x.invitations,x.invitations,x.draws,x.players?fmt(2*x.battles/x.players):'—'])));
- node.append(el('h3','Последние 100 сетевых боёв'),table(['Завершён','Режим','Первый игрок','Второй игрок','Результат'],d.items.map(x=>[dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил'])));
+ const sec=ms=>ms==null?'—':fmt(ms/1000);
+ const causes={hp:'Здоровье','timeout-limit':'Пропуски хода','invalid-limit':'Недопустимые ходы'};
+ if(d.daily)node.append(el('h3','Качество сетевых боёв'),
+  el('p','Ожидание первого игрока до подбора по завершённым боям. Прочерк означает, что данных нет.'),
+  table(['Дата','Бои с замером','Медиана, с','95-й процентиль, с','Среднее число обменов','Лимит пропусков','Лимит ошибок'],
+   d.daily.map(x=>[x.day,x.samples,sec(x.median_ms),sec(x.p95_ms),fmt(x.avg_moves),x.timeouts,x.invalid])));
+ node.append(el('h3','Последние 100 сетевых боёв'),table(['Завершён','Режим','Первый игрок','Второй игрок','Результат','Причина','Обмены','Ожидание, с'],d.items.map(x=>[dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил',Object.hasOwn(causes,x.reason)?causes[x.reason]:'—',fmt(x.moves),sec(x.queue_ms)])));
  if(!d.items.length)node.append(el('p','Завершённых боёв пока нет.'));
  }else if(tab==='players'){title='Игроки ХМ';node=playersView(await api('players'+(cursor?'?after='+encodeURIComponent(cursor):'')))}else if(tab==='characters'){const d=await api('characters?limit=50'+(cursor?'&after='+encodeURIComponent(cursor):'')+filterQuery());title='Персонажи';node=roster(d)}else{const d=await api('balance?'+q);title='Баланс PvP';node=balanceView(d)}if(g!==generation)return;showDashboard();$('sectionTitle').textContent=title;$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g!==generation)return;if(e.status===403)showLogin();$('status').textContent=e.status===403?'Войдите в систему':e.message}finally{if(g===generation)opening=false}}
 const rememberLabel=el('label'),rememberBox=el('input');
