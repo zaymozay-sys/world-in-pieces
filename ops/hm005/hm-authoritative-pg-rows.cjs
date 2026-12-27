@@ -84,6 +84,15 @@ async function openArenaStore(pool){
   return transaction((c,finished)=>global(c,fn,finished));
  }
  // MVCC snapshot of one active room, without locks or the lobby transaction.
+ async function readWaiting(actor,now){
+  // Membership may have changed after readActive. Fall back to a transaction if matched.
+  const {rows:[row]}=await pool.query(`SELECT waiting->'queue' AS queue,waiting->'invites' AS invites
+   FROM hm_arena.lobby WHERE id=1 AND NOT EXISTS(SELECT 1 FROM hm_arena.members WHERE actor=$1)`,[actor]);
+  if(!row)return null;
+  if(row.queue.some(([a,q])=>a===actor&&q.expires>now))return {state:'queued'};
+  const invite=row.invites.find(([,q])=>q.actor===actor&&q.expires>now);
+  return invite?{state:'invited',code:invite[0],expiresAt:invite[1].expires}:{state:'idle'};
+ }
  async function readActive(actor){
   const {rows:[row]}=await pool.query(`SELECT r.record FROM hm_arena.members m
    JOIN hm_arena.rooms r ON r.id=m.room WHERE m.actor=$1`,[actor]);
@@ -99,7 +108,7 @@ async function openArenaStore(pool){
     WHERE (entry#>>'{1,expires}')::bigint <= $1) AS due`,[now]);
   return r.due;
  }
- const store=Object.freeze({transact,arenaItems:true,readActive,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ const store=Object.freeze({transact,arenaItems:true,readActive,readWaiting,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

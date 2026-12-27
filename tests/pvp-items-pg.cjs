@@ -27,13 +27,17 @@ const read=p=>fs.readFileSync(p,'utf8');
  const match=createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[Number(t[0])],clock:()=>now,
  loadTrustedProfile:async id=>{const r={payload,revision:1};return {level:10,faction:'human',gear:{},inventory:arenaInventory(r.payload,r.revision)}}});
  const req=(i,path,body={})=>match.request({method:path==='status'?'GET':'POST',path:'/qa/hm/'+path,headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+String(i).repeat(64)},raw:JSON.stringify(body)});
+ assert.equal((await req(0,"status")).body.state,"idle");
  let start;
  if(process.env.CHROMIUM){
   const invite=(await req(0,'invite')).body;
   assert.equal(invite.state,'invited');
+  assert.equal((await req(0,"status")).body.code,invite.code);
   start=(await req(1,'accept',{code:invite.code})).body.view;
  }else{
  assert.equal((await req(0,'queue')).body.state,'queued');
+ assert.equal((await req(0,"status")).body.state,"queued");
+ assert.equal((await storage.readWaiting(ids[0],now+21000)).state,"idle");
  assert.equal(await storage.due(now),false);
  assert.equal(await storage.due(now+21000),true);
  start=(await req(1,'queue')).body.view;

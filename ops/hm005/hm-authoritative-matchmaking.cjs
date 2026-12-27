@@ -200,6 +200,10 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');
    if(route==='GET /qa/hm/status'&&storage?.readActive){
     const record=await storage.readActive(actor);
+    if(!record&&storage.readWaiting){
+     const status=await storage.readWaiting(actor,clock());
+     if(status)return ok(status);
+    }
     if(record&&!record.state.result&&clock()<record.state.clock.deadlineMs){
      const view=restored.server.view(record,actor);
      if(view)return ok({state:'matched',mode:'qa-unrated',view});
