@@ -50,12 +50,15 @@ async function loadUi(rel, options = {}) {
     'login', 'rematch', 'email', 'code', 'pin', 'send', 'reset', 'signout',
     'hero-create', 'hero-summary', 'return-game', 'consent-row', 'consent-version',
     'consent', 'status', 'actions', 'accept', 'queue', 'invite', 'linkbox',
-    'link', 'leave', 'resume', 'copy'
+    'link', 'leave', 'resume', 'copy', 'availability', 'past', 'results'
   ]) {
     const element = makeElement(id);
     element.hidden = initiallyHidden.has(id);
     elements.set(id, element);
   }
+  elements.get('results').rows=[];
+  elements.get('results').replaceChildren=()=>{elements.get('results').rows=[];};
+  elements.get('results').append=row=>elements.get('results').rows.push(row.textContent);
   const listeners = { document: {}, window: {} };
   const calls = {
     hero: 0, status: 0, accept: [], request: [], verify: [],
@@ -71,6 +74,7 @@ async function loadUi(rel, options = {}) {
   const sessionStorage = storage(options.sessionInit);
   const document = {
     hidden: false,
+    createElement: makeElement,
     getElementById: id => elements.get(id) || null,
     querySelectorAll: sel => sel === 'button' ? [...elements.values()] : [],
     addEventListener(type, fn) { listeners.document[type] = fn; }
@@ -278,7 +282,7 @@ test('Stage 2 UI source guards, sync gating and production builder/installer con
   }
   assert.ok(read('js/hm-network-lobby-ui.js').includes('form.hidden=heroReady;'));
   assert.ok(read('ops/hm005/hm-network-lobby-ui.js').includes('form.hidden=true;'));
-  assert.ok(read('ops/hm005/package.cjs').includes('?hm311'));
+  assert.ok(read('ops/hm005/package.cjs').includes('?hm312'));
   assert.ok(read('ops/hm005/package.py').includes('package.cjs'));
   const install = read('ops/hm005/install.sh');
   for (const needle of ['id="return-game"', 'hm-arena-auth-pending-v1', 'hm007-invite', 'hm-network-lobby-ui.js?hm307fix1', 'campaign.js?hm307fix1', 'web /online/hm-network-lobby-ui.js | cmp - online/hm-network-lobby-ui.js']) {
@@ -308,3 +312,35 @@ test('production lobby displays cloud hero but requires trusted arena profile',a
  assert.equal(h.location.pathname,'/online/arena.html');
  assert.equal(h.calls.replaced,'/online/battle.html#hm-arena');
  });
+
+test('production lobby explains the exact hero failure and does not blame equipment',async()=>{
+ const rel='ops/hm005/hm-network-lobby-ui.js';
+ for(const [blocked,detail,expected] of [
+  ['profile-invalid','identity','имя или народ'],
+  ['profile-invalid','experience','опыт'],
+  ['profile-invalid','inventory','инвентарь'],
+  ['campaign-busy','campaign-marker','Завершите бой в кампании']
+ ]){
+  const h=await loadUi(rel,{hero:async()=>({character:{profile:{name:'Лес'}},blocked,detail})});
+  assert.equal(h.el('actions').hidden,true);
+  assert.equal(h.el('availability').hidden,false);
+  assert.ok(h.el('availability').textContent.includes(expected));
+  assert.doesNotMatch(h.el('availability').textContent,/Проверьте экипировку/);
+ }
+ const h=await loadUi(rel,{hero:async()=>({character:null}),fetch:async()=>({ok:true,json:async()=>({account:'a',save:null})})});
+ assert.equal(h.el('availability').hidden,true);
+ assert.match(h.el('status').textContent,/ещё нет сохранённого героя/);
+});
+
+test('arena history displays new names and reasons; older entries still display',async()=>{
+ const h=await loadUi('ops/hm005/hm-network-lobby-ui.js',{api:{history:async()=>({
+  totals:{wins:1,losses:1,draws:0},items:[
+   {endedAt:1,result:'win',opponent:{name:'Арктур',level:4},reason:'timeout-limit'},
+   {endedAt:2,result:'loss',opponent:{level:5}}
+  ]
+ })}});
+ h.el('past').open=true;
+ await h.el('past').ontoggle();
+ assert.match(h.el('results').rows[0],/Арктур \(ур\. 4\) · Лимит пропусков хода/);
+ assert.match(h.el('results').rows[1],/Соперник \(ур\. 5\)$/);
+});

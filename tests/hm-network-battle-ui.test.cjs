@@ -16,7 +16,7 @@ function harness(){
  const flush=()=>new Promise(r=>setImmediate(r));
  const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
  const click=cell=>{for(const k of ['pointerdown','pointerup'])listeners[k]({target:el('board'),cell,pointerId:1,stopImmediatePropagation(){}})};
- return {reply,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
+ return {reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
 }
 test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
 test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
@@ -80,4 +80,14 @@ test('HM core emits the original spell identifier for every faction and cast',()
    assert.ok(publicEffects(state,r.state,r.events).events.some(e=>e.kind==='spell'&&e.spell===spell),spell);
   }
  }
+});
+
+test('arena counter uses the authoritative moves after gaps and a reload',async()=>{
+ const h=harness();
+ await h.reply(1,{view:{...h.view(1),moves:0}});assert.equal(h.moves(),'0');
+ h.poll();await h.reply(6,{view:{...h.view(6),moves:2}});assert.equal(h.moves(),'2');
+ h.poll();await h.reply(7,{view:{...h.view(7),moves:2}});assert.equal(h.moves(),'2');
+ const reopened=harness();await reopened.reply(7,{view:{...reopened.view(7),moves:2}});
+ assert.equal(reopened.moves(),'2');
+ const legacy=harness();await legacy.reply();assert.equal(legacy.moves(),'–');
 });

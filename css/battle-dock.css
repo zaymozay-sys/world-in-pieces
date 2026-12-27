@@ -268,9 +268,7 @@ body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) :is(#board, #pe
   body.ui-columns.phone.mode-battle .coach .coach-act button { padding-block: 5px; min-height: 0; }
 }
 
-/* Early game: only the spells the hero has already opened are shown (no padlocks), and the bag column
-   appears once the hero owns any ammo, elixir or consumable. */
-body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .spellbar button.magic.locked { display: none; }
+/* On phones, keep the full spell grid; show the bag only when it has items. */
 body.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools .tool-col:has(> :is(#bagbar, #pet-bagbar)):not(:has(.bagitem:not([data-state="empty"]))) { display: none; }
 
 /* Pet plaques row (hero + pet battle): touch-sized controls. */
@@ -668,8 +666,8 @@ body.phone.mode-battle .pq-row .pq-take { display: none; }
   body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .tools > .tool-col:has(> :is(#bagbar, #pet-bagbar)) { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 }
 
-/* 2.4.2: имя бойца — в одну строку (шрифт подгоняет js/boot.js); справа место под кнопку «i» */
-body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name .fname { display: block !important; -webkit-line-clamp: none; white-space: nowrap !important; overflow-wrap: normal !important; overflow: hidden; text-overflow: clip; box-sizing: border-box; padding-right: calc(14px * var(--u, 1)); }
+/* Две строки вместо скрытого обрезания имени; оставляем место под кнопку «i». */
+body.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .fighter .name .fname { box-sizing: border-box; padding-right: min(12px, calc(12px * var(--u, 1))); }
 
 /* 2.4.6: окна 5:4–16:10 шириной до 1500 px (1024×768 и т. п.): боковая панель бойца уже, рамка поля заходит на её край —
    портрет делаем меньше, чтобы три счётчика камней помещались целиком и не уходили под рамку */

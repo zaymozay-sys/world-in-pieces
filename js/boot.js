@@ -312,7 +312,7 @@ window.dispatchEvent(new Event('wip-game-ready'));
 // 2.0.9: имя бойца обрезано — полное имя в подсказке и по нажатию
 document.addEventListener('click', (e) => {
   const n = e.target.closest && e.target.closest('.fighter .fname');
-  if (!n || n.scrollWidth <= n.clientWidth) return;
+  if (!n || (n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)) return;
   n.title = n.textContent;
   let t = document.getElementById('name-pop');
   if (!t) { t = document.createElement('div'); t.id = 'name-pop'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -382,6 +382,7 @@ document.addEventListener('pointerdown', (e) => {
     if (busy) return; busy = true;
     try {
       for (const n of document.querySelectorAll('.fighter .fname')) {
+        if (document.body.matches('.bt-gold.ui-columns.phone.mode-battle')) continue; // размер подбирает fitFighterNames
         n.style.fontSize = '';
         if (!n.clientWidth) continue;
         let fs = parseFloat(getComputedStyle(n).fontSize) || 13;

@@ -49,7 +49,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  function summary(record){
   const s=record.state;if(!s.result)return null;
   return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,
-   fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction}]))};
+   fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction,name:s.fighters[side].name}]))};
  }
  function archive(record){
   if(history.has(record.matchId))return;

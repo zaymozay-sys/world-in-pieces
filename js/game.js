@@ -629,6 +629,21 @@ function buildSpellbar() {
   spellbarEl.addEventListener('click', (e) => {
     const b = e.target.closest('button.magic');
     if (!b || b.disabled) return;
+    if (b.getAttribute('aria-disabled') === 'true') {
+      if (document.getElementById('campaign-spell-description')) return;
+      const details = document.createElement('dialog'), close = document.createElement('button');
+      details.id = 'campaign-spell-description';
+      details.className = 'tide-picker';
+      details.textContent = b.getAttribute('aria-label');
+      close.type = 'button'; close.textContent = _t("Закрыть");
+      close.onclick = () => details.close();
+      details.onclose = () => details.remove();
+      details.append(document.createElement('br'), close);
+      document.body.append(details);
+      details.style.cssText = 'inset:0;margin:auto;height:fit-content';
+      details.showModal();
+      return;
+    }
     const k = b.dataset.kind;
     if (b.classList.contains('new-spell') && Profile.data.spellSeen) { Profile.data.spellSeen[k] = true; Profile.save(); b.classList.remove('new-spell'); }
     if (k === 'faction') useFactionAbility();
@@ -1088,13 +1103,15 @@ function renderMagic() {
     const cost = magicCostOf('left', kind);
     const needLvl = Balance.spellUnlock[kind];
     const unlocked = Hero.isSpellUnlocked(kind, liveLevel()) || (typeof TUT === 'function' && TUT());
-    btn.hidden = !!(unlocked && !spellOpen(kind));
-    const locked = needLvl && !unlocked;
+    const catalog = host.main && !LIVE;
+    const locked = !!(needLvl && !unlocked), unequipped = catalog && unlocked && !spellOpen(kind);
+    btn.hidden = !catalog && unlocked && !spellOpen(kind);
     const tip = kind === 'tide' && fighters.left.prepUsed?.tide ? _t("Прилив снова доступен после хода противника.")
       : LIVE && kind === 'tide' ? _t("Один случайный цвет меняется на другой, кроме обсидиана. Бонус линии до ×2. Первые 24 маны полностью, дальше половина. До 40 за все каскады. Один раз до передачи хода.")
       : LIVE && kind === 'sacrifice' ? _t("Тратит ход и 15% текущего здоровья. Следующий обычный удар наносит тройной урон; вместе с Кулаком ярости — ×4.")
       : LIVE && kind === 'fury' ? _t("Тратит ход. Следующий обычный удар наносит двойной урон; вместе с Жертвой — ×4. Требует господства цвета фракции по номиналам.") : MAGICS[kind].tip;
     btn.title = locked ? _t("{0} — откроется на {1}-м цвете", [MAGICS[kind].name, Math.ceil(needLvl / 10)])
+      : unequipped ? _t("{0} — не выбрано. Добавьте в набор магии вне боя.", [MAGICS[kind].name])
       : state ? `${MAGICS[kind].name} — ${state}` : _t("{0}: {1} (по {2} каждого вида)", [MAGICS[kind].name, tip, _nn(cost, 'камень', 'камня', 'камней')]);
     if (kind==='strike' && !locked) btn.title += '\n' + _t("Урон сейчас: {0}",[Combat.strikeDamage(fighters.left)]);
     if (kind === 'fury' && !locked && grid && grid[0]) {
@@ -1103,11 +1120,13 @@ function renderMagic() {
     }
     if (!locked && !Combat.preparedSpellAvailable(f, kind)) btn.title += _t("\nЗаклинание уже действует, использовано в этом ходу или Жертва оставит вас без здоровья");
     btn.innerHTML = spellIconHtml(kind, (PET ? 'pbar-' : 'bar-') + kind);   // цифры цены на значке убраны: цена — в подсказке, а доступность видна по яркости значка
-    btn.classList.toggle('locked', !!locked);
+    btn.classList.toggle('locked', locked || unequipped);
     btn.classList.toggle('new-spell', !!(needLvl && !locked && Profile.data.spellSeen && !Profile.data.spellSeen[kind]));
-    btn.disabled = spellDisabled(kind, on, ready);
+    const infoOnly = catalog && (locked || unequipped);
+    btn.disabled = !infoOnly && spellDisabled(kind, on, ready);
+    if (infoOnly) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
     // 1.6.4 (WIP-10): явное состояние кнопки — «закрыто по уровню / не хватает камней / ждите / готово / выбрано» (CSS по data-state) и подпись для скринридера
-    btn.dataset.state = locked ? 'locked' : on ? 'on' : (!btn.disabled && ready) ? 'ready' : !ready ? 'need' : 'wait';
+    btn.dataset.state = locked || unequipped ? 'locked' : on ? 'on' : (!btn.disabled && ready) ? 'ready' : !ready ? 'need' : 'wait';
     btn.setAttribute('aria-label', btn.title.split('\n')[0]); btn.setAttribute('aria-pressed', String(!!on));
   }
   renderFactionButton();
@@ -4906,7 +4925,7 @@ function fitFighterNames() {
     if (nameFitKey.get(el) === key) continue;
     const over = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     el.style.removeProperty('font-size'); el.style.removeProperty('-webkit-line-clamp'); el.style.setProperty('overflow-wrap', 'normal', 'important');   // слово целиком, без разрыва посередине
-    const u = parseFloat(document.body.style.getPropertyValue('--u')) || 1;   // масштаб горизонтальной раскладки
+    const u = matchMedia('(orientation: portrait)').matches ? 1 : (parseFloat(document.body.style.getPropertyValue('--u')) || 1);   // масштаб только для горизонтальной раскладки
     let fs = parseFloat(getComputedStyle(el).fontSize) || 13;
     const base = fs, step = 0.5 * u;
     for (let i = 0; i < 16 && fs > 10 * u && over(); i++) { fs -= step; el.style.fontSize = fs + 'px'; }   // сначала две строки, шрифт не меньше 10px
@@ -5064,7 +5083,7 @@ boardEl.addEventListener('pointerleave', () => { if (aiming) hideCross(); });
 // 1.5.5: горячие клавиши боя (по коду клавиши — работают и в русской раскладке): H — подсказка, I — сумка, B — бестиарий, 1–9 и 0 — заклинания по порядку.
 if (host.main) document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (!document.body.classList.contains('mode-battle') || document.querySelector('.modal, .overlay')) return;
+  if (!document.body.classList.contains('mode-battle') || document.querySelector('.modal, .overlay, dialog[open]')) return;
   const c = e.code, press = (id) => { const b = $(id); if (b && !b.disabled) { e.preventDefault(); b.click(); } };
   if (c === 'KeyH') return document.body.classList.contains('no-hint') ? undefined : press('hint');
   if (c === 'KeyI') return press('gear');

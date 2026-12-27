@@ -123,6 +123,7 @@ function createProtocol(rules){
     const side=sideOf(record,actor);if(!side||record.state?.ruleId!==rules.ruleId)return null;
     const s=record.state,hidden=new Set(side==='left'?s.veiled||[]:[]);
     return {v:PROTOCOL,matchId:record.matchId,ruleId:s.ruleId,you:side,revision:s.revision,turn:s.turn,
+      moves:integer(s.moves,0,Number.MAX_SAFE_INTEGER)?s.moves:null,
       board:{typ:s.board.typ.map((v,i)=>hidden.has(i)?null:v),val:s.board.val.map((v,i)=>hidden.has(i)?null:v),...(tactical?{runes:s.board.typ.map((_,i)=>{const r=s.board.runes?.[i];return !r||hidden.has(i)?null:{owner:r.owner,...safeNumbers(r,['amount','turns','resonanceTotal'])};})}:{})},veiled:[...hidden],
       lockCol:side==='left'?s.lockCol??null:null,deadlineMs:s.clock?.deadlineMs??null,
       fighters:{left:viewFighter(s.fighters.left,side==='left',tactical),right:viewFighter(s.fighters.right,side==='right',tactical)},

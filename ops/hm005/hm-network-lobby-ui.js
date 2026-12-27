@@ -7,7 +7,7 @@ let code=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(/^[a-f0-9]{32}$/.test(code||'')){try{sessionStorage.setItem(inviteKey,code)}catch{}}
 const returnLink=el('return-game');
 let blocked=null,historyRead=0;
-let missingMessage='';
+let missingMessage='',availabilityAdvice='';
 const login=el('login'),again=el('rematch');
 let currentMatch=null,expired=false;
 let heroReady=false,challenge=null,consentVersion=null;
@@ -67,9 +67,19 @@ signout.onclick=async()=>{
  }finally{busy=false;}
 };
 const form=el('hero-create');
+function arenaProfileAdvice(reason,detail){
+ if(reason==='campaign-busy')return 'Завершите бой в кампании и вернитесь на арену.';
+ if(reason==='profile-invalid'){
+  const fields={identity:'имя или народ',experience:'опыт',inventory:'инвентарь'};
+  const field=Object.hasOwn(fields,detail)?fields[detail]:'';
+  return (field?'Не удалось прочитать '+field+' героя. ':'Не удалось собрать боевой профиль из данных героя. ')+'Откройте героя в кампании и вернитесь на арену. Сохранение не изменено.';
+ }
+ return 'Откройте сохранённую игру и затем снова зайдите на арену. Сохранение не изменено.';
+}
 async function refreshHero(){
  const data=await api.hero();
  blocked=data.blocked||null;
+ availabilityAdvice=arenaProfileAdvice(blocked,data.detail);
  const past=el('past');
  if(past)past.hidden=false;
  remember(null);
@@ -84,7 +94,7 @@ async function refreshHero(){
   const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
   const payload=await cloud.json();
-  if(payload.save===null){missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
+  if(payload.save===null){availabilityAdvice='';missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
   else if(payload.account&&payload.save?.revision>0&&payload.save.profile?.name&&payload.save.profile.faction&&Array.isArray(payload.save.profile.items)){
    // Display only. The match server independently loads both cards for the signed-in accounts.
    name=payload.save.profile.name;missingMessage='Сохранение найдено, но серверный профиль арены пока недоступен.';
@@ -117,8 +127,8 @@ function render(data){
  if(statusMessage!==lastStatusMessage){set(el('status'),'textContent',statusMessage);lastStatusMessage=statusMessage;}
  const notice=el('availability');
  if(notice){
-  set(notice,'hidden',!unavailable);
-  if(unavailable)set(notice,'textContent',blocked==='campaign-busy'?'Завершите бой в кампании и вернитесь на арену.':'Не удалось собрать бойца. Проверьте экипировку в кампании. Сохранение не изменено.');
+  set(notice,'hidden',!unavailable||!availabilityAdvice);
+  if(unavailable)set(notice,'textContent',availabilityAdvice);
  }
  set(el('actions'),'hidden',state!=='idle'||!heroReady||!!blocked);
  set(el('accept'),'hidden',state!=='idle'||!heroReady||!!blocked||!/^[a-f0-9]{32}$/.test(code||''));
@@ -170,7 +180,12 @@ if(past)past.ontoggle=async()=>{
   out.textContent='Побед: '+totals.wins+' · Поражений: '+totals.losses+' · Ничьих: '+totals.draws;
   for(const item of items){
    const row=document.createElement('p');
-   row.textContent=new Date(item.endedAt).toLocaleString('ru-RU')+' · '+({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result]+' · Соперник ур. '+item.opponent.level;
+   const opponent=item.opponent;
+   const name=typeof opponent?.name==='string'&&opponent.name.trim()||'Соперник';
+   const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
+   const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
+   const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
+   row.textContent=[new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason].filter(Boolean).join(' · ');
    out.append(row);
   }
  }catch{if(seq===historyRead)out.textContent='История временно недоступна.'}

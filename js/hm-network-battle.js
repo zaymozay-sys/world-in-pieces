@@ -170,6 +170,11 @@ function startHMArena(){
  function paint(v,animate){
   const previous=view;highlight(null);
   view=v;first=aim=down=null;noticeRevision=null;
+  const moves=el('moves');
+  if(moves){
+   moves.textContent=Number.isSafeInteger(v.moves)&&v.moves>=0?String(v.moves):'–';
+   moves.title='Обмены камней обоих игроков, включая штрафные';
+  }
   b.busy=true;b.turnSide=side(v.turn);
   board.classList.toggle('enemy-turn',v.turn!==v.you||!!v.result);
   const rebuild=!previous||animate&&v.effects?.events?.some(e=>e.changes?.length)||JSON.stringify(previous.board)!==JSON.stringify(v.board);
