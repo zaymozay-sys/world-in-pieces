@@ -99,19 +99,29 @@ async function openArenaStore(pool){
     LEFT JOIN hm_arena.rooms r ON r.id=m.room WHERE l.id=1`,[actor]);
   return row;
  }
- async function readWaiting(actor,now){
-  // Membership may have changed after readActive. Fall back to a transaction if matched.
-  const {rows:[row]}=await pool.query(`SELECT waiting->'queue' AS queue,waiting->'invites' AS invites
-   FROM hm_arena.lobby WHERE id=1 AND NOT EXISTS(SELECT 1 FROM hm_arena.members WHERE actor=$1)`,[actor]);
-  if(!row)return null;
-  if(row.queue.some(([a,q])=>a===actor&&q.expires>now))return {state:'queued'};
-  const invite=row.invites.find(([,q])=>q.actor===actor&&q.expires>now);
-  return invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
- }
- async function readActive(actor){
-  const {rows:[row]}=await pool.query(`SELECT r.record FROM hm_arena.members m
-   JOIN hm_arena.rooms r ON r.id=m.room WHERE m.actor=$1`,[actor]);
-  return row?.record;
+ // One MVCC snapshot for the player's room, rematch eligibility and waiting state.
+ // Only look inside the lobby for unbound players. Never return other players' codes.
+ async function readStatus(actor,now){
+  const {rows:[row]}=await pool.query(`SELECT r.record,
+    CASE WHEN r.record#>>'{state,result}' IS NOT NULL THEN
+      ARRAY(SELECT actor FROM hm_arena.members WHERE room=r.id)
+    END AS participants,
+    CASE WHEN m.room IS NULL THEN (
+      SELECT jsonb_build_object(
+        'queued',EXISTS(SELECT FROM jsonb_array_elements(waiting->'queue') q
+          WHERE q->>0=$1 AND (q#>>'{1,expires}')::bigint>$2),
+        'invite',(SELECT i FROM jsonb_array_elements(waiting->'invites') i
+          WHERE i#>>'{1,actor}'=$1 AND (i#>>'{1,expires}')::bigint>$2 LIMIT 1))
+      FROM hm_arena.lobby WHERE id=1)
+    END AS waiting
+   FROM (VALUES ($1::text)) AS player(id)
+   LEFT JOIN hm_arena.members m ON m.actor=player.id
+   LEFT JOIN hm_arena.rooms r ON r.id=m.room`,[actor,now]);
+  if(row.record)return {record:row.record,participants:row.participants};
+  if(!row.waiting)throw Error('Missing arena lobby or room');
+  const {queued,invite}=row.waiting;
+  if(queued)return {status:{state:'queued'}};
+  return {status:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'}};
  }
  // Avoid taking every room lock on a timer tick that has no work.
  async function due(now){
@@ -148,7 +158,7 @@ async function openArenaStore(pool){
   const {rows}=await pool.query("SELECT match_id,lpad(battle_no::text,12,'0') AS number FROM hm_arena.results WHERE match_id=ANY($1::text[])",[ids]);
   return new Map(rows.map(r=>[r.match_id,r.number]));
  }
- const store=Object.freeze({numbers,transact,advanceDue,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ const store=Object.freeze({numbers,transact,advanceDue,arenaItems:true,readStatus,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

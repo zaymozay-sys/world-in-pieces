@@ -101,3 +101,16 @@ test('offline locks input, repeated failures slow polling and online forces resy
  h.fire('online');await h.reply(2);
  h.click(0);h.click(1);assert.equal(h.commands.length,1);
 });
+test('a late poll cannot unlock controls after disconnect',async()=>{
+ const h=harness();await h.reply();h.poll();h.fire('offline');await h.reply(2);
+ h.poll();h.click(0);h.click(1);
+ assert.equal(h.pending(),0);assert.equal(h.commands.length,0);assert.match(h.text(),/Нет сети/);
+ h.fire('online');await h.reply(2);
+ h.click(0);h.click(1);assert.equal(h.commands.length,1);
+});
+test('online during an old poll schedules exactly one fresh sync',async()=>{
+ const h=harness();await h.reply();h.poll();h.fire('offline');h.fire('online');
+ await h.reject();assert.equal(h.pending(),1);
+ await h.reply(2);assert.equal(h.pending(),0);
+ h.click(0);h.click(1);assert.equal(h.commands.length,1);
+});

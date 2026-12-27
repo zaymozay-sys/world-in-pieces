@@ -41,7 +41,29 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   const r=await workers[i%4].request({path:'/qa/hm/'+path,method:['status','history'].includes(path)?'GET':'POST',headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+i.toString(16).padStart(2,'0').padEnd(64,'0')},raw:JSON.stringify(body)});
   assert.equal(r.status,200,JSON.stringify(r.body).slice(0,150));return r.body;
  };
+ let queries=0,locks=0;
+ pool.on('connect',instrument);
+ function instrument(c){
+  if(c.counted)return;
+  c.counted=true;
+  const query=c.query;
+  c.query=function(sql,...args){
+   queries++;
+   if(/FOR UPDATE/i.test(sql))locks++;
+   return query.call(this,sql,...args);
+  };
+ }
+ pool.on('acquire',instrument);
+ async function measure(state){
+  queries=locks=0;
+  const start=performance.now();
+  await Promise.all(ids.map(async(_,i)=>assert.equal((await req(i)).state,state)));
+  console.log(state,ids.length,'requests',queries,'queries',locks,'locking statements',Math.round(performance.now()-start),'ms');
+  assert.equal(queries,ids.length);assert.equal(locks,0);
+ }
+ await measure('idle');
  await Promise.all(ids.map((_,i)=>req(i,'queue')));
+ await measure('matched');
  const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
  const times=[];
  for(let j=0;j<10;j++)await Promise.all(ids.map(async(_,i)=>{
@@ -55,6 +77,16 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
  const {rows}=await db.query('SELECT * FROM hm_arena.results');
  assert.equal(rows.length,n);assert.equal(new Set(rows.map(x=>x.battle_no)).size,n);
+ await measure('finished');
+ const matchId=(await req(0)).view.matchId;
+ const peer=ids.indexOf(Object.values(rooms.rows.find(r=>r.id===matchId).record.players).find(id=>id!==ids[0]));
+ await req(0,'rematch',{matchId});
+ assert.equal((await req(0)).rematch.mine,true);
+ assert.equal((await req(peer)).rematch.opponent,true);
+ now+=61000;
+ assert.equal((await req(peer)).rematch,null);
+ await req(peer,'leave');
+ assert.equal((await req(0)).rematchAvailable,false);
  const number=(await req(0,'history')).items[0].number;
  assert.match(number,/^\d{12}$/);
  const analytics=new Pool({database:'wip_hm',user:'hm_analytics_app'});

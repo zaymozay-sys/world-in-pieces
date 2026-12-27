@@ -74,7 +74,7 @@ const read=p=>fs.readFileSync(p,'utf8');
  }else{
  assert.equal((await req(0,'queue')).body.state,'queued');
  assert.equal((await req(0,"status")).body.state,"queued");
- assert.equal((await storage.readWaiting(ids[0],now+21000)).state,"idle");
+ assert.equal((await storage.readStatus(ids[0],now+21000)).status.state,"idle");
  assert.equal(await storage.due(now),false);
  assert.equal(await storage.due(now+21000),true);
  now+=1234;

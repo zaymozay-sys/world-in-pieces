@@ -75,10 +75,14 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const room=roomFor(actor);
   if(!room)return waiting(actor);
   expire(room,now);
+  return describeRoom(room,actor,now,id=>byAccount.get(id)===room.record.matchId);
+ }
+ function describeRoom(room,actor,now,isMember){
   const view=room.server.view(room.record,actor);
+  if(!view)throw Error('Invalid room view');
   const other=room.record.players[view.you==='left'?'right':'left'];
   const offer=room.record.rematch;
-  const available=!!view.result&&byAccount.get(other)===room.record.matchId;
+  const available=!!view.result&&isMember(other);
   const rematch=available&&offer&&offer.expires>now?{mine:offer.actor===actor,opponent:offer.actor===other,expiresAt:offer.expires}:null;
   return {state:view.result?'finished':'matched',mode:'qa-unrated',view,...(view.result?{rematchAvailable:available,rematch}:{})};
  }
@@ -220,17 +224,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
      }
     // Only a due turn requires the authoritative expiry transaction.
    }
-   if(route==='GET /qa/hm/status'&&storage?.readActive){
-    const record=await storage.readActive(actor);
-    if(!record&&storage.readWaiting){
-     const status=await storage.readWaiting(actor,clock());
-     if(status)return ok(status);
-    }
-    if(record&&!record.state.result&&clock()<record.state.clock.deadlineMs){
-     const view=restored.server.view(record,actor);
-     if(view)return ok({state:'matched',mode:'qa-unrated',view});
-    }
-    // Expiry and rematch changes must still take the transactional path.
+   if(route==='GET /qa/hm/status'&&storage?.readStatus){
+    const {record,participants,status}=await storage.readStatus(actor,clock());
+    if(status)return ok(status);
+    const now=clock();
+    if(record.state.result||now<record.state.clock.deadlineMs)
+     return ok(describeRoom({...restored,record},actor,now,id=>participants.includes(id)));
+    // Expired turns still require the authoritative transaction.
    }
    return await run(async()=>{if(!storage)return dispatch(actor,route,input);
     return storage.transact(async (saved,debit)=>{restore(saved);const response=await dispatch(actor,route,input,debit);return {response,snapshot:snapshot()};},{actor,route});});
