@@ -90,14 +90,31 @@ async function main(){
    }
    if(!['game','lobby','battle'].includes(body?.zone))return reply(400,{reason:'zone'});
    await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
+   if(body.zone==='game'){
+    const {rows:[r]}=await reads.query(`SELECT count(*)::int AS pending FROM hm_arena.lobby l,
+     jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
+    return reply(200,r);
+   }
    return reply(200,{ok:true});
   }
   return reply(200,heroResponse(await load(id)));
  }
- const server=createHTTP(withMaintenance(match),{origin,heroHandler});
+ const guarded=withMaintenance(match),started=new Date();
+ let requests=0,failures=0,tickErrors=0,latency=0;
+ const server=createHTTP({...guarded,async tick(){
+  try{await guarded.tick();}catch(e){tickErrors++;throw e;}
+ }},{origin,heroHandler});
+ server.on('request',(_req,res)=>{
+  const t=Date.now();
+  res.once('finish',()=>{requests++;if(res.statusCode>=500)failures++;latency=Date.now()-t;});
+ });
+ const monitor=setInterval(()=>reads.query(`INSERT INTO hm_arena.health VALUES(true,now(),$1,$2,$3,$4,$5,$6)
+  ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6`,
+  [started,requests,failures,tickErrors,pool.waitingCount+reads.waitingCount,latency]).catch(()=>console.error('HM health write failed')),15000);
+ monitor.unref();
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
- process.once('SIGTERM',()=>{clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
+ process.once('SIGTERM',()=>{clearInterval(monitor);clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
 module.exports={withMaintenance,finish,card,inspectCard,heroResponse};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

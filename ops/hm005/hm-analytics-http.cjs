@@ -16,8 +16,19 @@ function createHandler({pool,identify,verifyWrite,services}){
   LEFT JOIN hm_analytics.characters c ON c.account_id=o.account_id::text ORDER BY o.seen DESC`);
   return reply(200,{items:rows});
  }
+ if(u.pathname==='/api/analytics/battle'){
+  const n=q.get('number');
+  if(!/^[0-9]{12}$/.test(n))return reply(400,{error:'number'});
+  const {rows:[battle]}=await pool.query(`SELECT r.ended,r.reason,r.moves,r.winner,r.friendly,
+    a.campaign->>'name' AS first,b.campaign->>'name' AS second,
+    (SELECT jsonb_agg(jsonb_build_object('rev',s.rev,'at',s.at,'detail',s.detail) ORDER BY s.rev)
+     FROM hm_arena.steps s WHERE s.match_id=r.match_id) AS steps
+   FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON a.account_id=r.a
+    LEFT JOIN hm_analytics.latest b ON b.account_id=r.b WHERE r.battle_no=$1`,[n]);
+  return reply(200,{battle:battle||null});
+ }
  if(u.pathname==='/api/analytics/matches'){
-  const {rows}=await pool.query(`SELECT r.ended,r.winner,r.friendly,r.moves,r.reason,r.queue_ms,a.campaign->>'name' AS first,b.campaign->>'name' AS second
+  const {rows}=await pool.query(`SELECT lpad(r.battle_no::text,12,'0') AS number,r.ended,r.winner,r.friendly,r.moves,r.reason,r.queue_ms,a.campaign->>'name' AS first,b.campaign->>'name' AS second
   FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON r.a=a.account_id
   LEFT JOIN hm_analytics.latest b ON r.b=b.account_id ORDER BY r.ended DESC LIMIT 100`);
   const {rows:daily}=await pool.query(`WITH days AS (
@@ -39,7 +50,8 @@ function createHandler({pool,identify,verifyWrite,services}){
     count(*) FILTER (WHERE winner='draw')::int AS draws,
     (SELECT count(*)::int FROM participants p WHERE p.day=d.day) AS players
    FROM days d LEFT JOIN recent r ON r.day=d.day GROUP BY d.day ORDER BY d.day DESC`);
-  return reply(200,{items:rows,daily});
+  const {rows:[health]}=await pool.query("SELECT *,seen>now()-interval '45 seconds' AS fresh FROM hm_arena.health");
+  return reply(200,{items:rows,daily,health});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

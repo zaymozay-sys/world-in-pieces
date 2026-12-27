@@ -24,9 +24,14 @@
 <form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Найти противника</button><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
 <div id="linkbox" hidden><label for="link">Ссылка для друга</label><input id="link" readonly><button id="copy">Копировать ссылку</button></div>
 <p id="availability" hidden></p>
-<details id="friends" hidden><summary>Друзья и вызовы</summary>
+<details id="leaders" hidden><summary>Рейтинг Арены</summary>
+<p>Топ-50 с версии 3.1.4. Победа даёт 3 очка, ничья 1, поражение 0. Только автоматический подбор.</p>
+<ol id="ranking" style="overflow-wrap:anywhere"></ol></details>
+<details id="friends"  hidden><summary>Друзья и вызовы</summary>
 <p>Мой код <code id="my-code"></code></p>
 <p>Друзья видят, когда вы в сети. Вызов действует 5 минут.</p>
+<label>Ссылка для приглашения<input id="ref-link" readonly></label>
+<p id="gift-info"></p><button type="button" hidden id="gift">Получить подарок</button>
 <form id="friend-add"><label for="friend-code">Код друга</label>
 <input id="friend-code" required pattern="[a-fA-F0-9]{16}" maxlength="16" autocomplete="off" spellcheck="false">
 <button type="submit">Добавить в друзья</button></form>

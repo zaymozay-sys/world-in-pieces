@@ -87,9 +87,17 @@ async function read(){
  if(!Number.isSafeInteger(save.revision)||save.revision<1||!Array.isArray(save.profile?.items)||!save.profile.faction)throw Error();
  return {version:save.revision,data:save.profile};
 }
+function returnForGift(){
+ try{
+  if(sessionStorage.getItem('hm-new-referral')==='1'&&window.hmCanLeave?.()&&navigator.onLine){
+   sessionStorage.removeItem('hm-new-referral');
+   if(sessionStorage.getItem('hm-referral'))location.replace(arena+'#friends');
+  }
+ }catch{}
+}
 function committed(rev){
  status(pending?'Сохранение выполняется':'Прогресс сохранён');version=rev;active=null;requestBody=null;dirty=!!pending;persist();
- badge.textContent=dirty?'Сохранение…':'Сохранено';return drain();
+ badge.textContent=dirty?'Сохранение…':'Сохранено';returnForGift();return drain();
 }
 async function drain(){
  if(halted||active||!pending)return;
@@ -136,7 +144,7 @@ window.hmCanLeave=()=>started&&!inBattle&&!halted&&!dirty&&!active&&!pending&&!!
 window.hmEnterArena=action=>{
  if(!window.hmCanLeave()||!navigator.onLine)return alert(window.hmProgressStatus||'Дождитесь сохранения героя.');
  let invite;try{invite=sessionStorage.getItem('hm007-invite')}catch{}
- location.href=arena+(action==='history'?'#history':/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:action==='invite'?'#invite-friend':'');
+ location.href=arena+(action==='friends'?'#friends':action==='history'?'#history':/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:action==='invite'?'#invite-friend':'');
 };
 try{
  let save;
@@ -220,7 +228,7 @@ try{
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('online',refresh);
- window.addEventListener('wip-game-ready',()=>{started=true;
+ window.addEventListener('wip-game-ready',()=>{started=true;returnForGift();
  const online=document.getElementById('mm-online');
  if(online)online.hidden=false;
  const sync=document.getElementById('mm-sync');

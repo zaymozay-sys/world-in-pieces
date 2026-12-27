@@ -9,15 +9,15 @@ const read=p=>fs.readFileSync(p,'utf8');
 (async()=>{
  const db=new PGlite();
  const schema=read('ops/hm005/schema.sql'),cloud=read('ops/database-v1.sh');
- await db.exec('CREATE ROLE hm_arena; CREATE SCHEMA cloud_v1;'+cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+schema.slice(schema.indexOf('CREATE SCHEMA hm_arena'),schema.indexOf('CREATE INDEX IF NOT EXISTS hm_arena_members_room')));
+ await db.exec('CREATE ROLE hm_analytics_app; CREATE ROLE hm_arena; CREATE SCHEMA cloud_v1;'+cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+schema.slice(schema.indexOf('CREATE SCHEMA hm_arena'),schema.indexOf('CREATE INDEX IF NOT EXISTS hm_arena_members_room')));
  await db.exec('BEGIN;'+read(root+'/arena-items.sql')+'COMMIT;');
- await db.exec('CREATE VIEW hm_arena.cards AS SELECT account_id,payload AS campaign FROM cloud_v1.saves; CREATE VIEW hm_arena.online AS SELECT account_id FROM hm_arena.cards; CREATE TABLE hm_arena.results(match_id text PRIMARY KEY);');
+ await db.exec('CREATE VIEW hm_arena.cards AS SELECT account_id,payload AS campaign FROM cloud_v1.saves; CREATE VIEW hm_arena.online AS SELECT account_id FROM hm_arena.cards; CREATE TABLE hm_arena.results(match_id text PRIMARY KEY,a uuid,b uuid,winner text,friendly boolean);');
  await db.exec(read(root+'/arena-social.sql'));
  const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
  const payload={backpack:{scroll:2,scrollvenom:1,dust:2},elixirs:{bag:{'stones:1':2,'health:1':1,'defense:6':2}},coins:123};
  for(const id of ids)await db.query('SELECT cloud_v1.save($1,0,$2)',[id,JSON.stringify(payload)]);
  const latest=async id=>(await db.query('select * from cloud_v1.saves where account_id=$1 order by revision desc limit 1',[id])).rows[0];
- await db.exec('GRANT USAGE ON SCHEMA hm_arena TO hm_arena; GRANT SELECT,UPDATE,INSERT,DELETE ON hm_arena.rooms,hm_arena.members,hm_arena.lobby TO hm_arena; GRANT SELECT ON hm_arena.cards TO hm_arena');
+ await db.exec('GRANT USAGE ON SCHEMA hm_arena TO hm_arena; GRANT SELECT,UPDATE,INSERT,DELETE ON hm_arena.rooms,hm_arena.members,hm_arena.lobby TO hm_arena; GRANT SELECT ON hm_arena.cards,hm_arena.results TO hm_arena');
  let fault=false,locked=0;
  const client={release(){},async query(q,v){
   if(q.startsWith('UPDATE hm_arena.rooms')&&fault)throw Error('injected failure');

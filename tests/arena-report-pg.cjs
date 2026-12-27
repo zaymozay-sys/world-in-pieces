@@ -5,13 +5,13 @@ const {createHandler}=require('../ops/hm005/hm-analytics-http.cjs');
 (async()=>{
  const db=new PGlite();
  try {
-  await db.exec(`CREATE SCHEMA hm_arena; CREATE SCHEMA hm_analytics;
+  await db.exec(`CREATE SCHEMA hm_arena; CREATE SCHEMA hm_analytics; CREATE TABLE hm_arena.health(seen timestamptz);
    CREATE TABLE hm_arena.results(a int,b int,ended timestamptz,winner text,friendly boolean);
    CREATE TABLE hm_analytics.latest(account_id int,campaign jsonb);
    INSERT INTO hm_arena.results VALUES
    (1,2,now(),'left',false),(2,1,now(),'draw',true),(2,3,now(),'right',false),
    (1,2,now()-interval '10 days','right',false);`);
-  await db.exec("ALTER TABLE hm_arena.results ADD reason text, ADD moves int, ADD queue_ms int; UPDATE hm_arena.results SET moves=12,queue_ms=2500,reason='timeout-limit' WHERE a=1 AND ended>now()-interval '1 hour'");
+  await db.exec("ALTER TABLE hm_arena.results ADD battle_no bigint, ADD reason text, ADD moves int, ADD queue_ms int; UPDATE hm_arena.results SET moves=12,queue_ms=2500,reason='timeout-limit' WHERE a=1 AND ended>now()-interval '1 hour'");
   let allowed=false;
   const api=createHandler({pool:db,services:{},identify:async()=>({canReadAnalytics:allowed})});
   const request=()=>api({method:'GET',path:'/api/analytics/matches'});

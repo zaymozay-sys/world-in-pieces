@@ -87,6 +87,21 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  title='Арена · сетевые бои';
  const d=await api('matches');
  node=el('div');
+ const h=d.health;
+ node.append(el('h3','Состояние сервера Арены'),el('p',!h?'Нет данных':(h.fresh?'На связи':'Данные устарели')+' · обновлено '+dateMSK(h.seen)+' · с запуска '+dateMSK(h.started)),
+  ...(h?[table(['Запросы','Ошибки 5xx','Ошибки таймера','Ожидают БД','Последний ответ, мс'],[[h.requests,h.failures,h.tick_errors,h.waiting,h.latency]])]:[]));
+ const search=el('form'),number=el('input'),log=el('div');
+ number.required=true;number.pattern='[0-9]{12}';number.inputMode='numeric';number.placeholder='12 цифр номера боя';
+ search.append(number,el('button','Найти бой'));node.append(search,log);
+ search.onsubmit=async e=>{
+  e.preventDefault();log.textContent='Поиск…';
+  try{
+   const {battle:b}=await api('battle?number='+encodeURIComponent(number.value));
+   if(!b){log.textContent='Бой не найден.';return;}
+   log.replaceChildren(el('p',dateMSK(b.ended)+' · '+b.first+' / '+b.second+' · '+b.winner+' · '+b.reason),
+    table(['Шаг','Время','Сторона','Действие','Здоровье'],(b.steps||[]).map(s=>[s.rev,dateMSK(s.at),s.detail.side,JSON.stringify(s.detail.action),s.detail.left+' / '+s.detail.right])));
+  }catch{log.textContent='Журнал недоступен.';}
+ };
  if(d.daily)node.append(el('h3','Завершённые бои за 7 дней · МСК'),
   table(['Дата','Уникальные игроки','Всего боёв','Подбор','По приглашению','Ничьи','Боёв на игрока'],
     d.daily.map(x=>[x.day,x.players,x.battles,x.battles-x.invitations,x.invitations,x.draws,x.players?fmt(2*x.battles/x.players):'—'])));
@@ -96,7 +111,7 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
   el('p','Ожидание первого игрока до подбора по завершённым боям. Прочерк означает, что данных нет.'),
   table(['Дата','Бои с замером','Медиана, с','95-й процентиль, с','Среднее число обменов','Лимит пропусков','Лимит ошибок'],
    d.daily.map(x=>[x.day,x.samples,sec(x.median_ms),sec(x.p95_ms),fmt(x.avg_moves),x.timeouts,x.invalid])));
- node.append(el('h3','Последние 100 сетевых боёв'),table(['Завершён','Режим','Первый игрок','Второй игрок','Результат','Причина','Обмены','Ожидание, с'],d.items.map(x=>[dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил',Object.hasOwn(causes,x.reason)?causes[x.reason]:'—',fmt(x.moves),sec(x.queue_ms)])));
+ node.append(el('h3','Последние 100 сетевых боёв'),table(['№ боя','Завершён','Режим','Первый игрок','Второй игрок','Результат','Причина','Обмены','Ожидание, с'],d.items.map(x=>[x.number||"—",dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил',Object.hasOwn(causes,x.reason)?causes[x.reason]:'—',fmt(x.moves),sec(x.queue_ms)])));
  if(!d.items.length)node.append(el('p','Завершённых боёв пока нет.'));
  }else if(tab==='players'){title='Игроки ХМ';node=playersView(await api('players'+(cursor?'?after='+encodeURIComponent(cursor):'')))}else if(tab==='characters'){const d=await api('characters?limit=50'+(cursor?'&after='+encodeURIComponent(cursor):'')+filterQuery());title='Персонажи';node=roster(d)}else{const d=await api('balance?'+q);title='Баланс PvP';node=balanceView(d)}if(g!==generation)return;showDashboard();$('sectionTitle').textContent=title;$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g!==generation)return;if(e.status===403)showLogin();$('status').textContent=e.status===403?'Войдите в систему':e.message}finally{if(g===generation)opening=false}}
 const rememberLabel=el('label'),rememberBox=el('input');

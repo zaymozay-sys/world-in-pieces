@@ -2,6 +2,12 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+let referral=new URLSearchParams(location.hash.slice(1)).get('ref');
+try{
+ if(/^[a-f0-9]{16}$/.test(referral||''))sessionStorage.setItem('hm-referral',referral);
+ else referral=sessionStorage.getItem('hm-referral');
+}catch{}
+let showFriends=location.hash==='#friends'||!!referral;
 const inviteKey='hm007-invite';
 let code=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(/^[a-f0-9]{32}$/.test(code||'')){try{sessionStorage.setItem(inviteKey,code)}catch{}}
@@ -94,7 +100,10 @@ async function refreshHero(){
   const cloud=await fetch('/api/v1/save',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!cloud.ok)throw Object.assign(Error('cloud-unavailable'),{status:cloud.status});
   const payload=await cloud.json();
-  if(payload.save===null){availabilityAdvice='';missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';set(returnLink,'textContent','Открыть игру и создать героя');}
+  if(payload.save===null){
+   if(referral)try{sessionStorage.setItem('hm-new-referral','1');}catch{}
+   availabilityAdvice='';missingMessage='У этого аккаунта ещё нет сохранённого героя. Откройте игру и создайте персонажа.';if(referral)missingMessage+=' После создания героя вернём вас на Арену за подарком.';
+   set(returnLink,'textContent','Открыть игру и создать героя');}
   else if(payload.account&&payload.save?.revision>0&&payload.save.profile?.name&&payload.save.profile.faction&&Array.isArray(payload.save.profile.items)){
    // Display only. The match server independently loads both cards for the signed-in accounts.
    name=payload.save.profile.name;missingMessage='Сохранение найдено, но серверный профиль арены пока недоступен.';
@@ -112,7 +121,15 @@ const messages={idle:'Выберите способ подключения.',que
 const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node[key]!==value)node[key]=value;}
 function render(data){
- if(el('friends'))el('friends').hidden=!heroReady;
+ if(el('leaders'))el('leaders').hidden=!heroReady;
+ if(el('friends')){
+  el('friends').hidden=!heroReady;
+  if(heroReady&&showFriends){
+   showFriends=false;el('friends').open=true;
+   el('friends').scrollIntoView?.({block:'nearest'});
+   if(location.hash==='#friends')history.replaceState(null,'',location.pathname);
+  }
+ }
  const pause=el('hm-break');
  if(pause)pause.hidden=!data.maintenance;
  for(const id of ['queue','invite','accept','rematch'])set(el(id),'disabled',!!data.maintenance);
@@ -173,7 +190,8 @@ async function run(fn,background=false){
  if(heroReady&&e.status!==401){set(el('status'),'textContent',errors[e.message]||'Восстанавливаем связь…');return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
-  if(el('friends')){el('friends').hidden=true;el('friends').open=false;el('contacts').replaceChildren();el('my-code').textContent='';}
+  if(el('leaders')){el('leaders').hidden=true;el('leaders').open=false;}
+  if(el('friends')){el('ref-link').value='';el('friends').hidden=true;el('friends').open=false;el('contacts').replaceChildren();el('my-code').textContent='';}
   historyRead++;
   if(el('past')){el('past').hidden=true;el('past').open=false;el('results').replaceChildren();el('availability').hidden=true;}
   if(!challenge)restore();state='';currentMatch=null;expired=false;
@@ -186,14 +204,47 @@ async function run(fn,background=false){
  }finally{busy=false;while(deferred.length){const next=deferred.shift();if(next.state===state&&next.currentMatch===currentMatch){run(next.fn);break;}else{set(el('status'),'textContent','Состояние арены изменилось. При необходимости повторите действие.');}}}
 }
 // Poll only while the panel is open. Never render untrusted names as markup.
+const leaders=el('leaders');
+if(leaders)leaders.ontoggle=async()=>{
+ if(!leaders.open)return;
+ const list=el('ranking');list.textContent='Загрузка…';
+ try{
+  const data=await api.social('leaders');
+  list.replaceChildren();
+  if(!data.leaders.length)list.textContent='Пока нет завершённых боёв.';
+  for(const p of data.leaders){
+   const row=document.createElement('li');
+   row.textContent=(p.name||'Герой')+(p.me?' (вы)':'')+' · '+p.score+' очк. · побед '+p.wins+' из '+p.played;
+   list.append(row);
+  }
+ }catch{list.textContent='Рейтинг временно недоступен.';}
+};
 const friends=el('friends');
 if(friends){
- let loading=false,epoch=0,signature='';
+ let loading=false,epoch=0,signature='',claiming=false,attempted=false;
  const note=el('friend-note'),list=el('contacts');
  const captions={request:'Заявка отправлена',accept:'Теперь вы друзья',remove:'Список обновлён',decline:'Вызов отклонён',challenge:'Вызов действует пять минут'};
  const failures={'invalid-contact':'Проверьте код друга и обновите список.','contact-limit':'Достигнут лимит друзей и заявок.','already-waiting':'Сначала завершите поиск или отмените приглашение.'};
  function draw(data){
   el('my-code').textContent=data.code;
+  el('ref-link').value=location.origin+location.pathname+'#ref='+data.code;
+  el('gift-info').textContent=data.gift===10000?'Приглашённый получает 1 золотой один раз на аккаунт.':data.gift?'Награда за переход по ссылке в медных монетах — '+data.gift+'.':'';
+  const ref=referral;
+  const gift=el('gift');
+  gift.hidden=!data.gift||ref===data.code||!(/^[a-f0-9]{16}$/).test(ref||'');
+  gift.disabled=claiming||state!=='idle'||!el('hm-break').hidden;
+  gift.onclick=async()=>{
+   if(claiming||gift.disabled||gift.hidden)return;
+   claiming=attempted=gift.disabled=true;
+   try{
+    const {coins}=await api.social('claim',ref);
+    note.textContent=coins===10000?'Вы получили 1 золотой! Вернитесь на карту.':coins?'Зачислено медных монет — '+coins+'. Вернитесь на карту.':'Подарок недоступен или уже получен.';
+    referral=null;
+    try{sessionStorage.removeItem('hm-referral');}catch{}
+    history.replaceState(null,'',location.pathname);gift.hidden=true;
+   }catch{gift.disabled=false;note.textContent='Не удалось проверить подарок.';}finally{claiming=false;}
+  };
+  if(!attempted&&!gift.hidden&&!gift.disabled)gift.onclick();
   const next=JSON.stringify([data.friends,state,el('hm-break')?.hidden]);
   if(signature===next)return;
   signature=next;list.replaceChildren();
@@ -260,7 +311,7 @@ if(past)past.ontoggle=async()=>{
    const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
-   row.textContent=[new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason].filter(Boolean).join(' · ');
+   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason].filter(Boolean).join(' · ');
    out.append(row);
   }
  }catch{if(seq===historyRead)out.textContent='История временно недоступна.'}

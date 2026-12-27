@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "В Арене появились друзья, личные вызовы и таблица лидеров.": "The Arena now has friends, private challenges and a leaderboard.",
+  "Номер завершённого сетевого боя доступен в истории.": "Completed online battles now have a number in your history.",
   "Ищите сетевые бои в здании Арены на карте.": "Find online battles in the Arena building on the map.",
   "Светлый контур выделяет героев и существ на карте.": "Light outlines make heroes and creatures easier to spot.",
   "Настройки интерфейса можно сбросить без потери героя.": "Reset your interface settings without losing your hero.",

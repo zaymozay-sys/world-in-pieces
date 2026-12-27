@@ -4,6 +4,23 @@ const error=(reason,status=409)=>({status,body:{reason}});
 const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
+ if(action==='leaders'){
+  const {rows}=await pool.query(`WITH games AS (
+   SELECT side.id,CASE WHEN winner=side.key THEN 3 WHEN winner='draw' THEN 1 ELSE 0 END points
+   FROM hm_arena.results CROSS JOIN LATERAL (VALUES(a,'left'),(b,'right')) side(id,key)
+   WHERE NOT friendly AND battle_no IS NOT NULL
+  ), top_players AS (
+   SELECT id,sum(points)::int score,count(*)::int played,count(*) FILTER(WHERE points=3)::int wins
+   FROM games GROUP BY id ORDER BY score DESC,wins DESC,played,id LIMIT 50
+  ) SELECT left(campaign->>'name',40) AS name,score,played,wins,id=$1 AS me
+    FROM top_players JOIN hm_arena.cards ON account_id=id ORDER BY score DESC,wins DESC,played,id`,[actor]);
+  return {status:200,body:{leaders:rows}};
+ }
+ if(action==='claim'&&typeof code==='string'&&/^[a-f0-9]{16}$/.test(code)){
+  if(paused)return error('maintenance',503);
+  const {rows:[gift]}=await pool.query('SELECT hm_arena.claim($1,$2) AS coins',[actor,code]);
+  return {status:200,body:gift};
+ }
  if(!['list','request','accept','remove','challenge','decline'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
  if(action==='challenge'&&paused)return error('maintenance',503);
@@ -71,6 +88,7 @@ async function perform(c,actor,action,code){
   JOIN hm_arena.contacts t ON t.account_id::text=entry#>>'{1,actor}'
   WHERE l.id=1 AND entry#>>'{1,target}'=$1 AND (entry#>>'{1,expires}')::bigint>$2`,[actor,Date.now()]);
  for(const f of friends)if(f.state==='friend')f.invitation=inbox.find(i=>i.code===f.code)?.invitation;
- return {status:200,body:{code:me.code,friends}};
+ const {rows:[gift]}=await c.query('SELECT coins FROM hm_arena.gift WHERE singleton');
+ return {status:200,body:{code:me.code,friends,gift:gift.coins}};
 }
 module.exports={social};

@@ -31,6 +31,12 @@ async function openArenaStore(pool){
   if(eq(row.record,record))return;
   const x=await c.query('UPDATE hm_arena.rooms SET record=$1::jsonb,revision=revision+1 WHERE id=$2 AND revision=$3',[JSON.stringify(record),row.id,row.revision]);
   if(x.rowCount!==1)throw Error('Room CAS conflict');
+  const s=record.state;
+  if(s.revision!==row.record.state.revision){
+   const action=record.lastAction?.rev===s.revision?record.lastAction:{kind:'timeout'};
+   const detail={side:row.record.state.turn,action,left:s.fighters.left.hp,right:s.fighters.right.hp,result:s.result};
+   await c.query('INSERT INTO hm_arena.steps(match_id,rev,detail) VALUES($1,$2,$3)',[row.id,s.revision,JSON.stringify(detail)]);
+  }
  }
  // Runs under the existing room lock and commits only with its new revision.
  const debit=c=>async(actor,match,revision,key,expected)=>{
@@ -138,7 +144,11 @@ async function openArenaStore(pool){
    }
   });
  }
- const store=Object.freeze({transact,advanceDue,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ async function numbers(ids){
+  const {rows}=await pool.query("SELECT match_id,lpad(battle_no::text,12,'0') AS number FROM hm_arena.results WHERE match_id=ANY($1::text[])",[ids]);
+  return new Map(rows.map(r=>[r.match_id,r.number]));
+ }
+ const store=Object.freeze({numbers,transact,advanceDue,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

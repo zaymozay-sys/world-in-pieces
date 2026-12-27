@@ -1,0 +1,68 @@
+// Isolated, disposable PostgreSQL cluster. Requires an empty cluster with no wip_hm database.
+'use strict';
+const {Pool}=require('pg'),fs=require('fs'),assert=require('assert/strict'),{randomUUID}=require('crypto');
+const root=require('path').resolve(process.argv[2]),read=p=>fs.readFileSync(p,'utf8');
+const {openArenaStore}=require(root+'/core/tools/hm-authoritative-pg-rows.cjs');
+const {createMatchmakingQA}=require(root+'/core/tools/hm-authoritative-matchmaking.cjs');
+const {arenaInventory}=require(root+'/core/tools/hm-authoritative-card.cjs');
+const {social}=require(root+'/core/tools/hm-authoritative-social.cjs');
+const {createHandler}=require('../ops/hm005/hm-analytics-http.cjs');
+assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
+(async()=>{
+ const setup=new Pool({database:'postgres',user:'postgres'});
+ await setup.query('CREATE DATABASE wip_hm');await setup.end();
+ const db=new Pool({database:'wip_hm',user:'postgres'});
+ const cloud=read('ops/database-v1.sh');
+ await db.query('CREATE ROLE hm_arena LOGIN; CREATE ROLE hm_analytics_app LOGIN; CREATE SCHEMA cloud_v1;'+
+ cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+
+ `CREATE SCHEMA hm_analytics;
+ CREATE VIEW hm_analytics.latest AS SELECT DISTINCT ON(account_id) account_id,revision,payload campaign FROM cloud_v1.saves ORDER BY account_id,revision DESC;
+ CREATE TABLE hm_analytics.players(account_id uuid primary key);
+ CREATE TABLE hm_analytics.characters(account_id text primary key,character_id uuid default gen_random_uuid());
+ CREATE TABLE hm_analytics.live_accounts(account_id text primary key);
+ CREATE TABLE hm_analytics.events(event_id uuid,character_id uuid,kind text,source text,game_version text,data jsonb);
+ GRANT USAGE ON SCHEMA hm_analytics TO hm_analytics_app; GRANT SELECT ON hm_analytics.latest TO hm_analytics_app;`+read('ops/hm005/schema.sql'));
+ await db.query('BEGIN;'+read(root+'/arena-items.sql')+read(root+'/arena-social.sql')+read(root+'/arena-social.sql')+'COMMIT;');
+ const pool=new Pool({database:'wip_hm',user:'hm_arena',max:6}),storage=await openArenaStore(pool);
+ const n=16,ids=Array.from({length:n*2},()=>randomUUID());
+ const payload={coins:100,backpack:{},elixirs:{bag:{}}};
+ await Promise.all(ids.map((id,i)=>db.query('SELECT cloud_v1.save($1,0,$2)',[id,{...payload,name:'Player '+i}])));
+ const act=(i,action,code)=>social(pool,ids[i],{action,code});
+ const ref=(await act(0,'list')).body.code;
+ assert.equal((await act(1,'list')).body.gift,10000);
+ assert.equal((await act(0,'claim',ref)).body.coins,0);
+ assert.equal((await Promise.all(Array.from({length:12},()=>act(1,'claim',ref)))).reduce((a,v)=>a+v.body.coins,0),10000);
+ assert.equal((await db.query('SELECT campaign FROM hm_arena.cards WHERE account_id=$1',[ids[1]])).rows[0].campaign.coins,10100);
+ assert.equal((await act(1,'claim',(await act(2,'list')).body.code)).body.coins,0);
+ let now=Date.now();
+ const workers=Array.from({length:4},()=>createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[parseInt(t.slice(0,2),16)],clock:()=>now,
+ loadTrustedProfile:async()=>({level:10,faction:'human',gear:{},inventory:arenaInventory(payload,1)})}));
+ const req=async(i,path='status',body={})=>{
+  const r=await workers[i%4].request({path:'/qa/hm/'+path,method:['status','history'].includes(path)?'GET':'POST',headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+i.toString(16).padStart(2,'0').padEnd(64,'0')},raw:JSON.stringify(body)});
+  assert.equal(r.status,200,JSON.stringify(r.body).slice(0,150));return r.body;
+ };
+ await Promise.all(ids.map((_,i)=>req(i,'queue')));
+ const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
+ const times=[];
+ for(let j=0;j<10;j++)await Promise.all(ids.map(async(_,i)=>{
+  const t=performance.now();assert.equal((await req(i)).state,'matched');times.push(performance.now()-t);
+ }));
+ const moves=require(root+'/core/tools/vendor/hm-core/engine.cjs');
+ await Promise.all(rooms.rows.map(({record:r})=>{
+  const {a,b}=moves.legalMoves(r.state.board.typ.slice())[0];
+  return req(ids.indexOf(r.players[r.state.turn]),'command',{v:2,kind:'swap',matchId:r.matchId,requestId:'move1',a,b,revision:0});
+ }));
+ for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
+ const {rows}=await db.query('SELECT * FROM hm_arena.results');
+ assert.equal(rows.length,n);assert.equal(new Set(rows.map(x=>x.battle_no)).size,n);
+ const number=(await req(0,'history')).items[0].number;
+ assert.match(number,/^\d{12}$/);
+ const analytics=new Pool({database:'wip_hm',user:'hm_analytics_app'});
+ const api=createHandler({pool:analytics,identify:async()=>({canReadAnalytics:true}),services:{}});
+ const log=await api({path:'/api/analytics/battle?number='+number,method:'GET'});
+ assert.equal(log.body.battle.steps[0].detail.action.kind,'swap');
+ assert.ok(log.body.battle.steps.at(-1).detail.result);
+ assert.equal((await act(0,'leaders')).body.leaders.length,n*2);
+ console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[303]),'concurrent moves, finishes, logs, leaderboard and gift');
+ await Promise.all([pool.end(),analytics.end(),db.end()]);
+})().catch(e=>{console.error(e);process.exit(1)});

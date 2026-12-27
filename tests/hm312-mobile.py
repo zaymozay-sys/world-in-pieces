@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.3',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.4',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -52,8 +52,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if body.get('zone') == 'game':
+            return self.reply({'pending':int(self.server.paused)})
+        if body.get('social',{}).get('action') == 'leaders':
+            return self.reply({'leaders':[{'name':'Лучница','played':2,'score':4,'wins':1,'me':True}]})
+        if body.get('social',{}).get('action') == 'claim':
+            assert body['social']['code']=='a'*16
+            self.server.claims += 1
+            return self.reply({'coins':10000})
         if self.path == '/qa/hm/hero' and 'social' in body:
-            return self.reply({'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
+            return self.reply({'gift':10000,'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
         return self.reply({})
 
     def do_PUT(self):
@@ -62,6 +70,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.reply({'account': 'a', 'revision': content['expected'] + 1})
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(project)))
+server.paused = False
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:' + str(server.server_port)
 with sync_playwright() as pw:
@@ -138,6 +147,7 @@ with sync_playwright() as pw:
         if(Sound.muted || !document.documentElement.classList.contains('text-large')) throw Error('Preference lost');
     }""")
     page.locator('#m-more').click()
+    expect(page.locator('#arena-notice')).to_be_visible()
     page.locator('#mm-online').click()
     page.locator('[data-mdo=find-arena]').click()
     expect(page.locator('.coach-ring')).to_have_count(1)
@@ -160,6 +170,8 @@ with sync_playwright() as pw:
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
     page.set_viewport_size({'width':320,'height':568})
+    page.locator('#leaders summary').click()
+    expect(page.locator('#ranking')).to_contain_text('4 очк.')
     page.locator('#friends summary').click()
     expect(page.locator('#my-code')).to_have_text('b'*16)
     challenge = page.get_by_role('button',name='Вызвать на бой')
@@ -170,5 +182,10 @@ with sync_playwright() as pw:
     expect(page.locator('#hm-break')).to_be_hidden()
     page.locator('#friend-refresh').click()
     expect(challenge).to_be_enabled()
+    server.claims = 0
+    page.goto(base+'/online/arena.html?test=1#ref='+'a'*16)
+    expect(page.locator('#friend-note')).to_contain_text('Вы получили 1 золотой')
+    page.locator('#friend-refresh').click()
+    assert server.claims == 1
     print('Arena building, history, maintenance and recovery OK')
     browser.close()

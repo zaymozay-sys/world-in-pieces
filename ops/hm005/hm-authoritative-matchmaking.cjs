@@ -114,7 +114,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     if(!revision)return {status:409,body:{reason:'inventory-changed',receipt:{...out.receipt,ok:false,reason:'inventory-changed'},view:room.server.view(room.record,actor)}};
     f.saveRevision=String(revision);
    }
-   if(out.ok)room.record=out.record;
+   if(out.ok){
+    room.record=out.record;
+    if(!out.duplicate){
+     const {kind,a,b,key,spell,cell,dir,from,to,cells}=input;
+     room.record.lastAction={rev:out.record.state.revision,kind,a,b,key,spell,cell,dir,from,to,cells};
+    }
+   }
    return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:out.view||room.server.view(room.record,actor)}};
   }
   const keys=Object.keys(input);
@@ -204,7 +210,14 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     const row=await storage.readHistory(actor);
     const record=row?.record;
     if(row&&(!record||record.state.result||clock()<record.state.clock.deadlineMs))
-     return ok(personalHistory(actor,row.entries||[],record?[{record}]:[]));
+     {
+      const data=personalHistory(actor,row.entries||[],record?[{record}]:[]);
+      if(data.items.length&&storage.numbers){
+       const ids=await storage.numbers(data.items.map(i=>i.matchId));
+       for(const i of data.items)i.number=ids.get(i.matchId);
+      }
+      return ok(data);
+     }
     // Only a due turn requires the authoritative expiry transaction.
    }
    if(route==='GET /qa/hm/status'&&storage?.readActive){

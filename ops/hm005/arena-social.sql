@@ -19,3 +19,52 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON hm_arena.friendships TO hm_arena;
 GRANT SELECT ON hm_arena.online TO hm_arena;
 ALTER TABLE hm_arena.results ADD COLUMN IF NOT EXISTS reason text,
  ADD COLUMN IF NOT EXISTS moves integer, ADD COLUMN IF NOT EXISTS queue_ms integer;
+
+-- Existing results keep NULL. A cancelled transaction may leave a gap.
+CREATE SEQUENCE IF NOT EXISTS hm_arena.battle_no MAXVALUE 999999999999 NO CYCLE;
+ALTER TABLE hm_arena.results ADD COLUMN IF NOT EXISTS battle_no bigint;
+ALTER TABLE hm_arena.results ALTER COLUMN battle_no SET DEFAULT nextval('hm_arena.battle_no');
+CREATE UNIQUE INDEX IF NOT EXISTS battle_number ON hm_arena.results(battle_no);
+GRANT USAGE ON SEQUENCE hm_arena.battle_no TO hm_arena;
+CREATE TABLE IF NOT EXISTS hm_arena.steps(
+ match_id text NOT NULL, rev integer NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ detail jsonb NOT NULL, PRIMARY KEY(match_id,rev)
+);
+CREATE TABLE IF NOT EXISTS hm_arena.health(
+ singleton boolean PRIMARY KEY CHECK(singleton), seen timestamptz NOT NULL DEFAULT now(),
+ started timestamptz NOT NULL, requests bigint NOT NULL, failures bigint NOT NULL,
+ tick_errors bigint NOT NULL, waiting integer NOT NULL, latency integer NOT NULL
+);
+GRANT INSERT ON hm_arena.steps TO hm_arena;
+GRANT SELECT,INSERT,UPDATE ON hm_arena.health TO hm_arena;
+GRANT SELECT ON hm_arena.steps,hm_arena.health TO hm_analytics_app;
+CREATE TABLE IF NOT EXISTS hm_arena.referrals(
+ guest uuid PRIMARY KEY, host uuid NOT NULL CHECK(guest<>host), coins int NOT NULL CHECK(coins BETWEEN 1 AND 10000),
+ claimed timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS hm_arena.gift(
+ singleton boolean PRIMARY KEY CHECK(singleton), coins int NOT NULL CHECK(coins BETWEEN 0 AND 10000)
+);
+INSERT INTO hm_arena.gift VALUES(true,10000) ON CONFLICT DO NOTHING;
+GRANT SELECT ON hm_arena.gift TO hm_arena;
+REVOKE ALL ON hm_arena.referrals FROM PUBLIC;
+CREATE OR REPLACE FUNCTION hm_arena.claim(uid uuid, referral text)
+RETURNS int LANGUAGE plpgsql SECURITY DEFINER STRICT SET search_path=pg_catalog AS $$
+DECLARE host_id uuid; amount integer; old_rev bigint; body jsonb;
+BEGIN
+ SELECT coins INTO amount FROM hm_arena.gift WHERE singleton;
+ IF coalesce(amount,0)=0 THEN RETURN 0; END IF;
+ SELECT account_id INTO host_id FROM hm_arena.contacts WHERE code=referral;
+ IF host_id IS NULL OR host_id=uid THEN RETURN 0; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(uid::text,0));
+ SELECT revision,payload INTO old_rev,body FROM cloud_v1.saves WHERE account_id=uid ORDER BY revision DESC LIMIT 1;
+ IF old_rev IS NULL OR body->>'coins' IS NULL OR body->>'coins' !~ '^[0-9]{1,14}$'
+ OR body->>'battle' IS NOT NULL OR EXISTS(SELECT FROM hm_arena.members WHERE actor=uid::text)
+ THEN RETURN 0; END IF;
+ INSERT INTO hm_arena.referrals(guest,host,coins) VALUES(uid,host_id,amount) ON CONFLICT DO NOTHING;
+ IF NOT FOUND THEN RETURN 0; END IF;
+ PERFORM cloud_v1.save(uid,old_rev,jsonb_set(body,'{coins}',to_jsonb((body->>'coins')::bigint+amount)));
+ RETURN amount;
+END $$;
+REVOKE ALL ON FUNCTION hm_arena.claim(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION hm_arena.claim(uuid,text) TO hm_arena;
