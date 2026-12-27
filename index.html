@@ -73,6 +73,18 @@
         <button id="m-more" type="button" title="Меню" aria-haspopup="true">☰</button>
         <div class="map-menu" id="map-menu" hidden>
           <div class="mm-side" hidden>
+          <div class="mm-sub g-character" id="mm-sub-character" hidden>
+            <button type="button" data-mdo="m-gear">Характеристики и магия</button>
+            <button type="button" data-mdo="gear-tab">Экипировка</button>
+            <button type="button" data-mdo="achievements">Достижения</button>
+          </div>
+          <div class="mm-sub g-online" id="mm-sub-online" hidden>
+            <button type="button" data-mdo="find-arena">Показать Арену на карте</button>
+            <p>В здании Арены доступны подбор соперника, приглашения и история боёв.</p>
+          </div>
+          <div class="mm-sub g-account" id="mm-sub-account" hidden>
+            <p id="mm-sync" role="status">Локальная игра</p>
+          </div>
           <div class="mm-sub g-hero" id="mm-sub-hero" hidden>
             <button type="button" data-mdo="m-today">Задания дня</button>
             <button type="button" data-mdo="m-quests">Журнал заданий</button>
@@ -85,6 +97,7 @@
             <button type="button" data-mdo="m-log">Журнал исследователя</button>
           </div>
           <div class="mm-sub g-display" id="mm-sub-display" hidden>
+            <button type="button" data-mdo="reset-ui">Сбросить настройки интерфейса</button>
             <button type="button" data-mdo="m-fs">Полный экран</button>
             <button type="button" id="mm-text" data-mdo="m-text">Текст: обычный</button>
             <button type="button" id="mm-lang" data-mdo="m-lang">English</button>
@@ -118,7 +131,10 @@
           </div>
           </div>
           <div class="mm-main">
-          <button type="button" class="mm-head g-hero" aria-expanded="false" aria-controls="mm-sub-hero">Герой и задания</button>
+          <button type="button" class="mm-head g-character" aria-expanded="false" aria-controls="mm-sub-character">Персонаж</button>
+          <button type="button" class="mm-head g-online" id="mm-online" hidden aria-expanded="false" aria-controls="mm-sub-online">Мультиплеер</button>
+          <button type="button" class="mm-head g-account" id="mm-account" hidden aria-expanded="false" aria-controls="mm-sub-account">Учётная запись</button>
+          <button type="button" class="mm-head g-hero" aria-expanded="false" aria-controls="mm-sub-hero">Задания и легенда</button>
           <button type="button" class="mm-head g-nav" aria-expanded="false" aria-controls="mm-sub-nav">Навигация</button>
           <button type="button" class="mm-head g-display" aria-expanded="false" aria-controls="mm-sub-display">Экран и язык</button>
           <button type="button" class="mm-head g-game" aria-expanded="false" aria-controls="mm-sub-game">Бой</button>

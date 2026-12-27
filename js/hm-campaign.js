@@ -7,6 +7,7 @@ document.body.append(badge);
 let inBattle=false;
 function status(message){
  window.hmProgressStatus=message;
+ const sync=document.getElementById('mm-sync');if(sync)sync.textContent=message;
  const label=document.getElementById('hm-progress-status');
  if(label)label.textContent=message;
  badge.title=message;
@@ -65,6 +66,7 @@ function persist(){
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function stop(text){
  if(halted)return;
+ if(!badge.isConnected)document.body.append(badge);
  halted=true;status(text);badge.textContent=text+' · Обновить';
  badge.onclick=()=>location.reload();
  const dialog=document.createElement('dialog');
@@ -87,7 +89,7 @@ async function read(){
 }
 function committed(rev){
  status(pending?'Сохранение выполняется':'Прогресс сохранён');version=rev;active=null;requestBody=null;dirty=!!pending;persist();
- badge.textContent=dirty?'Сохранение…':'⚔ Арена · ✓';return drain();
+ badge.textContent=dirty?'Сохранение…':'Сохранено';return drain();
 }
 async function drain(){
  if(halted||active||!pending)return;
@@ -130,7 +132,12 @@ async function send(body){
 }
 window.addEventListener('beforeunload',e=>{if(dirty||active||pending){e.preventDefault();e.returnValue=''}});
 badge.textContent='Загрузка героя…';
-badge.onclick=()=>{if(started&&!inBattle&&!dirty&&!active&&!pending){if(!version)alert('Сначала создайте героя в игре.');else {let invite;try{invite=sessionStorage.getItem('hm007-invite')}catch{} location.href=arena+(/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:'')}}};
+window.hmCanLeave=()=>started&&!inBattle&&!halted&&!dirty&&!active&&!pending&&!!version;
+window.hmEnterArena=action=>{
+ if(!window.hmCanLeave()||!navigator.onLine)return alert(window.hmProgressStatus||'Дождитесь сохранения героя.');
+ let invite;try{invite=sessionStorage.getItem('hm007-invite')}catch{}
+ location.href=arena+(action==='history'?'#history':/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:action==='invite'?'#invite-friend':'');
+};
 try{
  let save;
  while(!halted){
@@ -206,7 +213,7 @@ try{
   if(document.hidden||active||pending||dirty||halted)return;
   const prior=version;
   try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!halted&&newer.version!==version)return location.reload();
-   if(newer&&!active&&!dirty&&!halted){status(version?'Прогресс сохранён':'Создайте героя');badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'}
+   if(newer&&!active&&!dirty&&!halted){status(version?'Прогресс сохранён':'Создайте героя');badge.textContent=version?'Сохранено':'Создайте героя'}
   }catch{if(!halted)offline()}
  };
  setInterval(refresh,30000);window.addEventListener('focus',refresh);
@@ -214,12 +221,12 @@ try{
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('online',refresh);
  window.addEventListener('wip-game-ready',()=>{started=true;
- const tools=document.getElementById('map-tools');
- if(tools){
-  badge.style.cssText='display:block!important;white-space:nowrap';
-  badge.className='mt-head';tools.prepend(badge);
- }
- if(!active&&!dirty)badge.textContent=version?'⚔ Арена · ✓':'⚔ Арена'},{once:true});
+ const online=document.getElementById('mm-online');
+ if(online)online.hidden=false;
+ const sync=document.getElementById('mm-sync');
+ if(sync)sync.textContent=window.hmProgressStatus||'Проверка сохранения…';
+ badge.remove();
+ if(!active&&!dirty)badge.textContent=version?'Сохранено':'Создайте героя'},{once:true});
  const script=document.createElement('script');script.src='/online/game.js?hm307fix1';
  window.addEventListener('error',e=>{if(!started&&e.filename&&new URL(e.filename,location.href).pathname==='/online/game.js')stop('Не удалось обработать серверный профиль. Прогресс не сброшен.');});
  script.onerror=()=>stop('Не удалось загрузить игру.');

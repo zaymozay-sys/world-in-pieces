@@ -161,7 +161,7 @@ function modalLayout() {
       });
       for (const [name, pass] of Object.entries(mini)) if (!pass) findings.push(`${width}x${height} map: мини-карта ${name}`);
       await p.locator('#m-more').click();
-      for (const head of await p.locator('#map-menu .mm-head').all()) {
+      for (const head of await p.locator('#map-menu .mm-head:not([hidden])').all()) {
         await head.click();
         const id = await head.getAttribute('aria-controls');
         assert.ok(await p.locator('#'+id).isVisible(), id);

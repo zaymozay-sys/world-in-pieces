@@ -1170,6 +1170,7 @@ const MapView = (() => {
   function openBuilding(id) {
     const b = HexMap.BUILDINGS[id];
     if (b.soon) return toast(`${b.name}: ${b.desc}`);
+    if (id === 'arena' && window.hmEnterArena && !Unlocks.isOpen(Profile.data,id)) return Screens.open('arena');
     if (!Unlocks.isOpen(Profile.data, id)) return toast(Unlocks.reason(Profile.data, id));
     worldMedal('visit', id);
     if (id === 'shop') return Screens.openShop();
@@ -2251,7 +2252,7 @@ const MapView = (() => {
     d.unlockSeen = d.unlockSeen || [];
     const fresh = open.filter((id) => !d.unlockSeen.includes(id));
     if (fresh.length) { d.unlockSeen.push(...fresh); if (!first) toast(_t("Открыто: ") + fresh.map((id) => Unlocks.hint(id)).join('; ')); save(); }
-    for (const id of Object.keys(Unlocks.NEED)) { const g = el['l-village'] && el['l-village'].querySelector(`.bldg[data-b="${id}"]`); const open2 = Unlocks.isOpen(d, id); if (g) { g.classList.toggle('locked', !open2); if (open2 && fresh.includes(id) && !first) { g.classList.remove('unlock-flash'); requestAnimationFrame(() => g.classList.add('unlock-flash')); } } const lg = el['l-village'] && el['l-village'].querySelector(`.map-label-g[data-lb="${id}"]`); if (lg) { lg.classList.toggle('locked', !open2); const tx = lg.querySelector('text'); if (tx) { const base = tx.textContent.replace(/^🔒 /, ''); tx.textContent = open2 ? base : '🔒 ' + base; } } }
+    for (const id of Object.keys(Unlocks.NEED)) { const g = el['l-village'] && el['l-village'].querySelector(`.bldg[data-b="${id}"]`); const open2 = (id === 'arena' && !!window.hmEnterArena) || Unlocks.isOpen(d, id); if (g) { g.classList.toggle('locked', !open2); if (open2 && fresh.includes(id) && !first) { g.classList.remove('unlock-flash'); requestAnimationFrame(() => g.classList.add('unlock-flash')); } } const lg = el['l-village'] && el['l-village'].querySelector(`.map-label-g[data-lb="${id}"]`); if (lg) { lg.classList.toggle('locked', !open2); const tx = lg.querySelector('text'); if (tx) { const base = tx.textContent.replace(/^🔒 /, ''); tx.textContent = open2 ? base : '🔒 ' + base; } } }
     const gs = document.getElementById('goal-strip');
     if (gs) {
       const floor=st.floor||1, guard=map.kind==='tower'&&map.spawns.find(x=>x.guard&&alive(x));
@@ -2508,6 +2509,22 @@ const MapView = (() => {
         return;
       }
       const b = e.target.closest('button[data-mdo]'); if (!b) return;
+      if (b.dataset.mdo === 'find-arena') {
+        closeMenu();
+        const building = map.buildings.find(item => item.id === 'arena');
+        if (!building) return toast(_t("Арена находится на материке."));
+        return focusQuestGiver('arena');
+      }
+      if (b.dataset.mdo === 'gear-tab') { closeMenu(); return Inventory.open('left',{section:'gear'}); }
+      if (b.dataset.mdo === 'achievements') { closeMenu(); return Screens.openValor(); }
+      if (b.dataset.mdo === 'reset-ui') {
+        if (window.hmCanLeave && !window.hmCanLeave()) return toast(_t("Дождитесь сохранения героя."));
+        if (!confirm(_t("Сбросить вид карты, размер текста, звук и раскладку боя? Герой и прогресс сохранятся."))) return;
+        try {
+          for (const key of [LITE_KEY,GPU_KEY,SKYWIN_KEY,MINI_POS_KEY,'wip-board-scale','wip-battle-dock','wip-text','wip-map-fit','wip-map-filters','gm_fx','gem-muted','wip-anim']) localStorage.removeItem(key);
+        } catch { return toast(_t("Настройки недоступны.")); }
+        return location.reload();
+      }
       if (b.dataset.mdo === 'm-timer') { TurnTimerSetting.toggle(); return; }     // 1.6.5: таймер хода (по умолчанию выкл), меню остаётся открытым
       if (b.dataset.mdo === 'm-night' || b.dataset.mdo === 'm-wx') {       // 1.7.1: время суток и погоду можно выключить, меню остаётся открытым
         const nm = b.dataset.mdo === 'm-night' ? 'night' : 'weather';

@@ -394,3 +394,22 @@ test('arena profile diagnostics preserve saved battle and show real identity wit
  assert.equal(heroResponse(null).detail,'missing-save');
  assert.equal(heroResponse({campaign:hero}).blocked,null);
 });
+
+test('maintenance drains new fights and preserves commands, status, leave and timers', async () => {
+  let paused=true, ticks=0;
+  const calls=[];
+  const match=loadLive().withMaintenance({
+    tick(){ticks++},
+    async request(input){calls.push(input.path);return {status:200,body:{state:'matched'}}}
+  },()=>paused);
+  const request=action=>match.request({method:action==='status'?'GET':'POST',path:'/qa/hm/'+action});
+  for(const action of ['queue','invite','accept','rematch']){
+    assert.deepEqual(await request(action),{status:503,body:{reason:'maintenance'}});
+  }
+  assert.equal(calls.length,0);
+  assert.deepEqual((await request('status')).body,{state:'matched',maintenance:true});
+  for(const action of ['command','leave'])assert.equal((await request(action)).status,200);
+  await match.tick();assert.equal(ticks,1);
+  paused=false;assert.equal((await request('queue')).status,200);
+  assert.equal((await request('status')).body.maintenance,undefined);
+});

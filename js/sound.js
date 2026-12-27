@@ -4,8 +4,8 @@ if (typeof _t === 'undefined' && typeof require === 'function') require('./i18n.
 
 const Sound = (() => {
   let ctx = null, master = null;
-  let muted = false;
-  try { muted = localStorage.getItem('gem-muted') === '1'; } catch (e) { /* без хранилища */ }
+  let muted = true;
+  try { muted = localStorage.getItem('gem-muted') !== '0'; } catch (e) { /* без хранилища */ }
 
   function audio() {
     if (!ctx) {

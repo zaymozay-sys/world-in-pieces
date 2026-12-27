@@ -50,6 +50,21 @@ function heroResponse(row){
  const campaign=row?.campaign, result=inspectCard(campaign);
  return {blocked:result.blocked,detail:result.detail,character:campaign&&typeof campaign==='object'?{profile:result.profile||{name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null};
 }
+// Drain new PvP admissions without interrupting games or cloud saves.
+function withMaintenance(match, paused=()=>fs.existsSync('/run/hm-arena-maintenance')){
+ return {
+  tick:()=>match.tick(),
+  async request(input){
+   const closing=paused();
+   if(closing && input.method==='POST' && ['/qa/hm/queue','/qa/hm/invite','/qa/hm/accept','/qa/hm/rematch'].includes(input.path))
+    return {status:503,body:{reason:'maintenance'}};
+   const response=await match.request(input);
+   if(closing && input.path==='/qa/hm/status' && response.status===200)
+    return {...response,body:{...response.body,maintenance:true}};
+   return response;
+  }
+ };
+}
 async function main(){
  const config={host:'/var/run/postgresql',database:'wip_hm',user:'hm_arena',connectionTimeoutMillis:4000,statement_timeout:10000};
  const pool=new Pool({...config,max:6}),reads=new Pool({...config,max:5});
@@ -75,10 +90,10 @@ async function main(){
   }
   return reply(200,heroResponse(await load(id)));
  }
- const server=createHTTP(match,{origin,heroHandler});
+ const server=createHTTP(withMaintenance(match),{origin,heroHandler});
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
  process.once('SIGTERM',()=>{clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
-module.exports={finish,card,inspectCard,heroResponse};
+module.exports={withMaintenance,finish,card,inspectCard,heroResponse};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

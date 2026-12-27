@@ -3765,6 +3765,13 @@ const credits = {
     html() {
       if (!Factions.ORDER.includes(Profile.data.faction)) return lockedModal(_t("Арена"), _t("Сначала выберите народ героя."));
       const s = st.arena;
+      const pvp = typeof window !== 'undefined' && window.hmEnterArena ? `<section class="hm-pvp">
+        <h3>Мультиплеер</h3><div class="hm-pvp-actions">
+        <button type="button" class="primary" data-arena="online">Играть с соперником</button>
+        <button type="button" data-arena="invite">Пригласить друга</button>
+        <button type="button" data-arena="history">История боёв</button></div></section>` : '';
+      if (pvp && !Unlocks.isOpen(Profile.data,'arena')) return `<div class="modal" role="dialog" aria-label="Арена">${head(_t("Арена"))}
+        <div class="screen-body">${pvp}<p class="hint">Арена теней · ${Unlocks.reason(Profile.data,'arena')}</p></div></div>`;
       let body;
       if (s.tab === 'shadows') {
         const a = arenaState(), nx = a.next, rule = World.arenaRule(Daily.today());
@@ -3910,10 +3917,11 @@ const credits = {
           ${hist ? `<h3>${_t("Ваши результаты")}</h3><ul class="arena-list">${hist}</ul>` : ''}`;
       }
       return `<div class="modal" role="dialog" aria-label="${_t("Арена")}">${head(_t("Арена"))}${tabs([['shadows', _t("Арена теней")], ...(duelOn() ? [['players', _t("Игроки")], ['tourney', _t("Турнир")], ['rating', _t("Рейтинг")], ['square', _t("Площадка")]] : []), ['run', _t("Забег")], ['daily', _t("Испытание дня")], ['puzzle', _t("Головоломка")], ['results', _t("Мои результаты")]], s.tab)}
-        <div class="screen-body tavern-body"${sceneStyle('arena')}>${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}${body}</div></div>`;   // 1.7.5: фон-колизей ui/bg-arena (картинка лежала без дела)
+        <div class="screen-body tavern-body"${sceneStyle('arena')}>${pvp}${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}${body}</div></div>`;   // 1.7.5: фон-колизей ui/bg-arena (картинка лежала без дела)
     },
     click(b) {
       const s = st.arena, d = b.dataset;
+      if (['online','invite','history'].includes(d.arena)) return window.hmEnterArena?.(d.arena);
       { const inp = root && root.querySelector && root.querySelector('#sq-text'); if (inp && st.sq) st.sq.draft = inp.value; }
       if (d.arena === 'sq-reload') { st.sq = st.sq || { draft: '' }; st.sq.data = null; st.sq.msg = ''; st.sq.note = ''; return render(); }
       if (d.arena === 'sq-send') {

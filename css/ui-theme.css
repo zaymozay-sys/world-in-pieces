@@ -3127,3 +3127,31 @@ body.ui-columns.phone #more-menu:not([hidden]) {
   width:min(15rem, var(--more-width, 90vw)); max-height:var(--more-height,85dvh);
 }
 body.ui-columns.phone #more-menu button { min-width:0; overflow-wrap:anywhere; }
+
+body #map-menu .mm-head[hidden] { display:none; }
+#map-menu .g-character { --g:#d8b077; }
+#map-menu .g-online { --g:#81cbd4; }
+#map-menu .g-account { --g:#a9c499; }
+#map-menu .mm-sub p { margin:5px; color:#eedfc7; font:14px/1.4 system-ui; white-space:normal; overflow-wrap:anywhere; }
+.hm-pvp { margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #ac854d; }
+.hm-pvp-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:8px; }
+.modal .hm-pvp-actions button { min-height:44px; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+body .modal header button.close[data-act="close"]:not([data-act="back"]) {
+  background:none; box-shadow:none; border:0; position:relative;
+}
+body .modal header button.close[data-act="close"]::before {
+  content:""; position:absolute; inset:3px; width:auto; height:auto; background:url("../art/ui/card-seal.webp") center/contain no-repeat;
+  transform:rotate(45deg); pointer-events:none; border:none;
+}
+body :is(.wallet-head,.wallet,.money-row,.bank-balance,.bank-funds,.bank-available,.bank-amount,.bank-metrics) .money {
+  display:inline-flex; flex-wrap:nowrap!important; white-space:nowrap!important; align-items:center; gap:3px;
+}
+body .modal header .wallet-head { overflow-x:auto; scrollbar-width:thin; }
+body .modal header .wallet-head .coin { flex:none; }
+@media (max-width:600px) {
+  body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) .window-head-left {
+    grid-row:2; grid-column:1/-1; justify-content:center;
+  }
+  body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) .window-head-right { grid-row:1; }
+  body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) { row-gap:1px; padding-block:3px; }
+}

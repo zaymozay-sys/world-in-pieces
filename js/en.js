@@ -1,6 +1,21 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Задания и легенда": "Quests and legend",
+  "Учётная запись": "Account",
+  "Мультиплеер": "Multiplayer",
+  "Персонаж": "Character",
+  "Сбросить настройки интерфейса": "Reset interface settings",
+  "Локальная игра": "Local game",
+  "В здании Арены доступны подбор соперника, приглашения и история боёв.": "Visit the Arena for matchmaking, invitations and battle history.",
+  "Показать Арену на карте": "Show Arena on map",
+  "Достижения": "Achievements",
+  "Экипировка": "Equipment",
+  "Характеристики и магия": "Stats and spells",
+  "Настройки недоступны.": "Settings unavailable.",
+  "Сбросить вид карты, размер текста, звук и раскладку боя? Герой и прогресс сохранятся.": "Reset map view, text size, sound and battle layout? Your hero and progress will be kept.",
+  "Дождитесь сохранения героя.": "Wait for your hero to finish saving.",
+  "Арена находится на материке.": "The Arena is on the mainland.",
   "Экран и язык": "Display and language",
   "Навигация": "Navigation",
   "Герой и задания": "Hero and quests",

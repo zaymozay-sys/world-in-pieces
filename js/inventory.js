@@ -1378,7 +1378,7 @@ const Inventory = (() => {
   function open(which = 'left', opts = {}) {
     armory = !!opts.armory;
     tab = which;
-    sel = which === 'left' ? null : 'main'; invTab = 'hero';
+    sel = which === 'left' ? null : 'main'; invTab = opts.section === 'gear' ? 'gear' : 'hero';
     pick = null;
     toast = '';
     resetArmed = false;

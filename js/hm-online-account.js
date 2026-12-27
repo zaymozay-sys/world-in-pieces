@@ -12,6 +12,12 @@
  button.addEventListener('click',open);
  const small='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:6px 10px;white-space:nowrap';
  function place(){
+  const panel=document.getElementById('mm-sub-account');
+  if(panel){
+   document.getElementById('mm-account').hidden=false;
+   if(!panel.contains(button))panel.append(button);
+   return;
+  }
   const tools=document.getElementById('map-tools');
   if(tools&&!tools.contains(button)){
    button.className='mt-head';

@@ -91,7 +91,7 @@ write('online/battle.html', html);
 // Embed the same production-only transport in the battle and campaign bundles.
 files['js/hm-network-lobby.js'] = fs.readFileSync(path.join(pkg,'hm-network-lobby.js'),'utf8');
 let battleSource = scripts.map(p => files[p]).join(';\n').replaceAll('/network-lobby.html#return', '/online/arena.html#return');
-battleSource = `(function(localStorage){\n${battleSource}\n;startHMArena();\n})({getItem(){return null},setItem(){},removeItem(){}});\n`;
+battleSource = `(function(localStorage){\n${battleSource}\n;startHMArena();\n})({getItem(k){return k==='gem-muted'?window.localStorage.getItem(k):null},setItem(k,v){if(k==='gem-muted')window.localStorage.setItem(k,v)},removeItem(){}});\n`;
 write('online/battle.js', battleSource);
 
 let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-').replaceAll('/js/hm-account-client.js', '/online/hm-account-client.js');
@@ -129,6 +129,7 @@ write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир О
 // Production-only overrides from ops/hm005.
 copyFile(path.join(pkg,'arena-items.sql'),path.join(out,'arena-items.sql'));
 copyFile(path.join(pkg,'arena-sw.js'),path.join(root,'arena-sw.js'));
+copyFile(path.join(pkg,'maintenance.html'),path.join(root,'maintenance.html'));
 for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.js']) {
   copyFile(path.join(pkg, name), path.join(root, name));
 }

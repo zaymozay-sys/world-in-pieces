@@ -37,6 +37,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split('?')[0]
+        if path == '/qa/hm/hero':
+            return self.reply({'character': {'profile': {'name':'Лесная лучница','level':5,'faction':'elf'}}})
+        if path == '/qa/hm/status':
+            return self.reply({'state':'idle','maintenance':self.server.paused})
+        if path == '/qa/hm/history':
+            return self.reply({'items':[], 'totals':{'wins':1,'losses':0,'draws':0}})
         if path == '/api/v1/save':
             return self.reply(fixture)
         if path.startswith(('/api/', '/qa/')):
@@ -61,6 +67,19 @@ with sync_playwright() as pw:
             if (Tutorial.active) Tutorial.finish(false);
             Screens.close();
             document.getElementById('splash')?.remove();
+            if (!Sound.muted) throw Error('New profile should start muted');
+            if (!MapView.devBuilding('arena')) throw Error('Missing arena');
+        }""")
+        expect(page.locator('[data-arena=online]')).to_be_visible()
+        expect(page.locator('[data-arena=invite]')).to_be_visible()
+        expect(page.locator('[data-arena=history]')).to_be_visible()
+        assert page.evaluate("""() => {
+            const wallet = document.querySelector('.wallet-head .money');
+            return wallet && getComputedStyle(wallet).flexWrap === 'nowrap'
+                && !document.querySelector('#map-tools button')?.textContent.includes('Арена');
+        }""")
+        page.evaluate("""() => {
+            Screens.close();
             MapView.startSpecial({id:'rat', tier:1, lvl:2});
         }""")
         expect(page.locator('#board .tile')).to_have_count(36)
@@ -85,4 +104,40 @@ with sync_playwright() as pw:
         expect(dialog).to_have_count(0)
         print(f'{width}x{height}: all spells, locked tooltip, full rat name, no horizontal overflow', flush=True)
         page.close()
+    server.paused = True
+    page = browser.new_page(viewport={'width':360,'height':740}, has_touch=True)
+    page.add_init_script("localStorage.setItem('wip-text','large');localStorage.setItem('gem-muted','0')")
+    page.goto(base+'/online/')
+    page.wait_for_function("window.hmCanLeave?.() && typeof MapView !== 'undefined' && MapView.map")
+    page.evaluate("""() => {
+        document.getElementById('splash')?.remove();
+        Screens.close();
+        if(Sound.muted || !document.documentElement.classList.contains('text-large')) throw Error('Preference lost');
+    }""")
+    page.locator('#m-more').click()
+    page.locator('#mm-online').click()
+    page.locator('[data-mdo=find-arena]').click()
+    expect(page.locator('.coach-ring')).to_have_count(1)
+    page.locator('#m-more').click()
+    page.locator('#mm-account').click()
+    expect(page.locator('#hm-account-button')).to_be_visible()
+    page.set_viewport_size({'width':360,'height':335})
+    expect(page.locator('#mm-sync')).to_be_visible()
+    page.keyboard.press('Escape')
+    page.set_viewport_size({'width':360,'height':740})
+    page.evaluate("""() => {
+        Profile.data.wins=0;
+        MapView.devBuilding('arena');
+    }""")
+    expect(page.locator('[data-arena=online]')).to_be_visible()
+    expect(page.locator('[data-arena=duel-find],[data-arena=run-start],[data-arena=challenge],[data-tab=shadows]')).to_have_count(0)
+    page.wait_for_function('window.hmCanLeave()')
+    page.locator('[data-arena=history]').click()
+    expect(page.locator('#results')).to_contain_text('Побед: 1')
+    expect(page.locator('#hm-break')).to_be_visible()
+    expect(page.locator('#queue')).to_be_disabled()
+    server.paused = False
+    expect(page.locator('#queue')).to_be_enabled(timeout=9000)
+    expect(page.locator('#hm-break')).to_be_hidden()
+    print('Arena building, history, maintenance and recovery OK')
     browser.close()

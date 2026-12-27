@@ -109,9 +109,13 @@ async function refreshHero(){
 }
 let deferred=[],busy=false,state='',search=false,lastQueue=0,lastStatusMessage=null;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
-const errors={'invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
+const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node[key]!==value)node[key]=value;}
 function render(data){
+ const pause=el('hm-break');
+ if(pause)pause.hidden=!data.maintenance;
+ for(const id of ['queue','invite','accept','rematch'])set(el(id),'disabled',!!data.maintenance);
+ if(data.maintenance)search=false;
  if(state==='invited'&&data.state==='idle')expired=true;
  if(data.state!=='idle')expired=false;
  set(el('resume'),'hidden',data.state!=='matched');
@@ -134,6 +138,16 @@ function render(data){
  set(el('accept'),'hidden',state!=='idle'||!heroReady||!!blocked||!/^[a-f0-9]{32}$/.test(code||''));
  set(el('leave'),'hidden',!['queued','invited','finished'].includes(state));
  set(el('linkbox'),'hidden',state!=='invited');
+ if(location.hash==='#history' && past && !past.hidden && !past.open){
+  history.replaceState(null,'',location.pathname);
+  past.open=true;
+  past.scrollIntoView({block:'nearest'});
+ }
+ if(location.hash==='#invite-friend'&&state==='idle'&&heroReady&&!blocked){
+  history.replaceState(null,'',location.pathname);
+  el('invite').focus();
+  el('status').textContent='Нажмите «Пригласить друга», чтобы создать ссылку для друга.';
+ }
  if(state==='invited')set(el('link'),'value',api.invitationURL(data.code));
  if(['matched','finished','invited'].includes(state))search=false;
 }
@@ -204,5 +218,5 @@ window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
 run(api.status,true);
-setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(data.state==='queued'&&!search){search=true;lastQueue=0;}if(heroReady&&search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
+setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(!data.maintenance&&data.state==='queued'&&!search){search=true;lastQueue=0;}if(!data.maintenance&&heroReady&&search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
 })();

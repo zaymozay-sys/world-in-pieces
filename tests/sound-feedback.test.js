@@ -30,6 +30,10 @@ const saved = {};
 const sound = vm.runInNewContext(source + '\nSound;', {
   window: { AudioContext }, localStorage: { getItem: k => saved[k], setItem: (k, v) => { saved[k] = v; } },
 });
+assert.strictEqual(sound.muted, true);
+sound.swap();
+assert.strictEqual(stats.sources, 0);
+sound.setMuted(false);
 sound.swap();
 assert.strictEqual(stats.sources, 2);
 assert.strictEqual(stats.oscillators, 0);
