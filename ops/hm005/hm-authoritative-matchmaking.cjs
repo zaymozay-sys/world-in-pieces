@@ -57,9 +57,9 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   history.set(entry.id,entry);
   if(history.size>1000){const oldest=[...history.values()].sort((a,b)=>a.endedAt-b.endedAt||a.id.localeCompare(b.id));for(const x of oldest.slice(0,history.size-1000))history.delete(x.id);}
  }
- function personalHistory(actor){
-  const completed=new Map(history);
-  for(const r of rooms.values()){const e=summary(r.record);if(e)completed.set(e.id,e);}
+ function personalHistory(actor,stored=history,current=rooms.values()){
+  const completed=new Map(stored);
+  for(const r of current){const e=summary(r.record);if(e)completed.set(e.id,e);}
   const entries=[...completed.values()].filter(e=>Object.values(e.players).includes(actor)).sort((a,b)=>b.endedAt-a.endedAt||b.id.localeCompare(a.id));
   const totals={battles:0,wins:0,losses:0,draws:0};
   const items=entries.map(e=>{
@@ -198,6 +198,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(method==='POST'){if(typeof raw!=='string'||Buffer.byteLength(raw)>2048)return fail(413,'size');try{input=JSON.parse(raw);}catch{return fail(400,'json');}if(!input||Object.getPrototypeOf(input)!==Object.prototype)return fail(400,'invalid-input');}
   try{
    const actor=await identify(token,'hm');if(!valid(actor))return fail(401,'unauthorized');
+   if(route==='GET /qa/hm/history'&&storage?.readHistory){
+    const row=await storage.readHistory(actor);
+    const record=row?.record;
+    if(row&&(!record||record.state.result||clock()<record.state.clock.deadlineMs))
+     return ok(personalHistory(actor,row.entries||[],record?[{record}]:[]));
+    // Only a due turn requires the authoritative expiry transaction.
+   }
    if(route==='GET /qa/hm/status'&&storage?.readActive){
     const record=await storage.readActive(actor);
     if(!record&&storage.readWaiting){

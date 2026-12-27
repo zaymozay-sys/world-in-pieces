@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.2',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.3',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -52,6 +52,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         content = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        fixture['save'] = {'revision':content['expected']+1, 'profile':content['profile']}
         return self.reply({'account': 'a', 'revision': content['expected'] + 1})
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(project)))
@@ -61,6 +62,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--disable-gpu'])
     for width, height in [(390, 844), (320, 568), (740, 360)]:
         page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=True)
+        fixture['save'] = {'revision':396,'profile':save}
         page.goto(base + '/online/', wait_until='domcontentloaded')
         page.wait_for_function("typeof MAIN_BATTLE!=='undefined' && typeof MapView!=='undefined' && Profile.data.name==='Лесная лучница'")
         page.evaluate("""() => {
@@ -104,6 +106,7 @@ with sync_playwright() as pw:
         expect(dialog).to_have_count(0)
         print(f'{width}x{height}: all spells, locked tooltip, full rat name, no horizontal overflow', flush=True)
         page.close()
+    fixture['save'] = {'revision':396,'profile':save}
     server.paused = True
     page = browser.new_page(viewport={'width':360,'height':740}, has_touch=True)
     page.add_init_script("localStorage.setItem('wip-text','large');localStorage.setItem('gem-muted','0')")

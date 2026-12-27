@@ -3155,3 +3155,9 @@ body .modal header .wallet-head .coin { flex:none; }
   body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) .window-head-right { grid-row:1; }
   body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) { row-gap:1px; padding-block:3px; }
 }
+
+/* A map hint must never cover an open menu or a dialog. */
+body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-banner {
+  visibility: hidden;
+  pointer-events: none;
+}

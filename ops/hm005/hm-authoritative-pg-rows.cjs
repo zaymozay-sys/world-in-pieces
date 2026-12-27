@@ -84,6 +84,15 @@ async function openArenaStore(pool){
   return transaction((c,finished)=>global(c,fn,finished));
  }
  // MVCC snapshot of one active room, without locks or the lobby transaction.
+ // One consistent snapshot. A finished match is archived on the first leave or rematch.
+ async function readHistory(actor){
+  const {rows:[row]}=await pool.query(`SELECT r.record,
+    (SELECT jsonb_agg(entry) FROM jsonb_array_elements(l.waiting->'history') entry
+      WHERE entry#>>'{1,players,left}'=$1 OR entry#>>'{1,players,right}'=$1) AS entries
+    FROM hm_arena.lobby l LEFT JOIN hm_arena.members m ON m.actor=$1
+    LEFT JOIN hm_arena.rooms r ON r.id=m.room WHERE l.id=1`,[actor]);
+  return row;
+ }
  async function readWaiting(actor,now){
   // Membership may have changed after readActive. Fall back to a transaction if matched.
   const {rows:[row]}=await pool.query(`SELECT waiting->'queue' AS queue,waiting->'invites' AS invites
@@ -108,7 +117,7 @@ async function openArenaStore(pool){
     WHERE (entry#>>'{1,expires}')::bigint <= $1) AS due`,[now]);
   return r.due;
  }
- const store=Object.freeze({transact,arenaItems:true,readActive,readWaiting,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ const store=Object.freeze({transact,arenaItems:true,readActive,readWaiting,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

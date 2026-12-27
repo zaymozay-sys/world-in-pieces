@@ -26,8 +26,16 @@ const read=p=>fs.readFileSync(p,'utf8');
  let now=1000;
  const match=createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[Number(t[0])],clock:()=>now,
  loadTrustedProfile:async id=>{const r={payload,revision:1};return {level:10,faction:'human',gear:{},inventory:arenaInventory(r.payload,r.revision)}}});
- const req=(i,path,body={})=>match.request({method:path==='status'?'GET':'POST',path:'/qa/hm/'+path,headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+String(i).repeat(64)},raw:JSON.stringify(body)});
+ const req=(i,path,body={})=>match.request({method:['status','history'].includes(path)?'GET':'POST',path:'/qa/hm/'+path,headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+String(i).repeat(64)},raw:JSON.stringify(body)});
  assert.equal((await req(0,"status")).body.state,"idle");
+ // Only the participant can see the compact archived summary.
+ const archived={id:'archived',players:{left:ids[0],right:'guest'},winner:'left',reason:'hp',
+  fighters:{left:{name:'Hero'},right:{name:'Opponent'}},endedAt:900};
+ await db.query("UPDATE hm_arena.lobby SET waiting=jsonb_set(waiting,'{history}',$1::jsonb)",[JSON.stringify([[archived.id,archived]])]);
+ const past=await req(0,'history');
+ assert.equal(past.body.items[0].opponent.name,'Opponent');
+ assert.equal(past.body.totals.wins,1);
+ assert.equal((await req(1,'history')).body.items.length,0);
  let start;
  if(process.env.CHROMIUM){
   const invite=(await req(0,'invite')).body;

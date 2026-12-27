@@ -557,7 +557,7 @@ const MapView = (() => {
     // Верхний край обводки основания ниже рисунка даже с учётом толщины линии.
     const base = sp.boss || sp.zone ? 17 : 12;
     return `<ellipse cy="${base}" rx="22" ry="7" fill="none" stroke="${ring}" stroke-width="2.4" stroke-dasharray="5 3" opacity=".9"/><ellipse cy="${base}" rx="17" ry="5" fill="none" stroke="${col}" stroke-width="2.2"/>` +
-      `<image href="${Art.url(key)}" x="${ox}" y="${oy}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`;
+      `<image href="${Art.url(key)}" x="${ox}" y="${oy}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid meet" filter="url(#figure-rim)"/>`;
   }
   function monsterArt(sp) {
     const art = sp.boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', Tiers.get(sp.tier).color) : MonsterArt.bust(sp.species, sp.tier);
@@ -640,7 +640,7 @@ const MapView = (() => {
       bucketPush(mb, p, `<g data-i="${sp.idx}" class="mon${freshIdx.has(sp.idx) ? ' fresh' : ''}${sp.idx === nextMonIdx ? ' next-step' : ''}${sp.boss || sp.zone ? ' boss' : ''}${sp.zone ? ' zone' : ''}${elite ? ' elite' : ''}${sp.guest ? ' guest' : ''}${sp.rare ? ' rare' : ''}${want && want.has(sp.species + ':' + sp.tier) ? ' want' : ''}${fitOn && Math.abs(HexMap.lvlOf(sp) - Profile.level()) > FIT_BAND ? ' far' : ''}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})${sp.boss || sp.zone ? ' scale(1.25)' : ''}">
         <ellipse cy="18" rx="15" ry="4" fill="#000" opacity=".45"/>
         <g class="bob" style="animation-delay:${-((sp.guest ? sp.idx : sp.id) % 7) * 0.37}s">
-          ${fig ? figureToken(fig, sp, col) : `<circle r="21" fill="#1b1c20"/><g clip-path="url(#clip-token)">${monsterArt(sp)}</g>${castleArmour(sp)}
+          ${fig ? figureToken(fig, sp, col) : `<circle r="21" fill="#1b1c20"/><g filter="url(#figure-rim)" clip-path="url(#clip-token)">${monsterArt(sp)}</g>${castleArmour(sp)}
           <circle r="${sp.boss || sp.zone ? 22 : 21}" fill="none" stroke="${col}" stroke-width="${sp.boss || sp.zone ? 2 : 3}"/>`}${!fig && (sp.boss || sp.zone) ? ((cr) => `<circle r="25" fill="none" stroke="${cr}" stroke-width="2.5" stroke-dasharray="5 3"/><path class="boss-crown" d="M-11 -22 L-7 -31 L-2 -24 L0 -33 L2 -24 L7 -31 L11 -22Z" fill="${cr}" stroke="#3a2a08" stroke-width="1.2"/>`)(sp.zone ? '#c9d3e6' : '#f2c94c') : ''}${elite ? '<circle r="24.5" fill="none" stroke="#f2c94c" stroke-width="2"/><g class="elite-star" transform="translate(-15 -15)"><circle r="7.5" fill="#2a1f05" stroke="#f2c94c" stroke-width="1.3"/><path d="M0 -4.6 L1.3 -1.4 L4.6 -1.4 L2 0.7 L2.9 4 L0 2.1 L-2.9 4 L-2 0.7 L-4.6 -1.4 L-1.3 -1.4Z" fill="#f2c94c"/></g>' : ''}
           ${lvlBadge(T, col, HexMap.lvlOf(sp), !!(sp.boss || sp.zone))}${sp.leader ? '<g class="leader-mark" transform="translate(-15 -16)"><circle r="7" fill="#c9a24a" stroke="#fff3c4" stroke-width="1.2"/><path d="M-4 2 L-4 -2 L-2 0 L0 -3 L2 0 L4 -2 L4 2 Z" fill="#3a2a08"/></g>' : ''}
         </g></g>`);
@@ -708,11 +708,11 @@ const MapView = (() => {
       if (typeof Art !== 'undefined' && Art.has(heroKey)) {   // фигурка героя (1.7.7): стоит на подставке, голубое кольцо — «это я»
         g.innerHTML = `<g id="pl"><ellipse cy="13" rx="19" ry="5.5" fill="#000" opacity=".5"/><ellipse cy="12" rx="25" ry="8" class="pl-pulse" style="fill:none"/>
           <ellipse cy="12" rx="21" ry="6.5" fill="none" stroke="#7fa2ff" stroke-width="3"/>
-          <image href="${Art.url(heroKey)}" x="-30" y="-47" width="60" height="60" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/></g>`;
+          <image href="${Art.url(heroKey)}" x="-30" y="-47" width="60" height="60" preserveAspectRatio="xMidYMid meet" filter="url(#figure-rim)"/></g>`;
       } else {
       const avatar = Figures.avatar(myKind(), Profile.gear()).replace('<svg ', '<svg x="-21" y="-21" width="42" height="42" ');
       g.innerHTML = `<g id="pl"><ellipse cy="19" rx="16" ry="4.5" fill="#000" opacity=".5"/><circle r="28" class="pl-pulse"/>
-        <circle r="22" fill="#2f3a52"/><g clip-path="url(#clip-token)">${avatar}</g><circle r="22" fill="none" stroke="#7fa2ff" stroke-width="3.5"/></g>`;
+        <circle r="22" fill="#2f3a52"/><g filter="url(#figure-rim)" clip-path="url(#clip-token)">${avatar}</g><circle r="22" fill="none" stroke="#7fa2ff" stroke-width="3.5"/></g>`;
       }
     }
     const pl = g.firstChild, p = px(st.pos);
@@ -2668,7 +2668,7 @@ const MapView = (() => {
     return `<g class="mon ${looter ? 'looter' : 'siege'}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(1.14)">
       <ellipse cy="18" rx="15" ry="4" fill="#000" opacity=".45"/>
       <g class="bob" style="animation-delay:${-(r.idx % 7) * 0.37}s">
-        <circle r="21" fill="#1b1c20"/><g clip-path="url(#clip-token)">${monsterArt(r)}</g>
+        <circle r="21" fill="#1b1c20"/><g filter="url(#figure-rim)" clip-path="url(#clip-token)">${monsterArt(r)}</g>
         <circle r="21" fill="none" stroke="${col}" stroke-width="3"/>
         <circle class="siege-ring" r="26" fill="none" stroke="${looter ? '#5fd0ff' : '#ffd23a'}" stroke-width="3" stroke-dasharray="6 3"/>
         ${lvlBadge(T, col, HexMap.lvlOf(r))}
