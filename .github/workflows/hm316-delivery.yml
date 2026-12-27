@@ -1,0 +1,56 @@
+name: Verify HM 3.1.6 delivery
+on:
+  push:
+    branches: [delivery/hm-3.1.6-verified]
+    paths: ['.github/workflows/hm316-delivery.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b337c3135c850f26e931ccb3255171cdd7e61533
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npm ci --prefix server
+      - name: Rebuild trusted package from both trees
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export LC_ALL=C
+          test "$(git rev-parse HEAD)" = b337c3135c850f26e931ccb3255171cdd7e61533
+          test "$(git rev-parse v3.1.5^{commit})" = a4b2c8de754ccd0116318a988ca4a9c3ecb971c3
+          git worktree add --detach "$RUNNER_TEMP/base" v3.1.5
+          (cd "$RUNNER_TEMP/base"; NODE_PATH="$GITHUB_WORKSPACE/node_modules" node ops/hm005/package.cjs . "$RUNNER_TEMP/previous")
+          node ops/hm005/package.cjs . "$RUNNER_TEMP/next"
+          umask 077
+          p=HM-3.1.6
+          mkdir "$p"
+          git rev-parse v3.1.5 > "$p/BASE"
+          git rev-parse HEAD > "$p/COMMIT"
+          cp ops/hm005/update316.sh "$p/update.sh"
+          for stage in next previous; do
+            for f in online/{index.html,arena.html,battle.html,game.js,campaign.js,battle.js,css/style.css} core/tools/hm-authoritative-matchmaking.cjs; do
+              mkdir -p "$p/$stage/$(dirname "$f")"
+              cat "$RUNNER_TEMP/$stage/$f" > "$p/$stage/$f"
+            done
+          done
+          (cd "$p"; sha256sum BASE COMMIT update.sh $(find next previous -type f | sort) > MANIFEST)
+          find "$p" -type f -exec chmod 600 {} +
+          find "$p" -type d -exec chmod 700 {} +
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$p.tar.gz" "$p"
+          echo '109562006a33fee089345972cd39803f7ea78594d32cf653bb98fb198fe2edff  HM-3.1.6.tar.gz' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          python3 tests/hm316-install.py "$p"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HM-3.1.6
+          path: |
+            HM-3.1.6.tar.gz
+            SHA256SUMS
