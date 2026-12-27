@@ -43,15 +43,6 @@
   <section class="map-view" id="map-view" aria-label="Карта">
     <svg id="map-svg" role="img" aria-label="Карта из шестиугольников">
       <defs id="map-defs"></defs>
-      <defs>
-        <filter id="figure-rim" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="1" result="edge"/>
-          <feFlood flood-color="white" flood-opacity=".84"/>
-          <feComposite in2="edge" operator="in" result="rim"/>
-          <feDropShadow in="SourceGraphic" dx="0" dy="2" stdDeviation="2" flood-opacity=".55" result="shadow"/>
-          <feMerge><feMergeNode in="shadow"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-      </defs>
       <g id="map-world">
         <g id="l-terrain"></g><g id="l-roads"></g><g id="l-deco"></g><g id="l-village"></g><g id="l-sky"><rect id="sky-tint" x="-1700" y="-1500" width="3400" height="3000" fill="rgba(0,0,0,0)" pointer-events="none"/></g><g id="l-amb"></g>
         <g id="l-fog"></g><g id="l-hover"></g><g id="l-path"></g><g id="l-ev"></g><g id="l-mon"></g><g id="l-player"></g>

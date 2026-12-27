@@ -61,7 +61,7 @@ base = 'http://127.0.0.1:' + str(server.server_port)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--disable-gpu'])
     for width, height in [(390, 844), (320, 568), (740, 360)]:
-        page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=True)
+        page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=True, reduced_motion='reduce')
         fixture['save'] = {'revision':396,'profile':save}
         page.goto(base + '/online/', wait_until='domcontentloaded')
         page.wait_for_function("typeof MAIN_BATTLE!=='undefined' && typeof MapView!=='undefined' && Profile.data.name==='Лесная лучница'")
@@ -73,6 +73,15 @@ with sync_playwright() as pw:
             if (!MapView.devBuilding('arena')) throw Error('Missing arena');
         }""")
         expect(page.locator('[data-arena=online]')).to_be_visible()
+        assert page.evaluate("""() => {
+            const close = document.querySelector('.modal header button.close[data-act="close"]');
+            const gold = getComputedStyle(close).backgroundImage.includes('/art/ui/btn-close.webp');
+            const seal = getComputedStyle(document.querySelector('#sky-x'),'::before').backgroundImage;
+            const hero = document.querySelector('#pl image');
+            return gold && seal.includes('/art/ui/card-seal.webp') &&
+                !document.querySelector('#figure-rim,[filter*="figure-rim"]') &&
+                hero && hero.style.filter.startsWith('drop-shadow');
+        }""")
         expect(page.locator('[data-arena=invite]')).to_be_visible()
         expect(page.locator('[data-arena=history]')).to_be_visible()
         assert page.evaluate("""() => {
@@ -85,6 +94,11 @@ with sync_playwright() as pw:
             MapView.startSpecial({id:'rat', tier:1, lvl:2});
         }""")
         expect(page.locator('#board .tile')).to_have_count(36)
+        page.locator('#fighter-right .avatar').dispatch_event('click')
+        dismiss = page.locator('.fi-pop .fi-close')
+        assert dismiss.evaluate("b => getComputedStyle(b,'::before').backgroundImage.includes('/art/ui/card-seal.webp')")
+        dismiss.click()
+        expect(page.locator('.fi-pop')).to_have_count(0)
         magic = page.locator('#spellbar button.magic:visible')
         expect(magic).to_have_count(14)
         locked = page.locator('#spellbar button.magic.tide')

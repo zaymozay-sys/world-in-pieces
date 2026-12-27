@@ -3136,12 +3136,19 @@ body #map-menu .mm-head[hidden] { display:none; }
 .hm-pvp { margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #ac854d; }
 .hm-pvp-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:8px; }
 .modal .hm-pvp-actions button { min-height:44px; min-width:0; white-space:normal; overflow-wrap:anywhere; }
-body .modal header button.close[data-act="close"]:not([data-act="back"]) {
-  background:none; box-shadow:none; border:0; position:relative;
+/* Only glyph-based dismiss buttons use the seal. Keep their hit targets and labels. */
+body :is(.fi-pop .fi-close, .elx-menu-head [data-elx-close], .sky-win .sky-x, .upd-banner .upd-x) {
+  position:relative; flex:none; color:transparent; text-shadow:none;
+  border:0; background:none; box-shadow:none;
 }
-body .modal header button.close[data-act="close"]::before {
-  content:""; position:absolute; inset:3px; width:auto; height:auto; background:url("../art/ui/card-seal.webp") center/contain no-repeat;
-  transform:rotate(45deg); pointer-events:none; border:none;
+body .elx-menu-head [data-elx-close] { min-width:36px; min-height:36px; }
+@media (pointer:coarse) {
+  body .elx-menu-head [data-elx-close] { min-width:44px; min-height:44px; }
+}
+body :is(.fi-pop .fi-close, .elx-menu-head [data-elx-close], .sky-win .sky-x, .upd-banner .upd-x)::before {
+  content:""; position:absolute; inset:0; margin:auto; width:min(100%,38px); height:min(100%,38px);
+  background:url("../art/ui/card-seal.webp") center/contain no-repeat;
+  transform:rotate(45deg); pointer-events:none;
 }
 body :is(.wallet-head,.wallet,.money-row,.bank-balance,.bank-funds,.bank-available,.bank-amount,.bank-metrics) .money {
   display:inline-flex; flex-wrap:nowrap!important; white-space:nowrap!important; align-items:center; gap:3px;
