@@ -919,7 +919,12 @@ const MapView = (() => {
   function bindInput() {
     const svg = el['map-svg'];
     const pointers = new Map();
-    let drag = null, pinch = null;
+    let drag = null, pinch = null, panFrame = 0;
+    // Pointer events can outpace the display. Paint the latest position once per frame.
+    function cancelPan() {
+      if (panFrame) cancelAnimationFrame(panFrame);
+      panFrame = 0;
+    }
 
     for (const ev of ['resize', 'orientationchange']) window.addEventListener(ev, viewDirty);
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, viewDirty);
@@ -930,6 +935,7 @@ const MapView = (() => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
       if (pointers.size === 2) {
+        if (panFrame) { cancelPan(); clampCam(); applyCam(true); }
         const [a, b] = [...pointers.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: cam.s };
         if (drag) drag.moved = true;
@@ -951,14 +957,17 @@ const MapView = (() => {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) > 7) drag.moved = true;
       if (drag.moved) {
-        setMoving(true);
         cam.x = drag.cx + dx; cam.y = drag.cy + dy;
-        clampCam(); applyCam(true);
-        svg.classList.add('dragging');
+        if (!panFrame) {
+          setMoving(true);
+          svg.classList.add('dragging');
+          panFrame = requestAnimationFrame(() => { panFrame = 0; clampCam(); applyCam(true); });
+        }
       }
     });
     const up = (e) => {
       if (!pointers.has(e.pointerId)) return;
+      if (panFrame) { cancelPan(); clampCam(); }
       pointers.delete(e.pointerId);
       svg.classList.remove('dragging');
       if (!pointers.size) { setMoving(false); applyCam(); }

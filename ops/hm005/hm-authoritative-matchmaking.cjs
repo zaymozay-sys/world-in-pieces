@@ -16,8 +16,11 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  if(storage&&typeof storage.transact!=='function')throw Error('Invalid QA storage');
  const restored=candidate(async()=>{throw Error('No profile reload');});
  function snapshot(){return {version:1,queue:[...queue],invites:[...invites],rooms:[...rooms].map(([id,r])=>[id,r.record]),byAccount:[...byAccount],history:[...history]};}
+ let otherRooms=0,otherActors=new Set();
  function restore(s){
   if(!s||s.version!==1||!['queue','invites','rooms','byAccount'].every(k=>Array.isArray(s[k])))throw Error('Invalid QA snapshot');
+  otherRooms=s.otherRooms??0;
+  otherActors=new Set(s.otherActors||[]);
   for(const m of [queue,invites,rooms,byAccount,history])m.clear();
   if(s.history!==undefined&&!Array.isArray(s.history))throw Error('Invalid history');
   for(const [id,v] of s.history||[])history.set(id,v);
@@ -92,7 +95,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const safe=clone(p);assembleCard(safe);return safe;
  }
  async function pair(a,b,pa,pb,now,friendly=false){
-  if(a===b||byAccount.has(a)||byAccount.has(b)||rooms.size>=128)return false;
+  if(a===b||byAccount.has(a)||byAccount.has(b)||otherActors.has(a)||otherActors.has(b)||rooms.size+otherRooms>=128)return false;
   // Pin both server-owned loadouts for this match. No client card or level.
   const profiles=new Map([[a,pa],[b,pb]]);
   const {rules,server}=candidate(async id=>profiles.get(id));
@@ -188,7 +191,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    invites.set(code,{actor,expires});return ok({state:'invited',code,expiresAt:expires});
   }
   if(route==='POST /qa/hm/accept'){
-   const i=invites.get(input.code);if(!i||(i.target&&i.target!==actor)||i.actor===actor||byAccount.has(i.actor))return fail(409,'invalid-invite');
+   const i=invites.get(input.code);if(!i||(i.target&&i.target!==actor)||i.actor===actor||byAccount.has(i.actor)||otherActors.has(i.actor))return fail(409,'invalid-invite');
    const p=await profile(actor,true);if(!p)return fail(403,'no-trusted-profile');
    const host=await profile(i.actor,true);if(!host)return fail(409,'no-trusted-profile');if(i.expires<=clock())return fail(409,'invalid-invite');
    // Private unrated invitations are independent of the public queue level band.

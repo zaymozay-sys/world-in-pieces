@@ -63,7 +63,12 @@ function persist(){
   localStorage.setItem(journalKey,JSON.stringify({account,version,requestBody,pending}));
  }catch{badge.title='Не удалось создать резервную копию несохранённого прогресса.'}
 }
-const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Resume the same write immediately on reconnect; keep the journal until confirmed.
+const delay=ms=>new Promise(resolve=>{
+ const done=()=>{clearTimeout(timer);window.removeEventListener('online',done);resolve();};
+ const timer=setTimeout(done,ms);
+ window.addEventListener('online',done,{once:true});
+});
 function stop(text){
  if(halted)return;
  if(!badge.isConnected)document.body.append(badge);
@@ -115,9 +120,11 @@ function canonical(v){
 async function send(body){
  const job=JSON.parse(body),expected=job.version??0;
  const wire=JSON.stringify({account:job.account,expected,profile:job.data});
+ const keepalive=new Blob([wire]).size<60000;
  for(let retry=0;!halted;retry++){
   try{
-   const r=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:wire,keepalive:new Blob([body]).size<60000,signal:AbortSignal.timeout(15000)});
+   if(navigator.onLine===false){offline();await delay(8000);continue;}
+   const r=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:wire,keepalive,signal:AbortSignal.timeout(15000)});
    if(r.status===409){
     const remote=await read();
     if(!remote||halted)return;
@@ -217,12 +224,14 @@ try{
    pending=v;persist();drain();
   }
  };
+ let refreshing=false;
  const refresh=async()=>{
-  if(document.hidden||active||pending||dirty||halted)return;
+  if(refreshing||document.hidden||active||pending||dirty||halted||navigator.onLine===false)return;
+  refreshing=true;
   const prior=version;
   try{const newer=await read();if(newer&&prior===version&&!active&&!pending&&!dirty&&!halted&&newer.version!==version)return location.reload();
    if(newer&&!active&&!dirty&&!halted){status(version?'Прогресс сохранён':'Создайте героя');badge.textContent=version?'Сохранено':'Создайте героя'}
-  }catch{if(!halted)offline()}
+  }catch{if(!halted&&!active&&!dirty&&prior===version)offline()}finally{refreshing=false;}
  };
  setInterval(refresh,30000);window.addEventListener('focus',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});

@@ -43,12 +43,24 @@ async function openArenaStore(pool){
   const {rows:[r]}=await c.query('SELECT hm_arena.consume_item($1,$2,$3,$4,$5) AS revision',[actor,match,revision,key,expected]);
   return r.revision;
  };
- async function global(c,fn,finished){
+ async function global(c,fn,finished,actor){
   // Lock hierarchy: lobby -> rooms in ID order. Fast path never acquires lobby.
   const {rows:[lobby]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
-  const {rows}=await c.query('SELECT id,record,revision FROM hm_arena.rooms ORDER BY id FOR UPDATE');
-  const {rows:members}=await c.query('SELECT actor,room FROM hm_arena.members ORDER BY actor');
+  // All membership changes hold the lobby lock. Battle commands never move members.
+  // Retain capacity and occupancy checks without locking or cloning unrelated boards.
+  const {rows:bindings}=await c.query('SELECT actor,room FROM hm_arena.members ORDER BY actor');
+  const id=actor&&bindings.find(m=>m.actor===actor)?.room;
+  const members=actor?bindings.filter(m=>m.room===id):bindings;
+  const rows=actor
+   ? id?(await c.query('SELECT id,record,revision FROM hm_arena.rooms WHERE id=$1 FOR UPDATE',[id])).rows:[]
+   :(await c.query('SELECT id,record,revision FROM hm_arena.rooms ORDER BY id FOR UPDATE')).rows;
+  if(id&&!rows.length)throw Error('Missing bound room');
   const snapshot={version:1,queue:lobby.waiting.queue,invites:lobby.waiting.invites,rooms:rows.map(r=>[r.id,r.record]),byAccount:members.map(m=>[m.actor,m.room]),history:lobby.waiting.history||[]};
+  if(actor){
+   snapshot.otherActors=bindings.filter(m=>m.room!==id).map(m=>m.actor);
+   const {rows:[counts]}=await c.query('SELECT count(*)::int AS total FROM hm_arena.rooms');
+   snapshot.otherRooms=counts.total-rows.length;
+  }
   const before=copy(snapshot),originalRows=new Map(rows.map(r=>[r.id,{...r,record:copy(r.record)}]));
   const out=await fn(snapshot,debit(c)),next=out.snapshot;
   const oldMembers=new Map(before.byAccount),newMembers=new Map(next.byAccount),newRooms=new Map(next.rooms);
@@ -87,7 +99,7 @@ async function openArenaStore(pool){
    if(fast.found)return fast.response;
    // Fast transaction is fully released before taking the global lock.
   }
-  return transaction((c,finished)=>global(c,fn,finished));
+  return transaction((c,finished)=>global(c,fn,finished,scope.actor));
  }
  // MVCC snapshot of one active room, without locks or the lobby transaction.
  // One consistent snapshot. A finished match is archived on the first leave or rematch.

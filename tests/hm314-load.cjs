@@ -24,7 +24,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  GRANT USAGE ON SCHEMA hm_analytics TO hm_analytics_app; GRANT SELECT ON hm_analytics.latest TO hm_analytics_app;`+read('ops/hm005/schema.sql'));
  await db.query('BEGIN;'+read(root+'/arena-items.sql')+read(root+'/arena-social.sql')+read(root+'/arena-social.sql')+'COMMIT;');
  const pool=new Pool({database:'wip_hm',user:'hm_arena',max:6}),storage=await openArenaStore(pool);
- const n=16,ids=Array.from({length:n*2},()=>randomUUID());
+ const n=Number(process.env.HM_TEST_ROOMS||16),ids=Array.from({length:n*2},()=>randomUUID());
  const payload={coins:100,backpack:{},elixirs:{bag:{}}};
  await Promise.all(ids.map((id,i)=>db.query('SELECT cloud_v1.save($1,0,$2)',[id,{...payload,name:'Player '+i}])));
  const act=(i,action,code)=>social(pool,ids[i],{action,code});
@@ -62,7 +62,16 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   assert.equal(queries,ids.length);assert.equal(locks,0);
  }
  await measure('idle');
- await Promise.all(ids.map((_,i)=>req(i,'queue')));
+ await req(0,'queue');await req(1,'queue');
+ // A slow transaction on one battle must not block unrelated admissions.
+ const blocker=await db.connect();
+ try{
+  await blocker.query('BEGIN');
+  await blocker.query('SELECT id FROM hm_arena.rooms FOR UPDATE');
+  assert.equal((await req(2,'invite')).state,'invited');
+  assert.equal((await req(2,'leave')).state,'idle');
+  await Promise.all(ids.slice(2).map((_,i)=>req(i+2,'queue')));
+ }finally{await blocker.query('ROLLBACK');blocker.release();}
  await measure('matched');
  const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
  const times=[];
@@ -94,7 +103,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  const log=await api({path:'/api/analytics/battle?number='+number,method:'GET'});
  assert.equal(log.body.battle.steps[0].detail.action.kind,'swap');
  assert.ok(log.body.battle.steps.at(-1).detail.result);
- assert.equal((await act(0,'leaders')).body.leaders.length,n*2);
- console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[303]),'concurrent moves, finishes, logs, leaderboard and gift');
+ assert.equal((await act(0,'leaders')).body.leaders.length,Math.min(50,n*2));
+ console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]),'concurrent moves, finishes, logs, leaderboard and gift');
  await Promise.all([pool.end(),analytics.end(),db.end()]);
 })().catch(e=>{console.error(e);process.exit(1)});

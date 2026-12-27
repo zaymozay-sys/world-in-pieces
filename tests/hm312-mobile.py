@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.4',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.5',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -146,6 +146,25 @@ with sync_playwright() as pw:
         Screens.close();
         if(Sound.muted || !document.documentElement.classList.contains('text-large')) throw Error('Preference lost');
     }""")
+    writes = page.evaluate('''async () => {
+        const svg=document.getElementById('map-svg'),world=document.getElementById('map-world');
+        const capture=svg.setPointerCapture,write=world.setAttribute;
+        let count=0;
+        svg.setPointerCapture=()=>{};
+        world.setAttribute=function(k,v){if(k==='transform')count++;return write.call(this,k,v)};
+        const send=(type,x)=>svg.dispatchEvent(new PointerEvent(type,{pointerId:123,pointerType:'touch',clientX:x,clientY:210}));
+        try {
+          send('pointerdown',100);
+          for(let x=110;x<150;x++)send('pointermove',x);
+          const immediate=count;
+          await new Promise(requestAnimationFrame);
+          const frame=count;
+          send('pointermove',160);send('pointerup',160);
+          return [immediate,frame,count];
+        } finally {svg.setPointerCapture=capture;world.setAttribute=write;}
+    }''')
+    assert writes==[0,1,2],writes
+    print('40 pan events: one camera write per frame, final position flushed',flush=True)
     page.locator('#m-more').click()
     expect(page.locator('#arena-notice')).to_be_visible()
     page.locator('#mm-online').click()
