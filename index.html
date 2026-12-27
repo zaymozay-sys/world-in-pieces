@@ -73,6 +73,22 @@
         <button id="m-more" type="button" title="Меню" aria-haspopup="true">☰</button>
         <div class="map-menu" id="map-menu" hidden>
           <div class="mm-side" hidden>
+          <div class="mm-sub g-hero" id="mm-sub-hero" hidden>
+            <button type="button" data-mdo="m-today">Задания дня</button>
+            <button type="button" data-mdo="m-quests">Журнал заданий</button>
+            <button type="button" data-mdo="m-legend">Легенда героя</button>
+            <button type="button" data-mdo="m-legendsettings">Оформление легенды</button>
+          </div>
+          <div class="mm-sub g-nav" id="mm-sub-nav" hidden>
+            <button type="button" data-mdo="m-me">К игроку</button>
+            <button type="button" data-mdo="m-mini">Мини-карта</button>
+            <button type="button" data-mdo="m-log">Журнал исследователя</button>
+          </div>
+          <div class="mm-sub g-display" id="mm-sub-display" hidden>
+            <button type="button" data-mdo="m-fs">Полный экран</button>
+            <button type="button" id="mm-text" data-mdo="m-text">Текст: обычный</button>
+            <button type="button" id="mm-lang" data-mdo="m-lang">English</button>
+          </div>
           <div class="mm-sub g-gfx" id="mm-sub-gfx" hidden>
             <button type="button" id="mm-anim" data-mdo="m-anim">Анимации: обычные</button>
               <button type="button" id="mm-lite" data-mdo="m-lite">Графика карты: высокая</button>
@@ -89,8 +105,8 @@
             <button type="button" id="mm-skywin" data-mdo="m-skywin">Окошко погоды: вкл</button>
           </div>
           <div class="mm-sub g-game" id="mm-sub-game" hidden>
+            <button type="button" id="mm-fast" data-mdo="m-fast">Скорость боя</button>
             <button type="button" id="mm-timer" data-mdo="m-timer">Таймер хода: выкл</button>
-          <button type="button" id="mm-text" data-mdo="m-text">Текст: обычный</button>
             <button type="button" data-mdo="m-battlelogs">Журналы боёв</button>
           </div>
           <div class="mm-sub g-help" id="mm-sub-help" hidden>
@@ -102,18 +118,14 @@
           </div>
           </div>
           <div class="mm-main">
-          <button type="button" data-mdo="m-legend">Легенда героя</button>
-          <button type="button" data-mdo="m-legendsettings">Оформление легенды</button>
-          <button type="button" data-mdo="m-today">Задания дня</button>
-          <button type="button" data-mdo="m-quests">Журнал заданий</button>
+          <button type="button" class="mm-head g-hero" aria-expanded="false" aria-controls="mm-sub-hero">Герой и задания</button>
+          <button type="button" class="mm-head g-nav" aria-expanded="false" aria-controls="mm-sub-nav">Навигация</button>
+          <button type="button" class="mm-head g-display" aria-expanded="false" aria-controls="mm-sub-display">Экран и язык</button>
+          <button type="button" class="mm-head g-game" aria-expanded="false" aria-controls="mm-sub-game">Бой</button>
           <button type="button" id="mm-mute" data-mdo="m-mute">Звук</button>
-          <button type="button" id="mm-fast" data-mdo="m-fast">Скорость боя</button>
-          <button type="button" data-mdo="m-fs">Полный экран</button>
-          <button type="button" id="mm-lang" data-mdo="m-lang">English</button>
           <button type="button" class="mm-head g-gfx" aria-expanded="false" aria-controls="mm-sub-gfx">Графика и эффекты</button>
           <button type="button" class="mm-head g-map" id="mm-map-filters" aria-expanded="false" aria-controls="mm-sub-map">Фильтры карты</button>
           <button type="button" class="mm-head g-time" aria-expanded="false" aria-controls="mm-sub-time">Время и погода</button>
-          <button type="button" class="mm-head g-game" aria-expanded="false" aria-controls="mm-sub-game">Игра</button>
           <button type="button" class="mm-head g-help" aria-expanded="false" aria-controls="mm-sub-help">Справка и связь</button>
           <div class="map-ver" id="map-ver" aria-hidden="false"></div>
           </div>

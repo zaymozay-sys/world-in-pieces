@@ -100,7 +100,7 @@ async function menuChecks(label) {
       return active && document.querySelector('#map-menu .mm-side .mm-panel-title').textContent === active.textContent;
     });
     ensure(correctTitle, 'Заголовок подменю соответствует активной группе');
-    if (i === 0) {
+    if (status.visible[0] === "mm-sub-gfx") {
       const fx = page.locator('#mm-fx-clouds');
       const before = await fx.getAttribute('aria-pressed');
       await fx.click();

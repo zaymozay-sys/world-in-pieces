@@ -1,4 +1,5 @@
 // Регрессия компактных интерфейсов: узкий телефон, обе ориентации, планшет.
+const controlOverlap = require('./control-overlap.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { launch } = require('../tools/browser.js');
@@ -160,6 +161,13 @@ function modalLayout() {
       });
       for (const [name, pass] of Object.entries(mini)) if (!pass) findings.push(`${width}x${height} map: мини-карта ${name}`);
       await p.locator('#m-more').click();
+      for (const head of await p.locator('#map-menu .mm-head').all()) {
+        await head.click();
+        const id = await head.getAttribute('aria-controls');
+        assert.ok(await p.locator('#'+id).isVisible(), id);
+        for (const issue of await p.evaluate(controlOverlap, '#map-menu')) findings.push(`${width}x${height} ${id}: ${issue}`);
+        await head.click();
+      }
       await p.locator('#mm-map-filters').click();
       const filters = p.locator('#mm-sub-map [data-map-filter]:not([data-map-filter="all"])');
       assert.equal(await filters.count(), 6);
@@ -187,6 +195,7 @@ function modalLayout() {
         await p.evaluate(id => { Screens.close(); Screens.open(id); }, scene);
         await p.locator('.modal-back > .modal').waitFor({ state: 'visible' });
         await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        for (const issue of await p.evaluate(controlOverlap, '.modal-back > .modal')) findings.push(`${width}x${height} ${scene}: ${issue}`);
         for (const issue of await p.evaluate(modalLayout)) findings.push(`${width}x${height} ${scene}: ${issue}`);
       }
       await p.evaluate(() => { Screens.close(); Inventory.open('left', { armory: true }); });

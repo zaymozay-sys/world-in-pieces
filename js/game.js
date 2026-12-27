@@ -5245,13 +5245,28 @@ if (host.main) {
     dockBtn.addEventListener('click', (e) => { e.stopPropagation(); document.body.classList.toggle('dock-open'); });
     document.addEventListener('click', (e) => { if (document.body.classList.contains('dock-open') && !e.target.closest('.bar .btns')) document.body.classList.remove('dock-open'); });
   }
-  // Меню ☰ раскрывается левее своей кнопки, чтобы не наползать на панель кнопок боя
+  // Choose a free strip outside the whole command bar, including its expanded buttons.
   const placeMore = () => {
-    const r = moreBtn.getBoundingClientRect();
-    if (!r.width) { moreMenu.style.right = ''; moreMenu.style.bottom = ''; return; }
-    moreMenu.style.right = Math.round(window.innerWidth - r.left + 8) + 'px';
-    moreMenu.style.bottom = Math.max(8, Math.round(window.innerHeight - r.bottom)) + 'px';
+    const anchor = moreBtn.getBoundingClientRect();
+    if (!anchor.width) { moreMenu.hidden = true; return; }
+    const controls = [...moreBtn.closest('.bar').querySelectorAll('button')]
+      .map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+    const gap = 8, w = innerWidth - 2 * gap, h = innerHeight - 2 * gap;
+    const edge = (fn, key) => fn(...controls.map(r => r[key]));
+    const strips = [
+      [edge(Math.min, 'left') - 2 * gap, h, innerWidth - edge(Math.min, 'left') + gap, gap],
+      [w, edge(Math.min, 'top') - 2 * gap, gap, innerHeight - edge(Math.min, 'top') + gap],
+      [w, h - edge(Math.max, 'bottom'), gap, gap],
+      [w - edge(Math.max, 'right'), h, gap, gap]
+    ];
+    const score = ([width,height]) => Math.min(240, Math.max(0,width)) * Math.min(340, Math.max(0,height));
+    const [width,height,right,bottom] = strips.sort((a,b) => score(b) - score(a))[0];
+    moreMenu.style.right = right + 'px';
+    moreMenu.style.bottom = bottom + 'px';
+    moreMenu.style.setProperty('--more-width', width + 'px');
+    moreMenu.style.setProperty('--more-height', height + 'px');
   };
+  window.addEventListener('resize', () => { if (!moreMenu.hidden) placeMore(); });
   moreBtn.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.hidden = !moreMenu.hidden; if (!moreMenu.hidden) placeMore(); });
   document.addEventListener('click', (e) => { if (!moreMenu.hidden && !moreMenu.contains(e.target)) moreMenu.hidden = true; });
   moreMenu.addEventListener('click', (e) => {

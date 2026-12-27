@@ -2476,7 +2476,7 @@ const MapView = (() => {
       const top = Math.max(6, Math.round(rect.bottom) + 6);
       menu.style.position = 'fixed';
       menu.style.left = 'auto';
-      menu.style.right = 'env(safe-area-inset-right, 0px)';
+      menu.style.right = 'calc(8px + env(safe-area-inset-right, 0px))';
       menu.style.top = top + 'px';
       menu.style.maxHeight = 'none';
       menu.style.setProperty('--mm-avail', 'calc(100dvh - ' + (top + 8) + 'px)');

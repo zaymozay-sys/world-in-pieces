@@ -1,6 +1,9 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Экран и язык": "Display and language",
+  "Навигация": "Navigation",
+  "Герой и задания": "Hero and quests",
   "{0} — не выбрано. Добавьте в набор магии вне боя.": "{0} — not equipped. Add it to your spell set outside battle.",
   "В кампании показаны все заклинания и причины недоступности.": "The campaign shows all spells and why they may be unavailable.",
   "На арене исправлен счётчик ходов и дополнена история боёв.": "Fixed the arena turn counter and expanded battle history.",

@@ -3107,3 +3107,23 @@ body.ui-columns:not(.phone) .modal {
   }
   .modal .lh-stage.mr .lh-beam { inset: 0; width: 100%; height: 100%; }
 }
+
+/* Size both panels from usable space, including landscape cutouts. */
+body #map-menu .g-hero { --g: #edbd74; }
+body #map-menu .g-nav { --g: #74c4ad; }
+body #map-menu .g-display { --g: #b9a2ee; }
+body:is(.phone,:not(.phone)) #map-menu:not([hidden]) {
+  --usable-menu: calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+  --mm-main-w: min(220px, calc(var(--usable-menu) * .46));
+  max-width: var(--usable-menu);
+}
+#map-menu .mm-main, #map-menu .mm-side {
+  max-height: calc(var(--mm-avail, 85dvh) - env(safe-area-inset-bottom,0px));
+}
+body #map-menu .mm-side { width: min(270px, calc(var(--usable-menu) - var(--mm-main-w) - 7px)); }
+body #map-menu :is(.mm-panel-title,.mm-sub,button) { min-width:0; overflow-wrap:anywhere; }
+body.ui-columns.phone #more-menu:not([hidden]) {
+  box-sizing:border-box; grid-template-columns:minmax(0,1fr);
+  width:min(15rem, var(--more-width, 90vw)); max-height:var(--more-height,85dvh);
+}
+body.ui-columns.phone #more-menu button { min-width:0; overflow-wrap:anywhere; }
