@@ -338,6 +338,14 @@ test('node package builder creates a complete, loadable 005 install tree', async
     const history=await send('a','history');
     assert.equal(history.totals.battles,2);
     assert.ok(history.items.every(x=>x.opponent.name===players.b.name && typeof x.reason==='string' && x.reason));
+    const otherHistory=await send("b","history");
+    assert.equal(otherHistory.items.length,2);
+    for(const match of history.items){
+      const other=otherHistory.items.find(item=>item.matchId===match.matchId);
+      assert.ok(other);
+      assert.equal(other.opponent.name,players.a.name);
+      assert.equal(other.reason,match.reason);
+    }
     assert.equal((await send('a','queue',{})).state,'queued');
     assert.equal((await send('b','queue',{})).state,'queued');
     assert.equal((await send('c','queue',{})).state,'matched');
