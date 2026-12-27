@@ -180,8 +180,9 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
         if (!base) { o.skipped.push(type + ':нет'); continue; }
         Screens.openShop(); await w(250); const tip = document.querySelector('.modal .tip-box button'); if (tip) { tip.click(); await w(150); }
         document.querySelector('[data-catset="all"]').click(); await w(120);
-        for (let i=0; i<100 && document.querySelector('.catalog-more'); i++) document.querySelector('.catalog-more').click();
-        const tb = document.querySelector('[data-tryon="shop:' + base.id + ':' + top + '"]'); if (!tb) { o.skipped.push(type + ':нет кнопки'); Screens.close(); continue; }
+        const selector = `[data-tryon="shop:${base.id}:${top}"]`;
+        for (let i=0; !document.querySelector(selector) && i<100 && document.querySelector('.catalog-more'); i++) document.querySelector('.catalog-more').click();
+        const tb = document.querySelector(selector); if (!tb) { o.skipped.push(type + ':нет кнопки'); Screens.close(); continue; }
         tb.click(); await w(250);
         const pop = document.querySelector('.tryon'), shown = {};
         for (const tr of pop.querySelectorAll('.tryon-stats tbody tr')) { const c = [...tr.children].map((x) => x.textContent.trim()); shown[c[0]] = parseFloat(c[3]); }

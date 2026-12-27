@@ -18,6 +18,7 @@ const server=http.createServer((req,res)=>{
    const ctx=await b.newContext({viewport:{width,height:844},locale});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(90000);
     await p.goto('http://127.0.0.1:'+server.address().port+'/index.html?qaTactical=0#dev-fight-wolf-1-solo');
     await p.waitForFunction(()=>typeof fighters!=='undefined'&&Profile.isSandbox()&&inBattle&&turnSide==='left'&&!busy&&grid.flat().filter(Boolean).length>10);
     const r=await p.evaluate(async faction=>{

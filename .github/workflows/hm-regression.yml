@@ -18,3 +18,22 @@ jobs:
       - run: npm test
       - run: node server/tests/live.test.js
       - run: node ops/hm005/package.cjs . /tmp/hm
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [world160, shop165, save, battle-result-ui]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/game-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8765/index.html -o /dev/null
+          WIP_URL=http://127.0.0.1:8765/index.html node tests/${{ matrix.scenario }}.e2e.js
