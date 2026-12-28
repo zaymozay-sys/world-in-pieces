@@ -88,3 +88,6 @@ CREATE TABLE IF NOT EXISTS hm_arena.rating_log (
 CREATE INDEX IF NOT EXISTS rating_pair_time ON hm_arena.rating_log(least(a,b),greatest(a,b),at_time);
 GRANT SELECT,INSERT,UPDATE ON hm_arena.ratings TO hm_arena;
 GRANT SELECT,INSERT ON hm_arena.rating_log TO hm_arena;
+-- Indexed personal records for the Arena hall.
+CREATE INDEX IF NOT EXISTS rating_log_a_time ON hm_arena.rating_log(a,at_time);
+CREATE INDEX IF NOT EXISTS rating_log_b_time ON hm_arena.rating_log(b,at_time);

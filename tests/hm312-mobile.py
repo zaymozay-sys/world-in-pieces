@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.1',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.2',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -63,11 +63,11 @@ class Handler(SimpleHTTPRequestHandler):
             self.server.match={'state':'idle'}
             return self.reply(self.server.match)
         if body.get('social',{}).get('action') == 'overview':
-            return self.reply({'online':18,'elo':1016,'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
+            return self.reply({'online':18,'elo':1016,'records':{'peak':1112,'streak':4,'best':22,'latest':{'id':'test1','elo':1016,'gain':22}},'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
         if body.get('zone') == 'game':
             return self.reply({'pending':int(self.server.paused)})
         if body.get('social',{}).get('action') == 'leaders':
-            return self.reply({'leaders':[{'name':'Лучница','played':2,'elo':1240,'wins':1,'me':True}]})
+            return self.reply({'season':[{'name':'Лучница','place':1,'gain':40,'wins':3,'played':4}],'archive':[{'season':'2026-10','place':1,'name':'Чемпион','gain':56,'wins':4,'played':5}],'leaders':[{'name':'Лучница','played':2,'elo':1240,'wins':1,'me':True}]})
         if body.get('social',{}).get('action') == 'claim':
             assert body['social']['code']=='a'*16
             self.server.claims += 1
@@ -217,7 +217,15 @@ with sync_playwright() as pw:
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
     page.set_viewport_size({'width':320,'height':568})
-    page.locator('#leaders summary').click()
+    expect(page.locator('.promotion')).to_contain_text('Новая лига')
+    expect(page.locator('.records')).to_contain_text('1112')
+    expect(page.locator('.fighter progress')).to_have_attribute('value','16')
+    page.locator('#leaders > summary').click()
+    page.locator('#season summary').click()
+    expect(page.locator('#monthly')).to_contain_text('+40 за месяц')
+    page.locator('#past-seasons summary').click()
+    expect(page.locator('#podiums')).to_contain_text('2026-10')
+    expect(page.locator('#ranking .gold')).to_have_count(1)
     expect(page.locator('#ranking')).to_contain_text('1240 · Ветеран')
     page.locator('#friends summary').click()
     expect(page.locator('#my-code')).to_have_text('b'*16)
@@ -230,7 +238,7 @@ with sync_playwright() as pw:
     page.locator('#friend-refresh').click()
     expect(challenge).to_be_enabled()
     expect(page.locator('#overview')).to_contain_text('В сети: 18')
-    expect(page.locator('#overview')).to_contain_text('1016 · Воин')
+    expect(page.locator('#overview')).to_contain_text('Воин · 1016')
     page.locator('#hall summary').click()
     expect(page.locator('#hall-list')).to_contain_text('Встреч: 3')
     for w,h in [(320,568),(360,335),(412,915),(844,390),(768,1024)]:

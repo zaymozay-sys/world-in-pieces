@@ -19,14 +19,45 @@ async function social(pool,actor,{action,code},paused=false){
     JOIN hm_arena.cards c ON c.account_id::text=q->>0
     WHERE l.id=1 AND c.account_id<>$2 AND q#>>'{1,ticket}' IS NOT NULL AND q#>>'{1,offer}' IS NULL
     AND (q#>>'{1,expires}')::bigint>$1 ORDER BY (q#>>'{1,since}')::bigint LIMIT 256`,[Date.now(),actor]);
-  return {status:200,body:{...stats,hall}};
+  const {rows:[records]}=await pool.query(`WITH games AS (
+    SELECT l.at_time,l.match_id, r.winner=CASE WHEN l.a=$1 THEN 'left' ELSE 'right' END AS won,
+     CASE WHEN l.a=$1 THEN after_a ELSE after_b END AS elo,
+     CASE WHEN l.a=$1 THEN delta ELSE -delta END AS gain
+    FROM hm_arena.rating_log l JOIN hm_arena.results r USING(match_id)
+    WHERE l.a=$1 OR l.b=$1
+   ), runs AS (
+    SELECT *,count(*) FILTER(WHERE NOT won) OVER (ORDER BY at_time,match_id) AS streak_group FROM games
+   ), streaks AS (
+    SELECT streak_group,count(*) FILTER(WHERE won)::int AS n FROM runs GROUP BY streak_group
+   ) SELECT greatest(1000,max(elo)) AS peak,greatest(0,max(gain)) AS best,
+    coalesce((SELECT max(n) FROM streaks),0) AS streak,
+    (SELECT json_build_object('id',match_id,'elo',elo,'gain',gain) FROM games ORDER BY at_time DESC,match_id DESC LIMIT 1) AS latest
+    FROM games`,[actor]);
+  return {status:200,body:{...stats,hall,records}};
  }
  if(action==='leaders'){
   const {rows}=await pool.query(`SELECT left(c.campaign->>'name',40) AS name,
     r.elo,r.played,r.wins,r.actor=$1 AS me
     FROM hm_arena.ratings r JOIN hm_arena.cards c ON c.account_id=r.actor
     WHERE r.played>0 ORDER BY r.elo DESC,r.wins DESC,r.played,r.actor LIMIT 50`,[actor]);
-  return {status:200,body:{leaders:rows}};
+  // Monthly net Elo change, with no reset or modification of player ratings.
+  const {rows:places}=await pool.query(`WITH months AS (
+    SELECT to_char(l.at_time AT TIME ZONE 'Europe/Moscow','YYYY-MM') AS season,
+     v.actor,sum(v.gain)::int AS gain,count(*)::int AS played,
+     count(*) FILTER(WHERE v.side=r.winner)::int AS wins
+    FROM hm_arena.rating_log l JOIN hm_arena.results r USING(match_id)
+    CROSS JOIN LATERAL (VALUES(l.a,l.delta,'left'),(l.b,-l.delta,'right')) v(actor,gain,side)
+    GROUP BY 1,2
+   ), board AS (
+    SELECT *,row_number() OVER(PARTITION BY season ORDER BY gain DESC,wins DESC,played,actor)::int AS place,
+     to_char(now() AT TIME ZONE 'Europe/Moscow','YYYY-MM') AS current_month FROM months
+   )
+   SELECT season,place,gain,played,wins,actor=$1 AS me,left(c.campaign->>'name',40) AS name,
+    season=current_month AS active
+   FROM board LEFT JOIN hm_arena.cards c ON c.account_id=actor
+   WHERE (season=current_month AND place<=50) OR (season<current_month AND place<=3)
+   ORDER BY season DESC,place`,[actor]);
+  return {status:200,body:{leaders:rows,season:places.filter(x=>x.active),archive:places.filter(x=>!x.active)}};
  }
  if(action==='claim'&&typeof code==='string'&&/^[a-f0-9]{16}$/.test(code)){
   if(paused)return error('maintenance',503);

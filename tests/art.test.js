@@ -16,6 +16,13 @@ for (const [k, f] of Object.entries(ART_FILES)) assert.ok(fs.statSync(path.join(
 // Фоны, шрифты и другие ресурсы, подключённые напрямую из CSS, тоже должны существовать.
 const cssDir = path.join(root, 'css');
 const direct = new Set();
+// Arena CSS lives inline. package.cjs copies these art files to /online/hall/.
+const arenaHtml = fs.readFileSync(path.join(root,'network-lobby.html'),'utf8');
+for(const [,name] of arenaHtml.matchAll(/url\('\/online\/hall\/([\w.-]+)'\)/g)){
+  const src=path.join(root,'art/hall',name);
+  assert.ok(fs.existsSync(src),name);
+  direct.add(src);
+}
 for (const file of fs.readdirSync(cssDir).filter(f => f.endsWith('.css'))) {
   const css = fs.readFileSync(path.join(cssDir, file), 'utf8');
   for (const [, url] of css.matchAll(/url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/g)) {

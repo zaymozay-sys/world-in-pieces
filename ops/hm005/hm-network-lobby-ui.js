@@ -7,6 +7,63 @@ function league(elo){
  return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
 }
 const serverClock=()=>api.now?.()??Date.now();
+function crest(elo){
+ const n=Math.min(9,Math.max(0,Math.floor(elo/200)-3));
+ const icon=document.createElement('i');
+ icon.className='crest';icon.style.backgroundPosition=(n%5*25)+'% '+(n>=5?100:0)+'%';
+ icon.setAttribute('aria-hidden','true');return icon;
+}
+let lastHonor;
+function fighter(area,d){
+ const {elo,records:r}=d;
+ if(!Number.isInteger(elo))return;
+ const box=document.createElement('section'),info=document.createElement('div'),title=document.createElement('strong');
+ box.className='fighter';title.textContent=league(elo)+' · '+elo;
+ info.append(title,el('hero-summary')?.textContent||'Герой');
+ const next=Math.max(800,Math.floor(elo/200)*200+200);
+ if(elo<2400){
+  const bar=document.createElement('progress');
+  bar.max=next===800?800:200;bar.value=Math.max(0,bar.max-next+elo);
+  bar.setAttribute('aria-label','Прогресс до следующей лиги');
+  info.append(bar,'До лиги «'+league(next)+'» — '+(next-elo));
+ }else info.append(document.createElement('br'),'Высшая лига');
+ box.append(crest(elo),info);area.prepend(box);
+ if(!r)return;
+ const stats=document.createElement('div');
+ stats.className='records';
+ for(const [label,value] of [['Пик рейтинга',r.peak],['Побед подряд',r.streak],['Лучший рост','+'+r.best]]){
+  const cell=document.createElement('span'),number=document.createElement('b');
+  number.textContent=value;cell.append(number,label);stats.append(cell);
+ }
+ box.after(stats);
+ const m=r.latest;
+ if(!m||m.gain<=0||league(m.elo)===league(m.elo-m.gain)||lastHonor===m.id)return;
+ const key='hm-honor-'+m.id;
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch{}
+ lastHonor=m.id;
+ const note=document.createElement('div');note.className='promotion';note.setAttribute('role','status');
+ note.textContent='✦ Повышение! Новая лига — '+league(m.elo)+' ✦';box.before(note);
+}
+function standings(list,players,monthly){
+ list.replaceChildren();
+ if(!players.length)list.textContent='Пока нет зачётных боёв.';
+ for(const [i,p] of players.entries()){
+  const row=document.createElement('li'),place=p.place||i+1;
+  if(p.me)row.className='me';
+  const icon=document.createElement('i');
+  if(place<=3){
+   icon.className='cup '+['gold','silver','bronze'][place-1];
+   icon.setAttribute('aria-label','Кубок за '+place+' место');icon.setAttribute('role','img');
+  }else icon.hidden=true;
+  row.append(icon);
+  if(!monthly)row.append(crest(p.elo));
+  const text=document.createElement('span'),name=document.createElement('b');
+  name.textContent=place+'. '+(p.name||'Герой')+(p.me?' (вы)':'');
+  const score=monthly?(p.gain>0?'+':'')+p.gain+' за месяц':p.elo+' · '+league(p.elo);
+  text.append(name,score+' · побед '+p.wins+' из '+p.played);row.append(text);list.append(row);
+ }
+}
+
 let readingHall=false;
 function showHall(rows){
  const list=el('hall-list');
@@ -47,7 +104,7 @@ async function overview(){
   const d=await api.social('overview');
   if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
   area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
-  if(Number.isInteger(d.elo))area.textContent='Рейтинг: '+d.elo+' · '+league(d.elo)+' · '+area.textContent;
+  fighter(area,d);
   area.hidden=false;showHall(d.hall||[]);
  }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
 }
@@ -287,14 +344,17 @@ const leaders=el('leaders');
 if(leaders)leaders.ontoggle=async()=>{
  if(!leaders.open)return;
  const list=el('ranking');list.textContent='Загрузка…';
+ for(const id of ['monthly','podiums'])el(id).replaceChildren();
  try{
   const data=await api.social('leaders');
-  list.replaceChildren();
-  if(!data.leaders.length)list.textContent='Пока нет завершённых боёв.';
-  for(const p of data.leaders){
-   const row=document.createElement('li');
-   row.textContent=(p.name||'Герой')+(p.me?' (вы)':'')+' · '+p.elo+' · '+league(p.elo)+' · побед '+p.wins+' из '+p.played;
-   list.append(row);
+  standings(list,data.leaders,false);
+  standings(el('monthly'),data.season||[],true);
+  const archive=el('podiums');archive.replaceChildren();
+  if(!data.archive?.length)archive.textContent='Первый сезон ещё не завершён.';
+  for(const month of new Set((data.archive||[]).map(x=>x.season))){
+   const heading=document.createElement('h3'),board=document.createElement('ol');
+   heading.textContent=month;standings(board,data.archive.filter(x=>x.season===month),true);
+   archive.append(heading,board);
   }
  }catch{list.textContent='Рейтинг временно недоступен.';}
 };

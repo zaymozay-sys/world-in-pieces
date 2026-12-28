@@ -22,6 +22,39 @@ main{max-width:100%;box-sizing:border-box;padding-bottom:calc(16px + env(safe-ar
 main button,main summary{min-height:44px;max-width:100%;white-space:normal;touch-action:manipulation;overflow-wrap:anywhere}
 main input{font-size:16px;min-width:0;max-width:100%}
 }
+body{background:#160f0a url('/online/hall/gallery.webp') center top/cover fixed;display:flow-root}
+main{box-sizing:border-box;margin:clamp(10px,5vh,70px) auto;background:#1e140ff5;box-shadow:0 12px 50px #000c;overflow-wrap:anywhere}
+main h1{background:linear-gradient(transparent 30%,#170e07ed),url('/online/hall/gallery.webp') center 53%/cover;margin:-12px -12px 6px;padding:70px 0 10px;text-align:center;font:700 32px Georgia,serif;text-shadow:0 2px 5px black;color:#ffe5a1}
+#quality{font-size:12px;color:#dac195}
+#overview{font-size:14px;color:#e6cea1}
+.crest{display:block;flex:none;width:44px;aspect-ratio:1;background:url('/online/hall/shields.webp') 0 0/500% 200% no-repeat}
+.fighter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;margin-bottom:6px;border-block:1px solid #997142}
+.fighter .crest{width:clamp(64px,19vw,96px)}
+.fighter strong,#leaders h3{display:block;font:700 20px Georgia,serif;color:#ffda8c}
+.fighter progress{display:block;width:100%;height:12px;accent-color:#dfaa43}
+.promotion{background:linear-gradient(90deg,#6d351a,#371b10);text-align:center;padding:10px;border:1px solid #d59944;color:#ffe7a7;font:bold 18px Georgia,serif;margin-bottom:8px}
+@media(prefers-reduced-motion:no-preference){.promotion{animation:honor 1s ease-out}@keyframes honor{from{box-shadow:inset 0 0 38px #ffc352}}}
+#leaders{margin:12px 0;border:1px solid #835d35;padding:10px;border-radius:8px}
+#leaders summary{cursor:pointer;color:#ffda8c;min-height:44px;line-height:1.4;font:bold 20px Georgia,serif}
+#leaders ol{padding:0;list-style:none}
+#leaders li{display:flex;gap:8px;align-items:center;border-top:1px solid #77563380;padding:8px 0;font-size:15px}
+#leaders li span{min-width:0}
+#leaders li b{display:block;color:#ffe4ae}
+#leaders li.me{background:#e2b45c18}
+.cup{width:30px;height:34px;flex:none;display:grid;place-items:center;background:url('/online/hall/cup.svg') center/contain no-repeat}
+.silver{filter:grayscale(1)}.bronze{filter:sepia(.4) brightness(.78) hue-rotate(-17deg)}
+@media(max-width:560px){main{margin:0 auto;padding:14px;min-height:100dvh}main h1{padding-top:55px}#leaders li{gap:5px;font-size:14px}.crest{width:34px}}
+main:has(#overview:not([hidden]) .fighter) #hero-summary{display:none}
+#arena-vibrate{width:auto;vertical-align:middle;margin-right:6px}
+.records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+.records span{border-inline-start:1px solid #785334;text-align:center;font-size:13px}
+.records span:first-child{border:none}
+.records b{font:700 19px Georgia,serif;display:block;color:#ffdf94}
+#return-game{display:block;text-align:center;padding:12px}
+#quality{display:block;margin-top:8px}
+#queue{border-radius:5px;box-shadow:inset 0 0 0 2px #a06a34;min-height:50px}
+#hall summary{padding:9px 0}
+#signout{font-size:14px}
 </style></head>
 <body>
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">
@@ -33,14 +66,18 @@ main input{font-size:16px;min-width:0;max-width:100%}
 <label id="pin" hidden>Код из письма<input inputmode="numeric" autocomplete="one-time-code" id="code" maxlength="12"></label>
 <label id="consent-row" hidden><input type="checkbox" id="consent">Согласен на обработку данных для входа и облачных сохранений <span id="consent-version"></span></label>
 <button id="send">Получить код</button><button id="reset" type="button" hidden>Изменить адрес</button></form>
-<button id="signout" hidden>Выйти из аккаунта</button>
+
 <button id="leave"  hidden>Отменить ожидание</button><section id="ready-panel" hidden><strong id="offer-label" role="status"></strong><button hidden id="ready" type="button">Принять бой</button><button type="button" id="map-search">Продолжить поиск на карте</button></section>
 <a href="/online/battle.html#hm-arena" id="resume" hidden>Вернуться в бой</a><button id="rematch" hidden>Предложить реванш</button>
 <form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Рейтинговый бой</button><details id="hall"><summary>Зал ожидания</summary><p>В открытом вызове видны имя, уровень и фракция. Для боя нужны два подтверждения. Разница уровней — до пяти.</p><button id="publish">Открыть вызов</button><button id="reload-hall">Обновить</button><div id="hall-list" aria-live="polite"></div></details><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
 <div id="linkbox" hidden><label for="link">Ссылка для друга</label><input id="link" readonly><button id="copy">Копировать ссылку</button></div>
 <label hidden><input id="arena-vibrate" type="checkbox"> Вибрация при подборе и начале хода</label>
 <p id="availability" hidden></p>
-<details id="leaders" hidden><summary>Рейтинг Арены</summary>
+<details id="leaders" hidden><summary>Зал славы · Рейтинг Арены</summary>
+<details id="season"><summary>Сезон месяца</summary>
+<p>Прирост рейтинга за календарный месяц по Москве. При равенстве выше тот, у кого больше побед, затем меньше боёв. Общий рейтинг сохраняется.</p><ol id="monthly"></ol></details>
+<details id="past-seasons"><summary>Победители прошлых сезонов</summary><div id="podiums"></div></details>
+<h3>Общий рейтинг</h3>
 <p>Топ-50 · Старт с 1000. Чем сильнее соперник, тем больше очков за победу. Учитываются до трёх боёв с одной парой за 24 часа. Ничьи и бои короче 12 секунд вне зачёта.</p>
 <ol id="ranking" style="overflow-wrap:anywhere"></ol></details>
 <details id="friends"  hidden><summary>Друзья и вызовы</summary>
@@ -54,5 +91,5 @@ main input{font-size:16px;min-width:0;max-width:100%}
 <button type="button" id="friend-refresh">Обновить список</button>
 <p role="status" id="friend-note"></p><div id="contacts"></div></details>
 <details id="past" hidden><summary>История моих боёв</summary><div id="results"></div></details>
-<p><a id="return-game" href="/online/">Вернуться в игру</a></p></main>
+<p><a id="return-game" href="/online/">Вернуться в игру</a></p><button id="signout" hidden>Выйти из аккаунта</button></main>
 <script src="/js/hm-account-client.js"></script><script src="/js/hm-network-lobby.js"></script><script src="/js/hm-network-lobby-ui.js"></script></body></html>
