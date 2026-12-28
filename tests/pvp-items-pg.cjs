@@ -43,6 +43,25 @@ const read=p=>fs.readFileSync(p,'utf8');
  const {social}=require(root+'/core/tools/hm-authoritative-social.cjs');
  const contact=(i,action,code,paused)=>social({connect:async()=>client},ids[i],{action,code},paused);
  const ca=(await contact(0,'list')).body.code,cb=(await contact(1,'list')).body.code;
+ // Exercise the configurable award in an isolated transaction. Keep the real default unchanged.
+ const guest='33333333-3333-4333-8333-333333333333';
+ const claim=(who,code)=>social(db,who,{action:'claim',code});
+ await db.exec('BEGIN; UPDATE hm_arena.gift SET coins=25');
+ try{
+  assert.equal((await claim(ids[0],ca)).body.coins,0);
+  let rev=0;
+  for(const marker of ['battle','activeBattle','ticket','pve','hm304']){
+   await db.query('SELECT cloud_v1.save($1,$2,$3)',[guest,rev++,JSON.stringify({...payload,battle:null,[marker]:{v:1}})]);
+   const busy=await claim(guest,ca);
+   assert.equal(busy.status,409);assert.equal(busy.body.reason,'hero-busy');
+   assert.equal((await latest(guest)).revision,rev);
+  }
+  await db.query('SELECT cloud_v1.save($1,$2,$3)',[guest,rev++,JSON.stringify({...payload,battle:null})]);
+  assert.equal((await claim(guest,ca)).body.coins,25);
+  assert.equal((await claim(guest,cb)).body.coins,0);
+  assert.equal((await latest(guest)).payload.coins,payload.coins+25);
+  assert.equal((await latest(guest)).revision,rev+1);
+ }finally{await db.exec('ROLLBACK')}
  assert.equal((await contact(0,'request',cb)).body.friends[0].online,false);
  assert.notEqual((await contact(0,'accept',cb)).status,200);
  assert.notEqual((await contact(0,'challenge',cb)).status,200);
@@ -80,6 +99,8 @@ const read=p=>fs.readFileSync(p,'utf8');
  now+=1234;
  start=(await req(1,'queue')).body.view;
  }
+ assert.equal((await claim(ids[0],cb)).body.reason,'hero-busy');
+ assert.equal((await latest(ids[0])).revision,1);
  const i=start.you===start.turn?1:0,other=1-i;
  const cmd=(key,revision,requestId)=>({v:2,kind:'item',matchId:start.matchId,key,revision,requestId});
  if(process.env.CHROMIUM){
@@ -120,8 +141,24 @@ const read=p=>fs.readFileSync(p,'utf8');
    await me.waitForSelector('#bagbar [data-elx="stones:1"]:disabled',{timeout:6000});
    assert.equal(await me.locator('#bagbar [data-item="scroll"] b').textContent(),'1');
    assert.equal(await me.locator('#fighter-left .elx-badge i').textContent(),'10');
+   const cells=me.locator('#board [role=gridcell]');
+   assert.equal(await cells.count(),36);
+   // Enter the grid with Tab, then drive a real server-approved move with the keyboard.
+   await cells.first().focus();
+   await me.keyboard.press('Shift+Tab');await me.keyboard.press('Tab');
+   assert.ok(await cells.first().evaluate(el=>el===document.activeElement));
+   const current=(await req(i,'status')).body.view;
+   const [{a,b}]=require('../js/engine.js').legalMoves(current.board.typ,true);
+   for(let j=0;j<Math.floor(a/6);j++)await me.keyboard.press('ArrowDown');
+   for(let j=0;j<a%6;j++)await me.keyboard.press('ArrowRight');
+   await me.keyboard.press('Enter');
+   assert.equal(await cells.nth(a).getAttribute('aria-selected'),'true');
+   await me.keyboard.press(b-a===1?'ArrowRight':'ArrowDown');
+   await me.keyboard.press('Space');
+   for(const page of pages)await page.waitForFunction(()=>document.getElementById('moves').textContent==='1',null,{timeout:9000});
+   assert.ok(await cells.nth(b).evaluate(el=>el===document.activeElement));
    assert.deepEqual(errors,[]);
-   console.log('PASS: two Chromium clients, scroll, elixir, reconnect');
+   console.log('PASS: two Chromium clients, scroll, elixir, reconnect, keyboard swap');
   }finally{await browser.close()}
   await db.close();return;
  }

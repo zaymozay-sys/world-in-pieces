@@ -36,7 +36,8 @@ function inspectCard(d){
  try{checked=identity({name:d.name,gender:d.gender,faction:d.faction});}catch{return {card:null,blocked:'profile-invalid',detail:'identity'};}
  if(Number.isSafeInteger(d.xp)&&d.xp>=0)level=H.levelOf(d.xp).level;
  const profile={name:checked.name,faction:checked.faction,level};
- if(d.battle||d.activeBattle||d.pve||d.ticket)return {card:null,blocked:'campaign-busy',detail:'campaign-marker',profile};
+ // Online PvE clears the local battle flag when serializing a resumable checkpoint.
+ if(d.hm304||d.battle||d.activeBattle||d.pve||d.ticket)return {card:null,blocked:'campaign-busy',detail:'campaign-marker',profile};
  if(level===undefined)return {card:null,blocked:'profile-invalid',detail:'experience',profile};
  if(!Array.isArray(d.items)||!d.loadout)return {card:null,blocked:'profile-invalid',detail:'inventory',profile};
  try{

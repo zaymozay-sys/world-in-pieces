@@ -59,8 +59,12 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended(uid::text,0));
  SELECT revision,payload INTO old_rev,body FROM cloud_v1.saves WHERE account_id=uid ORDER BY revision DESC LIMIT 1;
  IF old_rev IS NULL OR body->>'coins' IS NULL OR body->>'coins' !~ '^[0-9]{1,14}$'
- OR body->>'battle' IS NOT NULL OR EXISTS(SELECT FROM hm_arena.members WHERE actor=uid::text)
  THEN RETURN 0; END IF;
+ -- NULL means busy. Do not consume the invitation or advance an active save.
+ IF body->>'hm304' IS NOT NULL OR body->>'battle' IS NOT NULL
+ OR body->>'activeBattle' IS NOT NULL OR body->>'pve' IS NOT NULL OR body->>'ticket' IS NOT NULL
+ OR EXISTS(SELECT FROM hm_arena.members WHERE actor=uid::text)
+ THEN RETURN NULL; END IF;
  INSERT INTO hm_arena.referrals(guest,host,coins) VALUES(uid,host_id,amount) ON CONFLICT DO NOTHING;
  IF NOT FOUND THEN RETURN 0; END IF;
  PERFORM cloud_v1.save(uid,old_rev,jsonb_set(body,'{coins}',to_jsonb((body->>'coins')::bigint+amount)));

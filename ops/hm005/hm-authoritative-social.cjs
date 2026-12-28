@@ -19,6 +19,7 @@ async function social(pool,actor,{action,code},paused=false){
  if(action==='claim'&&typeof code==='string'&&/^[a-f0-9]{16}$/.test(code)){
   if(paused)return error('maintenance',503);
   const {rows:[gift]}=await pool.query('SELECT hm_arena.claim($1,$2) AS coins',[actor,code]);
+  if(gift.coins===null)return error('hero-busy');
   return {status:200,body:gift};
  }
  if(!['list','request','accept','remove','challenge','decline'].includes(action))return error('invalid-action',400);

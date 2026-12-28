@@ -27,9 +27,9 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def reply(self, value):
+    def reply(self, value, status=200):
         data = json.dumps(value).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
@@ -59,9 +59,11 @@ class Handler(SimpleHTTPRequestHandler):
         if body.get('social',{}).get('action') == 'claim':
             assert body['social']['code']=='a'*16
             self.server.claims += 1
-            return self.reply({'coins':10000})
+            if self.server.busy:
+                return self.reply({'reason':'hero-busy'}, 409)
+            return self.reply({'coins':self.server.gift})
         if self.path == '/qa/hm/hero' and 'social' in body:
-            return self.reply({'gift':10000,'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
+            return self.reply({'gift':self.server.gift,'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
         return self.reply({})
 
     def do_PUT(self):
@@ -71,6 +73,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(project)))
 server.paused = False
+server.busy = False
+server.gift = 10000
+server.claims = 0
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:' + str(server.server_port)
 with sync_playwright() as pw:
@@ -206,5 +211,64 @@ with sync_playwright() as pw:
     expect(page.locator('#friend-note')).to_contain_text('Вы получили 1 золотой')
     page.locator('#friend-refresh').click()
     assert server.claims == 1
-    print('Arena building, history, maintenance and recovery OK')
+    # A battle started in a second tab after the lobby loaded. Keep the link for a retry.
+    server.busy = True
+    server.gift = 25
+    page.goto(base+'/online/arena.html?test=2#ref='+'a'*16)
+    expect(page.locator('#friend-note')).to_contain_text('Приглашение сохранено')
+    assert page.evaluate("sessionStorage.getItem('hm-referral')") == 'a'*16
+    server.busy = False
+    page.locator('#gift').click()
+    expect(page.locator('#friend-note')).to_contain_text('Зачислено медных монет — 25')
+    assert page.evaluate("sessionStorage.getItem('hm-referral')") is None
+    assert server.claims == 3
+    print('Arena building, history, maintenance, referral retry and recovery OK')
+    # Seed a journal before boot. Intercept only synthetic save traffic in this context.
+    for scenario in ['rejected', 'accepted']:
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
+        page = ctx.new_page()
+        page.goto(base + '/qa/hm/status')
+        local = {**save, 'coins': 61}
+        page.evaluate("""profile => {
+            const key = 'hm-cloud-v1:a:test', account = 'a', version = 396;
+            const requestBody = JSON.stringify({account,version,data:profile});
+            localStorage.setItem(key,JSON.stringify({account,version,requestBody,pending:null}));
+            sessionStorage.setItem('hm-online-journal:a',key);
+        }""", local)
+        counts = {'put':0, 'get':0}
+        remote = {'account':'a','save':{'revision':396,'profile':save}}
+
+        def intercept(route):
+            if route.request.method == 'PUT':
+                body = route.request.post_data_json
+                if body['expected'] == 396 and body['profile'] == local:
+                    counts['put'] += 1
+                    if scenario == 'rejected':
+                        return route.fulfill(status=422, json={})
+                remote['save'] = {'revision':body['expected']+1,'profile':body['profile']}
+                return route.fulfill(json={'account':'a','revision':remote['save']['revision']})
+            counts['get'] += 1
+            if scenario == 'accepted' and counts['get'] == 2:
+                return route.fulfill(status=503, json={})
+            return route.fulfill(json=remote)
+
+        page.route('**/api/v1/save', intercept)
+        page.goto(base + '/online/', wait_until='domcontentloaded')
+        if scenario == 'rejected':
+            dialog = page.locator('dialog[open]')
+            expect(dialog).to_contain_text('Локальная копия сохранена отдельно')
+            with page.expect_download() as download:
+                dialog.get_by_text('Скачать локальную копию').tap()
+            backup = json.loads(download.value.path().read_text())
+            assert json.loads(backup['requestBody'])['data'] == local
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                dialog.get_by_text('Загрузить с сервера').tap()
+            assert page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('hm-rejected:'))")
+        page.wait_for_function("typeof Profile !== 'undefined' && Profile.data?.name==='Лесная лучница'")
+        assert counts['put'] == 1
+        assert counts['get'] >= (3 if scenario == 'accepted' else 2)
+        assert page.evaluate("Profile.data.coins") == (local if scenario == 'accepted' else save)['coins']
+        assert page.evaluate("!localStorage.getItem('hm-cloud-v1:a:test')")
+        ctx.close()
+        print('Campaign recovery OK', scenario, counts)
     browser.close()

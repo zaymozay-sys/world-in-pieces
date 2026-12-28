@@ -228,7 +228,7 @@ if(friends){
  function draw(data){
   el('my-code').textContent=data.code;
   el('ref-link').value=location.origin+location.pathname+'#ref='+data.code;
-  el('gift-info').textContent=data.gift===10000?'Приглашённый получает 1 золотой один раз на аккаунт.':data.gift?'Награда за переход по ссылке в медных монетах — '+data.gift+'.':'';
+  el('gift-info').textContent=data.gift===10000?'Приглашённый получает 1 золотой один раз на аккаунт.':data.gift?'Подарок приглашённому в медных монетах — '+data.gift+'. Один раз на аккаунт.':'';
   const ref=referral;
   const gift=el('gift');
   gift.hidden=!data.gift||ref===data.code||!(/^[a-f0-9]{16}$/).test(ref||'');
@@ -242,7 +242,10 @@ if(friends){
     referral=null;
     try{sessionStorage.removeItem('hm-referral');}catch{}
     history.replaceState(null,'',location.pathname);gift.hidden=true;
-   }catch{gift.disabled=false;note.textContent='Не удалось проверить подарок.';}finally{claiming=false;}
+   }catch(e){
+    gift.disabled=false;
+    note.textContent=e.message==='hero-busy'?'Сначала завершите бой или выйдите из очереди. Приглашение сохранено.':'Не удалось проверить подарок.';
+   }finally{claiming=false;}
   };
   if(!attempted&&!gift.hidden&&!gift.disabled)gift.onclick();
   const next=JSON.stringify([data.friends,state,el('hm-break')?.hidden]);

@@ -1,5 +1,5 @@
 """Build a separate staging client. Use the active artwork at the same origin."""
-import pathlib,re,sys,subprocess,concurrent.futures
+import json,pathlib,re,sys,subprocess,concurrent.futures
 root=pathlib.Path(sys.argv[1])
 sha=sys.argv[2]
 assert re.fullmatch('[a-f0-9]{40}',sha)
@@ -18,7 +18,9 @@ assert files['js/balance.js'].count('unlockAll: true') == 1
 files['js/balance.js']=files['js/balance.js'].replace('unlockAll: true','unlockAll: false')
 for p in scripts:
     files[p]=files[p].replace('Profile.data.testAllSpells = enabled','Profile.data.testAllSpells = false').replace('Profile.data.testX10 = enabled','Profile.data.testX10 = false')
-    files[p]=files[p].replace('data.testX10 ? 10 : 1','1').replace('!ordinary || data.testX10','!ordinary')
+    # Replace the whole expression. Replacing its suffix leaves invalid JavaScript (Profile.1).
+    files[p]=re.sub(r'\b(?:Profile\.)?data\.testX10 \? 10 : 1', '1', files[p])
+    files[p]=files[p].replace('!ordinary || data.testX10','!ordinary')
 for path in styles:
     target=root/path
     target.parent.mkdir(exist_ok=True)
@@ -38,7 +40,7 @@ code="""(function(localStorage){
 (root/'battle.js').write_text(code)
 lobby=source('network-lobby.html').replace('/#hm-arena','/online/battle.html#hm-arena').replace('/js/hm-network-','/online/hm-network-').replace('/js/hm-account-client.js','/online/hm-account-client.js')
 (root/'arena.html').write_text(lobby)
-(root/'index.html').write_text(html.replace('/online/battle.js','/online/campaign.js').replace('<link rel="manifest" href="manifest.webmanifest">',''))
+(root/'index.html').write_text(html.replace('/online/battle.js','/online/campaign.js'))
 (root/'campaign.js').write_text(source('js/hm-campaign.js'))
 inv=files['js/inventory.js'].replace('const Profile = (() => {','const Profile = (() => { const localStorage=window.HMCampaignStorage;').replace('window.WipCloud?.capture', 'void').replace('importSave(json, requireBackup = false) {','importSave(json, requireBackup = false) {return false;').replace('reset() {','reset() {return false;')
 # Online saves must fail closed, not replace a damaged server profile with fresh().
@@ -64,8 +66,13 @@ for p in ['hm-account-client.js','hm-online-account.js','hm-network-lobby.js','h
 for page in ['index.html','battle.html','arena.html']:
     target=root/page
     extra='<script src="/online/hm-account-client.js"></script><script src="/online/hm-online-account.js"></script>' if page=='index.html' else ''
-    target.write_text(target.read_text().replace('</head>','<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>').replace('</body>','<script src="/online/screen.js"></script>'+extra+'</body>'))
-(root/'app.webmanifest').write_text('{"name":"Хрупкий мир Онлайн","short_name":"ХМ","scope":"/online/","start_url":"/online/","display":"fullscreen","background_color":"#211b14"}')
+    page_html=re.sub(r"""<link\b[^>]*\brel=["']manifest["'][^>]*>|<meta\b[^>]*\bname=["']apple-mobile-web-app-capable["'][^>]*>""",'',target.read_text(),flags=re.I)
+    target.write_text(page_html.replace('</head>','<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>').replace('</body>','<script src="/online/screen.js"></script>'+extra+'</body>'))
+icons=[dict(icon,src='/'+icon['src']) for icon in json.loads(source('manifest.webmanifest'))['icons']]
+(root/'app.webmanifest').write_text(json.dumps({
+    'name':'Хрупкий мир Онлайн','short_name':'ХМ','scope':'/online/','start_url':'/online/',
+    'display':'fullscreen','background_color':'#211b14','icons':icons
+},ensure_ascii=False))
 for path in root.glob('*.js'):
     subprocess.run(['/opt/wip-runtime/node24/bin/node','--check',str(path)],check=True)
 print('HM ONLINE BUILD OK',len(scripts),len(styles))

@@ -232,6 +232,25 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
   for (const [w, h, lang, touch] of [[390, 844, 'ru', true], [320, 568, 'ru', true], [844, 390, 'ru', true], [390, 844, 'en', true], [1280, 800, 'en', false]]) {
     const { p, ctx } = await open(w, h, lang, touch);
     await openShop(p);
+    const info = p.locator('.shop-catalog .card-info').first();
+    for (const view of ['grid', 'list']) {
+      if (view === 'list') await p.locator('[data-shop-view="list"]').click();
+      await info.click({trial:true}); // Wait for the opening animation and layout to settle.
+      const fits = await info.evaluate(el => {
+        const bounds = el.getBoundingClientRect(), disk = getComputedStyle(el, '::before');
+        const card = el.closest('.card').getBoundingClientRect();
+        const art = el.closest('.card').querySelector('.icon-wrap').getBoundingClientRect();
+        return el.offsetWidth >= 44 && el.offsetHeight >= 44 && disk.width === '20px' && disk.height === '20px'
+          && bounds.top - card.top <= 5 && card.right - bounds.right <= 5 && art.right <= bounds.left + 1;
+      });
+      ok(w + ' ' + view + ': small seal, full touch target clear of artwork', fits);
+      // Hit the transparent edge of the target on touch screens.
+      if (touch) await info.tap({position:{x:5,y:21}});
+      else await info.press('Enter');
+      await p.locator('.item-info-back').waitFor({state:'visible',timeout:4000});
+      await p.evaluate(() => ItemInfo.close());
+    }
+    await p.locator('[data-shop-view="grid"]').click();
     let rep = await p.evaluate(hitReport);
     let bad = rep.filter((x) => ['offscreen', 'blocked', 'small', 'clip', 'hscroll', 'dupid'].includes(x.kind));
     ok(`${w}×${h} ${lang}: Лавка — нажатия и вёрстка`, bad.length === 0, bad.slice(0, 3).map((x) => x.kind + ' ' + x.el + ' ' + (x.text || '')).join('; '));

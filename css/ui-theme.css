@@ -887,7 +887,6 @@ body #map-menu .mm-side .mm-sub:not([hidden]) {
 .shop-workshop .shop-grid-view > .card > .card-body { width: 100%; flex: 1 1 auto; min-width: 0; }
 .shop-workshop .shop-grid-view > .card > .card-act { width: 100%; flex: none; flex-direction: row; flex-wrap: wrap; justify-content: center; margin: 0; }
 .shop-workshop .shop-grid-view > .card > .card-act button { flex: 1 1 80px; white-space: normal; }
-.shop-workshop .shop-grid-view > .card > .card-info { top: 10px; right: 10px; margin: 0; }
 .shop-workshop .shop-grid-view > :not(.card) { grid-column: 1 / -1; }
 @media (min-width: 900px) {
   .forge-workshop .forge-split { grid-template-columns: minmax(180px, .8fr) minmax(0, 2fr); }
@@ -1687,6 +1686,7 @@ body .fighter .avatar[role="button"]:focus-visible { outline:2px solid #e8c16c; 
 @media (max-width: 370px) {
   .overlay.battle-result .result-actions .result-action { flex-direction: column; gap: 2px; }
   .overlay.battle-result .result-summary { grid-template-columns: minmax(0,1fr); }
+  .overlay.battle-result .result-metric { padding-block: 3px; }
 }
 
 /* 2.6.3: ранец остаётся непосредственным элементом исходной сетки боя.
@@ -3171,3 +3171,24 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
 
 #m-more.incoming-duel {box-shadow:inset 0 0 0 2px #ffcf61,0 0 6px #e9a343}
 #map-menu #arena-notice {color:#ffe296;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+
+/* The visible seal and its touch target have independent sizes. */
+.modal.shop-workshop .card-list .card > .card-info {
+  display: inline-flex; align-items: center; justify-content: center;
+  position: absolute; top: 0; right: 0; margin: 0; width: 44px; height: 44px;
+  border: none; border-radius: 0; background: transparent; box-shadow: none;
+  font-size: 10px; line-height: 1; opacity: 1; transform: none; isolation: isolate;
+}
+.modal.shop-workshop .card-list .card > .card-info::before {
+  content: ""; position: absolute; z-index: -1; width: 20px; height: 20px; box-sizing: border-box;
+  border-radius: 50%; border: 1px solid var(--ui-gold-mid);
+  background: radial-gradient(circle at 50% 35%, #4a3520, #1e140b);
+  box-shadow: 0 1px 3px #130a06bb;
+}
+.modal.shop-workshop .card-list .card > .card-info:is(:hover,:focus-visible)::before {
+  border-color: var(--ui-gold-hi); box-shadow: 0 0 5px var(--ui-gold);
+}
+.modal.shop-workshop .shop-grid-view > .card:has(> .card-info) > .icon-wrap {
+  max-width: calc(100% - 40px); margin-right: max(40px, calc(50% - 112px));
+  margin-left: auto;
+}

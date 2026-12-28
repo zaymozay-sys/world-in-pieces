@@ -257,6 +257,20 @@ test('node package builder creates a complete, loadable 005 install tree', async
     assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm316'));
     assert.ok(arena.includes('/online/presence.js?hm316'));
     const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
+    for (const page of [index, arena, battle]) {
+      assert.deepEqual(page.match(/<link[^>]*rel="manifest"[^>]*>/gi), ['<link rel="manifest" href="/online/app.webmanifest">']);
+      assert.equal(page.match(/name="apple-mobile-web-app-capable"/gi)?.length, 1);
+    }
+    const manifest = JSON.parse(fs.readFileSync(path.join(out, 'online/app.webmanifest'), 'utf8'));
+    assert.equal(manifest.start_url, '/online/');
+    assert.equal(manifest.scope, '/online/');
+    for (const size of [192, 512]) {
+      assert.ok(manifest.icons.some(i => i.sizes === size + 'x' + size && i.type === 'image/png' && !i.purpose));
+    }
+    for (const icon of manifest.icons) {
+      assert.match(icon.src, /^\/icons\/[a-z0-9.-]+$/);
+      assert.ok(fs.existsSync(path.join(root, icon.src)));
+    }
     assert.ok(battle.includes('/online/screen.js'));
     assert.ok(battle.includes('/online/presence.js?hm316'));
     const game = fs.readFileSync(path.join(out, 'online/game.js'), 'utf8');
@@ -378,7 +392,7 @@ test('arena profile diagnostics preserve saved battle and show real identity wit
  const {card,heroResponse}=loadLive();
  const {createHero}=require('../server/accounts/hm-hero-model.cjs');
  const hero=createHero({name:'Эльфи',faction:'elf',gender:'f'});
- for(const flag of ['battle','activeBattle','pve','ticket']){
+ for(const flag of ['battle','activeBattle','pve','ticket','hm304']){
   const campaign={...hero,[flag]:{id:'existing'}};
   const before=JSON.stringify(campaign);
   const response=heroResponse({campaign,revision:7});

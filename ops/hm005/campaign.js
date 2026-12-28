@@ -2,6 +2,7 @@
 'use strict';
 const endpoint='/api/v1/save',arena='/online/arena.html',key='gem-match-profile-v2';
 const badge=document.createElement('button');
+badge.className='hm-cloud-status';
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
 let inBattle=false;
@@ -69,19 +70,72 @@ const delay=ms=>new Promise(resolve=>{
  const timer=setTimeout(done,ms);
  window.addEventListener('online',done,{once:true});
 });
-function stop(text){
+// A permanently rejected write must never be replayed on the next boot.
+// Keep the original journal until a separate, readable copy exists.
+function archiveWrite(prefix){
+ const key=prefix+':'+crypto.randomUUID();
+ const raw=JSON.stringify({account,version,requestBody,pending});
+ function archive(){
+  try{
+   localStorage.setItem(key,raw);
+   if(localStorage.getItem(key)!==raw)return false;
+   if(journalKey){
+    localStorage.removeItem(journalKey);
+    if(localStorage.getItem(journalKey)!==null)return false;
+   }
+   dirty=false;active=pending=requestBody=journalKey=null;
+   return true;
+  }catch{return false}
+ }
+ return {archive,raw};
+}
+function stop(text,backup){
  if(halted)return;
  if(!badge.isConnected)document.body.append(badge);
- halted=true;status(text);badge.textContent=text+' · Обновить';
- badge.onclick=()=>location.reload();
+ halted=true;
+ let saved=!backup||backup.archive();
  const dialog=document.createElement('dialog');
- dialog.style.cssText='background:#211b14;color:#ffe3ab;padding:22px;border:1px solid #ba9854;max-width:80vw';
- dialog.textContent=text+' ';
- const reload=document.createElement('button');reload.textContent='Загрузить с сервера';reload.onclick=()=>location.reload();dialog.append(reload);
+ dialog.className='hm-recovery';
+ dialog.setAttribute('aria-label','Восстановление прогресса');
+ badge.hidden=true;
+ const message=document.createElement('p'),reload=document.createElement('button');
+ const show=()=>{
+  let note=text;
+  if(backup)note+=saved?' Локальная копия сохранена отдельно на этом устройстве.':' Не удалось сохранить отдельную копию. Скачайте её и освободите место в браузере.';
+  status(note);message.textContent=note;
+  badge.textContent=reload.textContent=!saved?'Повторить резервирование':backup?'Загрузить с сервера':'Повторить вход';
+ };
+ badge.onclick=reload.onclick=()=>{
+  if(!saved){saved=backup.archive();show();return;}
+  location.reload();
+ };
+ show();dialog.append(message,reload);
+ if(backup){
+  const download=document.createElement('button');
+  download.textContent='Скачать локальную копию';
+  download.onclick=()=>{
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([backup.raw],{type:'application/json'}));
+   link.download='hm-recovery-'+Date.now()+'.json';link.click();
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+  dialog.append(download);
+ }
  dialog.oncancel=e=>e.preventDefault();document.body.append(dialog);dialog.showModal();
 }
-async function read(){
- const r=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+async function read(retry=false){
+ let r;
+ for(let attempt=0;!halted;attempt++){
+  try{
+   r=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(r.status!==408&&r.status!==429&&r.status<500)break;
+   throw Error('temporary');
+  }catch(e){
+   if(!retry)throw e;
+   offline();await delay(Math.min(8000,800*2**Math.min(attempt,4)));
+  }
+ }
+ if(halted)return;
  if(r.status===401){if(account!==undefined)return stop('Сессия завершена. Войдите снова.');location.replace(arena+'#start');return}
  if(!r.ok)throw Error();
  const {save,account:owner}=await r.json();
@@ -126,16 +180,15 @@ async function send(body){
    if(navigator.onLine===false){offline();await delay(8000);continue;}
    const r=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:wire,keepalive,signal:AbortSignal.timeout(15000)});
    if(r.status===409){
-    const remote=await read();
+    let remote;
+    try{remote=await read(true);}
+    catch{return stop('Не удалось проверить версию на сервере. Повторите вход.');}
     if(!remote||halted)return;
     if(remote.version===expected+1&&JSON.stringify(canonical(remote.data))===JSON.stringify(canonical(job.data)))return committed(remote.version);
-    if(journalKey){
-     try{const backup=localStorage.getItem(journalKey);if(backup){localStorage.setItem('hm-conflict:'+crypto.randomUUID(),backup);localStorage.removeItem(journalKey)}}catch{}
-    }
-    return stop('Прогресс изменился на другом устройстве. Серверная версия сохранена. Локальные изменения не применены.');
+    return stop('Прогресс изменился на другом устройстве. Локальные изменения не применены.',archiveWrite('hm-conflict'));
    }
    if(r.status===401){persist();return stop('Требуется повторный вход. Несохранённый прогресс сохранён в резервной копии, если браузер разрешил запись.');}
-   if(r.status===422||r.status===400||r.status===413||r.status===403||r.status===415)return stop('Сервер отклонил сохранение.');
+   if(r.status===422||r.status===400||r.status===413||r.status===403||r.status===415)return stop('Сервер отклонил сохранение.',archiveWrite('hm-rejected'));
    if(!r.ok)throw Error();
    const next=await r.json();if(next.account!==account||next.revision!==expected+1)return stop('Не удалось подтвердить ревизию.');
    return committed(next.revision);
@@ -154,10 +207,7 @@ window.hmEnterArena=action=>{
  location.href=arena+(action==='friends'?'#friends':action==='history'?'#history':/^[a-f0-9]{32}$/.test(invite||'')?'#invite='+invite:action==='invite'?'#invite-friend':'');
 };
 try{
- let save;
- while(!halted){
-  try{save=await read();break}catch{offline();await delay(3000)}
- }
+ const save=await read(true);
  if(!save)return;
  if(Object.keys(localStorage).some(k=>k.startsWith('hm-online-pending-v1:'+account+':')))return stop('Осталась несохранённая сессия старой версии. Требуется сверка до входа.');
  const exclusive=await lockAccount();
@@ -178,8 +228,11 @@ try{
   journalKey=candidates[0];
   const j=JSON.parse(localStorage.getItem(journalKey));
   if(j.account!==account)return stop('Не удалось проверить владельца резервной копии.');
-  if(!j.requestBody&&j.version!==version)return stop('На сервере более новое сохранение. Резервная копия сохранена.');
   pending=j.pending;
+  if(!j.requestBody&&j.version!==version){
+   version=j.version;
+   return stop('Версии сохранений различаются.',archiveWrite('hm-conflict'));
+  }
   if(j.requestBody){
    const body=JSON.parse(j.requestBody);
    if(body.account!==account||body.version!==j.version)return stop('Повреждена резервная копия.');
@@ -187,7 +240,8 @@ try{
    await send(requestBody);
   }else if(pending){dirty=true;await drain();}
   if(halted)return;
-  const recovered=await read();if(!recovered)return;
+  const recovered=await read(true);if(!recovered)return;
+  if(version&&(recovered.version??0)<version)return stop('Сервер ещё не вернул принятую версию. Повторите вход.');
   version=recovered.version;snapshot=recovered.data?JSON.stringify(recovered.data):null;
   journalKey=undefined;
  }

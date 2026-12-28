@@ -5,7 +5,12 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../js/hm-netwo
 function harness(){
  const nodes=new Map(), listeners={}, intervals=[], commands=[]; let writes=0, text='';
  function node(){return {dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},querySelector(){return node()},querySelectorAll(){return []},replaceChildren(){},append(){},setAttribute(){},remove(){},contains(){return true},setPointerCapture(){}}}
+ const cells=Array.from({length:36},node);
+ let focused=0;
+ cells.forEach((cell,i)=>{cell.focus=()=>{focused=i}});
  const el=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+ const grid=node();grid.querySelectorAll=()=>cells;
+ el('board').querySelector=()=>grid;
  Object.defineProperty(el('status'),'textContent',{get:()=>text,set:v=>{writes++;text=v}});
  const f={faction:'human',level:1,hp:10,max:10,counts:{},spells:[]};
  const view=(revision=1)=>({revision,matchId:'m',you:'left',turn:'left',deadlineMs:Date.now()+60000,board:{typ:Array(36).fill(-1),val:[]},fighters:{left:f,right:f}});
@@ -16,7 +21,8 @@ function harness(){
  const flush=()=>new Promise(r=>setImmediate(r));
  const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
  const click=cell=>{for(const k of ['pointerdown','pointerup'])listeners[k]({target:el('board'),cell,pointerId:1,stopImmediatePropagation(){}})};
- return {fire:key=>listeners[key](),pending:()=>pending.length,reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
+ const key=(key,extra={})=>listeners.keydown({key,target:cells[focused],preventDefault(){},stopImmediatePropagation(){},...extra});
+ return {key,focused:()=>focused,cells,fire:key=>listeners[key](),pending:()=>pending.length,reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
 }
 test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
 test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
@@ -113,4 +119,25 @@ test('online during an old poll schedules exactly one fresh sync',async()=>{
  await h.reject();assert.equal(h.pending(),1);
  await h.reply(2);assert.equal(h.pending(),0);
  h.click(0);h.click(1);assert.equal(h.commands.length,1);
+});
+
+test('keyboard grid has one tab stop, respects edges and uses the same command path as touch',async()=>{
+ const h=harness();await h.reply();
+ assert.equal(h.cells.filter(c=>c.tabIndex===0).length,1);
+ h.key('ArrowLeft');h.key('ArrowUp');assert.equal(h.focused(),0);
+ for(let i=0;i<6;i++){h.key('ArrowRight');h.key('ArrowDown')}
+ assert.equal(h.focused(),35);
+ h.key('Enter');h.key('Escape');h.key('ArrowLeft');h.key(' ');
+ h.key('ArrowUp');h.key('Enter',{repeat:true});assert.equal(h.commands.length,0);
+ h.key('Enter');
+ assert.equal(JSON.stringify(h.commands),JSON.stringify([{kind:'swap',payload:{a:34,b:28}}]));
+ await h.reply(2);assert.equal(h.cells[28].tabIndex,0);
+});
+test('keyboard cannot issue a move offline, out of turn or after a newer revision',async()=>{
+ const h=harness();await h.reply();h.poll();
+ const swap=()=>{h.key(' ');h.key('ArrowRight');h.key('Enter')};
+ swap();await h.reply(2);assert.match(h.text(),/изменилось/);
+ h.poll();await h.reject();swap();
+ h.poll();await h.reply(3,{view:{...h.view(3),turn:'right'}});swap();
+ assert.deepEqual(h.commands,[]);
 });

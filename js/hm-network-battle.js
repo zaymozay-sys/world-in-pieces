@@ -102,8 +102,45 @@ function startHMArena(){
  const notice=t=>{noticeRevision=view?.revision??null;message(t);};
  const turn=()=>!!view&&!status.dataset.offline&&view.turn===view.you&&!view.result&&now()<view.deadlineMs;
  const label=()=>message(view.result?(view.result.winner==='draw'?'Ничья':view.result.winner===view.you?'Победа':'Поражение'):turn()?'Ваш ход':'Ход противника');
- let marked,barState,barFaction;
+ // Keep focus on the permanent cells, not on tiles replaced by each cascade.
+ const cells=[];
+ let marked,markedCell,barState,barFaction;
+ function setupGrid(){
+  const grid=board.querySelector('.cell-bg');
+  grid.setAttribute('role','grid');
+  grid.setAttribute('aria-label','Поле боя. Стрелки — перемещение, Enter или пробел — выбор, Escape — отмена.');
+  status.setAttribute('aria-live','polite');
+  cells.splice(0,cells.length,...grid.querySelectorAll('i'));
+  for(let r=0;r<6;r++){
+   const row=document.createElement('div');
+   row.setAttribute('role','row');
+   for(const cell of cells.slice(r*6,r*6+6)){
+    cell.setAttribute('role','gridcell');
+    cell.tabIndex=cell===cells[0]?0:-1;
+    row.append(cell);
+   }
+   grid.append(row);
+  }
+ }
+ function keyboard(e){
+  const i=cells.indexOf(e.target);
+  if(i<0||!view||view.result||e.ctrlKey||e.altKey||e.metaKey)return;
+  const step={ArrowUp:-6,ArrowDown:6,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(step){
+   e.preventDefault();
+   if(!cells[i+step]||step===1&&i%6===5||step===-1&&i%6===0)return;
+   cells[i].tabIndex=-1;
+   cells[i+step].tabIndex=0;
+   cells[i+step].focus();
+  }else if(e.key==='Enter'||e.key===' '){
+   e.preventDefault();
+   if(!e.repeat)pick(i);
+  }
+ }
  function highlight(i){
+  markedCell?.setAttribute('aria-selected','false');
+  markedCell=cells[i];
+  markedCell?.setAttribute('aria-selected','true');
   marked?.classList.remove('selected');
   marked=i==null?null:b.grid?.[Math.floor(i/6)]?.[i%6]?.el;
   marked?.classList.add('selected');
@@ -179,10 +216,12 @@ function startHMArena(){
   board.classList.toggle('enemy-turn',v.turn!==v.you||!!v.result);
   const rebuild=!previous||animate&&v.effects?.events?.some(e=>e.changes?.length)||JSON.stringify(previous.board)!==JSON.stringify(v.board);
   if(rebuild){
-  if(!previous)b.buildBoard();
+  if(!previous){b.buildBoard();setupGrid();}
   else board.querySelectorAll('.tile').forEach(n=>n.remove());
   b.grid=Array.from({length:6},()=>Array(6).fill(null));
   v.board.typ.forEach((ti,i)=>{
+   const name=ti===null?'Закрыто':ti<0?'Пусто':GEM_NAMES[GEM_TYPES[ti]]+' ×'+v.board.val[i]+(v.board.runes?.[i]?', руна':'');
+   cells[i]?.setAttribute('aria-label',`Строка ${Math.floor(i/6)+1}, столбец ${i%6+1}. ${name}`);
    if(ti===null||ti<0)return;
    const r=Math.floor(i/6),c=i%6;
    const tile=b.createTile({ti,type:GEM_TYPES[ti],value:v.board.val[i]},r,c);
@@ -226,6 +265,7 @@ function startHMArena(){
   timer();label();spells();if(!previous)b.fitBattleHeight();
   if(v.result){
    pause();
+   for(const cell of cells)cell.tabIndex=-1;
    const outcome=document.createElement('div');
    outcome.id='arena-result';
    outcome.setAttribute('role','status');
@@ -312,7 +352,7 @@ function startHMArena(){
   const faction=view.fighters[view.you].faction;
   if(aim==='faction'&&faction==='elf')return act('faction',{cell:i,dir});
   if(aim==='faction'&&faction==='dwarf'){
-   if(first===null){first=i;return message('Выберите второй обсидиан или повторите выбор первого.');}
+   if(first===null){first=i;highlight(i);return message('Выберите второй обсидиан или повторите выбор первого.');}
    return act('faction',{cells:first===i?[i]:[first,i]});
   }
   if(aim)return act('cast',{spell:aim,cell:i});
@@ -335,6 +375,7 @@ function startHMArena(){
   }
  },true);
  window.addEventListener('keydown',e=>{
+  keyboard(e);
   if(e.key==='Escape'){highlight(null);first=aim=null;noticeRevision=null;if(view&&!status.dataset.offline){label();spells();}}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey)e.stopImmediatePropagation();
  },true);

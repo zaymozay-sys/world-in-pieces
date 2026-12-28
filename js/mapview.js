@@ -380,7 +380,8 @@ const MapView = (() => {
   }
   function syncDeco() {
     decoQueued = false;
-    if (!map || !el['l-deco'] || lite) return;
+    // Revealed cells only grow within a map. renderStatic resets both indices.
+    if (!map || !el['l-deco'] || lite || decoSeen.size === revealed.size) return;
     const add = [];
     for (const i of revealed) {
       if (decoSeen.has(i)) continue;
@@ -394,12 +395,14 @@ const MapView = (() => {
     for (const [k, list] of byCk) {
       const g = el['l-deco'].querySelector(`g.ck[data-ck="${k}"]`);
       if (!g) continue;
-      if (!g.firstElementChild) { g.innerHTML = list.map((x) => x[1]).join(''); continue; }
+      const markup = list.map((x) => x[1]).join('');
+      if (!g.firstElementChild) { g.innerHTML = markup; continue; }
+      // Parse once per chunk, then merge two sorted lists without recreating visible nodes.
       const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      for (const [n, h] of list) {
-        tmp.innerHTML = h;
-        let before = null;
-        for (const ch of g.children) if (Number(ch.getAttribute('data-i')) > n) { before = ch; break; }
+      tmp.innerHTML = markup;
+      let before = g.firstElementChild;
+      for (const [n] of list) {
+        while (before && Number(before.getAttribute('data-i')) < n) before = before.nextElementSibling;
         g.insertBefore(tmp.firstElementChild, before);
       }
     }
@@ -841,19 +844,26 @@ const MapView = (() => {
     movingTimer = setTimeout(() => { movingTimer = 0; if (stepping) return; movingOn = false; document.body.classList.remove('map-moving'); }, hold);
   }
   let heavyAt = 0, heavyTimer = 0, miniAt = 0;
-  function camHeavy() { heavyTimer = 0; heavyAt = performance.now(); el['map-svg'].classList.toggle('far', cam.s < 0.62); cull(); if (!movingOn || performance.now() - miniAt > 600) { miniAt = performance.now(); drawMini(); } }
-  function applyCam(light) {
-    if (gpuMap) el['map-world'].style.transform = `translate(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px) scale(${cam.s.toFixed(3)})`;
-    else el['map-world'].setAttribute('transform', `translate(${cam.x.toFixed(1)} ${cam.y.toFixed(1)}) scale(${cam.s.toFixed(3)})`);
-    if (light) {
-      if (performance.now() - heavyAt > 180) camHeavy();
-      else if (!heavyTimer) heavyTimer = setTimeout(camHeavy, 180);
-      return;
-    }
-    clearTimeout(heavyTimer); heavyTimer = 0; heavyAt = performance.now();
+  function camHeavy(full = false) {
+    // A frame can reach the deadline before a pending timer is dispatched.
+    clearTimeout(heavyTimer);
+    heavyTimer = 0;
+    heavyAt = performance.now();
     el['map-svg'].classList.toggle('far', cam.s < 0.62);
     cull();
-    drawMini();
+    if (full || !movingOn || heavyAt - miniAt > 600) { miniAt = heavyAt; drawMini(); }
+  }
+  function applyCam(light) {
+    const world = el['map-world'];
+    if (gpuMap) world.style.transform = `translate(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px) scale(${cam.s.toFixed(3)})`;
+    else {
+      const next = `translate(${cam.x.toFixed(1)} ${cam.y.toFixed(1)}) scale(${cam.s.toFixed(3)})`;
+      if (world.getAttribute('transform') !== next) world.setAttribute('transform', next);
+    }
+    if (!light) return camHeavy(true);
+    const remaining = 180 - (performance.now() - heavyAt);
+    if (remaining <= 0) camHeavy();
+    else if (!heavyTimer) heavyTimer = setTimeout(camHeavy, remaining);
   }
   let walkView = null;                  // 2.2.7: на время ходьбы размеры поля замеряются один раз — иначе каждый кадр заставлял браузер пересчитывать вёрстку
   function clampCam() {
@@ -2503,7 +2513,10 @@ const MapView = (() => {
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !menu.hidden) { closeMenu(); mbtn.focus({preventScroll:true}); }
     });
-    document.addEventListener('click', (e) => { if (e.isTrusted && !menu.hidden && !menu.contains(e.target)) closeMenu(); });
+    // Some map controls (including the portrait) consume clicks before bubbling.
+    document.addEventListener('click', (e) => {
+      if (e.isTrusted && !menu.hidden && !menu.contains(e.target) && !mbtn.contains(e.target)) closeMenu();
+    }, true);
     menu.addEventListener('click', (e) => {
       const hd = e.target.closest('.mm-head');
       if (hd) {

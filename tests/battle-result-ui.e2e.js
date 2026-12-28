@@ -6,7 +6,7 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
 (async () => {
   const browser = await launch();
   try {
-    for (const width of [390, 1280]) {
+    for (const width of [320, 390, 1280]) {
       for (const outcome of ['win', 'loss']) {
         const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500 });
         const p = await ctx.newPage(), errors = [];
@@ -28,6 +28,22 @@ const base = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'inde
           assert.ok(n >= 0 && n <= 100);
         }
         if (outcome === 'win') {
+          // Sandbox battles omit records. Exercise the real result panel with representative rows.
+          const records = await panel.locator('.result-panel').evaluate(el => {
+            const box = document.createElement('section');
+            box.className = 'hm-records';
+            box.innerHTML = '<h3>Новые личные рекорды</h3><div><span>⚔ Самый сильный удар</span><b>304 → 360 (+56 · +18,4%)</b></div>' +
+              '<div><span>♜ Уровень побеждённого противника</span><b>100 · Впервые</b></div>' +
+              '<div><span>✹ Урон за бой</span><b>999999 → 1234567 (+234568 · +23,5%)</b></div>';
+            el.prepend(box);
+            const h = box.firstChild;
+            const size = { titleLines: h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight),
+              height: box.offsetHeight, font: parseFloat(getComputedStyle(box.querySelector('b')).fontSize),
+              fits: box.scrollWidth <= box.clientWidth + 1 };
+            box.remove();
+            return size;
+          });
+          assert.ok(records.titleLines <= 1.05 && records.height <= 185 && records.font <= 16 && records.fits, JSON.stringify(records));
           // Карточка роста: переход через границу цвета открывает магию, но не уже доступные здания.
           await p.evaluate(() => {
             const beforeOpen = Unlocks.openIds(Profile.data);

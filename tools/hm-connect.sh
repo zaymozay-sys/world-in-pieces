@@ -65,6 +65,11 @@ block="""
     location ^~ /online/ {
         alias WEB/;
         index index.html;
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_comp_level 5;
+        gzip_types application/javascript text/javascript text/css application/manifest+json image/svg+xml;
         add_header Cache-Control "no-store" always;
         add_header X-Robots-Tag "noindex" always;
     }

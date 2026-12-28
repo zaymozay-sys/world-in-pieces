@@ -96,7 +96,7 @@ write('online/battle.js', battleSource);
 
 let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-').replaceAll('/js/hm-account-client.js', '/online/hm-account-client.js');
 write('online/arena.html', lobby);
-write('online/index.html', html.replace('/online/battle.js', '/online/campaign.js').replace('<link rel="manifest" href="manifest.webmanifest">', ''));
+write('online/index.html', html.replace('/online/battle.js', '/online/campaign.js'));
 write('online/campaign.js', replaceOnce(source('js/hm-campaign.js'), 'game.js?hm307fix1', 'game.js?hm316'));
 
 let inv = files['js/inventory.js']
@@ -119,12 +119,18 @@ for (const p of ['hm-account-client.js', 'hm-online-account.js', 'hm-network-lob
 write('online/screen.js', source('js/hm-online-screen.js'));
 for (const page of ['index', 'battle', 'arena']) {
   let text = fs.readFileSync(path.join(root, page + '.html'), 'utf8');
+  text = text.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>|<meta\b[^>]*\bname=["']apple-mobile-web-app-capable["'][^>]*>/gi, '');
   text = text.replace('</head>', '<link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"></head>');
   const accountScripts = page === 'index' ? '<script src="/online/hm-account-client.js"></script><script src="/online/hm-online-account.js"></script>' : '';
   text = text.replace('</body>', '<script src="/online/screen.js"></script>' + accountScripts + '</body>');
   fs.writeFileSync(path.join(root, page + '.html'), text);
 }
-write('online/app.webmanifest', JSON.stringify({ name: 'Хрупкий мир Онлайн', short_name: 'ХМ', scope: '/online/', start_url: '/online/', display: 'fullscreen', background_color: '#211b14' }));
+// The online manifest lives one directory below the shared artwork.
+const icons = JSON.parse(source('manifest.webmanifest')).icons.map(icon => ({ ...icon, src: '/' + icon.src }));
+write('online/app.webmanifest', JSON.stringify({
+  name: 'Хрупкий мир Онлайн', short_name: 'ХМ', scope: '/online/', start_url: '/online/',
+  display: 'fullscreen', background_color: '#211b14', icons
+}));
 
 // Production-only overrides from ops/hm005.
 copyFile(path.join(pkg,'arena-items.sql'),path.join(out,'arena-items.sql'));

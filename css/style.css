@@ -2723,7 +2723,7 @@ body.phone #m-home {
   font-size: 0; background-repeat: no-repeat; background-position: center; background-size: 56%;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2d88f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10'/></svg>");
 }
-body.phone .map-info { max-width: none; padding: 6px 28px 6px 10px; position: relative; font-size: 12px; cursor: pointer; }
+body.phone .map-info { max-width: none; padding: 4px 28px 4px 10px; position: relative; font-size: 12px; cursor: pointer; }
 body.phone .map-info::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--muted); }
 body.phone .map-info.open::after { content: '▴'; }
 body.phone .map-info .goal-strip:not(:empty) { display: block; -webkit-line-clamp: unset; margin-bottom: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -5084,7 +5084,18 @@ body.phone #m-today { background-image: url("data:image/svg+xml;utf8,<svg xmlns=
 
 /* 2.4.7: пока идёт заставка, всё под ней не рисуется (карта с облаками, погодой и качающимися существами перерисовывалась
    каждый кадр под непрозрачной заставкой и отнимала время у анимации). Раскладка остаётся, поэтому измерения кода не страдают. */
-body:has(> #splash:not(.hide)) > :not(#splash):not(script) { visibility: hidden; }
+/* Cloud recovery can run before the game has dismissed the splash screen. */
+body:has(> #splash:not(.hide)) > :not(#splash, script, .hm-cloud-status, .hm-recovery) { visibility: hidden; }
+.hm-recovery {
+  box-sizing: border-box; width: min(90vw, 440px); padding: 18px;
+  max-height: 90vh; max-height: 90dvh; overflow: auto;
+  background: linear-gradient(150deg, #382812, #191714); color: #ffe3ab;
+  border: 1px solid #ba9854; border-radius: 12px; font: 16px/1.45 system-ui, sans-serif;
+}
+.hm-recovery::backdrop { background: #100d09b8; }
+.hm-recovery p { margin: 0 0 16px; }
+.hm-recovery button { width: 100%; min-height: 44px; padding: 8px; white-space: normal; }
+.hm-recovery button + button { margin-top: 8px; }
 
 /* 2.4.7: Кузница — «Ваши ресурсы» свёрнуты в одну строку */
 .stock-line .res-fold { flex: 1 1 auto; min-width: 0; }

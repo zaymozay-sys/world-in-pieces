@@ -21,11 +21,11 @@ const key='gem-match-profile-v2';
 let remote={profile,revision:39},owner='a',lost=false,offline=false;
 const storage=()=>{const map=new Map();return {map,get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}};
 async function boot(local=storage(),choice=false,locks){
- const events={},window={addEventListener:(k,f)=>events[k]=f},tag=()=>({style:{},append(){},showModal(){window.blocked=true}});
+ const events={},window={addEventListener:(k,f)=>events[k]=f,removeEventListener(k,f){if(events[k]===f)delete events[k]}},tag=()=>({style:{},setAttribute(){},append(){},showModal(){window.blocked=true}});
  const document={addEventListener:window.addEventListener,body:tag(),createElement:tag,getElementById:()=>null};
  const fetch=async(_,opts)=>{
  if(offline)throw Error();
- if(!opts.method)return {ok:true,json:async()=>({save:structuredClone(remote),account:owner})};
+ if(!opts.method)return {ok:true,status:200,json:async()=>({save:structuredClone(remote),account:owner})};
  const j=JSON.parse(opts.body);
  if(j.account!==owner)return {status:403};
  if(j.expected!==remote.revision)return {status:409};
@@ -33,7 +33,7 @@ async function boot(local=storage(),choice=false,locks){
  if(lost){lost=false;throw Error()}
  return {ok:true,json:async()=>({revision:remote.revision,account:owner})}
  };
- await vm.runInNewContext(source,{window,document,localStorage:local,sessionStorage:storage(),navigator:{locks},crypto,fetch,AbortSignal,Blob,confirm:()=>choice,setInterval(){},setTimeout:f=>setTimeout(f,5),location:{reload(){window.reload=true}}});
+ await vm.runInNewContext(source,{window,document,localStorage:local,sessionStorage:storage(),navigator:{locks},crypto,fetch,AbortSignal,Blob,confirm:()=>choice,setInterval(){},clearTimeout,setTimeout:f=>setTimeout(f,5),location:{reload(){window.reload=true}}});
  return {events,window,local,read:()=>JSON.parse(window.HMCampaignStorage.getItem(key)),write:v=>window.HMCampaignStorage.setItem(key,JSON.stringify(v))};
 }
 const tick=()=>new Promise(r=>setTimeout(r,35));
