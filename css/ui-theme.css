@@ -3199,3 +3199,11 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
   .modal :is(.arena-act,.card-act,.tryon-act) > button { min-height:44px; }
 }
 .tryon-stats caption { font-size:.85em; padding-bottom:4px; }
+#arena-map-search {
+ position:fixed;z-index:12000;inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px;
+ background:#30251a;color:#efdfb9;border:1px solid #96723d;border-radius:12px;
+ max-height:45dvh;overflow:auto;max-width:640px;margin:auto;font:15px system-ui;
+}
+#arena-map-search button{min-height:44px;white-space:normal;max-width:100%;flex:1 1 120px}
+#arena-map-search span{flex-basis:100%;text-align:center}

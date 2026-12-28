@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Поиск соперника можно продолжить на карте.": "Keep searching for an opponent on the map.",
+  "На Арене появились подтверждение готовности и карточки друзей.": "The Arena now has ready checks and friend cards.",
   "Уведомления": "Notifications",
   "Пока нет сообщений за эту сессию.": "No messages this session yet.",
   "Изменения показаны первыми": "Changes shown first",

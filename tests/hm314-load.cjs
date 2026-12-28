@@ -33,6 +33,8 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  }
  const pool=new Pool({database:'wip_hm',user:'hm_arena',max:6}),storage=await openArenaStore(pool);
  const n=Number(process.env.HM_TEST_ROOMS||16),ids=Array.from({length:n*2},()=>randomUUID());
+ const idle=Array.from({length:Number(process.env.HM_TEST_IDLE||0)},()=>randomUUID());
+ const clients=ids.concat(idle);
  const payload={coins:100,backpack:{},elixirs:{bag:{}}};
  await Promise.all(ids.map((id,i)=>db.query('SELECT cloud_v1.save($1,0,$2)',[id,{...payload,name:'Player '+i}])));
  const act=(i,action,code)=>social(pool,ids[i],{action,code});
@@ -43,7 +45,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal((await db.query('SELECT campaign FROM hm_arena.cards WHERE account_id=$1',[ids[1]])).rows[0].campaign.coins,10100);
  assert.equal((await act(1,'claim',(await act(2,'list')).body.code)).body.coins,0);
  let now=Date.now();
- const workers=Array.from({length:4},()=>createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>ids[parseInt(t.slice(0,8),16)],clock:()=>now,
+ const workers=Array.from({length:4},()=>createMatchmakingQA({storage,tacticalProfile:'progress',restrictedStage:true,identify:t=>clients[parseInt(t.slice(0,8),16)],clock:()=>now,
  loadTrustedProfile:async()=>({level:10,faction:'human',gear:{},inventory:arenaInventory(payload,1)})}));
  const req=async(i,path='status',body={})=>{
   const r=await workers[i%4].request({path:'/qa/hm/'+path,method:['status','history'].includes(path)?'GET':'POST',headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+i.toString(16).padStart(8,'0').padEnd(64,'0')},raw:JSON.stringify(body)});
@@ -70,7 +72,21 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   assert.equal(queries,ids.length);assert.equal(locks,0);
  }
  await measure('idle');
- await req(0,'queue');await req(1,'queue');
+ const join=async i=>{
+  const result=await req(i,'queue',{confirm:true});
+  assert.equal(result.state,'queued');
+  return result;
+ };
+ if(process.env.HM_TEST_READY){
+  await join(0);const test=await join(1);
+  assert.ok(test.offer);assert.equal((await req(0)).offer,test.offer);
+  await req(1,'leave');assert.equal((await req(0)).offer,null);
+  await join(1);now+=31000;assert.equal((await req(0)).state,'idle');
+  await join(0);const offer=(await join(1)).offer;
+  assert.equal((await req(0,'queue',{ready:offer})).accepted,true);
+  assert.equal((await req(1)).state,'queued');
+  assert.equal((await req(1,'queue',{ready:offer})).state,'matched');
+ }else{await req(0,'queue');await req(1,'queue');}
  // A slow transaction on one battle must not block unrelated admissions.
  const blocker=await db.connect();
  try{
@@ -78,13 +94,21 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   await blocker.query('SELECT id FROM hm_arena.rooms FOR UPDATE');
   assert.equal((await req(2,'invite')).state,'invited');
   assert.equal((await req(2,'leave')).state,'idle');
-  await Promise.all(ids.slice(2).map((_,i)=>req(i+2,'queue')));
+  if(process.env.HM_TEST_READY){
+   for(let i=2;i<ids.length;i+=2){
+    await join(i);const {offer}=await join(i+1);
+    await req(i,'queue',{ready:offer});await req(i+1,'queue',{ready:offer});
+   }
+  }else await Promise.all(ids.slice(2).map((_,i)=>req(i+2,'queue')));
  }finally{await blocker.query('ROLLBACK');blocker.release();}
  await measure('matched');
+ if(process.env.HM_TEST_READY)assert.equal((await act(0,'overview')).body.battles,n);
+ console.log('clients',clients.length,'idle',idle.length);
  if(process.env.HM_TEST_UPGRADE)assert.equal((await act(2,'claim',ref)).body.reason,'hero-busy');
  const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
  const times=[];
- for(let j=0;j<10;j++)await Promise.all(ids.map(async(_,i)=>{
+ for(let j=0;j<10;j++)await Promise.all(clients.map(async(_,i)=>{
+  if(i>=ids.length){assert.equal((await req(i)).state,'idle');return;}
   const t=performance.now();assert.equal((await req(i)).state,'matched');times.push(performance.now()-t);
  }));
  const moves=require(root+'/core/tools/vendor/hm-core/engine.cjs');

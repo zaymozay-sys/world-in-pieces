@@ -4,6 +4,15 @@ const error=(reason,status=409)=>({status,body:{reason}});
 const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
+ if(action==='overview'){
+  const {rows:[stats]}=await pool.query(`SELECT
+   (SELECT count(*)::int FROM hm_arena.online) AS online,
+   (SELECT count(*)::int FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL) AS battles,
+   (SELECT count(*)::int FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>$1 AND q#>>'{1,offer}' IS NULL) AS waiting,
+   count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
+   FROM hm_arena.results WHERE a=$2 OR b=$2`,[Date.now(),actor]);
+  return {status:200,body:stats};
+ }
  if(action==='leaders'){
   const {rows}=await pool.query(`WITH games AS (
    SELECT side.id,CASE WHEN winner=side.key THEN 3 WHEN winner='draw' THEN 1 ELSE 0 END points
@@ -78,7 +87,8 @@ async function perform(c,actor,action,code){
  }
  const {rows:friends}=await c.query(`SELECT t.code, left(h.campaign->>'name',40) AS name,
    CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' ELSE 'received' END AS state,
-   f.accepted AND o.account_id IS NOT NULL AS online
+   f.accepted AND o.account_id IS NOT NULL AS online,o.zone,
+   CASE WHEN f.accepted THEN h.campaign->>'faction' END AS faction
    FROM hm_arena.friendships f JOIN hm_arena.contacts t
    ON t.account_id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END
    LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id

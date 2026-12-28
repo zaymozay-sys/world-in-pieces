@@ -11,7 +11,7 @@ const read=p=>fs.readFileSync(p,'utf8');
  const schema=read('ops/hm005/schema.sql'),cloud=read('ops/database-v1.sh');
  await db.exec('CREATE ROLE hm_analytics_app; CREATE ROLE hm_arena; CREATE SCHEMA cloud_v1;'+cloud.slice(cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'),cloud.indexOf('$fn$;',cloud.indexOf('CREATE TABLE IF NOT EXISTS cloud_v1.saves'))+5)+schema.slice(schema.indexOf('CREATE SCHEMA hm_arena'),schema.indexOf('CREATE INDEX IF NOT EXISTS hm_arena_members_room')));
  await db.exec('BEGIN;'+read(root+'/arena-items.sql')+'COMMIT;');
- await db.exec('CREATE VIEW hm_arena.cards AS SELECT account_id,payload AS campaign FROM cloud_v1.saves; CREATE VIEW hm_arena.online AS SELECT account_id FROM hm_arena.cards; CREATE TABLE hm_arena.results(match_id text PRIMARY KEY,a uuid,b uuid,winner text,friendly boolean);');
+ await db.exec('CREATE VIEW hm_arena.cards AS SELECT account_id,payload AS campaign FROM cloud_v1.saves; CREATE VIEW hm_arena.online AS SELECT account_id, null::text AS zone FROM hm_arena.cards; CREATE TABLE hm_arena.results(match_id text PRIMARY KEY,a uuid,b uuid,winner text,friendly boolean);');
  await db.exec(read(root+'/arena-social.sql'));
  const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
  const payload={backpack:{scroll:2,scrollvenom:1,dust:2},elixirs:{bag:{'stones:1':2,'health:1':1,'defense:6':2}},coins:123};

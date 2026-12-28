@@ -10,8 +10,8 @@ function harness(heroFailure=false){
  const flush=()=>new Promise(r=>setImmediate(r));
  return {el,api,calls,redirects,flush,poll:()=>polls[2000](),reply:async data=>{await flush();assert.ok(pending.length);pending.shift()(data);await flush()}};
 }
-test('invite during background status runs once after unchanged response',async()=>{const h=harness();await h.reply({state:'idle'});h.poll();h.el('invite').onclick();assert.equal(h.calls.length,0);await h.reply({state:'idle'});assert.deepEqual(h.calls,['invite']);assert.equal(h.el('linkbox').hidden,false)});
-test('stale invite is discarded when active match arrives',async()=>{const h=harness();await h.reply({state:'idle'});h.poll();h.el('invite').onclick();await h.reply({state:'matched',view:{matchId:'m'}});assert.equal(h.calls.length,0);assert.equal(h.el('resume').hidden,false);assert.match(h.el('status').textContent,/изменилось/)});
+test('invite during background status runs once after unchanged response',async()=>{const h=harness();await h.reply({state:'idle'});h.poll();h.poll();h.poll();h.el('invite').onclick();assert.equal(h.calls.length,0);await h.reply({state:'idle'});assert.deepEqual(h.calls,['invite']);assert.equal(h.el('linkbox').hidden,false)});
+test('stale invite is discarded when active match arrives',async()=>{const h=harness();await h.reply({state:'idle'});h.poll();h.poll();h.poll();h.el('invite').onclick();await h.reply({state:'matched',view:{matchId:'m'}});assert.equal(h.calls.length,0);assert.equal(h.el('resume').hidden,false);assert.match(h.el('status').textContent,/изменилось/)});
 test('temporary hero read failure does not hide existing match',async()=>{const h=harness(true);await h.reply({state:'matched',view:{matchId:'m'}});assert.equal(h.el('resume').hidden,false)});
 test('queue time appears only while waiting',async()=>{
  const h=harness();

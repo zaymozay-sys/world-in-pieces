@@ -23,7 +23,7 @@ async function openArenaStore(pool){
   const finished=[];
   const c=await pool.connect();
   try{
-   await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'");await c.query("SET LOCAL statement_timeout='10s'");await c.query("SET LOCAL idle_in_transaction_session_timeout='15s'");
+   await c.query('BEGIN');await c.query("SELECT set_config('lock_timeout','5s',true),set_config('statement_timeout','10s',true),set_config('idle_in_transaction_session_timeout','15s',true)");
    const result=await fn(c,finished);const live=finished.length?loadLive():null;for(const r of finished)await live.finish(c,r);await c.query('COMMIT');return result;
   }catch(e){try{await c.query('ROLLBACK');}catch{}throw e;}finally{c.release();}
  }
@@ -118,7 +118,7 @@ async function openArenaStore(pool){
     END AS participants,
     CASE WHEN m.room IS NULL THEN (
       SELECT jsonb_build_object(
-        'queued',EXISTS(SELECT FROM jsonb_array_elements(waiting->'queue') q
+        'queued',(SELECT q->1 FROM jsonb_array_elements(waiting->'queue') q
           WHERE q->>0=$1 AND (q#>>'{1,expires}')::bigint>$2),
         'invite',(SELECT i FROM jsonb_array_elements(waiting->'invites') i
           WHERE i#>>'{1,actor}'=$1 AND (i#>>'{1,expires}')::bigint>$2 LIMIT 1))
@@ -130,7 +130,7 @@ async function openArenaStore(pool){
   if(row.record)return {record:row.record,participants:row.participants};
   if(!row.waiting)throw Error('Missing arena lobby or room');
   const {queued,invite}=row.waiting;
-  if(queued)return {status:{state:'queued'}};
+  if(queued)return {status:{state:'queued',...(queued.confirm?{since:queued.since,offer:queued.offer||null,accepted:!!queued.accepted,expiresAt:queued.expires}:{})}};
   return {status:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'}};
  }
  // Avoid taking every room lock on a timer tick that has no work.

@@ -2,15 +2,38 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
-let queueSince=0,elapsed;
+let queueSince=0,elapsed,offer=null,offerEnd=0;
+const panel=el('ready-panel'),vibrate=el('arena-vibrate');
+if(vibrate&&globalThis.navigator?.vibrate){
+ vibrate.parentElement.hidden=false;
+ try{vibrate.checked=localStorage.getItem('hm-vibration')==='1';}catch{}
+ vibrate.onchange=()=>{try{localStorage.setItem('hm-vibration',vibrate.checked?'1':'0');}catch{}
+  if(vibrate.checked)navigator.vibrate(50);};
+}
+if(panel){
+ el('ready').onclick=()=>{const id=offer;if(id)run(()=>api.queue({ready:id}));};
+ el('map-search').onclick=()=>{if(state==='queued'&&!offer)location.assign('/online/#arena-search');};
+}
+async function overview(){
+ const area=el('overview');
+ if(!area||document.hidden||!login.hidden||!heroReady||state!=='idle')return;
+ try{
+  const d=await api.social('overview');
+  if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
+  area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
+  area.hidden=false;
+ }catch{area.hidden=true}
+}
+setInterval(overview,30000);
 function showElapsed(){
  if(!queueSince){if(elapsed)elapsed.hidden=true;return;}
+ if(offer){if(elapsed)elapsed.hidden=true;return;}
  if(!elapsed){elapsed=document.createElement("p");el("status").after(elapsed);}
  elapsed.hidden=false;
  const s=Math.floor((Date.now()-queueSince)/1000);
  elapsed.textContent="Время поиска "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 }
-setInterval(()=>{if(queueSince&&!document.hidden)showElapsed()},1000);
+setInterval(()=>{if(queueSince&&!document.hidden){showElapsed();if(offer&&panel&&!el('ready').hidden)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-Date.now())/1000))+' с'}},1000);
 let referral=new URLSearchParams(location.hash.slice(1)).get('ref');
 try{
  if(/^[a-f0-9]{16}$/.test(referral||''))sessionStorage.setItem('hm-referral',referral);
@@ -147,8 +170,22 @@ function render(data){
  if(data.state!=='idle')expired=false;
  set(el('resume'),'hidden',data.state!=='matched');
  if(data.state==='matched'&&(location.hash!=='#return'||state==='finished'||state==='queued'||state==='invited'||state==='idle'))location.replace('/online/battle.html#hm-arena');
- if(data.state==='queued' && state!=='queued') queueSince=Date.now();
+ if(data.state==='queued' && state!=='queued') queueSince=data.since||Date.now();
+ if(data.offer&&data.offer!==offer&&vibrate?.checked)navigator.vibrate?.([70,50,70]);
+ const was=state;
  state=data.state;
+ offer=data.offer||null;
+ if(offer||state==='idle')search=false;
+ if(panel){
+  panel.hidden=state!=='queued'||!!data.maintenance;
+  el('ready').hidden=!offer||!!data.accepted;
+  el('map-search').hidden=!!offer;
+  el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Бой начнётся после подтверждения обоих игроков.';
+  offerEnd=offer?data.expiresAt:0;
+  if(offer&&!data.accepted)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-Date.now())/1000))+' с';
+ }
+ if(el('overview')&&state!=='idle')el('overview').hidden=true;
+ if(state==='idle'&&was!=='idle')Promise.resolve().then(overview);
  if(state!=='queued')queueSince=0;
  showElapsed();
  set(login,'hidden',true);
@@ -193,7 +230,7 @@ async function run(fn,background=false){
   render(await fn());
  }catch(e){
  lastStatusMessage=null;
- if(e.message==='active-match'){try{render(await api.status());return;}catch{}}
+ if(e.message==='active-match'||e.message==='offer-expired'){try{render(await api.status());return;}catch{}}
  if(e.message==='no-trusted-profile'){heroReady=false;set(el('actions'),'hidden',true);}
  if(e.message==='invalid-invite'){code=null;
   try{sessionStorage.removeItem(inviteKey)}catch{}
@@ -212,6 +249,8 @@ async function run(fn,background=false){
   el('link').value='';
  }
  el('status').textContent=e.status===401?(challenge?'Введите ранее полученный код из письма.':'Войдите по почте, чтобы продолжить.'):errors[e.message]||'Сетевой сервер недоступен. Попробуйте позже.';
+ if(panel)panel.hidden=true;
+ if(el('overview'))el('overview').hidden=true;
  if(e.status!==401){for(const id of ['linkbox','leave','rematch','resume'])el(id).hidden=true;}
  }finally{busy=false;while(deferred.length){const next=deferred.shift();if(next.state===state&&next.currentMatch===currentMatch){run(next.fn);break;}else{set(el('status'),'textContent','Состояние арены изменилось. При необходимости повторите действие.');}}}
 }
@@ -269,6 +308,14 @@ if(friends){
    const label=f.state==='sent'?'заявка отправлена':f.state==='received'?'входящая заявка':f.online?'в сети':'не в сети';
    title.textContent=(f.name||'Герой')+' · '+label;
    row.append(title);
+   if(f.state==='friend'){
+    const card=document.createElement('details'),summary=document.createElement('summary'),info=document.createElement('p');
+    summary.textContent='Карточка игрока';
+    const zone=({game:'На карте',lobby:'На Арене',battle:'В бою'})[f.zone];
+    const race=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',orc:'Орки'})[f.faction];
+    info.textContent=[race,f.online?(zone||'В сети'):'Не в сети','Код: '+f.code].filter(Boolean).join(' · ');
+    card.append(summary,info);row.append(card);
+   }
    function button(text,fn,disabled=false){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;b.disabled=disabled;row.append(b);
    }
@@ -326,7 +373,7 @@ if(past)past.ontoggle=async()=>{
    const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
-   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason].filter(Boolean).join(' · ');
+   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
    if(/^\d{12}$/.test(item.number)){
     const copy=document.createElement('button');
     copy.type='button';copy.textContent='Копировать номер';
@@ -341,7 +388,7 @@ if(past)past.ontoggle=async()=>{
  }catch{if(seq===historyRead)out.textContent='История временно недоступна.'}
 };
 window.addEventListener('hashchange',()=>location.reload());
-async function queue(){lastQueue=Date.now();return api.queue();}
+async function queue(){lastQueue=Date.now();return api.queue({confirm:true});}
 el('queue').onclick=()=>run(()=>{search=true;return queue()});
 el('invite').onclick=()=>{search=false;run(api.invite);};
 el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.accept(code);try{sessionStorage.removeItem(inviteKey)}catch{}return result;});};
@@ -354,5 +401,18 @@ window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
 window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
 run(api.status,true);
-setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;run(async()=>{const data=await api.status();if(!data.maintenance&&data.state==='queued'&&!search){search=true;lastQueue=0;}if(!data.maintenance&&heroReady&&search&&['idle','queued'].includes(data.state)&&Date.now()-lastQueue>=12000)return queue();return data;},true);},2000);
+let idleChecks=0;
+setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;
+ if(panel&&state==='idle'&&!search&&heroReady&&!blocked&&el('hm-break')?.hidden&&++idleChecks%3)return;
+ run(async()=>{
+ if(state==='queued'&&!offer&&search&&heroReady&&Date.now()-lastQueue>=12000){
+  lastQueue=Date.now();
+  const data=await api.queue({renew:true});
+  if(data.state==='idle')search=false;
+  return data;
+ }
+ const data=await api.status();
+ if(!data.maintenance&&data.state==='queued'&&!data.offer&&!search){search=true;lastQueue=0;}
+ return data;
+ },true);},2000);
 })();

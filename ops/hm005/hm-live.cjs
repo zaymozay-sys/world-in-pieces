@@ -90,9 +90,11 @@ async function main(){
     return social(pool,id,body.social,fs.existsSync('/run/hm-arena-maintenance'));
    }
    if(!['game','lobby','battle'].includes(body?.zone))return reply(400,{reason:'zone'});
-   await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
+   if(body.zone!=='game'||body.peek!==true)await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
    if(body.zone==='game'){
-    const {rows:[r]}=await reads.query(`SELECT count(*)::int AS pending FROM hm_arena.lobby l,
+    const {rows:[r]}=await reads.query(`SELECT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON m.room=r.id
+      WHERE m.actor=$1 AND r.record#>>'{state,result}' IS NULL) AS active,
+      count(*)::int AS pending FROM hm_arena.lobby l,
      jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
     return reply(200,r);
    }

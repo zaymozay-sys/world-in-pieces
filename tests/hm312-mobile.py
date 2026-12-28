@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.8',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.9',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -40,7 +40,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/qa/hm/hero':
             return self.reply({'character': {'profile': {'name':'Лесная лучница','level':5,'faction':'elf'}}})
         if path == '/qa/hm/status':
-            return self.reply({'state':'idle','maintenance':self.server.paused})
+            return self.reply(dict(self.server.match,maintenance=self.server.paused))
         if path == '/qa/hm/history':
             return self.reply({'items':[{'number':'000000012847','endedAt':1710000000000,'opponent':{'name':'Северный волк'},'result':'win','reason':'hp'}], 'totals':{'wins':1,'losses':0,'draws':0}})
         if path == '/api/v1/save':
@@ -52,6 +52,18 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/qa/hm/queue':
+            if body.get('confirm') is True:
+                self.server.match={'state':'queued','since':1700000000000}
+            if body.get('ready'):
+                assert self.server.match.get('offer') == body['ready']
+                self.server.match['accepted']=True
+            return self.reply(self.server.match)
+        if self.path == '/qa/hm/leave':
+            self.server.match={'state':'idle'}
+            return self.reply(self.server.match)
+        if body.get('social',{}).get('action') == 'overview':
+            return self.reply({'online':18,'waiting':1,'battles':3,'wins':5,'played':9})
         if body.get('zone') == 'game':
             return self.reply({'pending':int(self.server.paused)})
         if body.get('social',{}).get('action') == 'leaders':
@@ -72,6 +84,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.reply({'account': 'a', 'revision': content['expected'] + 1})
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(project)))
+server.match = {'state':'idle'}
 server.paused = False
 server.busy = False
 server.gift = 10000
@@ -172,9 +185,8 @@ with sync_playwright() as pw:
     }''')
     assert writes==[0,1,2],writes
     print('40 pan events: one camera write per frame, final position flushed',flush=True)
-    if page.locator(".modal-back:visible").count():
-        print("Startup dialog",page.locator(".modal-back:visible").inner_text()[:110],flush=True)
-        page.locator(".modal-back:visible header button.close").click()
+    startup_close = page.locator(".modal-back:visible header button.close").first
+    page.add_locator_handler(startup_close, lambda button: button.click(), times=1)
     page.locator('#m-more').click()
     expect(page.locator('#arena-notice')).to_be_visible()
     page.locator('#mm-online').click()
@@ -185,6 +197,7 @@ with sync_playwright() as pw:
     expect(page.locator('#hm-account-button')).to_be_visible()
     page.set_viewport_size({'width':360,'height':335})
     expect(page.locator('#mm-sync')).to_be_visible()
+    page.remove_locator_handler(startup_close)
     page.keyboard.press('Escape')
     page.set_viewport_size({'width':360,'height':740})
     page.evaluate("""() => {
@@ -215,6 +228,28 @@ with sync_playwright() as pw:
     expect(page.locator('#hm-break')).to_be_hidden()
     page.locator('#friend-refresh').click()
     expect(challenge).to_be_enabled()
+    expect(page.locator('#overview')).to_contain_text('В сети: 18')
+    page.locator('#contacts summary').click()
+    expect(page.locator('#contacts details')).to_contain_text('Код:')
+    page.locator('#queue').click()
+    page.locator('#map-search').click()
+    expect(page.locator('#arena-map-search')).to_be_visible(timeout=15000)
+    expect(page.locator('#arena-map-search')).to_contain_text('Обзор карты',timeout=30000)
+    assert page.evaluate('window.hmMapSearch')
+    page.get_by_role('button',name='Отменить поиск').click()
+    expect(page.locator('#arena-map-search')).to_have_count(0,timeout=9000)
+    assert server.match['state']=='idle'
+    page.goto(base+'/online/arena.html')
+    page.locator('#queue').click()
+    page.locator('#map-search').click()
+    expect(page.locator('#arena-map-search')).to_contain_text('Обзор карты',timeout=30000)
+    server.match.update(offer='d'*32,expiresAt=2000000000000)
+    page.wait_for_url('**/online/arena.html',timeout=30000)
+    page.locator('#ready').click()
+    expect(page.locator('#offer-label')).to_contain_text('Ожидаем подтверждения')
+    page.locator('#leave').click()
+    expect(page.locator('#queue')).to_be_visible()
+    print('Map search, cancel, return, ready and friends OK',flush=True)
     server.claims = 0
     page.goto(base+'/online/arena.html?test=1#ref='+'a'*16)
     expect(page.locator('#friend-note')).to_contain_text('Вы получили 1 золотой')

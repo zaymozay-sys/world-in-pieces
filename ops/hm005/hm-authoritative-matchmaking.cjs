@@ -36,11 +36,17 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   for(const [k,i] of invites)if(i.expires<=now)invites.delete(k);
  }
  function removeWaiting(actor){
+  const q=queue.get(actor);
+  if(q?.offer){
+   const partner=queue.get(q.peer);
+   if(partner?.offer===q.offer){delete partner.offer;delete partner.peer;delete partner.accepted;partner.expires=clock()+20000;}
+  }
   queue.delete(actor);for(const [key,i] of invites)if(i.actor===actor)invites.delete(key);
  }
  function waiting(actor){
   const invite=[...invites].find(([,i])=>i.actor===actor);
-  return queue.has(actor)?{state:'queued'}:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
+  const q=queue.get(actor);
+  return q?{state:'queued',...(q.confirm?{since:q.since,offer:q.offer||null,accepted:!!q.accepted,expiresAt:q.expires}: {})}:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
  }
  function expire(room,now){
   const state=room.record.state;
@@ -51,7 +57,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  // Retain only compact completed summaries. No raw combat state, tokens or rating.
  function summary(record){
   const s=record.state;if(!s.result)return null;
-  return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,
+  return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,moves:s.moves??s.revision,waitMs:record.waitMs,friendly:!!record.friendly,
    fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction,name:s.fighters[side].name}]))};
  }
  function archive(record){
@@ -69,7 +75,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    const side=e.players.left===actor?'left':'right',other=side==='left'?'right':'left';
    const result=e.winner==='draw'?'draw':e.winner===side?'win':'loss';
    totals.battles++;totals[result==='win'?'wins':result==='loss'?'losses':'draws']++;
-   return {matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,hero:e.fighters[side],opponent:e.fighters[other]};
+   return {matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,...(Number.isInteger(e.moves)?{moves:e.moves,friendly:e.friendly,waitMs:e.waitMs}:{}),hero:e.fighters[side],opponent:e.fighters[other]};
   });
   return {mode:'qa-unrated',totals,items:items.slice(0,50),archiveLimit:1000,displayLimit:50};
  }
@@ -135,6 +141,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    if(keys.length!==1||!valid(input.matchId))return fail(400,'invalid-input');
   }else if(route==='POST /qa/hm/accept'){
    if(keys.length!==1||typeof input.code!=='string'||!/^[a-f0-9]{32}$/.test(input.code))return fail(400,'invalid-input');
+  }else if(route==='POST /qa/hm/queue'&&keys.length===1&&(input.confirm===true||input.renew===true||typeof input.ready==='string'&&/^[a-f0-9]{32}$/.test(input.ready))){
+   // An offer is scoped to both authenticated queue entries.
   }else if(keys.length)return fail(400,'invalid-input');
   if(route==='POST /qa/hm/rematch'){
    if(!room||room.record.matchId!==input.matchId||!room.record.state.result)return fail(409,'rematch-unavailable');
@@ -170,18 +178,49 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   }
   if(room)return fail(409,'active-match');
   if(route==='POST /qa/hm/queue'){
-   if(queue.has(actor)){queue.get(actor).expires=now+20000;return ok(describe(actor,now));}
-   const p=await profile(actor);if(!p)return fail(403,'no-trusted-profile');
-   // Select the closest eligible queued level, preserving arrival order on ties.
-   let best=null,dist=6;
-   for(const [a,q] of queue){const delta=Math.abs(q.profile.level-p.level);if(a!==actor&&delta<dist){best=[a,q];dist=delta;}}
-   if(best&&best[1].expires>clock()){const opponent=await profile(best[0]);
-   if(!opponent||best[1].expires<=clock()||Math.abs(opponent.level-p.level)>5){
-    queue.delete(best[0]);removeWaiting(actor);queue.set(actor,{profile:{level:p.level},since:clock(),expires:clock()+20000});return ok({state:'queued'});
+   const current=queue.get(actor);
+   if(input.renew&&!current)return ok({state:"idle"});
+   if(input.ready){
+    const peer=current?.peer,other=queue.get(peer);
+    if(current?.offer!==input.ready||other?.offer!==input.ready||other.peer!==actor)return fail(409,'offer-expired');
+    current.accepted=true;
+    if(!other.accepted)return ok(waiting(actor));
+    const a=current.since<other.since?actor:peer,b=a===actor?peer:actor;
+    const pa=await profile(a),pb=await profile(b);
+    if(!pa||!pb||clock()>=current.expires||Math.abs(pa.level-pb.level)>5){
+     removeWaiting(a);removeWaiting(b);return fail(409,'offer-expired');
+    }
+    if(!await pair(a,b,pa,pb,clock()))return fail(503,'capacity');
+    return ok(describe(actor,clock()));
    }
-   if(!await pair(best[0],actor,opponent,p,clock()))return fail(503,'capacity');return ok(describe(actor,clock()));}
-   if(queue.size>=256)return fail(503,'capacity');
-   removeWaiting(actor);queue.set(actor,{profile:{level:p.level},since:clock(),expires:clock()+20000});return ok({state:'queued'});
+   if(current?.offer)return ok(waiting(actor));
+   const confirm=!!current?.confirm||input.confirm===true;
+   const p=await profile(actor);
+   if(!p){removeWaiting(actor);return fail(403,'no-trusted-profile');}
+   const delta=q=>Math.abs(q.profile.level-p.level);
+   const candidates=[...queue].filter(([id,q])=>id!==actor&&!q.offer&&!!q.confirm===confirm&&delta(q)<=5)
+     .sort((a,b)=>delta(a[1])-delta(b[1])||a[1].since-b[1].since);
+   for(const [id,q] of candidates){
+    if(q.expires<=clock()){queue.delete(id);continue;}
+    const opponent=await profile(id);
+    if(!opponent||q.expires<=clock()){queue.delete(id);continue;}
+    q.profile.level=opponent.level;
+    if(delta(q)>5)continue;
+    if(confirm){
+     if(!current&&queue.size>=256)return fail(503,'capacity');
+     const offer=randomBytes(16).toString('hex'),expires=clock()+30000;
+     removeWaiting(actor);
+     Object.assign(q,{offer,expires,peer:actor,accepted:false});
+     queue.set(actor,{profile:{level:p.level},since:current?.since??now,confirm,offer,expires,peer:id,accepted:false});
+     return ok(waiting(actor));
+    }
+    if(!await pair(id,actor,opponent,p,clock()))return fail(503,'capacity');
+    return ok(describe(actor,clock()));
+   }
+   if(!current&&queue.size>=256)return fail(503,'capacity');
+   if(!current)removeWaiting(actor);
+   queue.set(actor,{profile:{level:p.level},since:current?.since??now,expires:clock()+20000,...(confirm?{confirm}: {})});
+   return ok(waiting(actor));
   }
   if(route==='POST /qa/hm/invite'){
    const previous=waiting(actor);if(previous.state==='invited')return ok(previous);

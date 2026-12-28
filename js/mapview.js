@@ -1180,6 +1180,7 @@ const MapView = (() => {
   }
 
   function tap(i) {
+    if (window.hmMapSearch) return;
     if (i < 0) return;
     closeCard();
     if (pinMode) { setPinMode(false); el['map-tip'].innerHTML = describe(i); return togglePin(i); }
