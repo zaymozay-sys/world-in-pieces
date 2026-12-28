@@ -1,0 +1,38 @@
+name: Verify and publish HM 3.2.0
+on:
+  push:
+    branches: [delivery/hm-3.2.0-verified]
+    paths: ['.github/workflows/hm320-delivery.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tested archive
+        working-directory: delivery320
+        run: |
+          set -euo pipefail
+          echo 'b6717d330c01a2891bb839ac8bcabef1a1d3b8cb51996ed2a44bd63e905ae644  HM-3.2.0.tar.gz' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          tar xzf HM-3.2.0.tar.gz
+          cd HM-3.2.0
+          sha256sum -c MANIFEST
+          test "$(cat COMMIT)" = a1be02f63d1e38d7ef36b38493021b32aed9e160
+          test "$(cat BASE317)" = 1cd0bf9742caca8e8fe33831c2f64a3fa50e619c
+          test "$(cat BASE319)" = 3539d619f473379b8357215b84d569df1505ab93
+          cmp update.sh ../../ops/hm005/update320.sh
+      - name: Publish official release
+        working-directory: delivery320
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v3.2.0 HM-3.2.0.tar.gz INSTALL.md SHA256SUMS --target a1be02f63d1e38d7ef36b38493021b32aed9e160 --title "Хрупкий мир 3.2.0" --notes-file NOTES.md --latest
+          gh release download v3.2.0 -D verify
+          cmp SHA256SUMS verify/SHA256SUMS
+          (cd verify && sha256sum -c SHA256SUMS)
