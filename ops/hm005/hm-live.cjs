@@ -103,13 +103,17 @@ async function main(){
    }
    if(!['game','lobby','battle'].includes(body?.zone))return reply(400,{reason:'zone'});
    if(body.zone!=='game'||body.peek!==true)await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
+   const {world}=require('../../tools/hm-authoritative-world.cjs');
    if(body.zone==='game'){
     const {rows:[r]}=await reads.query(`SELECT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON m.room=r.id
       WHERE m.actor=$1 AND r.record#>>'{state,result}' IS NULL) AS active,
       count(*)::int AS pending FROM hm_arena.lobby l,
      jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
-    return reply(200,{...r,planned:planned()});
+    const d=body.visible===true&&!r.active?(await load(id))?.campaign:null;
+    const nearby=await world(reads,id,d,Number.isSafeInteger(d?.xp)&&d.xp>=0?H.levelOf(d.xp).level:null);
+    return reply(200,{...r,...nearby,planned:planned()});
    }
+   if(!body.peek)await world(reads,id,null,null);
    return reply(200,{ok:true,planned:planned()});
   }
   return reply(200,heroResponse(await load(id)));

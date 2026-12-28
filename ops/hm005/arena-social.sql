@@ -91,3 +91,12 @@ GRANT SELECT,INSERT ON hm_arena.rating_log TO hm_arena;
 -- Indexed personal records for the Arena hall.
 CREATE INDEX IF NOT EXISTS rating_log_a_time ON hm_arena.rating_log(a,at_time);
 CREATE INDEX IF NOT EXISTS rating_log_b_time ON hm_arena.rating_log(b,at_time);
+
+-- 3.2.3: transient, disposable presence. No coordinates in the public profile.
+CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.world_people(
+ actor uuid PRIMARY KEY, token text UNIQUE NOT NULL DEFAULT substr(replace(gen_random_uuid()::text,'-',''),1,16),
+ area text NOT NULL, pos integer NOT NULL, profile jsonb NOT NULL,
+ seen timestamptz NOT NULL DEFAULT now(), challenged timestamptz
+);
+CREATE INDEX IF NOT EXISTS world_area_seen ON hm_arena.world_people(area,seen DESC);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.world_people TO hm_arena;

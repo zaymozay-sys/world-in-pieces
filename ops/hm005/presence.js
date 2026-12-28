@@ -1,12 +1,142 @@
 (()=>{
  const zone=location.pathname.endsWith('battle.html')?'battle':location.pathname.endsWith('arena.html')?'lobby':'game';
+// Cosmetic map layer. Coordinates come from the same discovered hexes as local movement.
+function livingWorld(refresh){
+ const menu=document.getElementById('mm-sub-online');
+ const nodes=new Map();
+ let hidden=false,lastArea,expiry,moveTimer;
+ try{hidden=localStorage.getItem('hm-world-hidden')==='1'}catch{}
+ const add=(parent,tag,text)=>{
+  const n=document.createElement(tag);n.textContent=text||'';parent.append(n);return n;
+ };
+ const button=(parent,text,click)=>{
+  const b=add(parent,'button',text);b.type='button';b.onclick=e=>{e.stopPropagation();click(b)};return b;
+ };
+ const panel=add(document.body,'dialog');panel.id='world-profile';
+ const list=button(menu,'Игроки рядом',()=>show());
+ const toggle=button(menu,'',()=>{
+  hidden=!hidden;
+  try{localStorage.setItem('hm-world-hidden',hidden?'1':'0')}catch{}
+  clear();refresh();
+ });
+ toggle.id='world-switch';list.id='world-nearby';
+ function area(){
+  if(hidden||document.hidden||!document.body.classList.contains('mode-map')||
+     typeof MapView==='undefined'||!MapView.state||typeof Profile==='undefined')return null;
+  const s=MapView.state,loc=Profile.data.loc||'map';
+  return [loc,s.seed,s.ver,loc==='tower'?s.floor||1:0].join(':');
+ }
+ function labels(){
+  list.hidden=hidden;list.textContent='Игроки рядом · '+nodes.size;
+  toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
+ }
+ function clear(){
+  clearTimeout(expiry);
+  for(const {node} of nodes.values())node.remove();
+  nodes.clear();labels();
+ }
+ function show(p){
+  panel.replaceChildren();
+  button(panel,'Закрыть',()=>panel.close()).className='world-close';
+  if(!p){
+   add(panel,'h3','Игроки рядом');
+   if(!nodes.size)add(panel,'p','На открытой части карты пока никого нет.');
+   for(const {player:q} of nodes.values())button(panel,q.profile.name+' · ур. '+q.profile.level,()=>show(q));
+  }else{
+   const f=p.profile;
+   const pic=add(panel,'img');pic.src=portrait(f);pic.alt='';
+   add(panel,'h3',f.name);
+   add(panel,'p',({human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'})[f.faction]+' · Уровень '+f.level);
+   add(panel,'p','Рейтинг '+p.elo+' · Побед '+p.wins+' из '+p.played);
+   const note=add(panel,'p');note.setAttribute('role','status');
+   let busy=false;
+   async function act(action,b){
+    if(busy)return;
+    if(!nodes.has(p.token)||area()!==lastArea){note.textContent='Игрок ушёл.';return}
+    if(!window.hmCanLeave?.()||window.hmMapSearch){note.textContent='Дождитесь сохранения или завершите поиск.';return}
+    busy=true;b.disabled=true;
+    try{
+     await window.HMNetworkLobby.create().social(action,p.token);
+     if(action==='world-duel'){
+      panel.close();window.hmEnterArena('friends');
+     }else{
+      b.textContent=action==='world-request'?'Заявка отправлена':'Теперь вы друзья';
+      note.textContent='Список друзей доступен на Арене.';
+     }
+    }catch(e){
+     note.textContent=({'player-gone':'Игрок ушёл с карты.',cooldown:'Между вызовами нужно подождать 30 секунд.',maintenance:'Арена обновляется.','already-waiting':'Очередь или приглашения заняты.'})[e.message]||'Не удалось отправить. Проверьте связь.';
+     b.disabled=false;
+    }finally{busy=false}
+   }
+   if(p.link==='friend'||p.link==='sent')add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена');
+   else button(panel,p.link==='received'?'Принять дружбу':'Добавить в друзья',b=>act(p.link==='received'?'world-accept':'world-request',b));
+   button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b));
+   button(panel,'Все игроки рядом',()=>show());
+  }
+  if(!panel.open)panel.showModal();
+ }
+ function portrait(f){return '/art/map/hero-'+Factions.heroKind(f.faction,f.gender)+'.webp'}
+ function render(data){
+  const key=area(),anchor=document.getElementById('l-player');
+  if(!key||key!==data.area||!anchor||!Array.isArray(data.people)){clear();return}
+  if(key!==lastArea)clear();
+  lastArea=key;
+  clearTimeout(expiry);expiry=setTimeout(clear,20000);
+  const keep=new Set(),counts=new Map();
+  for(const p of data.people.slice(0,20)){
+   const point=MapView.worldPoint(p.pos);if(!point)continue;
+   const n=counts.get(p.pos)||0;counts.set(p.pos,n+1);
+   let item=nodes.get(p.token);
+   if(!item){
+    const svg=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+    const node=svg('g'),base=svg('ellipse'),figure=svg('image');
+    for(const [key,value] of Object.entries({cx:22,cy:39,rx:18,ry:6,fill:'#143537',stroke:'#42d5c3','stroke-width':2}))base.setAttribute(key,value);
+    figure.setAttribute('width',44);figure.setAttribute('height',44);
+    node.append(base,figure);
+    node.setAttribute('class','world-traveller');
+    node.setAttribute('pointer-events','none');
+    item={node,figure,base};nodes.set(p.token,item);
+   }
+   const {node}=item;
+   if(!node.isConnected)anchor.before(node);
+   const src=portrait(p.profile);
+   if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
+   item.base.setAttribute('stroke',p.link==='friend'?'#f6ba39':'#42d5c3');
+   const dx=(p.pos===MapView.state.pos?27:0)+(n===1?-20:n===2?20:0);
+   node.style.transform='translate('+(point.x-22+dx)+'px,'+(point.y-(MapView.map.cells[p.pos].building?17:33))+'px)';
+   node.style.display=n>=3?'none':'';
+   node.classList.toggle('world-friend',p.link==='friend');
+   keep.add(p.token);item.player=p;
+  }
+  for(const [id,item] of nodes)if(!keep.has(id)){item.node.remove();nodes.delete(id)}
+  labels();
+ }
+ window.hmWorldTap=(x,y)=>{
+  if(!nodes.size||area()!==lastArea||window.hmMapSearch)return false;
+  const hit=document.elementFromPoint(x,y);
+  if(hit?.closest('#l-mon,#l-player,#l-ev'))return false;
+  for(const {node,player} of nodes.values()){
+   const r=node.getBoundingClientRect();
+   if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
+   if(!hit?.closest('#l-village,.bldg')||Math.abs(x-r.left-r.width/2)<r.width*.24){
+    show(player);return true;
+   }
+  }
+  return false;
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+ window.addEventListener('hm-map-change',()=>{if(area()!==lastArea)clear();clearTimeout(moveTimer);moveTimer=setTimeout(refresh,900)});
+ labels();return {area,render};
+}
+
+ const world=zone==='game'&&document.getElementById('mm-sub-online')?livingWorld(()=>{lastRead=0;pulse()}):null;
  let inFlight=false,lastTouch=0,lastRead=0;
  async function pulse(){
   if(document.hidden||inFlight||Date.now()-lastRead<1000)return;
   lastRead=Date.now();
   const peek=zone==='game'&&lastRead-lastTouch<18000;
   inFlight=true;
-  try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek}),signal:AbortSignal.timeout(9000)});
+  try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
    if(response.ok&&!peek)lastTouch=Date.now();
    const data=response.ok?await response.json():{};
    if(response.ok){
@@ -22,6 +152,7 @@
     }else notice?.remove();
    }
    if(zone==='game'&&response.ok){
+    world?.render(data);
     const menu=document.getElementById('m-more');
     if(!menu)return;
     const entry=document.getElementById('mm-online');
@@ -43,7 +174,7 @@
      const entry=document.getElementById('mm-online');
      if(!entry)return;
      entry.before(notice);
-     if(typeof MapView!=='undefined')MapView.toast('Друг вызывает вас на Арену. Откройте меню.',5500);
+     if(typeof MapView!=='undefined')MapView.toast('Вас вызывают на Арену. Откройте меню.',5500);
     }
     notice.textContent='Вызовы на Арене · '+data.pending;
    }
@@ -53,7 +184,7 @@
  function stop(){clearInterval(heartbeat);heartbeat=undefined}
  function resume(){
   if(document.hidden)return stop();
-  if(heartbeat===undefined)heartbeat=setInterval(pulse,zone==='game'?6000:20000);
+  if(heartbeat===undefined)heartbeat=setInterval(pulse,zone==='game'?4000:20000);
   pulse();
  }
  resume();

@@ -38,6 +38,47 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  const payload={coins:100,backpack:{},elixirs:{bag:{}}};
  await Promise.all(ids.map((id,i)=>db.query('SELECT cloud_v1.save($1,0,$2)',[id,{...payload,name:'Player '+i}])));
  const act=(i,action,code)=>social(pool,ids[i],{action,code});
+ const {world}=require(root+'/core/tools/hm-authoritative-world.cjs');
+ const saved=(i,pos,seed=42)=>({name:'Hero '+i,xp:10,gender:'f',faction:'elf',map:{seed,ver:8,pos,revealed:[1,2,3]}});
+ const x=randomUUID(),y=randomUUID();
+ await db.query('SELECT cloud_v1.save($1,0,$2)',[x,saved(1,1)]);
+ await db.query('SELECT cloud_v1.save($1,0,$2)',[y,saved(2,2)]);
+ const readWorld=(id,d)=>world(pool,id,d,5);
+ const contact=(id,action,code)=>social(pool,id,{action,code});
+ await readWorld(y,saved(2,2));
+ const near=await readWorld(x,saved(1,1));
+ assert.equal(near.people.length,1);
+ const t=near.people[0].token;
+ assert.ok(!JSON.stringify(near).includes(y));assert.equal(near.people[0].pos,2);
+ await readWorld(y,saved(2,3));assert.equal((await readWorld(x,saved(1,1))).people[0].pos,3);
+ await readWorld(y,saved(2,4));assert.equal((await readWorld(x,saved(1,1))).people.length,0);
+ assert.equal((await contact(x,'world-duel',t)).status,409);
+ await readWorld(y,saved(2,2,55));assert.equal((await readWorld(x,saved(1,1))).people.length,0);
+ await readWorld(y,saved(2,2));
+ assert.equal((await contact(x,'world-duel',t)).status,200);
+ const guest=(await contact(y,'list')).body.friends.find(f=>f.state==='guest');
+ assert.ok(guest.invitation);
+ assert.equal((await contact(y,'decline',guest.code)).status,200);
+ assert.equal((await contact(x,'world-duel',t)).body.reason,'cooldown');
+ assert.equal((await contact(x,'world-request',t)).status,200);
+ const asker=(await readWorld(y,saved(2,2))).people[0];
+ assert.equal(asker.link,'received');
+ assert.equal((await contact(y,'world-accept',asker.token)).status,200);
+ assert.equal((await readWorld(x,saved(1,1))).people[0].link,'friend');
+ await readWorld(y,null);assert.equal((await readWorld(x,saved(1,1))).people.length,0);
+ console.log('PASS world movement, fog, different maps, privacy, hidden players, duel, decline, cooldown and friendship');
+ if(process.env.HM_TEST_WORLD){
+  const crowd=Array.from({length:Number(process.env.HM_TEST_WORLD)},()=>randomUUID());
+  for(let step=0;step<2;step++){
+   const start=performance.now();
+   const batches=await Promise.all(crowd.map((id,i)=>readWorld(id,saved(i,(i+step)%3+1,900))));
+   for(const {people} of batches){
+    assert.ok(people.length<=20);
+    if(step)assert.equal(people.length,Math.min(20,crowd.length-1));
+   }
+   console.log('PASS map wave',step+1,'players',crowd.length,'ms',Math.round(performance.now()-start));
+  }
+ }
  const ref=(await act(0,'list')).body.code;
  assert.equal((await act(1,'list')).body.gift,10000);
  assert.equal((await act(0,'claim',ref)).body.coins,0);
@@ -203,6 +244,26 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.deepEqual((await scores()).map(x=>x.played),[4,4]);
  console.log('PASS Moscow rollover, champions, personal records, preserved ratings');
  console.log('PASS rated result, history, rollback, duplicate, concurrent pair limit and expiry');
+ // Last scenario uses real wall time for the invitation, after the simulated timeout clock.
+ if(n<256){
+  now=Date.now();
+  const actorIndex=clients.length;clients.push(x,y);
+  const friend=(await contact(y,'list')).body.friends.find(f=>f.state==='friend');
+  await contact(y,'remove',friend.code);
+  await readWorld(x,saved(1,1));
+  const other=(await readWorld(y,saved(2,2))).people.find(p=>p.profile.name==='Hero 1');
+  assert.equal((await contact(y,'world-duel',other.token)).status,200);
+  const challenge=(await contact(x,'list')).body.friends.find(f=>f.state==='guest');
+  const denied=await workers[0].request({method:'POST',path:'/qa/hm/accept',
+    headers:{origin:'https://wipgame.ru','content-type':'application/json',cookie:'__Host-wip='+'0'.repeat(64)},raw:JSON.stringify({code:challenge.invitation})});
+  assert.equal(denied.status,409);
+  const duel=await req(actorIndex,'accept',{code:challenge.invitation});
+  assert.equal(duel.state,'matched');
+  assert.equal((await req(actorIndex+1)).view.matchId,duel.view.matchId);
+  const record=(await db.query('SELECT record FROM hm_arena.rooms WHERE id=$1',[duel.view.matchId])).rows[0].record;
+  assert.equal(record.friendly,true);assert.ok(!record.rankedAt);
+  console.log('PASS targeted guest acceptance, wrong recipient rejected, unrated duel');
+ }
  console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]),'concurrent moves, finishes, logs, leaderboard and gift');
  await Promise.all([pool.end(),analytics.end(),db.end()]);
 })().catch(e=>{console.error(e);process.exit(1)});

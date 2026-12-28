@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Живой мир: путешественники на карте.": "Living World: travellers on the map.",
+  "Откройте профиль, чтобы предложить дружбу или поединок.": "Open a profile to request friendship or challenge a player.",
   "Зал славы: гербы и личные рекорды.": "Hall of Fame: crests and personal records.",
   "На Арене появились сезоны и пьедестал победителей.": "Arena seasons and a winners’ podium are here.",
   "Честь Арены: рейтинг и десять лиг.": "Arena Honor: ratings and ten leagues.",

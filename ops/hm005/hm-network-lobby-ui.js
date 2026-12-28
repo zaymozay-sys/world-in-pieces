@@ -393,7 +393,7 @@ if(friends){
   if(!data.friends.length)list.textContent='Список пока пуст. Обменяйтесь кодами с другом.';
   for(const f of data.friends){
    const row=document.createElement('section'),title=document.createElement('strong');
-   const label=f.state==='sent'?'заявка отправлена':f.state==='received'?'входящая заявка':f.online?'в сети':'не в сети';
+   const label=f.state==='guest'?'вызов с карты':f.state==='sent'?'заявка отправлена':f.state==='received'?'входящая заявка':f.online?'в сети':'не в сети';
    title.textContent=(f.name||'Герой')+' · '+label;
    row.append(title);
    if(f.state==='friend'){
@@ -413,7 +413,7 @@ if(friends){
     button('Принять вызов',()=>run(()=>api.accept(f.invitation)),unavailable);
     button('Отклонить вызов',()=>refresh('decline',f.code));
    }else if(f.state==='friend')button('Вызвать на бой',()=>refresh('challenge',f.code),unavailable);
-   button(f.state==='friend'?'Удалить из друзей':f.state==='sent'?'Отменить заявку':'Отклонить заявку',()=>{
+   if(f.state!=='guest')button(f.state==='friend'?'Удалить из друзей':f.state==='sent'?'Отменить заявку':'Отклонить заявку',()=>{
     if(f.state!=='friend'||confirm('Удалить друга и отменить взаимные вызовы?'))refresh('remove',f.code);
    });
    list.append(row);

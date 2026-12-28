@@ -1,0 +1,33 @@
+'use strict';
+// Use the saved cell index and map revision. Never accept a profile or coordinates from presence messages.
+function locationOf(d){
+ if(!d||d.hm304||d.battle||d.pve||d.ticket||d.activeBattle)return null;
+ const loc=d.loc||'map';
+ if(!['map','castle','island','tower'].includes(loc))return null;
+ const s=d[loc];
+ if(!Number.isSafeInteger(s?.seed)||!Number.isSafeInteger(s.pos)||s.pos<0||s.pos>100000||!Array.isArray(s.revealed))return null;
+ return {area:[loc,s.seed,s.ver,loc==='tower'?s.floor||1:0].join(':'),pos:s.pos,
+  revealed:s.revealed.filter(i=>Number.isSafeInteger(i)&&i>=0&&i<100000).slice(0,10000)};
+}
+async function world(pool,id,d,level){
+ const loc=locationOf(d);
+ if(!loc||!Number.isSafeInteger(level)||!['human','elf','dwarf','lizard'].includes(d.faction)){
+  await pool.query("UPDATE hm_arena.world_people SET seen='-infinity' WHERE actor=$1 AND seen>now()-interval '20 seconds'",[id]);
+  return {people:[]};
+ }
+ const profile={name:String(d.name||'Герой').slice(0,40),level,faction:d.faction,gender:d.gender==='f'?'f':'m'};
+ const {rows}=await pool.query(`WITH touch AS (
+  INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,$4)
+  ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=$4
+ )
+ SELECT w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
+ coalesce(r.played,0) AS played,
+ CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link
+ FROM hm_arena.world_people w LEFT JOIN hm_arena.ratings r ON r.actor=w.actor
+ LEFT JOIN hm_arena.friendships f ON (f.sender=$1 AND f.recipient=w.actor) OR (f.sender=w.actor AND f.recipient=$1)
+ WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds' AND w.pos=ANY($5::int[])
+ AND NOT EXISTS(SELECT FROM hm_arena.members m WHERE m.actor=w.actor::text)
+ ORDER BY f.accepted DESC NULLS LAST,w.actor LIMIT 20`,[id,loc.area,loc.pos,profile,loc.revealed]);
+ return {area:loc.area,people:rows};
+}
+module.exports={world,locationOf};

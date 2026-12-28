@@ -1,0 +1,80 @@
+"""Two independent mobile contexts, shared synthetic presence and real campaign scripts."""
+import json, os, subprocess, sys, threading
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright,expect
+dist=Path(sys.argv[1]).resolve()
+class Static(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def do_GET(self):
+        if self.path.startswith('/online/'):self.directory=str(dist)
+        super().do_GET()
+srv=ThreadingHTTPServer(('127.0.0.1',0),Static)
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+url='http://127.0.0.1:'+str(srv.server_port)+'/online/'
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu'])
+    peers,requests={},[]
+    def client(i):
+        name=['Северный волк','Лесная лучница'][i]
+        hero=json.loads(subprocess.check_output(['node','-e',"""const d=require(process.argv[1]).createHero({name:process.argv[2],gender:'f',faction:'elf'});
+        Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.3',tutorial:{done:true}});console.log(JSON.stringify(d))""",str(dist/'core/server/accounts/hm-hero-model.cjs'),name]))
+        account={'account':str(i),'save':{'revision':10,'profile':hero}}
+        def mock(route):
+            req=route.request
+            body=req.post_data_json if req.post_data else {}
+            if req.url.endswith('/save'):
+                if req.method=='PUT':
+                    account['save']={'revision':body['expected']+1,'profile':body['profile']}
+                    return route.fulfill(json={'account':str(i),'revision':body['expected']+1})
+                return route.fulfill(json=account)
+            if body.get('social'):requests.append(body['social'])
+            if body.get('zone')=='game':
+                state=account['save']['profile'].get('map') or {}
+                key='map:'+str(state.get('seed'))+':8:0'
+                if body.get('visible') and state.get('pos') is not None:
+                    peers[i]=dict(pos=state['pos'],profile=dict(name=name,level=5,gender='f',faction='elf'),token=str(i)*16,played=7,wins=4,elo=1090)
+                else:peers.pop(i,None)
+                return route.fulfill(json={'area':key,'people':[p for k,p in peers.items() if k!=i]})
+            return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
+        p=browser.new_page(viewport={'width':360,'height':740},has_touch=True,service_workers='block')
+        p.on('pageerror',lambda e:print('Page error',e))
+        for mask in ['**/qa/**','**/api/**']:p.route(mask,mock)
+        p.goto(url,wait_until='domcontentloaded')
+        p.wait_for_function("window.hmCanLeave?.() && typeof MapView!=='undefined' && MapView.map",timeout=60000)
+        p.evaluate("document.getElementById('splash')?.remove();Screens.close()")
+        return p
+    a,b=client(0),client(1)
+    for p in [a,b]:
+        expect(p.locator('.world-traveller')).to_have_count(1,timeout=18000)
+    old=a.locator('.world-traveller').get_attribute('style')
+    b.evaluate("""()=>{const m=MapView.map,j=MapView.state.pos;
+        const cell=m.cells.findIndex((c,i)=>HexMap.dist(m.cells[j],c)===1&&HexMap.passable(m,i)&&MapView.known(i));
+        if(cell<0)throw Error('No step');MapView.walkTo(cell)}""")
+    a.wait_for_function("s=>document.querySelector('.world-traveller')?.getAttribute('style')!==s",arg=old,timeout=18000)
+    expect(a.locator('.world-traveller')).to_have_count(1)
+    a.add_locator_handler(a.locator('.modal-back:visible header button.close').first,lambda button:button.click(),times=1)
+    a.wait_for_timeout(1000)
+    a.evaluate("Screens.close()")
+    rect=a.locator('.world-traveller').bounding_box()
+    a.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
+    expect(a.locator('#world-profile')).to_be_visible()
+    a.locator('.world-close').click()
+    a.locator('#m-more').click()
+    a.locator('#mm-online').click()
+    a.locator('#world-switch').click()
+    expect(a.locator('.world-traveller')).to_have_count(0)
+    a.locator('#world-switch').click()
+    expect(a.locator('.world-traveller')).to_have_count(1,timeout=12000)
+    a.locator('#world-nearby').click()
+    panel=a.locator('#world-profile')
+    panel.get_by_text('Лесная лучница',exact=False).click()
+    expect(panel).to_contain_text('1090')
+    assert a.evaluate("document.querySelector('#world-profile').scrollWidth<=innerWidth")
+    panel.get_by_text('Добавить в друзья').click()
+    expect(panel).to_contain_text('Заявка отправлена')
+    panel.get_by_text('Вызвать на Арену',exact=False).click()
+    a.wait_for_url('**/online/arena.html*',timeout=15000)
+    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel']
+    print('PASS two mobile contexts, movement, visibility, profile, request, challenge, Arena')
+    browser.close()

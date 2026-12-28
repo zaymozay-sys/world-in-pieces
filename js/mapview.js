@@ -318,6 +318,7 @@ const MapView = (() => {
     syncDefs();
     st.revealed = [...revealed];
     Profile.save();
+    if(window.hmWorldTap)window.dispatchEvent(new Event('hm-map-change'));
   }
 
   // Прогресс сброшен (новый профиль) — новая карта и снова выбор фракции.
@@ -1068,7 +1069,7 @@ const MapView = (() => {
         return;
       }
       if (pointers.size === 0) {
-        if (drag && !drag.moved && e.type === 'pointerup') tap(cellAt(e.clientX, e.clientY));
+        if (drag && !drag.moved && e.type === 'pointerup' && !window.hmWorldTap?.(e.clientX,e.clientY)) tap(cellAt(e.clientX, e.clientY));
         drag = null; pinch = null;
       }
     };
@@ -3424,7 +3425,7 @@ const MapView = (() => {
     devEnterTower(f) { const t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 }; if (typeof t.seed !== 'number') t.seed = HexMap.sharedSeed('tower'); t.floor = Math.max(1, f | 0); t.best = Math.max(t.best || 1, t.floor); t.pos = null; t.revealed = []; t.defeated = {}; swapMap(true, 'tower'); },
     devTeleport, devBuilding, devFindTerrain, devRevealAll, enterIsland, devShowMonster: showMonster, get oakCell() { return oakSpot(); },
     // для тестов
-    get state() { return st; }, get map() { return map; }, known, alive, walkTo, tap, attack, fightLord,
+    worldPoint: i=>map?.cells[i]&&known(i)?px(i):null, get state() { return st; }, get map() { return map; }, known, alive, walkTo, tap, attack, fightLord,
     // 1.5.4
     startSpecial, withLoot, quickFight, devSiege, devSky, skyRefresh, skyLabel, get guests() { return guestList; }, get siege() { return st && st.siege; }, get world() { return world; }, showEvent, showLair, eliteOf,
   };

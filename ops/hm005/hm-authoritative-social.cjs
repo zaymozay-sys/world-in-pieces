@@ -65,9 +65,9 @@ async function social(pool,actor,{action,code},paused=false){
   if(gift.coins===null)return error('hero-busy');
   return {status:200,body:gift};
  }
- if(!['list','request','accept','remove','challenge','decline'].includes(action))return error('invalid-action',400);
+ if(!['list','request','accept','remove','challenge','decline','world-duel','world-request','world-accept'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
- if(action==='challenge'&&paused)return error('maintenance',503);
+ if((action==='challenge'||action==='world-duel')&&paused)return error('maintenance',503);
  const c=await pool.connect();
  try{
   await c.query('BEGIN');
@@ -77,6 +77,23 @@ async function social(pool,actor,{action,code},paused=false){
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
 }
 async function perform(c,actor,action,code){
+ const fromMap=action.startsWith('world-');
+ if(fromMap){
+  const {rows:[peer]}=await c.query(`SELECT them.actor FROM hm_arena.world_people me
+   JOIN hm_arena.world_people them ON me.area=them.area AND me.actor<>them.actor
+   JOIN hm_arena.cards card ON card.account_id=me.actor
+   WHERE me.actor=$1 AND them.token=$2 AND least(me.seen,them.seen)>now()-interval '20 seconds'
+   AND (card.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(them.pos)
+   AND NOT EXISTS(SELECT FROM hm_arena.members WHERE actor=them.actor::text)`,[actor,code]);
+  if(!peer)return error('player-gone');
+  if(action==='world-duel'){
+   const gate=await c.query("UPDATE hm_arena.world_people SET challenged=now() WHERE actor=$1 AND (challenged IS NULL OR challenged<now()-interval '30 seconds')",[actor]);
+   if(!gate.rowCount)return error('cooldown');
+  }
+  await c.query('INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards WHERE account_id=ANY($1::uuid[]) ORDER BY account_id ON CONFLICT DO NOTHING',[[actor,peer.actor]]);
+  code=(await c.query('SELECT code FROM hm_arena.contacts WHERE account_id=$1',[peer.actor])).rows[0]?.code;
+  action={'world-duel':'challenge','world-request':'request','world-accept':'accept'}[action];
+ }
  const {rows:[self]}=await c.query('SELECT code FROM hm_arena.contacts WHERE account_id=$1',[actor]);
  if(!self){
   await c.query(`INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards
@@ -98,14 +115,15 @@ async function perform(c,actor,action,code){
    if(!(await c.query('UPDATE hm_arena.friendships SET accepted=true WHERE sender=$2 AND recipient=$1',ids)).rowCount)return error('invalid-contact');
   }else{
    const {rows:[link]}=await c.query('SELECT accepted FROM hm_arena.friendships WHERE '+pair,ids);
-   if(!link || (!link.accepted&&action!=='remove'))return error('invalid-contact');
+   if(!link?.accepted&&!fromMap&&action!=='decline'&&!(action==='remove'&&link))return error('invalid-contact');
    if(action==='remove')await c.query('DELETE FROM hm_arena.friendships WHERE '+pair,ids);
-   if(link.accepted){
+   if(link?.accepted||fromMap||action==='decline'){
     // Same lobby lock as matchmaking. Removal also revokes outstanding private challenges.
     const {rows:[{waiting}]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
     const now=Date.now();
     const invites=waiting.invites.filter(([,v])=>v.expires>now);
     if(action==='challenge'){
+     if(fromMap&&invites.filter(([,v])=>v.target===other).length>=3)return error('already-waiting');
      if(invites.length>=256||invites.some(([,v])=>v.actor===actor)||
         waiting.queue.some(([a,q])=>a===actor&&q.expires>now)||
         (await c.query('SELECT 1 FROM hm_arena.members WHERE actor=$1',[actor])).rows.length)return error('already-waiting');
@@ -129,11 +147,13 @@ async function perform(c,actor,action,code){
    LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id
    LEFT JOIN hm_arena.online o ON o.account_id=t.account_id AND f.accepted
    WHERE f.sender=$1 OR f.recipient=$1 ORDER BY t.code`,[actor]);
- const {rows:inbox}=await c.query(`SELECT t.code, entry->>0 AS invitation
+ const {rows:inbox}=await c.query(`SELECT t.code,left(h.campaign->>'name',40) AS name, entry->>0 AS invitation
   FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'invites') entry
   JOIN hm_arena.contacts t ON t.account_id::text=entry#>>'{1,actor}'
+  LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id
   WHERE l.id=1 AND entry#>>'{1,target}'=$1 AND (entry#>>'{1,expires}')::bigint>$2`,[actor,Date.now()]);
  for(const f of friends)if(f.state==='friend')f.invitation=inbox.find(i=>i.code===f.code)?.invitation;
+ for(const i of inbox)if(!friends.some(f=>f.code===i.code))friends.push({...i,state:'guest'});
  const {rows:[gift]}=await c.query('SELECT coins FROM hm_arena.gift WHERE singleton');
  return {status:200,body:{code:me.code,friends,gift:gift.coins}};
 }
