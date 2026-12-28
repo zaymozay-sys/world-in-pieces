@@ -3683,7 +3683,8 @@ const credits = {
           })()}</div>
           <h3>${_t("Рамки портрета")}</h3><div class="card-list">${Village.FRAMES.map((f) => row('frames', f)).join('')}</div>`;
       }
-      return `<div class="modal" role="dialog" aria-label="${_t("Улучшения деревни")}">${head(_t("Улучшения деревни"))}${tabs([['build', _t("Здания")], ['wardrobe', _t("Гардероб")], ['crafts', _t("Промыслы")], ['home', _t("Дом")], ['mail', Mail.unread(mailSync()) && s.tab !== 'mail' ? _t("Почта ({0})", [Mail.unread(mailState())]) : _t("Почта")]], s.tab)}
+      const title = ({mail:_t("Почта"), wardrobe:_t("Гардероб"), crafts:_t("Промыслы"), home:_t("Дом")})[s.tab] || _t("Улучшения деревни");
+      return `<div class="modal" role="dialog" aria-label="${title}">${head(title)}${tabs([['build', _t("Здания")], ['wardrobe', _t("Гардероб")], ['crafts', _t("Промыслы")], ['home', _t("Дом")], ['mail', Mail.unread(mailSync()) && s.tab !== 'mail' ? _t("Почта ({0})", [Mail.unread(mailState())]) : _t("Почта")]], s.tab)}
         <div class="screen-body tavern-body">${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}${body}</div></div>`;
     },
     click(b) {

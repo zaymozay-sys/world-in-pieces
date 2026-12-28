@@ -1,6 +1,7 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Здания ещё не обнаружены.": "No buildings discovered yet.",
   "Подбор соперников больше не блокирует соседние бои.": "Matchmaking no longer locks unrelated battles.",
   "Карта загружает декорации рядом с экраном. Описание товара открывается по нажатию на картинку.": "Map decorations load near the viewport. Tap a product image to see its details.",
   "Улучшены восстановление связи на Арене и сохранение при сворачивании игры.": "Improved Arena reconnection and saving when the game goes into the background.",

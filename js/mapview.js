@@ -2220,11 +2220,11 @@ const MapView = (() => {
   }
 
   // Обучение (js/tutorial.js): камера к зданию и пульсирующее кольцо вокруг него; null — убрать кольцо.
-  function coachRing(id) {
+  function coachRing(id, target) {
     const old = el['l-village'] && el['l-village'].querySelector('.coach-ring');
     if (old) old.remove();
     if (!id || !map) return;
-    const b = map.buildings.find((x) => x.id === id);
+    const b = target || map.buildings.find((x) => x.id === id);
     if (!b) return;
     const p = bCenter(b), k = (HexMap.BUILDINGS[id].scale || 1.35) / 1.35;
     el['l-village'].insertAdjacentHTML('beforeend', `<circle class="coach-ring" cx="${p.x.toFixed(1)}" cy="${(p.y - 10 * k).toFixed(1)}" r="${(34 * k).toFixed(1)}"/>`);
@@ -2233,14 +2233,14 @@ const MapView = (() => {
 
   // «Что дальше?»: нажатие на строку цели — камера и кольцо на нужном здании либо ближайший живой зверь.
   let nextTimer = 0;
-  function focusQuestGiver(id) {
+  function focusQuestGiver(id, target) {
     if (!map || battleSpawn) return false;
     if (!map.buildings.some(b => b.id === id)) {
       toast(_t("Собеседник находится в другой локации."));
       return false;
     }
     closeCard(); clearTimeout(nextTimer);
-    coachRing(id); nextTimer = setTimeout(() => coachRing(null), 6000);
+    coachRing(id, target); nextTimer = setTimeout(() => coachRing(null), 6000);
     toast(_t("Вам сюда: {0}", [(HexMap.BUILDINGS[id] && HexMap.BUILDINGS[id].name) || id]));
     return true;
   }
@@ -2580,7 +2580,32 @@ const MapView = (() => {
     menuTitle.textContent = mbtn.title;
     menu.querySelector('.mm-main').prepend(menuTitle);
     menuSide.prepend(sideTitle);
+    const directory = menu.querySelector('#mm-buildings');
+    const directoryToggle = menu.querySelector('[data-mdo="buildings"]');
+    const discovered = b => b.cells?.some(known) || known(b.idx);
+    function showDirectory(open) {
+      directory.hidden = !open;
+      directoryToggle.setAttribute('aria-expanded', String(open));
+      directory.replaceChildren();
+      if (!open) return;
+      const seen = new Set();
+      const entries = map.buildings.filter(b => HexMap.BUILDINGS[b.id] && discovered(b))
+        .sort((a,b) => HexMap.BUILDINGS[a.id].name.localeCompare(HexMap.BUILDINGS[b.id].name));
+      for (const building of entries) {
+        const id = building.id;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.mdo = 'locate';
+        button.dataset.building = id;
+        button.textContent = HexMap.BUILDINGS[id].name;
+        directory.append(button);
+      }
+      if (!seen.size) directory.textContent = _t("Здания ещё не обнаружены.");
+    }
     const collapseSubmenus = () => {
+      showDirectory(false);
       menu.querySelectorAll('.mm-sub').forEach((item) => { item.hidden = true; });
       menu.querySelectorAll('.mm-head').forEach((item) => { item.setAttribute('aria-expanded', 'false'); });
       menuSide.hidden = true;
@@ -2626,6 +2651,12 @@ const MapView = (() => {
         return;
       }
       const b = e.target.closest('button[data-mdo]'); if (!b) return;
+      if (b === directoryToggle) return showDirectory(directory.hidden);
+      if (b.dataset.mdo === 'locate') {
+        const target = map.buildings.find(item => item.id === b.dataset.building && discovered(item));
+        closeMenu();
+        return target && focusQuestGiver(target.id, target);
+      }
       if (b.dataset.mdo === 'find-arena') {
         closeMenu();
         const building = map.buildings.find(item => item.id === 'arena');

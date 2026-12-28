@@ -3178,3 +3178,11 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
 .modal.shop-workshop .icon-wrap[data-info-item]:focus-visible {
   outline: 2px solid var(--ui-gold-hi); outline-offset: 2px;
 }
+
+#map-menu #mm-buildings:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:5px;
+  padding-inline-start:6px; border-inline-start:2px solid var(--g);
+}
+@media (pointer:coarse) {
+  body #map-menu .mm-main > button, body #map-menu .mm-side button {min-height:44px}
+}
