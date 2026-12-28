@@ -3227,3 +3227,106 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
 #world-profile button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:4px 0;padding:7px;border:1px solid #b58a43;border-radius:8px;background:linear-gradient(#ffe5a6,#bd883e);color:#29180a;font:600 16px system-ui}
 #world-profile button.world-close{background:transparent;color:#f6dca4}
 #world-profile button:disabled{opacity:.65}
+
+/* 3.2.6 — lighthouse brass, sea glass and the original game paintings. */
+.modal .lh-games-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}
+.modal .lh-game-card-head{min-height:0;padding:7px 10px;gap:10px}
+.modal .lh-game-card-head img{width:62px;height:62px;border:2px solid #caa060;border-radius:50%;box-shadow:0 0 0 2px #281d13,0 0 0 3px #947043}
+.lh-game-card-head::after,.lh-game-heading::after,.lh-game-heading::before{content:"✦";color:#e0bb7e;font:17px Georgia;text-shadow:0 0 8px #d78940;margin-inline:6px}
+.modal .lh-game-card-body{padding:7px 10px;gap:4px}
+.lh-game-card-body .lh-goal{color:#f6e7c5;margin:0;font-size:14px;line-height:1.35}
+.lh-ledger,.lh-meter,.lh-mine,.ch-scrub{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.lh-ledger{justify-content:space-between;color:var(--lh-accent);font-size:14px}
+.lh-game-card summary{cursor:pointer;padding:9px 0;color:#dfc79f}
+.modal .lh-game-card-body .mc-act,.modal .lh-game-room .mc-act{display:flex;gap:6px;flex-wrap:wrap;padding:0}
+.modal .lh-game-card-body .mc-act button,.modal .lh-game-room .mc-act button{flex:1 1 96px;width:auto;min-width:0;min-height:44px;white-space:normal;padding:6px;overflow-wrap:anywhere}
+.modal .lh-game-room .lh-hud{gap:4px;margin:5px auto;flex-wrap:wrap}
+.modal .lh-game-room .lh-chip{min-width:0;padding:4px 8px}
+.modal .lh-game-heading{font-size:18px;margin:5px auto}
+.lh-coach,.lh-meter,.lh-mine{color:#ffe6ae;font:600 14px/1.3 var(--ui-display,Georgia);text-align:center;margin:5px auto;overflow-wrap:anywhere}
+.lh-coach{display:block;padding:5px 8px;border-block:1px solid #ab844b;background:linear-gradient(90deg,transparent,#211915 25% 75%,transparent)}
+.lh-meter progress,.lh-mine progress{appearance:none;height:9px;width:36%;min-width:64px;accent-color:#e5b75d;background:#170f0c;border:1px solid #9e793e;border-radius:8px;overflow:hidden}
+.lh-game-room progress::-webkit-progress-bar{background:#1b1411}
+.lh-game-room progress::-webkit-progress-value{background:linear-gradient(#fff0bb,#d69434 70%,#9c581e);transition:width .32s}
+.lh-mine progress::-webkit-progress-value{background:linear-gradient(#c6f8ff,#519e9a)}
+.lh-game-room .lh-round-result{padding:7px 10px;margin:5px auto;font-size:14px;border:1px solid #ddb574;background:radial-gradient(ellipse at top,#583b20,#241913);border-radius:9px}
+.lh-round-result small{display:block;color:#ffdf98}
+.modal .lh-game-room .lh-cell.lh-example{outline:2px solid #fff0a7;outline-offset:-3px;z-index:1}
+.lh-stage .lh-cell.lh-tide{border-bottom:3px dashed #81ddff}
+.lh-stage.rp .lh-board{touch-action:none;user-select:none}
+.lh-stage.rp .lh-knot{display:grid;place-items:center;color:#fff;font:700 clamp(12px,4vw,18px) Georgia;text-shadow:0 1px 3px #000}
+.lh-stage.dg .lh-hint{font-size:clamp(13px,4vw,18px);line-height:1.05}
+.lh-stage.dg .lh-hint small{display:block;color:#ffb5a2}
+.ch-scrub{margin:6px auto;color:#f6dca2}
+.modal :is(.ch-scrub,.ch-promo) button{min-width:44px;min-height:44px;touch-action:manipulation}
+.modal .ch-promo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;scroll-margin:80px}
+.modal .ch-promo span{flex-basis:100%;text-align:center}
+@media(orientation:portrait){
+ .modal .puzzle-room>.lh-coach{order:-2}
+ .modal .lh-game-room .lh-stage:is(.rp,.td,.mr,.dg,.av){width:min(calc(100% - 10px),max(228px,calc(100dvh - 274px - env(safe-area-inset-bottom,0px))),540px);margin:6px auto}
+}
+@keyframes lhGuide{50%{filter:brightness(1.34);box-shadow:inset 0 0 15px #ffdd79}}
+@keyframes lhBeacon{from{stroke-dashoffset:8}to{stroke-dashoffset:0}}
+@keyframes lhWake{50%{border-bottom-color:#f4feff;filter:brightness(1.18)}}
+@keyframes lhReveal{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes lhGlint{from{filter:brightness(1.9) drop-shadow(0 0 5px #fdda72)}to{filter:none}}
+@media(prefers-reduced-motion:no-preference){
+ .lh-game-card,.lh-game-room .lh-round-result{animation:lhReveal .26s ease-out}
+ .lh-game-card-head img{transition:transform .25s ease}
+ .lh-game-card:focus-within .lh-game-card-head img{transform:scale(1.055)}
+ .lh-stage .lh-example{animation:lhGuide 1.7s ease-in-out 3}
+ .lh-stage .lh-flash,.lh-round-result img{animation:lhGlint .66s ease-out}
+ .lh-stage .lh-tide{animation:lhWake 2.4s ease-in-out 2}
+ .lh-game-room .lh-beam .b2{stroke-dasharray:.36 .14;animation:lhBeacon 1.8s linear 1}
+}
+@media(prefers-reduced-motion:reduce){
+ .lh-game-room *,.lh-game-room *::after,.lh-game-room *::before{animation:none!important;transition:none!important}
+ .lh-stage .lh-flash{outline:1px solid gold;outline-offset:-3px}
+ .lh-game-room progress::-webkit-progress-value{transition:none}
+}
+.lh-seal{position:relative;display:block;flex:0 0 62px;height:62px}
+.lh-seal svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 2px #100a05);pointer-events:none}
+body .modal.lh-house:not(.icard-modal)>header.window-head:has(.wallet-head){display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:48px;padding:3px 6px}
+body .modal.lh-house>header.window-head .window-head-left{display:none}
+body .modal.lh-house>header.window-head .window-head-right{display:flex;flex-flow:row nowrap;width:auto;gap:4px}
+body .modal.lh-house>header.window-head h2{min-width:0;margin:0;flex:1;font-size:clamp(15px,4vw,21px);overflow-wrap:anywhere}
+body .modal.lh-house .screen-body:has(.lh-stage){padding-block:2px}
+body .lh-house .lh-game-room .lh-stage .lh-cell.lh-tide{box-shadow:inset 0 -3px #76d4f6;border-bottom:2px dashed #c7f5ff}
+.lh-house .lh-coach{font:600 13px/1.25 system-ui;padding:4px;margin-block:3px}
+.lh-house .lh-game-room .lh-stage{margin-block:5px}
+@media(orientation:portrait) and (max-height:700px){
+ .modal .lh-game-room .lh-chip b{font-size:16px}
+ .modal .lh-game-room .lh-chip{padding:2px 6px}
+ .lh-house .lh-game-room .lh-note{font-size:12px;margin:0}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body .modal.lh-house:has(.lh-stage){--mini-field:min(var(--mini-board),calc(100dvh - 44px),calc(100vw - 228px))}
+ .lh-house .lh-game-room .lh-chip b{font-size:16px}
+}
+body .modal.lh-house>.tabs{display:grid;grid-template-columns:1fr .67fr 1.3fr;gap:3px;padding:4px 2px}
+body .modal.lh-house>.tabs>button{min-width:0;width:100%;padding-inline:2px;white-space:normal;overflow-wrap:anywhere;font-size:clamp(12px,3.6vw,15px);line-height:1.1}
+@media(orientation:portrait) and (max-height:640px){
+ body .modal.lh-house .lh-game-room .lh-stage{width:min(calc(100% - 10px),max(218px,calc(100dvh - 326px - env(safe-area-inset-bottom,0px))))}
+}
+/* Keep the guided rope stationary while the instructions change. */
+.lh-house [data-lh-kind="rp"] .lh-coach{min-height:2.5em}
+.lh-stage.rp [data-guide="0"] .lh-knot{outline:2px solid #fff9bf;outline-offset:2px}
+.lh-house .lh-stage .lh-cell.dg .lh-hint{display:grid;place-items:center}
+.lh-house .lh-round-result{overflow-wrap:anywhere}
+.lh-house .lh-game-card {container-type:inline-size}
+.lh-house .lh-game-card-head .item-title {font-size:clamp(15px,6.4cqi,21px);text-wrap:balance}
+@container (max-width:310px){
+ .lh-game-card-head::after{display:none}
+ .lh-game-card-body .lh-goal{min-height:2.7em}
+}
+@media(min-height:521px) and (orientation:landscape){
+ .modal.lh-house .lh-game-room .lh-stage:is(.rp,.td,.mr,.dg,.av){
+  width:min(calc(100% - 54px),max(250px,calc(100dvh - 332px)),560px)
+ }
+}
+body .modal .lh-stage .lh-board,body .modal :is(.lesson-play,.puzzle-room)>.lh-board{
+ grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));aspect-ratio:1
+}
+body .modal :is(.lh-stage,.lesson-play,.puzzle-room) .lh-board button.lh-cell{
+ min-width:0!important;min-height:0!important;width:100%;height:100%;box-sizing:border-box;padding:0
+}

@@ -226,6 +226,7 @@ const Screens = (() => {
       st.best.view = 'list'; render();
     });
     // 2.0.9: свайп вниз по шапке окна закрывает его (телефон); кнопка «Закрыть» и Esc остаются
+    lhDrag(root);
     let sw = null;
     root.addEventListener('touchstart', (e) => { const h = e.target.closest && e.target.closest('.modal > header'); sw = h && e.touches.length === 1 ? { y: e.touches[0].clientY, x: e.touches[0].clientX } : null; }, { passive: true });
     root.addEventListener('touchend', (e) => { if (!sw) return; const t = e.changedTouches[0]; const dy = t.clientY - sw.y, dx = Math.abs(t.clientX - sw.x); sw = null; if (dy > 90 && dx < 60 && !mustChoose()) close(); }, { passive: true });
@@ -242,6 +243,8 @@ const Screens = (() => {
     ModalFocus.open(root);
   }
   function close() {
+    if ((cur === 'lighthouse' || wikiReturnScreen === 'lighthouse') && !lhMayLeave()) return;
+    if (wikiReturnScreen === 'lighthouse') lhLeave(st.lighthouse);
     clearCatalog();
     rememberPosition();
     if (fabIO) { fabIO.disconnect(); fabIO = null; }
@@ -298,6 +301,10 @@ const Screens = (() => {
     if (key && body && scrollPositions.has(key)) body.scrollTop = scrollPositions.get(key);
   }
   function open(id, shopSection) {
+    if ((cur === 'lighthouse' || wikiReturnScreen === 'lighthouse') && id !== cur && id !== 'lighthouse') {
+      if (!lhMayLeave()) return;
+      lhLeave(st.lighthouse);
+    }
     if (root && id !== cur) rememberPosition();
     if (id !== 'alchemist') st.alchemist.receipt = null;
     if (id === 'shop' && (id !== cur || shopSection)) { st.shop.section = shopSection || 'gear'; clearSale(st.shop); }
@@ -364,6 +371,11 @@ const Screens = (() => {
       const html = SCREENS[cur].html();
       if (html.includes('lh-board') && root.querySelector('.lh-board') && !root.querySelector('.ch-board')) patchRender(html);   // 2.4.3: мини-игры не пересоздаются целиком после каждого хода — иначе мигают
       else { root.innerHTML = html; addTip(); addScene(); markNeeds(); petIcons(); sparkButtons(); markToasts(); chessAnimate(); basketFab(); if (cur === 'valor') valorDecorate(); }
+      if (cur === 'lighthouse' && st.lighthouse.game?.demo) {
+        const cells = root.querySelectorAll('.lh-stage .lh-cell');
+        st.lighthouse.game.example.forEach((i,n) => { if (cells[i]) { cells[i].classList.add('lh-example'); cells[i].dataset.guide = n; } });
+      }
+      if (root.querySelector('.ch-promo')) root.querySelector('.ch-promo').scrollIntoView({block:'nearest'});
       decorateWorkshop();
       decorateBrewReceipt();
       decorateKennel();
@@ -2057,7 +2069,7 @@ const Screens = (() => {
     if (l) {
       const g = Lessons.game(lp, l.id), cells = [];
       for (let i = 0; i < 36; i++) cells.push(`<button type="button" class="lh-cell${s.lsSel === i ? ' sel' : ''}" data-lscell="${i}" ${g.won || g.failed ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${lhStone(g.typ[i], 0)}</button>`);
-      play = `<div class="lesson-play"><p class="hint"><b>${_t(l.name)}.</b> ${_t(l.text)}</p>
+      play = `<div class="lesson-play"><b class="lh-coach">${_t("Цель: четыре в ряд")}</b><p class="hint"><b>${_t(l.name)}.</b> ${_t(l.text)}</p>
         <div class="arena-rank"><small>${_t("Ходов осталось: {0}", [g.left])}</small></div>
         <div class="lh-board">${cells.join('')}</div>
         ${g.won ? `<p class="hint">${_t("Получилось! Четвёрка собрана.")}</p>` : g.failed ? `<p class="hint">${_t("Не вышло. Камни падают вниз и сдвигаются вправо — попробуй другой обмен.")}</p>` : ''}
@@ -2111,8 +2123,11 @@ const Screens = (() => {
     const stats = _t("Побеждено уровней: {0} из {1} · побед {2}, ничьих {3}, поражений {4}", [beaten, Chess.NLEV, cp.wins.reduce((a, x) => a + x, 0), cp.draws.reduce((a, x) => a + x, 0), cp.losses.reduce((a, x) => a + x, 0)]);
     const pick = `<div class="ch-levels">${Array.from({ length: Chess.NLEV }, (_, i) => `<button type="button" class="ch-lv${cp.first[i] ? ' won' : ''}" style="--c:${T[i] ? T[i].color : '#888'};--ink:${T[i] ? T[i].ink : '#fff'}" data-chess-new="${i + 1}" title="${lvName(i)}"><b>${i + 1}</b><small>${lvName(i)}</small></button>`).join('')}</div>`;
     if (!g) return chessDuel(s) + `<p class="hint">${_t("Бобёр играет чёрными и учится у лучших: сыграем? Вы — белые. Выберите уровень по цвету — от красного (самый лёгкий) до обсидианового. За первую победу на каждом уровне — монеты.")}</p>${pick}<p class="hint">${stats}</p>`;
-    const { s: pos } = Chess.replay(g), st = Chess.status(pos), legal = Chess.legal(pos), sel = s.cSel;
-    const last = g.moves.length ? g.moves[g.moves.length - 1] : '';
+    const review = g.over && s.cReview;
+    const view = review ? {moves:g.moves.slice(0,s.cPly)} : g;
+    const { s: pos } = Chess.replay(view), st = Chess.status(pos), legal = Chess.legal(pos), sel = g.over ? null : s.cSel;
+    const scrub = review ? `<div class="ch-scrub"><button type="button" data-ply="-1" aria-label="${_t("Назад")}" ${s.cPly ? '' : 'disabled'}>◀</button><b>${s.cPly} / ${g.moves.length}</b><button type="button" data-ply="1" aria-label="${_t("Далее")}" ${s.cPly===g.moves.length?'disabled':''}>▶</button></div>` : '';
+    const last = view.moves.length ? view.moves[view.moves.length - 1] : '';
     const targets = sel !== undefined && sel !== null ? legal.filter((m) => m.from === sel).map((m) => m.to) : [];
     const boardArt = (typeof Art !== 'undefined' && Art.has('chess/sq-light') && Art.has('chess/sq-dark')) ? ` style="--sq-l:url('${Art.url('chess/sq-light')}');--sq-d:url('${Art.url('chess/sq-dark')}')"` : '';
     const cap = Chess.captured(pos), mlist = Chess.moveList(g);
@@ -2128,10 +2143,10 @@ const Screens = (() => {
     if (g.over) line = g.result === 'w' ? _t("Победа! Бобёр пожимает вам лапу.") : g.result === 'b' ? (st.why === 'mate' ? _t("Мат. Бобёр выиграл — попробуйте ещё раз.") : _t("Вы сдались. Бобёр великодушно предлагает реванш.")) : _t("Ничья.");
     else line = s.cThink ? _t("Бобёр думает…") : st.check ? _t("Вам шах!") : _t("Ваш ход (белые).");
     // 2.0.9: доска занимает максимум места (квадрат), все панели — рядом (на широком экране справа, на узком под доской)
-    return `<div class="ch-layout"><div class="ch-main"><div class="ch-board"${boardArt}>${cells.join('')}</div></div>
+    return `<div class="ch-layout"><div class="ch-main"><div class="ch-board"${boardArt}>${cells.join('')}</div>${scrub}</div>
       <div class="ch-side">${chessDuel(s)}<p class="hint">${_t("Уровень: {0}. Ходов сыграно: {1}.", [lvName(g.level - 1), Math.ceil(g.moves.length / 2)])}</p>
       <div class="ch-trays"><div class="ch-tray">${chTray(cap.b, false)}${cap.diff > 0 ? `<b>+${cap.diff}</b>` : ''}</div><div class="ch-tray">${chTray(cap.w, true)}${cap.diff < 0 ? `<b>+${-cap.diff}</b>` : ''}</div></div>
-      ${s.cPromo ? `<div class="ch-promo"><span>${_t("Превращение пешки:")}</span>${['q', 'r', 'b', 'n'].map((k) => `<button type="button" data-chpromo="${k}">${CH_GLYPH[k]}\uFE0E</button>`).join('')}</div>` : ''}
+      ${s.cPromo ? `<div class="ch-promo"><span>${_t("Превращение пешки:")}</span>${['q', 'r', 'b', 'n'].map((k) => `<button type="button" data-chpromo="${k}" aria-label="${({q:_t("Ферзь"),r:_t("Ладья"),b:_t("Слон"),n:_t("Конь")})[k]}">${CH_GLYPH[k]}\uFE0E</button>`).join('')}</div>` : ''}
       <p class="hint ch-line">${line}${s.cMsg ? ' ' + s.cMsg : ''}</p>
       ${g.over ? `<div class="arena-act">${g.moves.length > 1 ? `<button type="button" data-chess-review="1">${_t("Разбор партии")}</button>` : ''}</div>${chessReview(s)}${pick}` : `<div class="arena-act"><button type="button" data-chess-hint="1" ${s.cThink ? 'disabled' : ''}>${_t("Подсказка")}${g.hints ? ' (' + g.hints + ')' : ''}</button>${g.moves.length ? `<button type="button" data-chess-undo="1" ${s.cThink ? 'disabled' : ''}>${_t("Вернуть ход")}</button>` : ''}${s.cConfirm ? `<button type="button" data-chess-resign="1">${_t("Да, сдаюсь")}</button><button type="button" data-chess-resign-no="1">${_t("Продолжить")}</button>` : `<button type="button" data-chess-resign-ask="1">${_t("Сдаться")}</button>`}</div>${s.cHint ? `<p class="hint ch-line">${_t("Подсказка: {0}", [s.cHint.text])}${g.hints === 1 ? ' ' + _t("Партия с подсказками не даёт награды за первую победу.") : ''}</p>` : ''}`}${mlist.length ? `<div class="ch-moves" aria-label="${_t("Ходы партии")}">${mlist.map((m) => `<span><b>${m.n}.</b> ${m.w} ${m.b}</span>`).join('')}</div>` : ''}<p class="hint">${stats}</p></div></div>`;
   }
@@ -2159,20 +2174,107 @@ const Screens = (() => {
   function lhTabs(s) { return tabs([['quests', _t("Поручения")], ['games', _t("Игры")], ['shop', _t("Лавка жетонов")]], s.tab || 'quests'); }
   function lhFrame(inner) {
     const s = st.lighthouse;
-    return `<div class="modal" role="dialog" aria-label="${_t("Маяк")}">${head(_t("Маяк"))}${lhTabs(s)}<div class="screen-body tavern-body mill-body"${sceneStyle('lighthouse')}>${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}${inner}</div></div>`;
+    return `<div class="modal lh-house" role="dialog" aria-label="${_t("Маяк")}">${head(s.game ? LHGames.GAME_NAME[s.game.kind]() : _t("Маяк"))}${lhTabs(s)}<div class="screen-body tavern-body mill-body"${sceneStyle('lighthouse')}>${s.msg ? `<div class="gear-toast">${s.msg}</div>` : ''}${inner}</div></div>`;
+  }
+  function lhMayLeave() {
+    const g = st.lighthouse.game;
+    return !g || g.demo || g.res || confirm(_t("Завершить раунд? Очки будут засчитаны, попытка не вернётся."));
+  }
+  function lhStart(s, k, demo) {
+    if (!LHGames.GAMES.includes(k) || (s.game && !s.game.res)) return;
+    const d = demo ? null : lhData(), day = Daily.today();
+    if (!demo) {
+      if (!LHGames.canPlay(d,k,day)) return;
+      if (!LHGames.left(d,k,day) && !confirm(_t("Потратить один билет на новый раунд?"))) return;
+      if (!LHGames.begin(d,k,day)) return;
+    }
+    const a = LH_NEW[k](demo ? 73 : (Date.now() & 0x7fffffff) | 1);
+    const g = { kind:k, s:a, demo, sel:null, fall:null, res:null };
+    if (demo) {
+      const pair = k === 'av' ? LHGames.avMoves(a)[0] : k === 'td' ? LHGames.tdMovesList(a.typ,6)[0] : null;
+      g.example = pair ? [pair.a,pair.b] : k === 'mr' ? [LHGames.mrTrace(a.puz).path.find(i => a.puz.mir[i]) ?? a.puz.mir.findIndex(Boolean)] : k === 'rp' ? a.solution.slice(0,3) : [14];
+    }
+    s.msg = ''; s.game = g;
+    if (!demo) Profile.save();
+    render();
+    const body = root.querySelector('.screen-body');
+    if (body) body.scrollTop = 0;
+  }
+  function lhMeter(g) {
+    const score = g.s.score, marks = LHGames.TIERS[g.kind], next = marks.find(n => n > score);
+    const n = LHGames.tokensFor(g.kind,score);
+    return `<div class="lh-meter"><progress max="${next || marks[4]}" value="${Math.min(score,marks[4])}"></progress><span>${next ? _t("До {0}-го жетона: {1}",[n+1,next-score]) : _t("Все пять жетонов")}</span></div>`;
+  }
+  function lhRoom(g) {
+    const k = g.kind;
+    const tips = {av:_t("Обменяйте выделенные камни."),td:_t("Обменяйте выделенные камни."),mr:_t("Поверните отмеченное зеркало."),rp:_t("Ведите от узла по выделенным клеткам."),dg:_t("Откройте выделенную клетку.")};
+    const coach = g.demo ? `<p class="lh-coach">${_t("Тренировка без затрат и наград")} · ${g.example.length ? tips[k] : _t("Теперь попробуйте сами!")}</p>` : '';
+    return `<section class="lh-game-room" data-lh-kind="${k}">${coach}${LH_HTML[k](g)}</section>`;
+  }
+  // Feed the same adjacent steps to the rules for both taps and drags.
+  function lhDrag(host) {
+    let drag;
+    const stop = () => { drag = null; };
+    host.addEventListener('pointerdown', e => {
+      const cell = e.target.closest('[data-lhrp]');
+      if (!cell || cell.disabled || !e.isPrimary || e.button !== 0) return;
+      const board = cell.closest('.lh-board');
+      drag = { board, id:e.pointerId, game:st.lighthouse.game, last:+cell.dataset.lhrp, moved:false };
+    });
+    host.addEventListener('pointermove', e => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const {game:g,board,last} = drag;
+      if (!board.isConnected || g !== st.lighthouse.game || g.s.done) return stop();
+      const cell = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-lhrp]');
+      if (!cell || !board.contains(cell)) return;
+      const i = +cell.dataset.lhrp;
+      if (last === i || (i%6 !== last%6 && Math.floor(i/6) !== Math.floor(last/6))) return;
+      if (!drag.moved) {
+        board.setPointerCapture(e.pointerId);
+        drag.moved = true;
+        if (g.s.node[last] >= 0 || g.s.paths.some(p => p.includes(last))) LHGames.rpTap(g.s,last);
+        if (g.s.done) { lhFinish(g); render(); return stop(); }
+      }
+      const step = Math.sign(i-last) * (i%6 === last%6 ? 6 : 1);
+      for (let j=last+step; j!==i+step; j+=step) {
+        const a = g.s.active;
+        if (a < 0 || (g.s.node[j] >= 0 && g.s.node[j] !== a) || g.s.paths.some((p,n) => n!==a && p.includes(j))) break;
+        if (!LHGames.rpTap(g.s,j).ok) break;
+        drag.last = j;
+        if (g.s.done) { lhFinish(g); break; }
+      }
+      if (g.demo) g.example = [];
+      render();
+    });
+    host.addEventListener('pointercancel',stop);
+    host.addEventListener('pointerup',stop);
+  }
+  // Engraved medallions over the painted Lighthouse backgrounds.
+  function lhSeal(k, art) {
+    const gold = 'url(#brass-'+k+')';
+    const gems = [[16,28,'#53b3ef'],[33,25,'#e54039'],[47,32,'#6fcbda'],[27,44,'#62cd79'],[41,46,'#e49339']];
+    const designs = {
+      av: gems.map(([x,y,c]) => `<g transform="translate(${x} ${y})"><path fill="${c}" d="M-7 -3L-4 -7H4L7 -3 0 7Z"/><path fill="#fff9" stroke="none" d="M-6 -3L-3 -6H3L-1 -3Z"/><path fill="#2006" stroke="none" d="M-1 -3L6 -3 0 7Z"/></g>`).join('')+'<path d="M24 8l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>',
+      mr: '<path fill="none" stroke="#ffde73" stroke-width="3" d="M6 39H26V17H50"/><path stroke-width="5" stroke="#aaedf4" d="M17 48L35 30M19 24L33 10"/><path d="M47 10l2 5 6 2-6 2-2 6-2-6-6-2 6-2Z"/>',
+      td: '<circle cx="40" cy="20" r="9"/><path fill="#167694" d="M7 36Q14 43 24 29T49 28Q34 26 39 37T56 36Q51 55 29 55Q13 53 7 36Z"/><path fill="none" stroke="#adf5ff" stroke-width="3" d="M9 37Q19 43 25 30T48 27M17 45Q26 48 31 39Q40 52 50 43"/>',
+      rp: '<path stroke="#f3bf52" stroke-width="6" fill="none" d="M15 20H41Q49 20 49 28V45"/><path stroke="#77d4c2" stroke-width="6" fill="none" d="M15 44H26Q33 44 33 37V31"/><circle cx="15" cy="20" r="6"/><circle cx="49" cy="45" r="6"/><circle fill="#87f6d4" cx="15" cy="44" r="6"/><circle fill="#87f6d4" cx="33" cy="31" r="6"/>',
+      dg: '<path stroke-width="5" stroke="#b17b49" d="M17 51L41 15"/><path d="M15 13Q42 6 51 39L38 24 30 19Z"/><path fill="#39c991" d="M30 43L35 37H47L52 43 41 54Z"/><path fill="none" d="M30 43H52M35 37L41 54 47 37"/>'
+    };
+    return `<span class="lh-seal"><img src="${Art.url(art)}" alt="" draggable="false"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="brass-${k}" x2="0" y2="1"><stop stop-color="#fff6bd"/><stop offset=".52" stop-color="#db963b"/><stop offset="1" stop-color="#854720"/></linearGradient></defs><g stroke="#ffe0a0" fill="${gold}" stroke-linejoin="round">${designs[k]}</g></svg></span>`;
   }
   function lhGamesHtml() {
-    const s = st.lighthouse, d = lhData(), day = Daily.today(), g = s.game;
-    if (g) return `<section class="lh-game-room" data-lh-kind="${g.kind}"><h3 class="lh-game-heading">${LHGames.GAME_NAME[g.kind]()}</h3>${LH_HTML[g.kind](g)}</section>`;
+    const s = st.lighthouse;
+    if (s.game) return lhRoom(s.game);
+    const d = lhData(), day = Daily.today();
     const row = (k, text) => {
       const left = LHGames.left(d, k, day), can = LHGames.canPlay(d, k, day);
       const art = 'ui/lh-board-' + k;
-      return `<article class="lh-game-card" data-lh-kind="${k}"><header class="lh-game-card-head"><img src="${Art.url(art)}" alt="" draggable="false"><span class="item-title">${LHGames.GAME_NAME[k]()}</span></header><div class="lh-game-card-body"><p class="hint lh-rules">${text}</p>
-        <p class="hint">${_t("Рекорд: {0}. Зачётных раундов сегодня: {1} из {2}. Билетов: {3}.", [d.best[k], left, LHGames.DAILY_PLAYS, d.tickets])}</p>
-        <p class="hint">${_t("Жетоны: от 1 до 5 за раунд — от {0 очка|очков|очков} и выше.", [LHGames.TIERS[k][0]])}</p>
-        <div class="mc-act"><button type="button" class="primary" data-lhplay="${k}" ${can ? '' : 'disabled'}>${left > 0 ? _t("Играть") : d.tickets ? _t("Играть за билет") : _t("На сегодня всё")}</button></div></div></article>`;
+      return `<article class="lh-game-card" data-lh-kind="${k}"><header class="lh-game-card-head">${lhSeal(k,art)}<span class="item-title">${LHGames.GAME_NAME[k]()}</span></header><div class="lh-game-card-body"><p class="lh-goal">${[ _t("Собирайте линии до истощения шахты."), _t("Направьте луч на самоцветы."), _t("Собирайте линии выше воды."), _t("Соедините одинаковые узлы."), _t("Найдите семь самоцветов.") ][LHGames.GAMES.indexOf(k)]}</p>
+        <div class="lh-ledger"><b>${_t("Рекорд: {0}",[d.best[k]])}</b><span>${_t("Попытки: {0}/{1}",[left,LHGames.DAILY_PLAYS])}</span></div>
+        <details><summary>${_t("Правила")}</summary><p class="hint lh-rules">${text}</p><p>${_t("Пороги жетонов")} · ${LHGames.TIERS[k].join(' · ')}</p></details>
+        <div class="mc-act"><button type="button" data-lhdemo="${k}">${_t("Обучение")}</button><button type="button" class="primary" data-lhplay="${k}" ${can ? '' : 'disabled'}>${left > 0 ? _t("Играть") : d.tickets ? _t("За 1 билет") : _t("На сегодня всё")}</button></div></div></article>`;
     };
-    return `<div class="lh-games-intro"><img src="${Art.url('ui/lh-token')}" alt=""><p>${_t("Жетонов маяка: {0}. Игры дают только жетоны — на силу в бою они не влияют.", [d.tokens])}</p></div><div class="lh-games-grid">
+    return `<div class="lh-games-intro"><img src="${Art.url('ui/lh-token')}" alt=""><p>${_t("Жетонов маяка: {0}. Билетов: {1}.", [d.tokens,d.tickets])}</p></div><div class="lh-games-grid">
       ${row('av', _t("В шахте над полем 60 камней и больше нет. Меняйте соседние камни местами и собирайте линии: четыре в ряд дают взрывной камень ✸ (убирает соседей), пять — линейный ✦ (убирает строку или столбец). Запас кончится — раунд окончен."))}
       ${row('mr', _t("Лампа слева пускает луч вправо. Нажатие на зеркало переворачивает его: «/» на «\\» и обратно. Направьте луч так, чтобы он прошёл через все камни. Три поля подряд, чем меньше лишних нажатий, тем больше очков."))}
       ${row('td', _t("Меняйте соседние камни и собирайте линии, пока не затопило. Каждые три хода вода поднимается на ряд: камни под водой не двигаются. Линия из четырёх отгоняет воду на ряд, из пяти — на два. Вода дошла до четвёртого ряда — раунд окончен."))}
@@ -2181,8 +2283,10 @@ const Screens = (() => {
       <p class="hint">${_t("Раунд не сохраняется: если выйти раньше, засчитаются набранные очки.")}</p>`;
   }
   function lhResult(g) {
-    if (!g.res) return '';
-    return `<div class="gear-toast lh-round-result${g.res.record ? ' lh-record' : ''}" role="status"><img src="${Art.url('ui/lh-token')}" alt="" draggable="false"><div><b>${_t("Раунд окончен: {0 очко|очка|очков}. Жетонов: +{1}.", [g.res.score, g.res.tokens])}</b>${g.res.record ? `<span class="lh-record-label">${_t("Новый рекорд!")}</span>` : ''}</div></div>`;
+    if (!g.res) return g.demo ? '' : lhMeter(g);
+    if (g.demo) return `<p class="lh-coach">${_t("Тренировка завершена")}</p>`;
+    const delta = g.res.score - g.res.previous;
+    return `${lhMeter(g)}<div class="gear-toast lh-round-result${g.res.record ? ' lh-record' : ''}" role="status"><img src="${Art.url('ui/lh-token')}" alt="" draggable="false"><div><b>${_t("Раунд окончен: {0 очко|очка|очков}. Жетонов: +{1}.", [g.res.score, g.res.tokens])}</b><small>${_t("К рекорду: {0}",[(delta>0?'+':'')+delta])}</small>${g.res.record ? `<span class="lh-record-label">${_t("Новый рекорд!")}</span>` : ''}</div></div>`;
   }
   // 2.0.9: оформление мини-игр маяка — рамки сцены, табло с чипами, всплывающие очки
   const LH_IC = {
@@ -2190,6 +2294,12 @@ const Screens = (() => {
     wave: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6c2-2 3 2 5 0s3 2 5 0 3 2 5 0M1 11c2-2 3 2 5 0s3 2 5 0 3 2 5 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     gem: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l3-3h4l3 3-5 8z" fill="currentColor" opacity=".85"/></svg>',
   };
+  function lhAgain(g) {
+    if (!g.res) return '';
+    const d = g.demo ? null : LHGames.clean(Profile.data.lh), k = g.kind, day = Daily.today();
+    if (d && !LHGames.canPlay(d,k,day)) return '';
+    return `<button type="button" class="primary" ${g.demo?'data-lhdemo':'data-lhplay'}="${k}">${g.demo || LHGames.left(d,k,day) ? _t("Ещё раз") : _t("За 1 билет")}</button>`;
+  }
   function lhHud(g, chips) {
     const a = g.s; let pop = '', plus = '';
     if (g.sc === undefined) g.sc = a.score;
@@ -2200,12 +2310,10 @@ const Screens = (() => {
   const lhPips = (n, max, on) => Array.from({ length: max }, (_, i) => `<i class="lh-pip${i < n ? ' on' : ''}">${on || ''}</i>`).join('');
   function lhAvHtml(g) {
     const a = g.s, cells = [];
-    g.r0 = Math.max(g.r0 || 0, a.reserve.length);
     for (let i = 0; i < 36; i++) cells.push(`<button type="button" class="lh-cell${g.sel === i ? ' sel' : ''}${fallCls(g, i)}" data-lhcell="${i}" ${a.done || g.preview ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${lhStone(lhTyp(g)[i], lhSp(g)[i])}</button>`);
     return `${lhResult(g)}${lhHud(g, [[_t("Ходы"), a.moves], [_t("Шахта"), a.reserve.length, 'res'], ...(a.shuffles < 3 ? [[_t("Перемешиваний"), a.shuffles]] : [])])}
-      <div class="lh-bar"><i style="width:${Math.round(100 * a.reserve.length / (g.r0 || 1))}%"></i></div>
-      <div class="lh-stage av"><div class="lh-board">${cells.join('')}</div></div>
-      <div class="mc-act"><button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
+      <div class="lh-mine"><progress max="${LHGames.AV_RESERVE}" value="${a.reserve.length}"></progress><b>${g.combo>1?_t("Каскад ×{0}",[g.combo]):''}</b></div><div class="lh-stage av"><div class="lh-board">${cells.join('')}</div></div>
+      <div class="mc-act">${lhAgain(g)}<button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
   }
   // Анимация хода (как в основной игре): сначала два камня скользят друг к другу, затем собранные исчезают,
   // а оставшиеся и новые падают сверху. g.preview — кадр после обмена (до сборки), g.fall — камни, которые упали.
@@ -2234,7 +2342,7 @@ const Screens = (() => {
     const a = g.s, p = a.puz, tr = LHGames.mrTrace(p), cells = [];
     for (let i = 0; i < 36; i++) {
       const m = p.mir[i], lit = tr.lit[i];
-      cells.push(`<button type="button" class="lh-cell mr${lit ? ' lit' : ''}" data-lhmr="${i}" ${m && !a.done ? '' : 'disabled'} aria-label="${_t("клетка {0}", [i + 1])}">${p.gems[i] >= 0 ? lhStone(p.gems[i], 0) : ''}${m ? `<u class="lh-mir m${m}"></u>` : ''}</button>`);
+      cells.push(`<button type="button" class="lh-cell mr${lit ? ' lit' : ''}${g.prevLight && !!g.prevLight[i] !== !!lit ? ' lh-flash' : ''}" data-lhmr="${i}" ${m && !a.done ? '' : 'disabled'} aria-label="${_t("клетка {0}", [i + 1])}">${p.gems[i] >= 0 ? lhStone(p.gems[i], 0) : ''}${m ? `<u class="lh-mir m${m}"></u>` : ''}</button>`);
     }
     const D = [[0, 1], [1, 0], [0, -1], [-1, 0]];
     const pts = [[-0.5, p.lampRow + 0.5], ...tr.path.map((i) => [i % 6 + 0.5, Math.floor(i / 6) + 0.5])];
@@ -2242,18 +2350,18 @@ const Screens = (() => {
     const beam = `<svg class="lh-beam" viewBox="0 0 6 6" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map((q) => q.join(',')).join(' ')}" class="b1"/><polyline points="${pts.map((q) => q.join(',')).join(' ')}" class="b2"/></svg>`;
     return `${lhResult(g)}${lhHud(g, [[_t("Поля"), a.solved + '/' + a.boards], [_t("Нажатий"), p.taps]])}
       <div class="lh-stage mr"><b class="lh-lamp" style="--lr:${(p.lampRow + 0.5) / 6}">☀</b><div class="lh-board mr">${cells.join('')}</div>${beam}</div>
-      <div class="mc-act"><button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
+      <div class="mc-act">${lhAgain(g)}<button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
   }
   function lhTdHtml(g) {
     const a = g.s, cells = [], dry = 6 - a.water;
     for (let i = 0; i < 36; i++) {
       const flooded = Math.floor(i / 6) >= dry;
-      cells.push(`<button type="button" class="lh-cell${g.sel === i ? ' sel' : ''}${flooded ? ' wet' : ''}${fallCls(g, i)}" data-lhtd="${i}" ${a.done || flooded || g.preview ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${flooded ? '' : lhStone(lhTyp(g)[i], 0)}</button>`);
+      cells.push(`<button type="button" class="lh-cell${g.sel === i ? ' sel' : ''}${flooded ? ' wet' : !a.done && Math.floor(i/6) === dry-1 ? ' lh-tide' : ''}${fallCls(g, i)}" data-lhtd="${i}" ${a.done || flooded || g.preview ? 'disabled' : ''} aria-label="${_t("камень {0}", [i + 1])}">${flooded ? '' : lhStone(lhTyp(g)[i], 0)}</button>`);
     }
     const left = a.done ? 0 : LHGames.TD_RISE - a.sinceRise;
-    return `${lhResult(g)}${lhHud(g, [[_t("Вода"), a.water + '/' + LHGames.TD_MAX, 'water'], [_t("До прилива"), lhPips(LHGames.TD_RISE - left, LHGames.TD_RISE)]])}
+    return `${lhResult(g)}${lhHud(g, [[_t("Вода"), a.water + '/' + LHGames.TD_MAX, 'water'], [_t("До прилива"), left + lhPips(LHGames.TD_RISE - left, LHGames.TD_RISE)]])}
       <div class="lh-stage td"><div class="lh-board td">${cells.join('')}</div><div class="lh-water" style="--lvl:${a.water / 6}"><i></i><i></i></div></div>
-      <div class="mc-act"><button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
+      <div class="mc-act">${lhAgain(g)}<button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
   }
   const RP_COL = ['#e5534b', '#4aa3df', '#5cb85c', '#f0c14b', '#b567d6'];
   function lhRpHtml(g) {
@@ -2261,14 +2369,14 @@ const Screens = (() => {
     for (let i = 0; i < 36; i++) {
       const own = a.paths.findIndex((pa) => pa.includes(i)), k = a.node[i];
       const col = k >= 0 ? RP_COL[k] : own >= 0 ? RP_COL[own] : '';
-      cells.push(`<button type="button" class="lh-cell rp${own >= 0 ? ' on' : ''}${a.active === (k >= 0 ? k : own) && own >= 0 ? ' act' : ''}" ${col ? `style="--c:${col}"` : ''} data-lhrp="${i}" ${a.done ? 'disabled' : ''} aria-label="${_t("клетка {0}", [i + 1])}">${k >= 0 ? `<i class="lh-knot${LHGames.rpLinked(a, k) ? ' ok' : ''}"></i>` : ''}</button>`);
+      cells.push(`<button type="button" class="lh-cell rp${own >= 0 ? ' on' : ''}${a.active === (k >= 0 ? k : own) && own >= 0 ? ' act' : ''}" ${col ? `style="--c:${col}"` : ''} data-lhrp="${i}" ${a.done ? 'disabled' : ''} aria-label="${_t("клетка {0}", [i + 1])}">${k >= 0 ? `<i class="lh-knot${LHGames.rpLinked(a, k) ? ' ok' : ''}">${'◆●▲★✚'[k]}</i>` : ''}</button>`);
     }
     const linked = a.ends.filter((_, k) => LHGames.rpLinked(a, k)).length;
     const xy = (i) => `${i % 6 + 0.5},${Math.floor(i / 6) + 0.5}`;
     const ropes = a.paths.map((pa, k) => (pa.length > 1 ? `<g class="rope${a.active === k ? ' act' : ''}${LHGames.rpLinked(a, k) ? ' ok' : ''}" style="--c:${RP_COL[k]}"><polyline points="${pa.map(xy).join(' ')}" class="r0"/><polyline points="${pa.map(xy).join(' ')}" class="r1"/><polyline points="${pa.map(xy).join(' ')}" class="r2"/></g>` : '')).join('');
     return `${lhResult(g)}${lhHud(g, [[_t("Пары"), linked + '/' + a.ends.length], [_t("Нити"), a.ends.map((_, k) => `<i class="lh-peg${LHGames.rpLinked(a, k) ? ' on' : ''}" style="--c:${RP_COL[k]}"></i>`).join('')]])}
-      <div class="lh-stage rp"><svg class="lh-ropes" viewBox="0 0 6 6" preserveAspectRatio="none" aria-hidden="true">${ropes}</svg><div class="lh-board rp">${cells.join('')}</div></div>
-      <div class="mc-act"><button type="button" data-lhrpreset="1" ${a.done ? 'disabled' : ''}>${_t("Распутать всё")}</button><button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
+      <div class="lh-stage rp" data-noswipe><svg class="lh-ropes" viewBox="0 0 6 6" preserveAspectRatio="none" aria-hidden="true">${ropes}</svg><div class="lh-board rp">${cells.join('')}</div></div>
+      <div class="mc-act"><button type="button" data-lhrpreset="1" ${a.done ? 'hidden disabled' : ''}>${_t("Распутать всё")}</button>${lhAgain(g)}<button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
   }
   function lhDgHtml(g) {
     const a = g.s, cells = [];
@@ -2278,14 +2386,14 @@ const Screens = (() => {
         const k = a.kind[i], h = LHGames.dgHint(a, i);
         cls = a.open[i] ? ' dug' : ' ghost';
         const lvl = h.t >= 3 ? 3 : h.t;
-        inner = k === 1 ? lhStone(a.gem[i], 0) : k === 2 ? '<b class="lh-crack">✕</b>' : `<b class="lh-hint h${lvl}">${h.t || h.x ? h.t + (h.x ? '<small>/' + h.x + '</small>' : '') : ''}</b>`;
+        inner = k === 1 ? lhStone(a.gem[i], 0) : k === 2 ? '<b class="lh-crack">✕</b>' : `<b class="lh-hint h${lvl}">${h.t || h.x ? (h.t ? '◆'+h.t : '') + (h.x ? '<small>✕' + h.x + '</small>' : '') : ''}</b>`;
       }
       cells.push(`<button type="button" class="lh-cell dg${cls}${a.open[i] && a.kind[i] === 1 ? ' gem' : ''}" data-lhdg="${i}" ${a.open[i] || a.done ? 'disabled' : ''} aria-label="${_t("клетка {0}", [i + 1])}">${inner}</button>`);
     }
     return `${lhResult(g)}${lhHud(g, [[_t("Самоцветы"), `${a.found}/${LHGames.DG_TREAS}`, 'gems'], [_t("Попытки"), Math.max(0, a.digs)]])}
-      <p class="hint lh-note">${_t("Число в клетке — самоцветов рядом, малое справа — трещин рядом.")}</p>
+      <p class="hint lh-note">${_t("◆ Самоцветы рядом · ✕ Трещины рядом")}</p>
       <div class="lh-stage dg"><div class="lh-board dg">${cells.join('')}</div></div>
-      <div class="mc-act"><button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
+      <div class="mc-act">${lhAgain(g)}<button type="button" data-lhquit="1">${a.done ? _t("К списку игр") : _t("Закончить раунд")}</button></div>`;
   }
   const LH_HTML = { av: (g) => lhAvHtml(g), mr: lhMrHtml, td: lhTdHtml, rp: lhRpHtml, dg: lhDgHtml };
   const LH_NEW = { av: LHGames.avNew, mr: LHGames.mrNew, td: LHGames.tdNew, rp: LHGames.rpNew, dg: LHGames.dgNew };
@@ -2301,9 +2409,10 @@ const Screens = (() => {
   }
   function lhFinish(g) {
     if (g.res) return;
-    const d = lhData(), r = LHGames.finish(d, g.kind, g.s.score);
+    if (g.demo) { g.res = { score:g.s.score }; return; }
+    const d = lhData(), previous = d.best[g.kind], r = LHGames.finish(d, g.kind, g.s.score);
     if (evNow().id === 'games' && r.tokens > 0) { d.tokens += 1; r.tokens += 1; }          // 1.8.9: «Неделя игр»
-    g.res = { score: g.s.score, tokens: r.tokens, record: r.record };
+    g.res = { previous, score: g.s.score, tokens: r.tokens, record: r.record };
     if (typeof Chron !== 'undefined' && r.record && g.s.score > 0) Profile.chron('lh', LHGames.GAME_NAME[g.kind]() + ' ' + g.s.score);
     Profile.save();
   }
@@ -2317,28 +2426,30 @@ const Screens = (() => {
     },
     click(b) {
       const s = st.lighthouse, d = b.dataset;
-      if (d.tab) { if (d.tab !== 'games') lhLeave(s); s.tab = d.tab; s.msg = ''; return render(); }
-      if (d.lhplay) {
-        const dd = lhData(), k = d.lhplay;
-        if (!LHGames.begin(dd, k, Daily.today())) { s.msg = _t("На сегодня раундов не осталось."); return render(); }
-        s.msg = ''; s.game = { kind: k, s: LH_NEW[k]((Date.now() & 0x7fffffff) | 1), sel: null, fall: null, res: null };
-        Profile.save(); return render();
-      }
+      if (d.tab) { if (d.tab !== 'games') { if (!lhMayLeave()) return; lhLeave(s); } s.tab = d.tab; s.msg = ''; return render(); }
+      if (d.lhplay || d.lhdemo) return lhStart(s,d.lhplay || d.lhdemo,!!d.lhdemo);
       const g = s.game;
-      if (d.lhquit && g) { lhLeave(s); s.msg = ''; return render(); }
+      if (d.lhquit && g) { if (!lhMayLeave()) return; lhLeave(s); s.msg = ''; return render(); }
       if (d.lhbuy) { const r = LHGames.buy(lhData(), d.lhbuy); s.msg = r.ok ? _t("Готово.") : r.why === 'poor' ? _t("Не хватает жетонов.") : r.why === 'full' ? _t("Билетов уже много.") : _t("Уже есть."); if (r.ok) Profile.save(); return render(); }
       if (!g) return questClick(b, 'lighthouse');
+      if (g.res) return;
+      if (g.demo && g.example.length) {
+        const cell = Number(d.lhcell ?? d.lhtd ?? d.lhmr ?? d.lhdg ?? d.lhrp);
+        if (g.example.includes(cell)) g.example = g.example.filter(i => i !== cell);
+      }
       if (d.lhcell !== undefined && g.kind === 'av') {
         const i = +d.lhcell;
         if (g.preview) return;
         g.fall = null;
         if (g.sel === null) g.sel = i;
         else if (g.sel === i) g.sel = null;
-        else { const before = Array.from(g.s.typ), beforeSp = Array.from(g.s.sp), r = LHGames.avMove(g.s, g.sel, i); if (r.ok) lhAfterMove(g, g.sel, i, before, beforeSp); g.sel = r.ok ? null : i; if (g.s.done) lhFinish(g); }
+        else { const before = Array.from(g.s.typ), beforeSp = Array.from(g.s.sp), r = LHGames.avMove(g.s, g.sel, i); if (r.ok) { g.combo = r.combo; lhAfterMove(g, g.sel, i, before, beforeSp); } g.sel = r.ok ? null : i; if (g.s.done) lhFinish(g); }
         return render();
       }
       if (d.lhmr !== undefined && g.kind === 'mr') {
+        const before = LHGames.mrTrace(g.s.puz).lit;
         const r = LHGames.mrTap(g.s, +d.lhmr);
+        g.prevLight = r.solved ? null : before;
         if (r.solved) s.msg = _t("Поле решено: +{0}", [g.s.last]); else s.msg = '';
         if (g.s.done) lhFinish(g);
         return render();
@@ -2354,7 +2465,7 @@ const Screens = (() => {
         return render();
       }
       if (d.lhrp !== undefined && g.kind === 'rp') { LHGames.rpTap(g.s, +d.lhrp); if (g.s.done) lhFinish(g); return render(); }
-      if (d.lhrpreset && g.kind === 'rp') { LHGames.rpReset(g.s); return render(); }
+      if (d.lhrpreset && g.kind === 'rp') { if (!confirm(_t("Распутать все канаты?"))) return; LHGames.rpReset(g.s); return render(); }
       if (d.lhdg !== undefined && g.kind === 'dg') {
         const r = LHGames.dgDig(g.s, +d.lhdg);
         if (r.ok) s.msg = r.kind === 1 ? _t("Самоцвет!") : r.kind === 2 ? _t("Трещина: минус две попытки.") : '';
@@ -2642,7 +2753,12 @@ const Screens = (() => {
         const cp = Profile.data.chess = Chess.clean(Profile.data.chess); if (s.cThink) return;
         const h = Chess.hint(cp); if (h) { s.cHint = h; s.cSel = null; Profile.save(); } return render();
       }
-      if (d.chessReview) { const g = (Profile.data.chess = Chess.clean(Profile.data.chess)).game; if (g) s.cReview = Chess.review(g); return render(); }
+      if (d.chessReview) { const g = (Profile.data.chess = Chess.clean(Profile.data.chess)).game; if (g && g.over) { s.cReview = Chess.review(g); s.cPly = 0; } render(); root.querySelector('.ch-scrub')?.scrollIntoView({block:'nearest'}); return; }
+      if (d.ply && s.cReview) {
+        const g = Profile.data.chess.game;
+        if (g?.over) s.cPly = Math.max(0,Math.min(g.moves.length,s.cPly + Number(d.ply)));
+        return render();
+      }
       if (d.chpromo) {
         const cp = Profile.data.chess = Chess.clean(Profile.data.chess), pr = s.cPromo; if (!pr || s.cThink || !cp.game || cp.game.over) return;
         s.cPromo = null; s.cSel = null; s.cHint = null; s.cMsg = '';
@@ -3894,6 +4010,7 @@ const credits = {
         body = `<section class="puzzle-room"><p class="hint">${_t("Головоломка дня: одно поле на всех, всего {0 ход|хода|ходов}. Набирайте очки — линии из 4 дают взрывной камень ✸, из 5 — линейный ✦. Звёзды: {1} / {2} / {3 очко|очка|очков}; за каждую новую звезду — монеты (раз в день).", [Puzzle.movesOf(pz), Puzzle.STARS[0], Puzzle.STARS[1], Puzzle.STARS[2]])}</p>
           ${arenaModePanel('puzzle','medal-lines',star(pz.stars),_t("Очки: {0} · ходов осталось: {1} · рекорд: {2} · решено дней: {3}", [g.score, Puzzle.movesLeft(pz), pz.best || '—', pz.total]),'',arenaProgress(Puzzle.movesLeft(pz),Puzzle.movesOf(pz),_t("Ходов осталось: {0}",[Puzzle.movesLeft(pz)])))}
           ${pz.moves.length || pz.done ? '' : `<div class="arena-rank">${[1, 2, 3].map((n) => `<button type="button" class="${pz.lvl === n ? 'primary' : ''}" data-pzlvl="${n}">${[_t("Лёгкая: 10 ходов"), _t("Обычная: 8 ходов"), _t("Трудная: 6 ходов, награда ×1,6")][n - 1]}</button>`).join(' ')}</div>`}
+          <div class="lh-coach">${Puzzle.STARS[pz.stars] ? _t("До звезды: {0} · Ходов: {1}",[Puzzle.STARS[pz.stars]-g.score,Puzzle.movesLeft(pz)]) : _t("Все звёзды собраны")}</div>
           <div class="lh-board">${cells.join('')}</div>
           ${pz.done ? `<p class="hint">${_t("На сегодня всё. Новая головоломка — завтра.")}</p>` : ''}</section>`;
       } else if (s.tab === 'results') {
@@ -4520,7 +4637,7 @@ const credits = {
     openMill: () => { st.mill.msg = ''; open('mill'); },
     openSparks: async () => { st.sparkshop.msg = ''; open('sparkshop'); await Spark.refresh(); if (cur === 'sparkshop') render(); },
     openMail: () => { st.village.tab = 'mail'; st.village.msg = ''; open('village'); },
-    openLighthouse: () => { lhLeave(st.lighthouse); st.lighthouse.msg = ''; st.lighthouse.tab = 'quests'; open('lighthouse'); },
+    openLighthouse: () => { if (!lhMayLeave()) return; lhLeave(st.lighthouse); st.lighthouse.msg = ''; st.lighthouse.tab = 'quests'; open('lighthouse'); },
     openLegend, openLegendSettings: () => open('herocard'), openHeroCard: openLegend,
     openWreck: () => { st.wreck.msg = ''; open('wreck'); },
     openChest: (kind) => { st.chest.msg = ''; st.chest.kind = kind || 'sapphire'; open('chest'); },
