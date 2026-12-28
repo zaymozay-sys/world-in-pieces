@@ -69,7 +69,7 @@ const scripts = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1])
 const styles = [...html.matchAll(/href="(css\/[^"?]+)/g)].map(m => m[1]);
 const files = Object.fromEntries([...scripts, ...styles].map(p => [p, source(p)]));
 if (!scripts.includes('js/hm-network-battle.js')) throw Error('js/hm-network-battle.js is not included by index.html');
-if (!files["js/version.js"].includes("GAME_VERSION = '3.1.9'")) throw Error("Expected 3.1.9");
+if (!files["js/version.js"].includes("GAME_VERSION = '3.2.0'")) throw Error("Expected 3.2.0");
 if (countOf(files['js/balance.js'], 'unlockAll: true') !== 1) throw Error('Unexpected unlockAll flag in js/balance.js');
 files['js/balance.js'] = files['js/balance.js'].replaceAll('unlockAll: true', 'unlockAll: false');
 for (const p of scripts) {
@@ -97,7 +97,7 @@ write('online/battle.js', battleSource);
 let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-').replaceAll('/js/hm-account-client.js', '/online/hm-account-client.js');
 write('online/arena.html', lobby);
 write('online/index.html', html.replace('/online/battle.js', '/online/campaign.js'));
-write('online/campaign.js', replaceOnce(source('js/hm-campaign.js'), 'game.js?hm307fix1', 'game.js?hm319'));
+write('online/campaign.js', replaceOnce(source('js/hm-campaign.js'), 'game.js?hm307fix1', 'game.js?hm320'));
 
 let inv = files['js/inventory.js']
   .replaceAll('const Profile = (() => {', 'const Profile = (() => { const localStorage=window.HMCampaignStorage;')
@@ -143,10 +143,10 @@ for (const name of ['presence.js', 'hm-network-lobby.js', 'hm-network-lobby-ui.j
 for (const page of ['index', 'battle', 'arena']) {
   const target = path.join(root, page + '.html');
   let text = fs.readFileSync(target, 'utf8');
-  text = text.replace('</body>', '<script src="/online/presence.js?hm319"></script></body>');
+  text = text.replace('</body>', '<script src="/online/presence.js?hm320"></script></body>');
   text = text.replace('Проверочный сетевой режим без рейтинговых наград.', 'Бой на ваших персонажах без рейтинговых наград.');
   text = text.replace(/<form id="hero-create".*?<\/form>/g, '<form id="hero-create" hidden></form>');
-  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm319"');
+  text = text.replace(/src="(\/online\/[^"]+\.js)"/g, 'src="$1?hm320"');
   fs.writeFileSync(target, text);
 }
 

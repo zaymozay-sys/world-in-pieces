@@ -71,11 +71,15 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   for(const r of current){const e=summary(r.record);if(e)completed.set(e.id,e);}
   const entries=[...completed.values()].filter(e=>Object.values(e.players).includes(actor)).sort((a,b)=>b.endedAt-a.endedAt||b.id.localeCompare(a.id));
   const totals={battles:0,wins:0,losses:0,draws:0};
+  const rivals=new Map();
   const items=entries.map(e=>{
    const side=e.players.left===actor?'left':'right',other=side==='left'?'right':'left';
    const result=e.winner==='draw'?'draw':e.winner===side?'win':'loss';
    totals.battles++;totals[result==='win'?'wins':result==='loss'?'losses':'draws']++;
-   return {matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,...(Number.isInteger(e.moves)?{moves:e.moves,friendly:e.friendly,waitMs:e.waitMs}:{}),hero:e.fighters[side],opponent:e.fighters[other]};
+   const key=e.players[other];
+   if(!rivals.has(key))rivals.set(key,{win:0,loss:0,draw:0});
+   const series=rivals.get(key);series[result]++;
+   return {series,matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,...(Number.isInteger(e.moves)?{moves:e.moves,friendly:e.friendly,waitMs:e.waitMs}:{}),hero:e.fighters[side],opponent:e.fighters[other]};
   });
   return {mode:'qa-unrated',totals,items:items.slice(0,50),archiveLimit:1000,displayLimit:50};
  }
@@ -141,7 +145,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    if(keys.length!==1||!valid(input.matchId))return fail(400,'invalid-input');
   }else if(route==='POST /qa/hm/accept'){
    if(keys.length!==1||typeof input.code!=='string'||!/^[a-f0-9]{32}$/.test(input.code))return fail(400,'invalid-input');
-  }else if(route==='POST /qa/hm/queue'&&keys.length===1&&(input.confirm===true||input.renew===true||typeof input.ready==='string'&&/^[a-f0-9]{32}$/.test(input.ready))){
+  }else if(route==='POST /qa/hm/queue'&&keys.length===1&&(input.publish===true||typeof input.pick==='string'&&/^[a-f0-9]{32}$/.test(input.pick)||input.confirm===true||input.renew===true||typeof input.ready==='string'&&/^[a-f0-9]{32}$/.test(input.ready))){
    // An offer is scoped to both authenticated queue entries.
   }else if(keys.length)return fail(400,'invalid-input');
   if(route==='POST /qa/hm/rematch'){
@@ -194,11 +198,19 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     return ok(describe(actor,clock()));
    }
    if(current?.offer)return ok(waiting(actor));
-   const confirm=!!current?.confirm||input.confirm===true;
+   const pick=input.pick;
+   if(pick!==undefined&&(typeof pick!=='string'||!/^[a-f0-9]{32}$/.test(pick)))return fail(409,'offer-expired');
+   const confirm=!!pick||!!current?.confirm||input.confirm===true;
    const p=await profile(actor);
    if(!p){removeWaiting(actor);return fail(403,'no-trusted-profile');}
+   if(!pick&&(input.publish===true||current?.ticket)){
+    if(!current&&queue.size>=256)return fail(503,'capacity');
+    if(!current)removeWaiting(actor);
+    queue.set(actor,{profile:{level:p.level},since:current?.since??now,confirm:true,ticket:current?.ticket||randomBytes(16).toString('hex'),expires:clock()+45000});
+    return ok(waiting(actor));
+   }
    const delta=q=>Math.abs(q.profile.level-p.level);
-   const candidates=[...queue].filter(([id,q])=>id!==actor&&!q.offer&&!!q.confirm===confirm&&delta(q)<=5)
+   const candidates=[...queue].filter(([id,q])=>id!==actor&&(pick?q.ticket===pick:!q.ticket)&&!q.offer&&!!q.confirm===confirm&&delta(q)<=5)
      .sort((a,b)=>delta(a[1])-delta(b[1])||a[1].since-b[1].since);
    for(const [id,q] of candidates){
     if(q.expires<=clock()){queue.delete(id);continue;}
@@ -219,7 +231,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    }
    if(!current&&queue.size>=256)return fail(503,'capacity');
    if(!current)removeWaiting(actor);
-   queue.set(actor,{profile:{level:p.level},since:current?.since??now,expires:clock()+20000,...(confirm?{confirm}: {})});
+   if(pick)return fail(409,"offer-expired");
+   queue.set(actor,{profile:{level:p.level},since:current?.since??now,expires:clock()+(confirm?45000:20000),...(confirm?{confirm}: {})});
    return ok(waiting(actor));
   }
   if(route==='POST /qa/hm/invite'){

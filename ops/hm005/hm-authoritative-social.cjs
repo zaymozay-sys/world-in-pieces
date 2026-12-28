@@ -11,7 +11,14 @@ async function social(pool,actor,{action,code},paused=false){
    (SELECT count(*)::int FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>$1 AND q#>>'{1,offer}' IS NULL) AS waiting,
    count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
    FROM hm_arena.results WHERE a=$2 OR b=$2`,[Date.now(),actor]);
-  return {status:200,body:stats};
+  const {rows:hall}=await pool.query(`SELECT q#>>'{1,ticket}' AS ticket,left(c.campaign->>'name',40) AS name,
+    c.campaign->>'faction' AS faction,(q#>>'{1,profile,level}')::int AS level,
+    (SELECT count(*)::int FROM hm_arena.results r WHERE (r.a=$2 AND r.b=c.account_id) OR (r.b=$2 AND r.a=c.account_id)) AS meetings
+    FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'queue') q
+    JOIN hm_arena.cards c ON c.account_id::text=q->>0
+    WHERE l.id=1 AND c.account_id<>$2 AND q#>>'{1,ticket}' IS NOT NULL AND q#>>'{1,offer}' IS NULL
+    AND (q#>>'{1,expires}')::bigint>$1 ORDER BY (q#>>'{1,since}')::bigint LIMIT 256`,[Date.now(),actor]);
+  return {status:200,body:{...stats,hall}};
  }
  if(action==='leaders'){
   const {rows}=await pool.query(`WITH games AS (

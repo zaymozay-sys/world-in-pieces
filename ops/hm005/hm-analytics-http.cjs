@@ -44,6 +44,7 @@ function createHandler({pool,identify,verifyWrite,services}){
     count(*) FILTER (WHERE reason='invalid-limit')::int AS invalid,
     round(avg(moves),1)::float AS avg_moves,
     count(queue_ms)::int AS samples,max(queue_ms) AS longest_ms,
+    count(*) FILTER (WHERE queue_ms<10000)::int AS fast_matches,
     count(*) FILTER (WHERE queue_ms>=60000)::int AS over_minute,
     percentile_disc(0.5) WITHIN GROUP (ORDER BY queue_ms) AS median_ms,
     percentile_disc(0.95) WITHIN GROUP (ORDER BY queue_ms) AS p95_ms,

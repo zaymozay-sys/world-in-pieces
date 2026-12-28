@@ -293,6 +293,7 @@ try{
  // Retry a failed local journal write on mobile suspend, without a second PUT.
  const checkpoint=()=>{if(!halted&&(active||pending))persist()};
  window.addEventListener('pagehide',checkpoint);
+ document.addEventListener('freeze',checkpoint);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
  window.addEventListener('online',refresh);
  window.addEventListener('wip-game-ready',()=>{started=true;returnForGift();

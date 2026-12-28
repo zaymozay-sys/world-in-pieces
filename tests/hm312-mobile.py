@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.9',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.0',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -53,7 +53,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         if self.path == '/qa/hm/queue':
-            if body.get('confirm') is True:
+            if body.get('confirm') is True or body.get('publish') or body.get('pick'):
                 self.server.match={'state':'queued','since':1700000000000}
             if body.get('ready'):
                 assert self.server.match.get('offer') == body['ready']
@@ -63,7 +63,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.server.match={'state':'idle'}
             return self.reply(self.server.match)
         if body.get('social',{}).get('action') == 'overview':
-            return self.reply({'online':18,'waiting':1,'battles':3,'wins':5,'played':9})
+            return self.reply({'online':18,'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
         if body.get('zone') == 'game':
             return self.reply({'pending':int(self.server.paused)})
         if body.get('social',{}).get('action') == 'leaders':
@@ -229,6 +229,20 @@ with sync_playwright() as pw:
     page.locator('#friend-refresh').click()
     expect(challenge).to_be_enabled()
     expect(page.locator('#overview')).to_contain_text('В сети: 18')
+    page.locator('#hall summary').click()
+    expect(page.locator('#hall-list')).to_contain_text('Встреч: 3')
+    for w,h in [(320,568),(360,335),(412,915),(844,390),(768,1024)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,h)
+    page.set_viewport_size({'width':320,'height':568})
+    page.locator('#hall-list button').click()
+    expect(page.locator('#map-search')).to_be_visible()
+    page.locator('#leave').click()
+    expect(page.locator('#queue')).to_be_visible()
+    page.locator('#publish').click()
+    expect(page.locator('#map-search')).to_be_visible()
+    page.locator('#leave').click()
+    expect(page.locator('#queue')).to_be_visible()
     page.locator('#contacts summary').click()
     expect(page.locator('#contacts details')).to_contain_text('Код:')
     page.locator('#queue').click()

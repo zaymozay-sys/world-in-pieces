@@ -52,7 +52,18 @@ function heroResponse(row){
  return {blocked:result.blocked,detail:result.detail,character:campaign&&typeof campaign==='object'?{profile:result.profile||{name:typeof campaign.name==='string'?campaign.name:''},revision:row.revision}:null};
 }
 // Drain new PvP admissions without interrupting games or cloud saves.
-function withMaintenance(match, paused=()=>fs.existsSync('/run/hm-arena-maintenance')){
+// Read the optional deployment deadline at most once per second.
+let checkedAt=0,deadline=0;
+function planned(){
+ const now=Date.now();
+ if(now>=checkedAt){
+  checkedAt=now+1000;
+  try{deadline=Number(fs.readFileSync('/run/hm-arena-plan','utf8'))*1000}catch{deadline=0}
+ }
+ return deadline>now-900000&&deadline<=now+300000?deadline:0;
+}
+function draining(){return fs.existsSync('/run/hm-arena-maintenance')||!!planned()&&deadline-Date.now()<=120000}
+function withMaintenance(match, paused=draining){
  return {
   tick:()=>match.tick(),
   async request(input){
@@ -87,7 +98,7 @@ async function main(){
    let body;try{body=JSON.parse(raw)}catch{}
    if(body?.social){
     const {social}=require('../../tools/hm-authoritative-social.cjs');
-    return social(pool,id,body.social,fs.existsSync('/run/hm-arena-maintenance'));
+    return social(pool,id,body.social,draining());
    }
    if(!['game','lobby','battle'].includes(body?.zone))return reply(400,{reason:'zone'});
    if(body.zone!=='game'||body.peek!==true)await reads.query('SELECT hm_arena.touch($1,$2)',[id,body.zone]);
@@ -96,9 +107,9 @@ async function main(){
       WHERE m.actor=$1 AND r.record#>>'{state,result}' IS NULL) AS active,
       count(*)::int AS pending FROM hm_arena.lobby l,
      jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
-    return reply(200,r);
+    return reply(200,{...r,planned:planned()});
    }
-   return reply(200,{ok:true});
+   return reply(200,{ok:true,planned:planned()});
   }
   return reply(200,heroResponse(await load(id)));
  }

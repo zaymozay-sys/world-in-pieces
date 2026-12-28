@@ -109,8 +109,8 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  const causes={hp:'Здоровье','timeout-limit':'Пропуски хода','invalid-limit':'Недопустимые ходы'};
  if(d.daily)node.append(el('h3','Качество сетевых боёв'),
   el('p','Ожидание первого игрока до подбора по завершённым боям. Прочерк означает, что данных нет.'),
-  table(['Дата','Бои с замером','Медиана, с','95-й процентиль, с','Максимум, с','От 60 с','Среднее число обменов','Лимит пропусков','Лимит ошибок'],
-   d.daily.map(x=>[x.day,x.samples,sec(x.median_ms),sec(x.p95_ms),sec(x.longest_ms),x.over_minute,fmt(x.avg_moves),x.timeouts,x.invalid])));
+  table(['Дата','Бои с замером','Медиана, с','95-й процентиль, с','Максимум, с','До 10 с','От 60 с','Среднее число обменов','Лимит пропусков','Лимит ошибок'],
+   d.daily.map(x=>[x.day,x.samples,sec(x.median_ms),sec(x.p95_ms),sec(x.longest_ms),x.fast_matches,x.over_minute,fmt(x.avg_moves),x.timeouts,x.invalid])));
  node.append(el('h3','Последние 100 сетевых боёв'),table(['№ боя','Завершён','Режим','Первый игрок','Второй игрок','Результат','Причина','Обмены','Ожидание, с'],d.items.map(x=>[x.number||"—",dateMSK(x.ended),x.friendly?'По приглашению':'Подбор',x.first,x.second,x.winner==='draw'?'Ничья':(x.winner==='left'?x.first:x.second)+' победил',Object.hasOwn(causes,x.reason)?causes[x.reason]:'—',fmt(x.moves),sec(x.queue_ms)])));
  if(!d.items.length)node.append(el('p','Завершённых боёв пока нет.'));
  }else if(tab==='players'){title='Игроки ХМ';node=playersView(await api('players'+(cursor?'?after='+encodeURIComponent(cursor):'')))}else if(tab==='characters'){const d=await api('characters?limit=50'+(cursor?'&after='+encodeURIComponent(cursor):'')+filterQuery());title='Персонажи';node=roster(d)}else{const d=await api('balance?'+q);title='Баланс PvP';node=balanceView(d)}if(g!==generation)return;showDashboard();$('sectionTitle').textContent=title;$('content').replaceChildren(node);$('status').textContent='Данные сервера'}catch(e){if(g!==generation)return;if(e.status===403)showLogin();$('status').textContent=e.status===403?'Войдите в систему':e.message}finally{if(g===generation)opening=false}}

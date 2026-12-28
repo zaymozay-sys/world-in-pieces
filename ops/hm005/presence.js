@@ -8,8 +8,20 @@
   inFlight=true;
   try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek}),signal:AbortSignal.timeout(9000)});
    if(response.ok&&!peek)lastTouch=Date.now();
+   const data=response.ok?await response.json():{};
+   if(response.ok){
+    let notice=document.getElementById('hm-maintenance-plan');
+    if(data.planned){
+     if(!notice){
+      notice=document.createElement('aside');notice.id='hm-maintenance-plan';notice.setAttribute('role','status');
+      notice.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;text-align:center;background:#30251a;color:#efdfb9;z-index:99999;pointer-events:none';
+      document.body.append(notice);
+     }
+     notice.textContent='Обновление Арены · '+new Date(data.planned).toLocaleTimeString('ru-RU')+' · Завершите бой';
+     clearTimeout(window.hmNoticeTimeout);window.hmNoticeTimeout=setTimeout(()=>notice.remove(),6000);
+    }else notice?.remove();
+   }
    if(zone==='game'&&response.ok){
-    const data=response.ok?await response.json():{};
     const menu=document.getElementById('m-more');
     if(!menu)return;
     const entry=document.getElementById('mm-online');
@@ -37,9 +49,17 @@
    }
   }catch{}finally{inFlight=false}
  }
- pulse();setInterval(pulse,zone==='game'?6000:20000);
- for(const name of ['pageshow','online','focus'])window.addEventListener(name,pulse);
- document.addEventListener('visibilitychange',pulse);
+ let heartbeat;
+ function stop(){clearInterval(heartbeat);heartbeat=undefined}
+ function resume(){
+  if(document.hidden)return stop();
+  if(heartbeat===undefined)heartbeat=setInterval(pulse,zone==='game'?6000:20000);
+  pulse();
+ }
+ resume();
+ window.addEventListener('pagehide',stop);
+ for(const name of ['pageshow','online','focus'])window.addEventListener(name,resume);
+ document.addEventListener('visibilitychange',resume);
 })();
 
 // Search continues only for an existing server ticket. Returning to a stale URL
@@ -83,7 +103,7 @@
    if(d.state!=='queued')return done('Поиск завершён. Вернитесь на Арену.');
    if(leaving||cancelRequested){await api.leave();return done('Поиск отменён.');}
    if(d.maintenance){status.textContent='Арена на обслуживании';return;}
-   if(!d.offer&&Date.now()-renewed>=10000){
+   if(!d.offer&&Date.now()-renewed>=18000){
     renewed=Date.now();d=await api.queue({renew:true});
     if(d.state!=='queued')return done('Поиск завершён.');
    }
@@ -95,7 +115,7 @@
     return;
    }
    back.textContent='На Арену';
-   const seconds=Math.max(0,Math.floor((Date.now()-d.since)/1000))||0;
+   const seconds=Math.max(0,Math.floor(((api.now?.()??Date.now())-d.since)/1000))||0;
    status.textContent='Поиск · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · Обзор карты';
   }catch(e){status.textContent=e.status===401?'Войдите на Арену':'Восстанавливаем связь…';}
   finally{busy=false;}

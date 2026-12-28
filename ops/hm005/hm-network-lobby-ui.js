@@ -2,6 +2,27 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+const serverClock=()=>api.now?.()??Date.now();
+let readingHall=false;
+function showHall(rows){
+ const list=el('hall-list');
+ if(!list)return;
+ list.replaceChildren();
+ if(!rows.length)list.textContent='Открытых вызовов пока нет.';
+ for(const r of rows){
+  const card=document.createElement('article'),button=document.createElement('button');
+  card.textContent=[r.name||'Игрок','Ур. '+r.level,({human:'Люди',elf:'Эльфы',dwarf:'Гномы',lizard:'Ящеры'})[r.faction]||r.faction,'Встреч: '+r.meetings].filter(Boolean).join(' · ');
+  button.textContent='Выбрать соперника';
+  button.disabled=el('queue').disabled;
+  button.onclick=()=>{if(state==='idle')run(()=>api.queue({pick:r.ticket}))};
+  card.append(button);list.append(card);
+ }
+}
+if(el('hall')){
+ el('hall').ontoggle=()=>{if(el('hall').open)overview()};
+ el('reload-hall').onclick=()=>overview();
+ el('publish').onclick=()=>{if(state==='idle')run(()=>api.queue({publish:true}))};
+}
 let queueSince=0,elapsed,offer=null,offerEnd=0;
 const panel=el('ready-panel'),vibrate=el('arena-vibrate');
 if(vibrate&&globalThis.navigator?.vibrate){
@@ -16,13 +37,14 @@ if(panel){
 }
 async function overview(){
  const area=el('overview');
- if(!area||document.hidden||!login.hidden||!heroReady||state!=='idle')return;
+ if(readingHall||!area||document.hidden||!login.hidden||!heroReady||state!=='idle')return;
  try{
+  readingHall=true;
   const d=await api.social('overview');
   if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
   area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
-  area.hidden=false;
- }catch{area.hidden=true}
+  area.hidden=false;showHall(d.hall||[]);
+ }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
 }
 setInterval(overview,30000);
 function showElapsed(){
@@ -30,10 +52,10 @@ function showElapsed(){
  if(offer){if(elapsed)elapsed.hidden=true;return;}
  if(!elapsed){elapsed=document.createElement("p");el("status").after(elapsed);}
  elapsed.hidden=false;
- const s=Math.floor((Date.now()-queueSince)/1000);
+ const s=Math.floor((serverClock()-queueSince)/1000);
  elapsed.textContent="Время поиска "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 }
-setInterval(()=>{if(queueSince&&!document.hidden){showElapsed();if(offer&&panel&&!el('ready').hidden)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-Date.now())/1000))+' с'}},1000);
+setInterval(()=>{if(queueSince&&!document.hidden){showElapsed();if(offer&&panel&&!el('ready').hidden)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-serverClock())/1000))+' с'}},1000);
 let referral=new URLSearchParams(location.hash.slice(1)).get('ref');
 try{
  if(/^[a-f0-9]{16}$/.test(referral||''))sessionStorage.setItem('hm-referral',referral);
@@ -151,7 +173,7 @@ async function refreshHero(){
 let deferred=[],busy=false,state='',search=false,lastQueue=0,lastStatusMessage=null;
 const messages={idle:'Выберите способ подключения.',queued:'Ищем свободного противника…',invited:'Ожидаем друга…',matched:'Бой идёт. Серверный таймер продолжает отсчёт.',finished:'Бой завершён.'};
 const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
-function set(node,key,value){if(node[key]!==value)node[key]=value;}
+function set(node,key,value){if(node&&node[key]!==value)node[key]=value;}
 function render(data){
  if(el('leaders'))el('leaders').hidden=!heroReady;
  if(el('friends')){
@@ -164,7 +186,8 @@ function render(data){
  }
  const pause=el('hm-break');
  if(pause)pause.hidden=!data.maintenance;
- for(const id of ['queue','invite','accept','rematch'])set(el(id),'disabled',!!data.maintenance);
+ if(el('quality')&&api.latency?.()!=null)el('quality').textContent='Ответ сервера: '+api.latency()+' мс'+(api.latency()>1200?' · Медленная связь':'');
+ for(const id of ['queue','publish','invite','accept','rematch'])set(el(id),'disabled',!!data.maintenance);
  if(data.maintenance)search=false;
  if(state==='invited'&&data.state==='idle')expired=true;
  if(data.state!=='idle')expired=false;
@@ -182,7 +205,7 @@ function render(data){
   el('map-search').hidden=!!offer;
   el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Бой начнётся после подтверждения обоих игроков.';
   offerEnd=offer?data.expiresAt:0;
-  if(offer&&!data.accepted)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-Date.now())/1000))+' с';
+  if(offer&&!data.accepted)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-serverClock())/1000))+' с';
  }
  if(el('overview')&&state!=='idle')el('overview').hidden=true;
  if(state==='idle'&&was!=='idle')Promise.resolve().then(overview);
@@ -220,7 +243,7 @@ function render(data){
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
- if(busy){if(!background&&fn!==api.status)deferred.push({fn,state,currentMatch});return;}
+ if(busy){if(!background&&fn!==api.status&&!deferred.length)deferred.push({fn,state,currentMatch});return;}
  busy=true;
  try{
   if(fn===api.status||!heroReady){
@@ -230,7 +253,7 @@ async function run(fn,background=false){
   render(await fn());
  }catch(e){
  lastStatusMessage=null;
- if(e.message==='active-match'||e.message==='offer-expired'){try{render(await api.status());return;}catch{}}
+ if(e.message==='active-match'||e.message==='offer-expired'){try{render(await api.status());if(e.message==='offer-expired'){el('status').textContent='Вызов истёк или соперник недоступен. Проверьте разницу уровней.';overview()}return;}catch{}}
  if(e.message==='no-trusted-profile'){heroReady=false;set(el('actions'),'hidden',true);}
  if(e.message==='invalid-invite'){code=null;
   try{sessionStorage.removeItem(inviteKey)}catch{}
@@ -312,7 +335,7 @@ if(friends){
     const card=document.createElement('details'),summary=document.createElement('summary'),info=document.createElement('p');
     summary.textContent='Карточка игрока';
     const zone=({game:'На карте',lobby:'На Арене',battle:'В бою'})[f.zone];
-    const race=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',orc:'Орки'})[f.faction];
+    const race=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',dwarf:'Гномы',lizard:'Ящеры'})[f.faction];
     info.textContent=[race,f.online?(zone||'В сети'):'Не в сети','Код: '+f.code].filter(Boolean).join(' · ');
     card.append(summary,info);row.append(card);
    }
@@ -373,7 +396,7 @@ if(past)past.ontoggle=async()=>{
    const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
-   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
+   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,reason,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
    if(/^\d{12}$/.test(item.number)){
     const copy=document.createElement('button');
     copy.type='button';copy.textContent='Копировать номер';
@@ -405,7 +428,7 @@ let idleChecks=0;
 setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;
  if(panel&&state==='idle'&&!search&&heroReady&&!blocked&&el('hm-break')?.hidden&&++idleChecks%3)return;
  run(async()=>{
- if(state==='queued'&&!offer&&search&&heroReady&&Date.now()-lastQueue>=12000){
+ if(state==='queued'&&!offer&&search&&heroReady&&Date.now()-lastQueue>=18000){
   lastQueue=Date.now();
   const data=await api.queue({renew:true});
   if(data.state==='idle')search=false;

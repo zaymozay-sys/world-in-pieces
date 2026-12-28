@@ -78,6 +78,14 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   return result;
  };
  if(process.env.HM_TEST_READY){
+  await req(0,'queue',{publish:true});
+  assert.equal((await act(0,'overview')).body.hall.length,0);
+  const hall=(await act(1,'overview')).body.hall;
+  assert.equal(hall.length,1);assert.ok(!JSON.stringify(hall).includes(ids[0]));
+  now+=26000;
+  assert.equal((await req(0)).state,'queued');
+  assert.ok((await req(1,'queue',{pick:hall[0].ticket})).offer);
+  await req(1,'leave');await req(0,'leave');
   await join(0);const test=await join(1);
   assert.ok(test.offer);assert.equal((await req(0)).offer,test.offer);
   await req(1,'leave');assert.equal((await req(0)).offer,null);
@@ -133,10 +141,15 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal((await req(peer)).rematch,null);
  await req(peer,'leave');
  assert.equal((await req(0)).rematchAvailable,false);
+ if(process.env.HM_TEST_READY){const s=(await req(0,'history')).items[0].series;assert.equal(s.win+s.loss+s.draw,1);}
  const number=(await req(0,'history')).items[0].number;
  assert.match(number,/^\d{12}$/);
  const analytics=new Pool({database:'wip_hm',user:'hm_analytics_app'});
  const api=createHandler({pool:analytics,identify:async()=>({canReadAnalytics:true}),services:{}});
+ if(process.env.HM_TEST_READY){
+  const stats=await api({path:'/api/analytics/matches',method:'GET'});
+  assert.equal(stats.status,200);assert.ok(stats.body.daily.some(d=>d.samples>0&&Number.isInteger(d.fast_matches)));
+ }
  const log=await api({path:'/api/analytics/battle?number='+number,method:'GET'});
  assert.equal(log.body.battle.steps[0].detail.action.kind,'swap');
  assert.ok(log.body.battle.steps.at(-1).detail.result);

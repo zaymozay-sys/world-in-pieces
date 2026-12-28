@@ -3207,3 +3207,13 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
 }
 #arena-map-search button{min-height:44px;white-space:normal;max-width:100%;flex:1 1 120px}
 #arena-map-search span{flex-basis:100%;text-align:center}
+
+/* Allow touch scrolling inside a panel without moving the map behind it. */
+@media (pointer:coarse), (max-width:760px){
+ .modal-back .modal, .modal-back [role="dialog"]{
+  max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+  overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere
+ }
+ .modal-back button{touch-action:manipulation;max-width:100%}
+ .modal-back input,.modal-back textarea{font-size:16px;max-width:100%;box-sizing:border-box}
+}
