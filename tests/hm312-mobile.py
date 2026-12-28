@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.4',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.5',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -83,7 +83,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply({'reason':'hero-busy'}, 409)
             return self.reply({'coins':self.server.gift})
         if self.path == '/qa/hm/hero' and 'social' in body:
-            return self.reply({'gift':self.server.gift,'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'code':'a'*16}]})
+            return self.reply({'gift':self.server.gift,'code':'b'*16,'friends':[{'name':'Я'*40,'state':'friend','online':True,'mood':2,'phrase':60,'code':'a'*16}]})
         return self.reply({})
 
     def do_PUT(self):
@@ -250,8 +250,10 @@ with sync_playwright() as pw:
     expect(page.locator('#podiums')).to_contain_text('2026-10')
     expect(page.locator('#ranking .gold')).to_have_count(1)
     expect(page.locator('#ranking')).to_contain_text('1240 · Ветеран')
-    page.locator('#friends summary').click()
+    page.locator('#friends > summary').click()
     expect(page.locator('#my-code')).to_have_text('b'*16)
+    expect(page.locator('#friend-summary')).to_contain_text('1 из 1')
+    expect(page.locator('#contacts')).to_contain_text('Исследую мир · «Отличная команда!»')
     challenge = page.get_by_role('button',name='Вызвать на бой')
     expect(challenge).to_be_disabled()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

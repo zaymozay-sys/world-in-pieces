@@ -66,6 +66,18 @@ async function social(pool,actor,{action,code},paused=false){
   if(gift.coins===null)return error('hero-busy');
   return {status:200,body:gift};
  }
+ if(action==='signal'||action==='mood'){
+  if(!Number.isInteger(code)||code<0||code>(action==='signal'?60:4))return error('invalid-signal',400);
+  if(paused)return error('maintenance');
+  const [field,stamp]=action==='signal'?['phrase','sent']:['mood','changed'];
+  await pool.query('INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards WHERE account_id=$1 ON CONFLICT DO NOTHING',[actor]);
+  const saved=await pool.query(`INSERT INTO hm_arena.signals(actor,${field},${stamp})
+   SELECT account_id,$2::smallint,now() FROM hm_arena.contacts WHERE account_id=$1
+   ON CONFLICT(actor) DO UPDATE SET ${field}=$2,${stamp}=now()
+   WHERE $2=0 OR hm_arena.signals.${stamp} IS NULL OR hm_arena.signals.${stamp}<=now()-interval '10 seconds'`,[actor,code]);
+  if(!saved.rowCount)return error('signal-wait');
+  return {status:200,body:{ok:true}};
+ }
  if(!['list','request','accept','remove','challenge','decline','world-duel','world-request','world-accept'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
  if((action==='challenge'||action==='world-duel')&&paused)return error('maintenance',503);
@@ -142,12 +154,16 @@ async function perform(c,actor,action,code){
    CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' ELSE 'received' END AS state,
    f.accepted AND o.account_id IS NOT NULL AS online,
    o.zone,
+   CASE WHEN s.sent>now()-interval '3 minutes' THEN s.phrase END AS phrase,
+   CASE WHEN o.account_id IS NOT NULL AND s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
    CASE WHEN f.accepted THEN h.campaign->>'faction' END AS faction
    FROM hm_arena.friendships f JOIN hm_arena.contacts t
    ON t.account_id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END
    LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id
+   LEFT JOIN hm_arena.signals s ON s.actor=t.account_id AND f.accepted
    LEFT JOIN hm_arena.online o ON o.account_id=t.account_id AND f.accepted
-   WHERE f.sender=$1 OR f.recipient=$1 ORDER BY t.code`,[actor]);
+   WHERE f.sender=$1 OR f.recipient=$1 ORDER BY (NOT f.accepted AND f.recipient=$1) DESC,
+    (o.account_id IS NOT NULL) DESC, t.code`,[actor]);
  const {rows:inbox}=await c.query(`SELECT t.code,left(h.campaign->>'name',40) AS name, entry->>0 AS invitation
   FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'invites') entry
   JOIN hm_arena.contacts t ON t.account_id::text=entry#>>'{1,actor}'

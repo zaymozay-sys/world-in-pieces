@@ -41,7 +41,11 @@ function livingWorld(refresh){
   if(!p){
    add(panel,'h3','Игроки рядом');
    if(!nodes.size)add(panel,'p','На открытой части карты пока никого нет.');
-   for(const {player:q} of nodes.values())button(panel,q.profile.name+' · ур. '+q.profile.level,()=>show(q));
+   for(const {player:q} of nodes.values()){
+    const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
+    button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
+   }
+   window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
   }else{
    const f=p.profile;
    const pic=add(panel,'img');pic.src=portrait(f);pic.alt='';
@@ -70,6 +74,11 @@ function livingWorld(refresh){
    }
    if(p.link==='friend'||p.link==='sent')add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена');
    else button(panel,p.link==='received'?'Принять дружбу':'Добавить в друзья',b=>act(p.link==='received'?'world-accept':'world-request',b));
+   if(p.link==='friend'){
+    const signal=window.HMBrotherhood?.describe(p);
+    if(signal)add(panel,'p',signal);
+    window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
+   }
    button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b));
    button(panel,'Все игроки рядом',()=>show());
   }

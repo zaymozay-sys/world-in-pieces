@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     def client(i):
         name=['Северный волк','Лесная лучница'][i]
         hero=json.loads(subprocess.check_output(['node','-e',"""const d=require(process.argv[1]).createHero({name:process.argv[2],gender:'f',faction:'elf'});
-        Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.4',tutorial:{done:true}});console.log(JSON.stringify(d))""",str(dist/'core/server/accounts/hm-hero-model.cjs'),name]))
+        Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.5',tutorial:{done:true}});console.log(JSON.stringify(d))""",str(dist/'core/server/accounts/hm-hero-model.cjs'),name]))
         account={'account':str(i),'save':{'revision':10,'profile':hero}}
         def mock(route):
             req=route.request
@@ -68,6 +68,12 @@ with sync_playwright() as pw:
     expect(a.locator('.world-traveller')).to_have_count(1,timeout=12000)
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
+    panel.locator('summary').click()
+    expect(panel.locator('[aria-label="Сигнал друзьям"] option')).to_have_count(61)
+    panel.locator('[aria-label="Сигнал друзьям"]').select_option('60')
+    panel.get_by_text('Обновить сигнал').click()
+    expect(panel.locator('[role=status]')).to_contain_text('Отличная команда!')
+    assert {'action':'signal','code':60} in requests
     panel.get_by_text('Лесная лучница',exact=False).click()
     expect(panel).to_contain_text('1090')
     assert a.evaluate("document.querySelector('#world-profile').scrollWidth<=innerWidth")

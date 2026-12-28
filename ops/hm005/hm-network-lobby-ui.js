@@ -433,6 +433,8 @@ if(leaders)leaders.ontoggle=async()=>{
 };
 const friends=el('friends');
 if(friends){
+ const controls=el('brotherhood');
+ if(controls)window.HMBrotherhood?.controls(controls,api);
  let loading=false,epoch=0,signature='',claiming=false,attempted=false;
  const note=el('friend-note'),list=el('contacts');
  const captions={request:'Заявка отправлена',accept:'Теперь вы друзья',remove:'Список обновлён',decline:'Вызов отклонён',challenge:'Вызов действует пять минут'};
@@ -464,6 +466,10 @@ if(friends){
   if(signature===next)return;
   signature=next;list.replaceChildren();
   if(!data.friends.length)list.textContent='Список пока пуст. Обменяйтесь кодами с другом.';
+  const confirmed=data.friends.filter(f=>f.state==='friend');
+  if(controls){
+   el('friend-summary').textContent='Друзья в сети · '+confirmed.filter(f=>f.online).length+' из '+confirmed.length;
+  }
   for(const f of data.friends){
    const row=document.createElement('section'),title=document.createElement('strong');
    const label=f.state==='guest'?'вызов с карты':f.state==='sent'?'заявка отправлена':f.state==='received'?'входящая заявка':f.online?'в сети':'не в сети';
@@ -474,6 +480,9 @@ if(friends){
     summary.textContent='Карточка игрока';
     const zone=({game:'На карте',lobby:'На Арене',battle:'В бою'})[f.zone];
     const race=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',dwarf:'Гномы',lizard:'Ящеры'})[f.faction];
+    title.textContent=(f.name||'Герой')+' · '+(f.online?(zone||'В сети'):'Не в сети');
+    const message=window.HMBrotherhood?.describe(f);
+    if(message){const line=document.createElement('p');line.textContent=message;row.append(line)}
     info.textContent=[race,f.online?(zone||'В сети'):'Не в сети','Код: '+f.code].filter(Boolean).join(' · ');
     card.append(summary,info);row.append(card);
    }
@@ -510,7 +519,7 @@ if(friends){
   }finally{loading=false;}
  }
  friends.ontoggle=()=>{
-  epoch++;signature='';note.textContent='';list.replaceChildren();el('my-code').textContent='';
+  epoch++;signature='';note.textContent='';if(controls)el('friend-summary').textContent='';list.replaceChildren();el('my-code').textContent='';
   if(friends.open)refresh();
  };
  el('friend-add').onsubmit=e=>{e.preventDefault();refresh('request',el('friend-code').value.trim().toLowerCase());};

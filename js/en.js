@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "В списке друзей первыми видны заявки и игроки в сети.": "Friend requests and online friends appear first.",
+  "Братство: статусы друзей и готовые сигналы на карте.": "Brotherhood: friend statuses and preset map signals.",
   "Летопись сражений: повторы боёв Арены.": "Battle chronicle: Arena replays.",
   "Открытые бои можно смотреть с задержкой в минуту.": "Watch open battles with a one-minute delay.",
   "Живой мир: путешественники на карте.": "Living World: travellers on the map.",

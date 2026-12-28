@@ -104,3 +104,11 @@ GRANT SELECT,INSERT,UPDATE ON hm_arena.world_people TO hm_arena;
 -- 3.2.4: replay reads run as the authenticated Arena service.
 GRANT SELECT ON hm_arena.steps TO hm_arena;
 CREATE UNIQUE INDEX IF NOT EXISTS arena_watch_token ON hm_arena.steps((detail->>'watch')) WHERE rev=0;
+
+-- 3.2.5: ephemeral friends-only indicators, one row per actor, no message history.
+CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.signals(
+ actor uuid PRIMARY KEY REFERENCES hm_arena.contacts(account_id) ON DELETE CASCADE,
+ phrase smallint NOT NULL DEFAULT 0 CHECK(phrase BETWEEN 0 AND 60),
+ sent timestamptz, mood smallint NOT NULL DEFAULT 0 CHECK(mood BETWEEN 0 AND 4), changed timestamptz
+);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.signals TO hm_arena;
