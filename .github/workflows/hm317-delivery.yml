@@ -1,0 +1,37 @@
+name: Verify and publish HM 3.1.7
+on:
+  push:
+    branches: [delivery/hm-3.1.7-verified]
+    paths: ['.github/workflows/hm317-delivery.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tested archive
+        working-directory: delivery317
+        run: |
+          set -euo pipefail
+          echo 'dc17ed543ff8a7ae1415a9d20fb99a068d3b53911facbdc2a6a732428141d5e7  HM-3.1.7.tar.gz' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          tar xzf HM-3.1.7.tar.gz
+          cd HM-3.1.7
+          sha256sum -c MANIFEST
+          test "$(cat COMMIT)" = 1cd0bf9742caca8e8fe33831c2f64a3fa50e619c
+          test "$(cat BASE)" = b337c3135c850f26e931ccb3255171cdd7e61533
+          cmp update.sh ../../ops/hm005/update317.sh
+      - name: Publish official release
+        working-directory: delivery317
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v3.1.7 HM-3.1.7.tar.gz INSTALL.md SHA256SUMS --target 1cd0bf9742caca8e8fe33831c2f64a3fa50e619c --title "Хрупкий мир 3.1.7" --notes-file NOTES.md --latest
+          gh release download v3.1.7 -D verify
+          cmp SHA256SUMS verify/SHA256SUMS
+          (cd verify && sha256sum -c SHA256SUMS)
