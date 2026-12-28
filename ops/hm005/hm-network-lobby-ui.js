@@ -2,6 +2,72 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+const film=window.HMChronicle&&el('chronicle');
+let generation=0,playingFilm,pollFilm;
+function clearFilm(){
+ generation++;clearTimeout(pollFilm);playingFilm?.stop();
+ el('film-host').replaceChildren();el('film-list').replaceChildren();el('film-note').textContent='';
+ return generation;
+}
+async function openReplay(number){
+ const seq=clearFilm(),note=el('film-note');
+ film.open=true;el('film-number').value=number;film.scrollIntoView({block:'start'});
+ note.textContent='Загрузка…';
+ try{
+  const data=await api.social('replay',number);
+  if(seq!==generation)return;
+  playingFilm=window.HMChronicle.player(el('film-host'),data);
+  note.textContent=data.public?'':'Закрытая запись для участников.';
+  if(data.public){
+   const url=location.origin+location.pathname+'#replay='+number;
+   const copy=window.HMChronicle.button(note,'Копировать ссылку',async()=>{
+    try{await navigator.clipboard.writeText(url);copy.textContent='Ссылка скопирована';}
+    catch{copy.textContent=url;copy.style.userSelect='text';copy.style.overflowWrap='anywhere';}
+   });
+  }
+ }catch{if(seq===generation)note.textContent='Запись недоступна. Проверьте номер и права доступа.'}
+}
+function watchRoom(room){
+ const seq=clearFilm(),note=el('film-note');
+ let cursor=-1;
+ note.textContent='Трансляция с задержкой 60 секунд';
+ async function poll(){
+  if(seq!==generation)return;
+  if(!document.hidden)try{
+   const {steps}=await api.social('watch',room.token+':'+cursor);
+   if(seq!==generation)return;
+   if(steps.length){
+    const last=steps.at(-1);
+    if(cursor<0)playingFilm=window.HMChronicle.player(el('film-host'),{steps,live:true});
+    else playingFilm.append(steps);
+    cursor=last.rev;
+    if(last.detail.result){note.textContent='Бой завершён';return}
+   }
+   note.textContent='Трансляция с задержкой 60 секунд';
+  }catch(e){
+   if(seq!==generation)return;
+   if(cursor<0||[401,403,404].includes(e.status)){note.textContent='Трансляция недоступна.';return}
+   note.textContent='Восстанавливаем связь…';
+  }
+  pollFilm=setTimeout(poll,4000);
+ }
+ poll();
+}
+if(film){
+ film.ontoggle=()=>{if(!film.open)clearFilm()};
+ window.addEventListener('pagehide',clearFilm);
+ el('film-search').onsubmit=e=>{e.preventDefault();openReplay(el('film-number').value)};
+ el('film-live').onclick=async()=>{
+  const seq=clearFilm(),note=el('film-note');
+  note.textContent='Поиск…';
+  try{
+   const {rooms}=await api.social('broadcasts');
+   if(seq!==generation)return;
+   note.textContent=rooms.length?'Выберите бой':'Сейчас нет открытых трансляций.';
+   for(const r of rooms)window.HMChronicle.button(el('film-list'),r.first+' — '+r.second,()=>watchRoom(r));
+  }catch{if(seq===generation)note.textContent='Не удалось получить список боёв.'}
+ };
+}
 function league(elo){
  const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
  return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
@@ -237,6 +303,12 @@ const messages={idle:'Выберите способ подключения.',que
 const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node&&node[key]!==value)node[key]=value;}
 function render(data){
+ if(film){
+  film.hidden=!heroReady;
+  const link=/^#replay=(\d{12})$/.exec(location.hash);
+  if(heroReady&&link){history.replaceState(null,'',location.pathname);openReplay(link[1]);}
+  if(!heroReady&&film.open)film.open=false;
+ }
  if(el('leaders'))el('leaders').hidden=!heroReady;
  if(el('friends')){
   el('friends').hidden=!heroReady;
@@ -324,6 +396,7 @@ async function run(fn,background=false){
  if(heroReady&&e.status!==401){set(el('status'),'textContent',errors[e.message]||'Восстанавливаем связь…');return;}
  heroReady=false;form.hidden=true;el('hero-summary').hidden=true;el('actions').hidden=true;
  if(e.status===401){
+  if(film){film.hidden=true;film.open=false;clearFilm();}
   if(el('leaders')){el('leaders').hidden=true;el('leaders').open=false;}
   if(el('friends')){el('ref-link').value='';el('friends').hidden=true;el('friends').open=false;el('contacts').replaceChildren();el('my-code').textContent='';}
   historyRead++;
@@ -470,6 +543,7 @@ if(past)past.ontoggle=async()=>{
      catch{copy.textContent='Номер для копирования: '+item.number;copy.style.userSelect='text';}
     };
     row.append(' ',copy);
+    if(film)window.HMChronicle.button(row,'Повтор',()=>openReplay(String(item.number)));
    }
    out.append(row);
   }

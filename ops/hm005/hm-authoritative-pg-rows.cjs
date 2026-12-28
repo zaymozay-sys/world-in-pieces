@@ -1,6 +1,7 @@
 'use strict';
 // Production HM only. Schema is provisioned by the installer.
 const fs=require('node:fs'),path=require('node:path'),{isDeepStrictEqual:eq}=require('node:util');
+const {frame}=require('./hm-authoritative-chronicle.cjs');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const tacticalStores=new WeakMap();
 const tacticalStoreMatches=(store,profile)=>tacticalStores.get(store)===profile;
@@ -33,8 +34,7 @@ async function openArenaStore(pool){
   if(x.rowCount!==1)throw Error('Room CAS conflict');
   const s=record.state;
   if(s.revision!==row.record.state.revision){
-   const action=record.lastAction?.rev===s.revision?record.lastAction:{kind:'timeout'};
-   const detail={side:row.record.state.turn,action,left:s.fighters.left.hp,right:s.fighters.right.hp,result:s.result};
+   const detail=frame(record,row.record);
    await c.query('INSERT INTO hm_arena.steps(match_id,rev,detail) VALUES($1,$2,$3)',[row.id,s.revision,JSON.stringify(detail)]);
   }
  }
@@ -69,7 +69,8 @@ async function openArenaStore(pool){
   for(const [id,record] of newRooms){
    if(record.state?.result&&!originalRows.get(id)?.record?.state?.result)finished.push(copy(record));
    if(originalRows.has(id))await updateRoom(c,originalRows.get(id),record);
-   else await c.query('INSERT INTO hm_arena.rooms(id,record) VALUES($1,$2::jsonb)',[id,JSON.stringify(record)]);
+   else await c.query(`WITH room AS (INSERT INTO hm_arena.rooms(id,record) VALUES($1,$2::jsonb))
+    INSERT INTO hm_arena.steps(match_id,rev,detail) VALUES($1,0,$3::jsonb)`,[id,JSON.stringify(record),JSON.stringify(frame(record))]);
   }
   for(const [actor,room] of newMembers)if(oldMembers.get(actor)!==room)await c.query('INSERT INTO hm_arena.members(actor,room) VALUES($1,$2)',[actor,room]);
   const waiting={queue:next.queue,invites:next.invites,history:next.history||[]};

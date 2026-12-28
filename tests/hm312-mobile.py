@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.3',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.4',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -62,6 +62,14 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == '/qa/hm/leave':
             self.server.match={'state':'idle'}
             return self.reply(self.server.match)
+        if body.get('social',{}).get('action') in ('replay','watch'):
+            events=[{'kind':'start'},{'kind':'item','key':'scroll:1'},{'kind':'cast','spell':'heal'}]
+            steps=[{'rev':i,'detail':{'side':'left','left':30+i,'right':30,'action':a,
+                    'board':{'typ':[0,1,2,3]*9,'val':[1]*36}}} for i,a in enumerate(events)]
+            steps[-1]['detail']['result']={'winner':'left','reason':'hp'}
+            return self.reply({'public':True,'steps':steps})
+        if body.get('social',{}).get('action') == 'broadcasts':
+            return self.reply({'rooms':[{'token':'b'*32,'first':'Маг','second':'Воин'}]})
         if body.get('social',{}).get('action') == 'overview':
             return self.reply({'online':18,'elo':1016,'records':{'peak':1112,'streak':4,'best':22,'latest':{'id':'test1','elo':1016,'gain':22}},'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
         if body.get('zone') == 'game':
@@ -211,12 +219,27 @@ with sync_playwright() as pw:
     expect(page.locator('#results')).to_contain_text('Побед: 1')
     expect(page.locator('#results')).to_contain_text('000000012847')
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})")
-    page.locator('#results button').click()
+    page.locator('#results button').first.click()
     expect(page.locator('#results')).to_contain_text('1016 (+16)')
     assert page.evaluate('window.copied') == '000000012847'
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
     page.set_viewport_size({'width':320,'height':568})
+    page.locator('#results button').nth(1).click()
+    expect(page.locator('.hm-film .tiles span')).to_have_count(36)
+    assert page.locator('.hm-film').evaluate('n=>n.scrollWidth<=n.clientWidth')
+    page.locator('.hm-film select').select_option('4')
+    page.locator('[aria-label="Следующий шаг"]').click()
+    expect(page.locator('.hm-film .event')).to_contain_text('Свиток')
+    page.locator('[aria-label="Предыдущий шаг"]').click()
+    page.locator('.hm-film').get_by_text('Пуск',exact=True).click()
+    expect(page.locator('.hm-film .event')).to_contain_text('Целебный дождь')
+    page.locator('#film-note button').click()
+    assert page.evaluate('window.copied').endswith('#replay=000000012847')
+    page.locator('#film-live').click()
+    page.locator('#film-list button').click()
+    expect(page.locator('#film-note')).to_contain_text('Бой завершён')
+    page.locator('#chronicle > summary').click()
     expect(page.locator('.promotion')).to_contain_text('Новая лига')
     expect(page.locator('.records')).to_contain_text('1112')
     expect(page.locator('.fighter progress')).to_have_attribute('value','16')

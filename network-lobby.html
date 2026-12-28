@@ -60,7 +60,7 @@ main:has(#overview:not([hidden]) .fighter) #hero-summary{display:none}
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">
  <strong>Арена обновляется</strong>
  <p>Новые поединки временно закрыты. Текущий бой можно завершить. Когда обновление закончится, кнопки снова станут доступны.</p>
-</aside><main><h1>Арена</h1><small id="quality" role="status"></small><div id="overview" hidden></div><p>Автоподбор — рейтинговый. Вызовы, приглашения и реванши — свободные.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
+</aside><main><h1>Арена</h1><small id="quality" role="status"></small><div id="overview" hidden></div><p>Автоподбор — рейтинговый. Записи и трансляции с задержкой 60 секунд доступны другим игрокам. Вызовы, приглашения и реванши — свободные.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
 <form id="login" hidden>
 <label>Электронная почта<input type="email" autocomplete="email" required maxlength="254" id="email"></label>
 <label id="pin" hidden>Код из письма<input inputmode="numeric" autocomplete="one-time-code" id="code" maxlength="12"></label>
@@ -90,6 +90,11 @@ main:has(#overview:not([hidden]) .fighter) #hero-summary{display:none}
 <button type="submit">Добавить в друзья</button></form>
 <button type="button" id="friend-refresh">Обновить список</button>
 <p role="status" id="friend-note"></p><div id="contacts"></div></details>
+<details id="chronicle" hidden><summary>Летопись сражений</summary>
+<form id="film-search"><label>Номер боя<input id="film-number" inputmode="numeric" placeholder="000000012847" maxlength="12" pattern="[0-9]{12}" required></label>
+<button type="submit">Смотреть запись</button></form>
+<button id="film-live" type="button">Открытые бои · задержка 60 с</button>
+<div id="film-note" role="status"></div><div id="film-list"></div><div id="film-host"></div></details>
 <details id="past" hidden><summary>История моих боёв</summary><div id="results"></div></details>
 <p><a id="return-game" href="/online/">Вернуться в игру</a></p><button id="signout" hidden>Выйти из аккаунта</button></main>
 <script src="/js/hm-account-client.js"></script><script src="/js/hm-network-lobby.js"></script><script src="/js/hm-network-lobby-ui.js"></script></body></html>

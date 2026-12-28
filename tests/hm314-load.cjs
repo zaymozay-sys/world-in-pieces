@@ -170,6 +170,18 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  }));
  console.log("queries per move",queries/n,"locks per move",locks/n);
  console.log('swap p95 ms',Math.round(moveTimes.sort((a,b)=>a-b)[Math.ceil(moveTimes.length*.95)-1]));
+ const watched=rooms.rows[0].id;
+ const token=(await db.query("SELECT detail->>'watch' AS token FROM hm_arena.steps WHERE match_id=$1 AND rev=0",[watched])).rows[0].token;
+ assert.match(token,/^[0-9a-f]{32}$/);
+ assert.equal((await act(0,'watch',token+':-1')).status,404);
+ const ageStep=rev=>db.query("UPDATE hm_arena.steps SET at=now()-interval '65 seconds' WHERE match_id=$1 AND rev=$2",[watched,rev]);
+ await ageStep(0);
+ assert.ok((await act(0,'broadcasts')).body.rooms.some(r=>r.token===token));
+ const delayed=(await act(0,'watch',token+':-1')).body.steps;
+ assert.deepEqual(delayed.map(s=>s.rev),[0]);
+ assert.ok(!delayed[0].detail.watch);
+ await ageStep(1);
+ assert.deepEqual((await act(0,'watch',token+':0')).body.steps.map(s=>s.rev),[1]);
  for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
  const {rows}=await db.query('SELECT * FROM hm_arena.results');
  assert.equal(rows.length,n);assert.equal(new Set(rows.map(x=>x.battle_no)).size,n);
@@ -186,6 +198,12 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  if(process.env.HM_TEST_READY){const s=(await req(0,'history')).items[0].series;assert.equal(s.win+s.loss+s.draw,1);}
  const number=(await req(0,'history')).items[0].number;
  assert.match(number,/^\d{12}$/);
+ const replay=(await act(0,'replay',number)).body;
+ assert.equal(replay.public,true);
+ assert.equal(replay.steps[0].detail.board.typ.length,36);
+ assert.ok(replay.steps.at(-1).detail.result);
+ assert.ok(!JSON.stringify(replay).includes(ids[0]));
+ assert.equal((await act(0,'replay','124')).status,404);
  const analytics=new Pool({database:'wip_hm',user:'hm_analytics_app'});
  const api=createHandler({pool:analytics,identify:async()=>({canReadAnalytics:true}),services:{}});
  if(process.env.HM_TEST_READY){
@@ -193,9 +211,14 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   assert.equal(stats.status,200);assert.ok(stats.body.daily.some(d=>d.samples>0&&Number.isInteger(d.fast_matches)));
  }
  const log=await api({path:'/api/analytics/battle?number='+number,method:'GET'});
- assert.equal(log.body.battle.steps[0].detail.action.kind,'swap');
+ assert.equal(log.body.battle.steps[0].detail.action.kind,'start');
+ assert.equal(log.body.battle.steps[1].detail.action.kind,'swap');
  assert.ok(log.body.battle.steps.at(-1).detail.result);
- assert.equal((await act(0,'leaders')).body.leaders.length,Math.min(50,n*2));
+ // Only the opening side played. A bonus turn can leave that player
+ // first to time out, so the inactive winner is ineligible for Elo.
+ const starters=new Map(rooms.rows.map(({id,record})=>[id,record.state.turn]));
+ const rated=rows.filter(r=>r.reason==='timeout-limit'&&r.winner===starters.get(r.match_id));
+ assert.equal((await act(0,'leaders')).body.leaders.length,Math.min(50,rated.length*2));
  // Trusted result insert and rating must succeed or roll back together.
  const {finish}=require(root+'/core/server/accounts/hm-live.cjs');
  const {eligible}=require(root+'/core/server/accounts/hm-elo.cjs');
@@ -262,6 +285,9 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   assert.equal((await req(actorIndex+1)).view.matchId,duel.view.matchId);
   const record=(await db.query('SELECT record FROM hm_arena.rooms WHERE id=$1',[duel.view.matchId])).rows[0].record;
   assert.equal(record.friendly,true);assert.ok(!record.rankedAt);
+  const privateNo=(await db.query("INSERT INTO hm_arena.results(match_id,a,b,winner,friendly) VALUES($1,$2,$3,'left',true) RETURNING lpad(battle_no::text,12,'0') AS num",[duel.view.matchId,x,y])).rows[0].num;
+  assert.equal((await contact(x,'replay',privateNo)).body.public,false);
+  assert.equal((await act(0,'replay',privateNo)).status,404);
   console.log('PASS targeted guest acceptance, wrong recipient rejected, unrated duel');
  }
  console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]),'concurrent moves, finishes, logs, leaderboard and gift');

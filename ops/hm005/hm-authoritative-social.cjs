@@ -4,6 +4,7 @@ const error=(reason,status=409)=>({status,body:{reason}});
 const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
+ if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
  if(action==='overview'){
   const {rows:[stats]}=await pool.query(`SELECT
    (SELECT count(*)::int FROM hm_arena.online) AS online,

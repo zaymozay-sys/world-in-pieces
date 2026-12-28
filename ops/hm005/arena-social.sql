@@ -100,3 +100,7 @@ CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.world_people(
 );
 CREATE INDEX IF NOT EXISTS world_area_seen ON hm_arena.world_people(area,seen DESC);
 GRANT SELECT,INSERT,UPDATE ON hm_arena.world_people TO hm_arena;
+
+-- 3.2.4: replay reads run as the authenticated Arena service.
+GRANT SELECT ON hm_arena.steps TO hm_arena;
+CREATE UNIQUE INDEX IF NOT EXISTS arena_watch_token ON hm_arena.steps((detail->>'watch')) WHERE rev=0;

@@ -100,6 +100,7 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
    if(!b){log.textContent='Бой не найден.';return;}
    log.replaceChildren(el('p',dateMSK(b.ended)+' · '+b.first+' / '+b.second+' · '+b.winner+' · '+b.reason),
     table(['Шаг','Время','Сторона','Действие','Здоровье'],(b.steps||[]).map(s=>[s.rev,dateMSK(s.at),s.detail.side,JSON.stringify(s.detail.action),s.detail.left+' / '+s.detail.right])));
+   if(window.HMChronicle){const host=el('div');log.prepend(host);window.HMChronicle.player(host,b);}
   }catch{log.textContent='Журнал недоступен.';}
  };
  if(d.daily)node.append(el('h3','Завершённые бои за 7 дней · МСК'),

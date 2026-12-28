@@ -158,6 +158,9 @@ const read=p=>fs.readFileSync(p,'utf8');
    for(const page of pages)await page.waitForFunction(()=>document.getElementById('moves').textContent==='1',null,{timeout:9000});
    assert.ok(await cells.nth(b).evaluate(el=>el===document.activeElement));
    assert.deepEqual(errors,[]);
+   const frames=(await db.query("SELECT detail FROM hm_arena.steps WHERE match_id=$1 ORDER BY rev",[start.matchId])).rows;
+   assert.deepEqual(frames.map(f=>f.detail.action.key||f.detail.action.kind),['start','scroll','stones:1','defense:6','swap']);
+   assert.deepEqual(frames.at(-1).detail.board.typ,(await req(i,'status')).body.view.board.typ);
    console.log('PASS: two Chromium clients, scroll, elixir, reconnect, keyboard swap');
   }finally{await browser.close()}
   await db.close();return;
