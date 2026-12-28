@@ -54,15 +54,13 @@ async function openMatchRowsQA(pool,{tacticalProfile=null,testCommitHook=null,se
  async function transact(fn,scope={}){
   if(scope.actor&&['GET /qa/hm/status','POST /qa/hm/command'].includes(scope.route)){
    const fast=await transaction(async (c,finished)=>{
-    const {rows:[binding]}=await c.query(sql('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1'),[scope.actor]);
-    if(!binding)return {found:false};
-    const {rows:[row]}=await c.query(sql('SELECT id,record,revision FROM hm_match_rows_qa.rooms WHERE id=$1 FOR UPDATE'),[binding.room]);
+    const {rows:[row]}=await c.query(`SELECT id,record,revision FROM hm_arena.rooms
+     WHERE id=(SELECT room FROM hm_arena.members WHERE actor=$1) FOR UPDATE`,[scope.actor]);
     if(!row)return {found:false};
-    // Check membership again after acquiring the row lock (leave/rejoin race).
-    const {rows:[check]}=await c.query(sql('SELECT room FROM hm_match_rows_qa.members WHERE actor=$1'),[scope.actor]);
-    if(check?.room!==row.id)return {found:false};
+    // Fresh snapshot after acquiring the room lock covers leave/rejoin races.
+    const {rows:members}=await c.query('SELECT actor,room FROM hm_arena.members WHERE room=$1 ORDER BY actor',[row.id]);
+    if(!members.some(m=>m.actor===scope.actor))return {found:false};
     const before=copy(row.record);
-    const {rows:members}=await c.query(sql('SELECT actor,room FROM hm_match_rows_qa.members WHERE room=$1 ORDER BY actor'),[row.id]);
     const bindings=members.map(m=>[m.actor,m.room]);
     const out=await fn({version:1,queue:[],invites:[],rooms:[[row.id,row.record]],byAccount:bindings});
     const next=out.snapshot;

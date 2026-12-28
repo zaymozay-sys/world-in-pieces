@@ -23,6 +23,14 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  CREATE TABLE hm_analytics.events(event_id uuid,character_id uuid,kind text,source text,game_version text,data jsonb);
  GRANT USAGE ON SCHEMA hm_analytics TO hm_analytics_app; GRANT SELECT ON hm_analytics.latest TO hm_analytics_app;`+read('ops/hm005/schema.sql'));
  await db.query('BEGIN;'+read(root+'/arena-items.sql')+read(root+'/arena-social.sql')+read(root+'/arena-social.sql')+'COMMIT;');
+ if(process.env.HM_TEST_UPGRADE){
+  for(const phase of ['previous','next','previous','next']){
+   const base=process.env.HM_TEST_UPGRADE+'/'+phase;
+   await db.query(read(base+'.sql'));
+   const r=await db.query("SELECT prosrc FROM pg_proc WHERE oid='hm_arena.claim(uuid,text)'::regprocedure AND prosecdef");
+   assert.equal(r.rows[0].prosrc,read(base+'.body'));
+  }
+ }
  const pool=new Pool({database:'wip_hm',user:'hm_arena',max:6}),storage=await openArenaStore(pool);
  const n=Number(process.env.HM_TEST_ROOMS||16),ids=Array.from({length:n*2},()=>randomUUID());
  const payload={coins:100,backpack:{},elixirs:{bag:{}}};
@@ -73,17 +81,20 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   await Promise.all(ids.slice(2).map((_,i)=>req(i+2,'queue')));
  }finally{await blocker.query('ROLLBACK');blocker.release();}
  await measure('matched');
+ if(process.env.HM_TEST_UPGRADE)assert.equal((await act(2,'claim',ref)).body.reason,'hero-busy');
  const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
  const times=[];
  for(let j=0;j<10;j++)await Promise.all(ids.map(async(_,i)=>{
   const t=performance.now();assert.equal((await req(i)).state,'matched');times.push(performance.now()-t);
  }));
  const moves=require(root+'/core/tools/vendor/hm-core/engine.cjs');
+ queries=locks=0;
  const moveTimes=[]; await Promise.all(rooms.rows.map(async ({record:r})=>{
   const {a,b}=moves.legalMoves(r.state.board.typ.slice())[0];
   const start=performance.now();await req(ids.indexOf(r.players[r.state.turn]),'command',{v:2,kind:'swap',matchId:r.matchId,requestId:'move1',a,b,revision:0});
   moveTimes.push(performance.now()-start);
  }));
+ console.log("queries per move",queries/n,"locks per move",locks/n);
  console.log('swap p95 ms',Math.round(moveTimes.sort((a,b)=>a-b)[Math.ceil(moveTimes.length*.95)-1]));
  for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
  const {rows}=await db.query('SELECT * FROM hm_arena.results');

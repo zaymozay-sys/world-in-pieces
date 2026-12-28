@@ -16,7 +16,7 @@ function harness(){
  const view=(revision=1)=>({revision,matchId:'m',you:'left',turn:'left',deadlineMs:Date.now()+60000,board:{typ:Array(36).fill(-1),val:[]},fighters:{left:f,right:f}});
  let pending=[];const api={status:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),command:c=>{commands.push(c);return new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
  const b={fighters:{left:{},right:{}},paintHealth(){},paintCounters(){},buildSpellbar(){},buildBoard(){},buildFighter(){},renderTurnTimer(){},fitBattleHeight(){},enterBattle(){},stopTurnTimer(){},spellIconHtml(){return ''},cellFromEvent:e=>({r:0,c:e.cell})};
- const ctx={HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>0},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
+ const ctx={navigator:{connection:{addEventListener:(k,v)=>listeners[k]=v}},HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>0},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
  vm.runInNewContext(source+'\nstartHMArena();',ctx);
  const flush=()=>new Promise(r=>setImmediate(r));
  const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
@@ -140,4 +140,14 @@ test('keyboard cannot issue a move offline, out of turn or after a newer revisio
  h.poll();await h.reject();swap();
  h.poll();await h.reply(3,{view:{...h.view(3),turn:'right'}});swap();
  assert.deepEqual(h.commands,[]);
+});
+test('opponent wait skips alternate polls, network change refreshes immediately',async()=>{
+ const h=harness();
+ const waiting={...h.view(),turn:'right'};
+ await h.reply(1,{view:waiting});
+ h.poll();assert.equal(h.pending(),0);
+ h.poll();assert.equal(h.pending(),1);
+ await h.reply(1,{view:waiting});
+ h.fire('change');assert.equal(h.pending(),1);
+ await h.reply(2);h.poll();assert.equal(h.pending(),1);
 });

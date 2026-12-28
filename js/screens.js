@@ -398,7 +398,7 @@ const Screens = (() => {
       const art = FORGE_ART[btn.dataset.tab];
       btn.setAttribute('aria-pressed', String(btn.classList.contains('on')));
       if (!art || !Art.has(art)) continue;
-      const img = document.createElement('img'); img.src = Art.url(art); img.alt = ''; img.draggable = false;
+      const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = Art.url(art); img.alt = ''; img.draggable = false;
       const label = document.createElement('span'); label.textContent = btn.textContent;
       btn.replaceChildren(img, label);
     }
@@ -501,7 +501,7 @@ const Screens = (() => {
       if (card.querySelector('.kennel-art')) return;
       const art = document.createElement('span');
       art.className = 'kennel-art'; art.setAttribute('aria-hidden','true');
-      const img = document.createElement('img'); img.src = Art.url(key); img.alt = ''; img.draggable = false;
+      const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = Art.url(key); img.alt = ''; img.draggable = false;
       art.append(img); card.prepend(art);
       card.querySelector('.act-ic')?.remove();
       card.querySelector(':scope > .pet-ic')?.remove();
@@ -1610,7 +1610,7 @@ const Screens = (() => {
     return ids.map((id) => {
       const m = Bestiary.MONSTERS[id], open = opened.has(id);
       const tier=open?Math.max(1,Profile.maxTier(id)||1):1,wins=open?Math.max(0,Number(((Profile.data.bestiary||{})[id]||{}).wins)||0):0, key='map/mob-'+id;
-      const picture=!open?'':typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
+      const picture=!open?'':typeof Art!=='undefined'&&Art.has(key)?`<img src="${Art.url(key)}" alt="" loading="lazy" decoding="async">`:MonsterArt.has(id)?MonsterArt.bust(id,tier):Figures.avatar('dragon',null);
       return open
         ? `<button type="button" class="beast ${s.sel===id?'on':''}" data-species="${id}" style="--species-color:${tierColor(tier)}" title="${escText(m.name)}"><span class="beast-art">${picture}</span><span class="beast-entry-state ${wins?'defeated':'encountered'}">${wins?_t("Побеждено"):_t("Встречено")}</span><b>${escText(m.name)}</b><small class="beast-family">${typeof Art!=='undefined'?Art.familyIcon(m.family):''}${escText(m.family)}</small><span class="beast-tile-meta">${tierChip(tier)}<small>${_t("Победы")}: ${wins}</small></span></button>`
         : _t("<div class=\"beast locked\" title=\"{2}\"><span class=\"beast-art sil\">{0}</span><b>???</b><small>{1}</small></div>", [MonsterArt.has(id) ? MonsterArt.bust(id, 1) : Figures.avatar('dragon', null), (() => { const z = HexMap.SPAWN[id].tiers, lo = z[0], hi = z[z.length - 1]; const zone = lo === hi ? _t("зона {0}", [lo]) : _t("зоны {0}–{1}", [lo, hi]); return zone + '<br>' + whereHint(id); })(), _t("Ещё не встречен")]);
@@ -3638,7 +3638,7 @@ const credits = {
         const cards = Village.IDS.map((id) => {
           const I = Village.INFO[id], n = Village.lvl(V, id), nx = Village.next(V, id, ht);
           const dots = `<span class="vg-pips" role="img" aria-label="${n} / ${Village.maxOf(id)}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(Village.maxOf(id) - n)}</span>`;
-          const pic = (typeof Art !== 'undefined' && Art.url && Art.url('map/' + id)) ? `<span class="vg-pic"><img src="${Art.url('map/' + id)}" alt="" loading="lazy"></span>` : '';
+          const pic = (typeof Art !== 'undefined' && Art.url && Art.url('map/' + id)) ? `<span class="vg-pic"><img src="${Art.url('map/' + id)}" alt="" loading="lazy" decoding="async"></span>` : '';
           const now = n ? I.perk(n) : _t("пока без улучшений");
           let act, foot = `${I.unit}<br>${now}`;
           if (!nx) act = `<span class="hint">${_t("Максимум")}</span>`;
@@ -3667,7 +3667,7 @@ const credits = {
             : it.season ? `<button type="button" disabled>${_t("Сезон арены: {0}", [World.RANKS[World.SEASON_TITLE_RANK]])}</button>`
             : `<button type="button" ${Profile.data.coins >= it.price && !locked ? '' : 'disabled'} data-vg-cos="${kind}:${it.id}">${_t("Купить")}: ${money(it.price)}</button>`;
           const art = kind==='frames' ? 'ui/frame-'+it.id : it.arena ? 'ui/rank-'+(it.arena+1) : 'ui/medal-visit';
-          const pic = Art.has(art) ? `<span class="town-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span>` : '';
+          const pic = Art.has(art) ? `<span class="town-art"><img src="${Art.url(art)}" alt="" loading="lazy" decoding="async"></span>` : '';
           return card(`${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a').replace('<div class="card"',`<div class="card town-wardrobe" data-town-state="${on?'equipped':own?'owned':locked||it.earn||it.arena||it.season?'locked':'available'}"`).replace('<div class="card-body">',pic+'<div class="card-body">');
         };
         body = `<p class="hint">${_t("Титулы и рамки портрета силу не меняют — это просто красиво.")}</p>
@@ -4294,7 +4294,7 @@ const credits = {
     const fallback = { battle:'ui/medal-arena', world:'ui/medal-visit', gear:'ui/medal-craft', home:'ui/medal-hatch', games:'ui/medal-lines', creatures:'ui/medal-elite', pets:'ui/medal-hatch' };
     const entry = a => {
       const key = Wiki.banner(a), art = key && Art.has(key) ? key : fallback[a.sec] || 'ui/medal-visit';
-      return `<button type="button" class="wiki-item" data-wart="${a.id}"><span class="wiki-item-art"><img src="${Art.url(art)}" alt="" loading="lazy"></span><span>${escText(a.title())}</span></button>`;
+      return `<button type="button" class="wiki-item" data-wart="${a.id}"><span class="wiki-item-art"><img src="${Art.url(art)}" alt="" loading="lazy" decoding="async"></span><span>${escText(a.title())}</span></button>`;
     };
     if (query || filter !== 'all') return `<p class="wiki-count">${_t("Найдено: {0}",[list.length])}</p><div class="wiki-list">${list.map(entry).join('')}</div>`;
     return Wiki.SECTIONS().map(([sid, name]) => { const section = list.filter(a => a.sec === sid); return `<section class="wiki-index-section"><h3 class="wiki-sec">${name}<small>${section.length}</small></h3><div class="wiki-list">${section.map(entry).join('')}</div></section>`; }).join('');
@@ -4320,7 +4320,7 @@ const credits = {
         const artType = /^m:/.test(a.id) ? _t("Бестиарий") : /^p:/.test(a.id) ? _t("Питомцы") : /^i:/.test(a.id) ? _t("Снаряжение") : /^b:/.test(a.id) ? _t("Здания") : /^c:|^a:|^x:/.test(a.id) ? _t("Предметы") : (Wiki.SECTIONS().find(([sid]) => sid === a.sec) || [null, _t("Энциклопедия")])[1];
         const hasCover = bk && typeof Art !== 'undefined' && Art.has(bk) && !/^b:/.test(a.id);
         body = `<article class="wiki-art wiki-codex"><nav class="wiki-art-nav"><button type="button" data-wback>${(s.hist || []).length ? _t("← Назад") : _t("← К списку")}</button><span class="wiki-art-category">${artType}</span></nav>`
-          + `<div class="wiki-art-head">${hasCover ? (a.hidden ? `<div class="wiki-art-cover wiki-art-cover-portrait"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>` : `<div class="wiki-art-cover wiki-art-cover-scene"><img src="${Art.url(bk)}" alt="" loading="lazy"></div>`) : ''}<div class="wiki-art-heading"><span class="wiki-art-kicker">${artType}</span><h3>${a.title()}</h3></div></div>` + wikiArticleBody(a)
+          + `<div class="wiki-art-head">${hasCover ? (a.hidden ? `<div class="wiki-art-cover wiki-art-cover-portrait"><img src="${Art.url(bk)}" alt="" loading="lazy" decoding="async"></div>` : `<div class="wiki-art-cover wiki-art-cover-scene"><img src="${Art.url(bk)}" alt="" loading="lazy" decoding="async"></div>`) : ''}<div class="wiki-art-heading"><span class="wiki-art-kicker">${artType}</span><h3>${a.title()}</h3></div></div>` + wikiArticleBody(a)
           + `${(a.go || []).length ? `<div class="wiki-go">${a.go.map(([id, lab]) => `<button type="button" data-wgo="${id}">${_t("Открыть: {0}", [lab()])}</button>`).join('')}</div>` : ''}`
           + `${see.length ? `<div class="wiki-see"><b>${_t("Смотрите также")}:</b> ${see.map((x) => `<button type="button" class="wk-link" data-wart="${x.id}">${x.title()}</button>`).join(' · ')}</div>` : ''}</article>`;
       } else {

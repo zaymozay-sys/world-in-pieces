@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.6',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.7',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -170,6 +170,9 @@ with sync_playwright() as pw:
     }''')
     assert writes==[0,1,2],writes
     print('40 pan events: one camera write per frame, final position flushed',flush=True)
+    if page.locator(".modal-back:visible").count():
+        print("Startup dialog",page.locator(".modal-back:visible").inner_text()[:110],flush=True)
+        page.locator(".modal-back:visible header button.close").click()
     page.locator('#m-more').click()
     expect(page.locator('#arena-notice')).to_be_visible()
     page.locator('#mm-online').click()

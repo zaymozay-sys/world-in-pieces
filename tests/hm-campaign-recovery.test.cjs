@@ -27,6 +27,8 @@ async function boot(respond,localStorage=storage(),sessionStorage=storage()){
 test('offline writes resume immediately on online and preserve consecutive revisions',async()=>{
  const h=await boot(({ok,puts})=>ok({account:'a',revision:4+puts.length}));
  h.navigator.onLine=false;h.change(51);h.change(52);
+ const key=h.localStorage.key(0),saved=h.localStorage.getItem(key);
+ h.localStorage.removeItem(key);h.fire("pagehide");assert.equal(h.localStorage.getItem(key),saved);
  assert.equal(h.puts.length,0);assert.equal(h.localStorage.length,1);
  h.navigator.onLine=true;h.fire('online');await flush();
  assert.deepEqual(h.puts.map(p=>[p.expected,p.profile.coins]),[[4,51],[5,52]]);

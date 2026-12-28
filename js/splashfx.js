@@ -11,10 +11,14 @@ const SplashFx = (() => {
   function loadShards(urls, ms) {
     return new Promise((resolve) => {
       const out = []; let left = urls.length, done = false;
-      const fin = () => { if (!done) { done = true; resolve(out.filter((i) => i && i.complete && i.naturalWidth)); } };
+      let timer;
+      const fin = () => { if (!done) { done = true;
+        clearTimeout(timer);
+        for (const im of out) if (im) im.onload = im.onerror = null;
+        resolve(out.filter((i) => i && i.complete && i.naturalWidth)); } };
       if (!left) return fin();
       urls.forEach((u, i) => { const im = new Image(); im.onload = im.onerror = () => { if (--left === 0) fin(); }; im.src = u; out[i] = im; });
-      setTimeout(fin, ms);
+      timer = setTimeout(fin, ms);
     });
   }
   function shape() {
@@ -127,10 +131,10 @@ const SplashFx = (() => {
       }
       if (t < END) raf = requestAnimationFrame(frame); else finish();
     }
-    function finish() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); if (opt.onEnd) opt.onEnd(); }
+    function finish() { if (stopped) return; stopped = true; cancelAnimationFrame(raf); shards = title = null; if (opt.onEnd) opt.onEnd(); }
     layout();
     loadShards(opt.shardUrls || [], 900).then((imgs) => { if (stopped) return; build(imgs); T0 = performance.now(); raf = requestAnimationFrame(frame); });
-    return { stop() { stopped = true; cancelAnimationFrame(raf); cv.remove(); }, skip: finish, END, canvas: cv };
+    return { stop() { stopped = true; cancelAnimationFrame(raf); cv.remove(); cv.width = cv.height = 0; shards = title = null; }, skip: finish, END, canvas: cv };
   }
   return { play, END };
 })();

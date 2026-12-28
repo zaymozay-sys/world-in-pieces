@@ -427,7 +427,13 @@ function startHMArena(){
  function resume(){
   if(document.hidden||view?.result||pollId!==undefined)return;
   retryAt=0;
-  pollId=setInterval(()=>sync(),1200);
+  let skip=false;
+  pollId=setInterval(()=>{
+   const waiting=view&&!turn()&&!status.dataset.offline&&!session?.retry()&&view.deadlineMs-now()>5000;
+   if(waiting&&!skip){skip=true;return;}
+   skip=false;
+   sync();
+  },1200);
   timerId=setInterval(timer,250);
   sync();
  }
@@ -438,6 +444,11 @@ function startHMArena(){
   disconnected=true;connection++;markOffline();
  });
  window.addEventListener('online',()=>{disconnected=false;retryAt=0;if(!document.hidden)sync()});
+ globalThis.navigator?.connection?.addEventListener?.('change',()=>{
+  if(document.hidden||view?.result||navigator.onLine===false)return;
+  disconnected=false;retryAt=0;
+  if(!sending)sync();
+ });
  window.addEventListener('pageshow',resume);
  resume();
 }

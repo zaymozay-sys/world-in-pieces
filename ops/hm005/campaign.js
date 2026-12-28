@@ -290,6 +290,10 @@ try{
  setInterval(refresh,30000);window.addEventListener('focus',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  document.addEventListener('visibilitychange',refresh);
+ // Retry a failed local journal write on mobile suspend, without a second PUT.
+ const checkpoint=()=>{if(!halted&&(active||pending))persist()};
+ window.addEventListener('pagehide',checkpoint);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
  window.addEventListener('online',refresh);
  window.addEventListener('wip-game-ready',()=>{started=true;returnForGift();
  const online=document.getElementById('mm-online');

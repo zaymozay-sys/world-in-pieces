@@ -1014,6 +1014,9 @@ const MapView = (() => {
     }
 
     for (const ev of ['resize', 'orientationchange']) window.addEventListener(ev, viewDirty);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && trimTimer) { clearTimeout(trimTimer); trimChunks(); }
+    });
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, viewDirty);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(viewDirty).observe(svg);
     svg.addEventListener('pointerdown', (e) => {
