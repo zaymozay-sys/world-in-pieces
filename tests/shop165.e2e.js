@@ -232,20 +232,18 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
   for (const [w, h, lang, touch] of [[390, 844, 'ru', true], [320, 568, 'ru', true], [844, 390, 'ru', true], [390, 844, 'en', true], [1280, 800, 'en', false]]) {
     const { p, ctx } = await open(w, h, lang, touch);
     await openShop(p);
-    const info = p.locator('.shop-catalog .card-info').first();
+    const info = p.locator('.shop-catalog .icon-wrap[data-info-item]').first();
     for (const view of ['grid', 'list']) {
       if (view === 'list') await p.locator('[data-shop-view="list"]').click();
       await info.click({trial:true}); // Wait for the opening animation and layout to settle.
       const fits = await info.evaluate(el => {
-        const bounds = el.getBoundingClientRect(), disk = getComputedStyle(el, '::before');
-        const card = el.closest('.card').getBoundingClientRect();
-        const art = el.closest('.card').querySelector('.icon-wrap').getBoundingClientRect();
-        return el.offsetWidth >= 44 && el.offsetHeight >= 44 && disk.width === '20px' && disk.height === '20px'
-          && bounds.top - card.top <= 5 && card.right - bounds.right <= 5 && art.right <= bounds.left + 1;
+        const bounds = el.getBoundingClientRect(), parent = el.closest('.card');
+        const card = parent.getBoundingClientRect();
+        return !parent.querySelector('.card-info') && bounds.width >= 44 && bounds.height >= 44
+          && Math.abs(bounds.x + bounds.width / 2 - card.x - card.width / 2) <= 1;
       });
-      ok(w + ' ' + view + ': small seal, full touch target clear of artwork', fits);
-      // Hit the transparent edge of the target on touch screens.
-      if (touch) await info.tap({position:{x:5,y:21}});
+      ok(w + ' ' + view + ': centered artwork opens item details', fits);
+      if (touch) await info.tap();
       else await info.press('Enter');
       await p.locator('.item-info-back').waitFor({state:'visible',timeout:4000});
       await p.evaluate(() => ItemInfo.close());

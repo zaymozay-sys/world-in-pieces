@@ -1046,11 +1046,14 @@ function itemCard(it, foot = '', actions = '', cls = '') {
   const hands = it.type === 'weapon2' ? _t("<span class=\"tag hand\">2 руки</span>") : it.type === 'weapon1' ? _t("<span class=\"tag hand\">1 рука</span>") : '';
   const runeBadge = (it.runes || []).filter((id) => id && Runes.CATALOG[id])
     .map((id) => Runes.icon(id, 'rune-badge')).join('');
-  const info = _t("<span role=\"button\" tabindex=\"0\" class=\"card-info\" data-info-item=\"{0}\" title=\"Карточка предмета\" aria-label=\"Карточка предмета\">i</span>", [it.uid || `base:${it.id}:${it.tier}`]);
+  const product = cls === 'shop-product' || cls === 'sale-product';
+  const infoId = it.uid || `base:${it.id}:${it.tier}`;
+  const details = product ? ` role="button" tabindex="0" data-info-item="${escText(infoId)}" title="${_t("Подробнее")}" aria-label="${_t("Подробнее")}: ${escText(it.name)}"` : '';
+  const info = product ? '' : _t("<span role=\"button\" tabindex=\"0\" class=\"card-info\" data-info-item=\"{0}\" title=\"Карточка предмета\" aria-label=\"Карточка предмета\">i</span>", [escText(infoId)]);
   const favorite = it.uid && Profile.isFavorite(it.uid) ? '<span class="item-favorite-mark" title="' + _t("Защищено от продажи") + '">★</span>' : '';
   const durTag = it.uid && it.dur < it.maxDur ? `<span class="tag dur ${it.broken ? 'broken' : it.dur / it.maxDur <= 0.1 ? 'low' : ''}">${it.broken ? _t("Сломано") : _t("Прочность {0}/{1}", [it.dur, it.maxDur])}</span>` : '';
   return `<div class="card r-${it.rarity} ${cls}" data-tier="${it.tier}" style="--t:${tierColor(it.tier)}">
-    <span class="icon-wrap">${itemIcon(it.type, '', it.id)}${runeBadge}${favorite}</span>
+    <span class="icon-wrap"${details}>${itemIcon(it.type, '', it.id)}${runeBadge}${favorite}</span>
     <div class="card-body"><span class="item-title">${it.name} ${itemChip(it.tier)} ${set}${hands}${durTag}</span>
       <span class="chips">${statChips(it.stats)}</span>${foot ? `<span class="item-foot">${foot}</span>` : ''}</div>
     ${actions ? `<div class="card-act">${actions}</div>` : ''}${info}</div>`;
@@ -1341,12 +1344,12 @@ const ItemInfo = (() => {
   return { open, close };
 })();
 
-// Значок «i» на карточке открывает подробности, не задевая клик по самой карточке/кнопке вокруг неё
+// Изображение в Лавке или значок «i» в других окнах открывает подробности, не задевая клик по самой карточке/кнопке вокруг неё
 // (карточки часто вложены в свою собственную кнопку выбора — см. itembtn в Inventory/Screens), поэтому
 // слушаем клик на фазе погружения (capture) и останавливаем его раньше, чем он дойдёт до внешней кнопки.
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('.card-info');
+    const b = e.target.closest('[data-info-item]');
     if (!b) return;
     e.stopPropagation();
     e.preventDefault();
@@ -1354,7 +1357,7 @@ if (typeof document !== 'undefined') {
   }, true);
   // значок — <span role="button"> (кнопка внутри кнопки ломает разметку окон), поэтому Enter/пробел вручную
   document.addEventListener('keydown', (e) => {
-    const b = e.target.closest && e.target.closest('.card-info');
+    const b = e.target.closest && e.target.closest('[data-info-item]');
     if (!b || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault(); e.stopPropagation();
     ItemInfo.open(b.dataset.infoItem);
