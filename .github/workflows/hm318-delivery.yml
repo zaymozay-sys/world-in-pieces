@@ -1,0 +1,37 @@
+name: Verify and publish HM 3.1.8
+on:
+  push:
+    branches: [delivery/hm-3.1.8-verified]
+    paths: ['.github/workflows/hm318-delivery.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify tested archive
+        working-directory: delivery318
+        run: |
+          set -euo pipefail
+          echo '4911ea0d96ff5f5bf5473fa912e840fd8b485a0d054db7337aab0cfcd6e3f485  HM-3.1.8.tar.gz' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          tar xzf HM-3.1.8.tar.gz
+          cd HM-3.1.8
+          sha256sum -c MANIFEST
+          test "$(cat COMMIT)" = 613bfe5eec0c30eb530a82bfeba50213db0660c4
+          test "$(cat BASE)" = 1cd0bf9742caca8e8fe33831c2f64a3fa50e619c
+          cmp update.sh ../../ops/hm005/update317.sh
+      - name: Publish official release
+        working-directory: delivery318
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v3.1.8 HM-3.1.8.tar.gz INSTALL.md SHA256SUMS --target 613bfe5eec0c30eb530a82bfeba50213db0660c4 --title "Хрупкий мир 3.1.8" --notes-file NOTES.md --latest
+          gh release download v3.1.8 -D verify
+          cmp SHA256SUMS verify/SHA256SUMS
+          (cd verify && sha256sum -c SHA256SUMS)
