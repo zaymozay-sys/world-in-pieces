@@ -79,10 +79,12 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
   const t=performance.now();assert.equal((await req(i)).state,'matched');times.push(performance.now()-t);
  }));
  const moves=require(root+'/core/tools/vendor/hm-core/engine.cjs');
- await Promise.all(rooms.rows.map(({record:r})=>{
+ const moveTimes=[]; await Promise.all(rooms.rows.map(async ({record:r})=>{
   const {a,b}=moves.legalMoves(r.state.board.typ.slice())[0];
-  return req(ids.indexOf(r.players[r.state.turn]),'command',{v:2,kind:'swap',matchId:r.matchId,requestId:'move1',a,b,revision:0});
+  const start=performance.now();await req(ids.indexOf(r.players[r.state.turn]),'command',{v:2,kind:'swap',matchId:r.matchId,requestId:'move1',a,b,revision:0});
+  moveTimes.push(performance.now()-start);
  }));
+ console.log('swap p95 ms',Math.round(moveTimes.sort((a,b)=>a-b)[Math.ceil(moveTimes.length*.95)-1]));
  for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
  const {rows}=await db.query('SELECT * FROM hm_arena.results');
  assert.equal(rows.length,n);assert.equal(new Set(rows.map(x=>x.battle_no)).size,n);

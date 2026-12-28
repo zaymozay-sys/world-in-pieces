@@ -90,7 +90,6 @@ const MapView = (() => {
     return true;
   }
   const bucketPush = (b, p, html) => { const k = Math.floor(p.x / CK) + ',' + Math.floor(p.y / CK); let a = b.get(k); if (!a) b.set(k, a = []); a.push(html); };
-  const bucketHtml = (b) => [...b].map(([k, a]) => `<g class="ck" data-ck="${k}">${a.join('')}</g>`).join('');
   // Keep the SVG paint order fixed. Distant terrain and fog retain only cell indices.
   function virtualLayer(layer, buckets, polygon, tail = '') {
     el[layer].innerHTML = [...buckets.keys()].map(key => `<g class="ck" data-ck="${key}"></g>`).join('') + tail;
@@ -99,7 +98,7 @@ const MapView = (() => {
   let trimTimer;
   function trimChunks() {
     trimTimer = 0;
-    for (const layer of ['l-terrain', 'l-fog']) {
+    for (const layer of ['l-terrain', 'l-fog', 'l-deco']) {
       for (const c of ckLists[layer] || []) {
         if (c.on || !c.loaded) continue;
         if (layer === 'l-fog') for (const i of c.ids) fogEls.delete(i);
@@ -113,7 +112,7 @@ const MapView = (() => {
     for (const g of el[layer].children) {
       if (!g.getAttribute('data-ck')) continue;
       const [a, b] = g.getAttribute('data-ck').split(',').map(Number);
-      L.push({ el: g, ids: buckets?.get(g.dataset.ck), polygon, x0: a * CK - CK_PAD, y0: b * CK - CK_PAD, x1: (a + 1) * CK + CK_PAD, y1: (b + 1) * CK + CK_PAD, on: true });
+      L.push({ el: g, ids: buckets?.get(g.dataset.ck), polygon, x0: a * CK - CK_PAD, y0: b * CK - CK_PAD, x1: (a + 1) * CK + CK_PAD, y1: (b + 1) * CK + CK_PAD, on: g.style.display !== 'none' });
     }
     cull();
   }
@@ -131,6 +130,7 @@ const MapView = (() => {
         c.loaded = true;
       }
       if (!on && c.loaded) trim = true;
+      if (layer === "l-amb" && on !== c.on) c.el.classList.toggle("amb-offscreen", !on);
       if (on !== c.on) { c.on = on; c.el.style.display = on ? '' : 'none'; }
     }
     // Keep recently hidden cells during short reversals and pinch gestures.
@@ -243,6 +243,8 @@ const MapView = (() => {
     // The next map may be smaller. Never materialize indices from its predecessor.
     delete ckLists['l-terrain'];
     delete ckLists['l-fog'];
+    delete ckLists['l-deco'];
+    delete ckLists['l-amb'];
     fogEls.clear();
     map = loc === 'tower' ? HexMap.generate(st.seed, 'tower', st.floor) : HexMap.generate(st.seed, loc || undefined);
     world = loc ? { lairs: [], events: [], elites: loc === 'tower' ? World.pickElites(map, Dungeon.eliteShare(st.floor), (st.floor || 1) >= Dungeon.MIN_ELITE_LEVEL) : new Map(), landmarks: [] } : World.place(map);
@@ -424,11 +426,15 @@ const MapView = (() => {
     }
     if (!add.length) return;
     add.sort((a, b) => a - b);
+    // Unmounted chunks read decoDone when the camera approaches them.
+    const mounted = new Map(ckLists['l-deco'].filter(c => c.loaded).map(c => [c.el.dataset.ck, c.el]));
     const byCk = new Map();
-    for (const n of add) { const h = decoHtml(map.cells[n]); if (!h) continue; const p = px(n), k = Math.floor(p.x / CK) + ',' + Math.floor(p.y / CK); let a = byCk.get(k); if (!a) byCk.set(k, a = []); a.push([n, h]); }
-    for (const [k, list] of byCk) {
-      const g = el['l-deco'].querySelector(`g.ck[data-ck="${k}"]`);
+    for (const n of add) bucketPush(byCk, px(n), n);
+    for (const [k, ids] of byCk) {
+      const g = mounted.get(k);
       if (!g) continue;
+      const list = ids.map(n => [n, decoHtml(map.cells[n])]).filter(pair => pair[1]);
+      if (!list.length) continue;
       const markup = list.map((x) => x[1]).join('');
       if (!g.firstElementChild) { g.innerHTML = markup; continue; }
       // Parse once per chunk, then merge two sorted lists without recreating visible nodes.
@@ -444,12 +450,11 @@ const MapView = (() => {
   const queueDeco = () => { if (!decoQueued) { decoQueued = true; Promise.resolve().then(syncDeco); } };
   function renderStatic() {
     syncDefs();                                            // 2.3.9: какие земли открыты — от этого зависит, какие картинки подключать
-    const terr = new Map(), deco = new Map(), roads = [], vil = [], labels = [];
+    const terr = new Map(), roads = [], vil = [], labels = [];
     const caves = map.kind === 'tower' && typeof Art !== 'undefined' && Art.has('map/tex-cave-floor') && Art.has('map/tex-cave-wall');   // 2.0.9: плитки подземелья (art/map/tex-cave-floor, tex-cave-wall)
     for (const c of map.cells) {
       const p = px(c.idx);
       bucketPush(terr, p, c.idx);
-      bucketPush(deco, p, '');                             // 2.3.9: лоскуты украшений создаются все и в прежнем порядке, а наполняются по мере открытия земель (syncDeco)
     }
     decoCaves = caves; decoSeen.clear(); decoDone.clear();
 
@@ -545,11 +550,11 @@ const MapView = (() => {
       const paved = (c.terrain === 'village' || c.terrain === 'castle') && (c.street || c.d <= 2);
       return `<polygon class="hx${c.terrain === 'village' || c.terrain === 'castle' ? ' hx-town' : ''}${caves && c.terrain === 'mountain' ? ' hx-wall' : ''}" points="${hexPts(p.x, p.y)}" fill="url(#t-${caves ? (c.terrain === 'mountain' ? 'cave-wall' : 'cave-floor') : c.terrain === 'castle' && hasArt('map/tex-castle') ? (paved || !hasArt('map/tex-castle-grass') ? 'castle' : 'castle-grass') : paved ? 'cobble' : c.terrain === 'castle' ? 'village' : c.terrain === 'river' ? (c.base === 'mountain' ? 'hills' : c.base || 'meadow') : c.terrain})"/>`;
     }, riverHtml);
-    el['l-deco'].innerHTML = bucketHtml(deco);
+    virtualLayer('l-deco', terr, i => decoDone.has(i) ? decoHtml(map.cells[i]) : '');
     el['l-roads'].innerHTML = roads.join('');
     { const o = oakSpot(); if (o && !lite && Art.has('map/oak-ancient')) { const p = px(o.idx); vil.push(`<g class="oak" transform="translate(${p.x.toFixed(1)} ${(p.y - 44).toFixed(1)}) scale(5.8)"><use href="#s-oak"/></g>`); } }  
     el['l-village'].innerHTML = vil.join('') + `<g class="labels">${labels.join('')}</g>`;
-    ckIndex('l-deco'); syncDeco();
+    syncDeco();
   }
 
   function renderFog() {
@@ -664,6 +669,37 @@ const MapView = (() => {
     paintMapFilters();
   }
   const FIT_BAND = 3;
+  // Preserve animation and focus on unchanged chunks. Siege tokens paint last.
+  function updateMobChunks(buckets, siege) {
+    const root = el['l-mon'];
+    const old = new Map([...root.children].filter(g => g.hasAttribute('data-ck')).map(g => [g.dataset.ck, g]));
+    let changed = false;
+    for (const [key, group] of old) {
+      if (!buckets.has(key)) { group.remove(); changed = true; }
+    }
+    let cursor = root.firstElementChild;
+    for (const [key, parts] of buckets) {
+      let group = old.get(key);
+      if (!group) {
+        group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        group.setAttribute('class', 'ck');
+        group.dataset.ck = key;
+      }
+      const html = parts.join('');
+      if (layerMarkup.get(group) !== html) {
+        group.innerHTML = html;
+        layerMarkup.set(group, html);
+      }
+      if (cursor !== group) { root.insertBefore(group, cursor); changed = true; }
+      cursor = group.nextElementSibling;
+    }
+    if (layerMarkup.get(root) !== siege) {
+      for (const node of [...root.children]) if (!node.hasAttribute('data-ck')) node.remove();
+      if (siege) root.insertAdjacentHTML('beforeend', siege);
+      layerMarkup.set(root, siege);
+    }
+    if (changed || !ckLists['l-mon']) ckIndex('l-mon');
+  }
   function renderMonsters() {
     syncDeco();
     const out = [], mb = new Map();
@@ -688,7 +724,7 @@ const MapView = (() => {
         </g></g>`);
     }
     renderSiegeTokens(out);
-    if (replaceLayer('l-mon', bucketHtml(mb) + out.join(''))) ckIndex('l-mon');
+    updateMobChunks(mb, out.join(''));
     syncNextGlow();
     setTimeout(() => freshIdx.clear(), 1600);
     renderEvents();
@@ -1983,19 +2019,20 @@ const MapView = (() => {
   const SMOKY = ['forge', 'tavern', 'home', 'alchemist'];   // дымят только дома с трубой — меньше анимаций, легче телефону
   function renderAmbient() {
     if (!el['l-amb']) return;
-    const out = [];
+    const out = [], centers = [];
+    const emit = (point, html) => { centers.push(point); out.push(html); };
     map.buildings.forEach((b, n) => {
       if (!SMOKY.includes(b.id)) return;
       const p = bCenter(b);
-      for (let k = 0; k < 1; k++) out.push(`<g transform="translate(${(p.x + 9).toFixed(1)} ${(p.y - 34).toFixed(1)})"><circle class="smoke" r="3" style="animation-delay:${(-((n * 1.7 + k * 3.1) % 6)).toFixed(2)}s"/></g>`);
+      for (let k = 0; k < 1; k++) emit(p, `<g transform="translate(${(p.x + 9).toFixed(1)} ${(p.y - 34).toFixed(1)})"><circle class="smoke" r="3" style="animation-delay:${(-((n * 1.7 + k * 3.1) % 6)).toFixed(2)}s"/></g>`);
     });
     // 1.7.1: тёплое свечение окон зданий (видно только ночью) и штормовой флажок над мельницей (виден при предупреждении)
     for (const b of map.buildings) {
       const info = HexMap.BUILDINGS[b.id];
       if (!info || info.soon) continue;
       const p = bCenter(b), r = 14 + 7 * (info.scale || 3) / 1.35;
-      out.push(`<circle class="winlight" cx="${p.x.toFixed(1)}" cy="${(p.y + 4).toFixed(1)}" r="${r.toFixed(0)}" fill="url(#glow-win)"/>`);
-      if (b.id === 'mill') out.push(typeof Art !== 'undefined' && Art.has('map/flag-storm')
+      emit(p, `<circle class="winlight" cx="${p.x.toFixed(1)}" cy="${(p.y + 4).toFixed(1)}" r="${r.toFixed(0)}" fill="url(#glow-win)"/>`);
+      if (b.id === 'mill') emit(p, typeof Art !== 'undefined' && Art.has('map/flag-storm')
         ? `<g class="storm-flag"><image href="${Art.url('map/flag-storm')}" x="${(p.x + 14).toFixed(1)}" y="${(p.y - 62).toFixed(1)}" width="30" height="40" preserveAspectRatio="xMidYMax meet"/></g>`   // 1.7.1: рисунок флага, если файл есть
         : `<g class="storm-flag" transform="translate(${(p.x + 26).toFixed(1)} ${(p.y - 48).toFixed(1)}) scale(1.25)"><rect x="-1" y="0" width="2" height="24" fill="#4a3320" stroke="#1b1510" stroke-width=".6"/><g class="cloth"><path d="M1 1 L21 6.5 L1 13Z" fill="#d6372b" stroke="#2a1410" stroke-width=".8"/></g></g>`);
     }
@@ -2003,10 +2040,16 @@ const MapView = (() => {
       const p = px(g), ang = Math.atan2(p.y, p.x);
       for (const sgn of [-1, 1]) {
         const a = ang + sgn * Math.PI / 6;
-        out.push(`<g transform="translate(${(p.x + SIZE * Math.cos(a)).toFixed(1)} ${(p.y + SIZE * Math.sin(a) - 38).toFixed(1)})"><circle class="torch-halo" r="9"/><circle class="torch" r="3"/></g>`);
+        emit(p, `<g transform="translate(${(p.x + SIZE * Math.cos(a)).toFixed(1)} ${(p.y + SIZE * Math.sin(a) - 38).toFixed(1)})"><circle class="torch-halo" r="9"/><circle class="torch" r="3"/></g>`);
       }
     }
     el['l-amb'].innerHTML = out.join('');
+    // Smoke, windows, flags and torches share the camera's overscan. Keep SVG order.
+    ckLists['l-amb'] = [...el['l-amb'].children].map((node, i) => {
+      const {x, y} = centers[i];
+      return {el:node, x0:x-CK_PAD, y0:y-CK_PAD, x1:x+CK_PAD, y1:y+CK_PAD, on:true};
+    });
+    cull();
   }
 
   /* ---------- логова ---------- */

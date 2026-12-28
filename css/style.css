@@ -3311,6 +3311,7 @@ body.mode-map .map-card-wrap .map-card.jr-card {box-sizing:border-box;max-height
 @media(max-height:520px){body.mode-map .map-card-wrap .map-card.jr-card {max-height:62vh;}}
 @media(min-height:521px){body.mode-map.phone .map-card-wrap:has(.jr-card) .map-card.jr-card {max-height:100%;}}
 #l-amb { pointer-events: none; }
+#l-amb .amb-offscreen, #l-amb .amb-offscreen * { animation: none !important; transition: none !important; }
 #l-amb .smoke { fill: #ece6da; opacity: 0; animation: ambSmoke 6s linear infinite; }
 #l-amb .torch-halo { fill: #ffb347; opacity: .18; animation: ambTorch 1.3s ease-in-out infinite alternate; }
 #l-amb .torch { fill: #ffd27a; }
