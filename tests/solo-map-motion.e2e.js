@@ -27,9 +27,9 @@ const url=process.env.WIP_URL||'file://'+path.join(__dirname,'..','index.html');
    try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('walk timeout: from='+from+' target='+target.n+' current='+MapView.state.pos+' planned='+target.path.join(','))),45000);MapView.walkTo(target.n,()=>{clearTimeout(timer);resolve();});});}
    finally{running=false;}
    if(MapView.state.pos!==target.n)throw Error('wrong arrival');
-   return {steps:target.path.length,elapsed:performance.now()-start,frames};
+   return {from,to:target.n,steps:target.path.length,elapsed:performance.now()-start,frames};
   },i);
-  const sorted=r.frames.slice(1).sort((a,b)=>a-b);rows.push({steps:r.steps,elapsed:r.elapsed,frames:sorted.length,p95:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,over50:sorted.filter(x=>x>50).length});
+  const sorted=r.frames.slice(1).sort((a,b)=>a-b);rows.push({from:r.from,to:r.to,steps:r.steps,elapsed:r.elapsed,frames:sorted.length,p95:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,over50:sorted.filter(x=>x>50).length});
   await p.waitForTimeout(500);
   if(i%3===2)console.log(JSON.stringify({kind:'walk-memory',at:i+1,...await snap()}));
  }

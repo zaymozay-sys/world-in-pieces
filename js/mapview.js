@@ -91,21 +91,51 @@ const MapView = (() => {
   }
   const bucketPush = (b, p, html) => { const k = Math.floor(p.x / CK) + ',' + Math.floor(p.y / CK); let a = b.get(k); if (!a) b.set(k, a = []); a.push(html); };
   const bucketHtml = (b) => [...b].map(([k, a]) => `<g class="ck" data-ck="${k}">${a.join('')}</g>`).join('');
-  function ckIndex(layer) {
+  // Keep the SVG paint order fixed. Distant terrain and fog retain only cell indices.
+  function virtualLayer(layer, buckets, polygon, tail = '') {
+    el[layer].innerHTML = [...buckets.keys()].map(key => `<g class="ck" data-ck="${key}"></g>`).join('') + tail;
+    ckIndex(layer, buckets, polygon);
+  }
+  let trimTimer;
+  function trimChunks() {
+    trimTimer = 0;
+    for (const layer of ['l-terrain', 'l-fog']) {
+      for (const c of ckLists[layer] || []) {
+        if (c.on || !c.loaded) continue;
+        if (layer === 'l-fog') for (const i of c.ids) fogEls.delete(i);
+        c.el.replaceChildren();
+        c.loaded = false;
+      }
+    }
+  }
+  function ckIndex(layer, buckets, polygon) {
     const L = ckLists[layer] = [];
     for (const g of el[layer].children) {
       if (!g.getAttribute('data-ck')) continue;
       const [a, b] = g.getAttribute('data-ck').split(',').map(Number);
-      L.push({ el: g, x0: a * CK - CK_PAD, y0: b * CK - CK_PAD, x1: (a + 1) * CK + CK_PAD, y1: (b + 1) * CK + CK_PAD, on: true });
+      L.push({ el: g, ids: buckets?.get(g.dataset.ck), polygon, x0: a * CK - CK_PAD, y0: b * CK - CK_PAD, x1: (a + 1) * CK + CK_PAD, y1: (b + 1) * CK + CK_PAD, on: true });
     }
     cull();
   }
+  let culledX, culledY, culledScale;
   function cull() {
+    culledX = cam.x; culledY = cam.y; culledScale = cam.s;
+    let trim = false;
     const v = lastView || { width: window.innerWidth, height: window.innerHeight }, k = 1 / cam.s, pad = 40 * k;
     const X0 = -cam.x * k - pad, Y0 = -cam.y * k - pad, X1 = (v.width - cam.x) * k + pad, Y1 = (v.height - cam.y) * k + pad;
     for (const layer in ckLists) for (const c of ckLists[layer]) {
       const on = c.x1 >= X0 && c.x0 <= X1 && c.y1 >= Y0 && c.y0 <= Y1;
+      if (on && c.ids && !c.loaded) {
+        c.el.innerHTML = c.ids.map(c.polygon).join('');
+        if (layer === 'l-fog') for (const f of c.el.children) fogEls.set(Number(f.dataset.i), f);
+        c.loaded = true;
+      }
+      if (!on && c.loaded) trim = true;
       if (on !== c.on) { c.on = on; c.el.style.display = on ? '' : 'none'; }
+    }
+    // Keep recently hidden cells during short reversals and pinch gestures.
+    if (trim && !trimTimer) {
+      trimTimer = setTimeout(trimChunks, 650);
     }
   }
   const known = (i) => revealed.has(i);
@@ -210,6 +240,10 @@ const MapView = (() => {
       st.found = {}; st.pins = []; st.evUsed = {}; st.lairCd = {}; st.swarm = {}; st.evShop = {}; st.siege = null;
     }
     if (loc === 'tower' && !(st.floor >= 1)) st.floor = 1;
+    // The next map may be smaller. Never materialize indices from its predecessor.
+    delete ckLists['l-terrain'];
+    delete ckLists['l-fog'];
+    fogEls.clear();
     map = loc === 'tower' ? HexMap.generate(st.seed, 'tower', st.floor) : HexMap.generate(st.seed, loc || undefined);
     world = loc ? { lairs: [], events: [], elites: loc === 'tower' ? World.pickElites(map, Dungeon.eliteShare(st.floor), (st.floor || 1) >= Dungeon.MIN_ELITE_LEVEL) : new Map(), landmarks: [] } : World.place(map);
     HexMap.ensureCoverage(map, [...world.events, ...world.lairs, ...world.landmarks].map(x => x.idx));
@@ -414,9 +448,7 @@ const MapView = (() => {
     const caves = map.kind === 'tower' && typeof Art !== 'undefined' && Art.has('map/tex-cave-floor') && Art.has('map/tex-cave-wall');   // 2.0.9: плитки подземелья (art/map/tex-cave-floor, tex-cave-wall)
     for (const c of map.cells) {
       const p = px(c.idx);
-      // 1.3.0: маленький город — земля деревни, а главная улица и площадь вокруг Ратуши вымощены
-      const paved = (c.terrain === 'village' || c.terrain === 'castle') && (c.street || c.d <= 2);
-      bucketPush(terr, p, `<polygon class="hx${c.terrain === 'village' || c.terrain === 'castle' ? ' hx-town' : ''}${caves && c.terrain === 'mountain' ? ' hx-wall' : ''}" points="${hexPts(p.x, p.y)}" fill="url(#t-${caves ? (c.terrain === 'mountain' ? 'cave-wall' : 'cave-floor') : c.terrain === 'castle' && hasArt('map/tex-castle') ? (paved || !hasArt('map/tex-castle-grass') ? 'castle' : 'castle-grass') : paved ? 'cobble' : c.terrain === 'castle' ? 'village' : c.terrain === 'river' ? (c.base === 'mountain' ? 'hills' : c.base || 'meadow') : c.terrain})"/>`);
+      bucketPush(terr, p, c.idx);
       bucketPush(deco, p, '');                             // 2.3.9: лоскуты украшений создаются все и в прежнем порядке, а наполняются по мере открытия земель (syncDeco)
     }
     decoCaves = caves; decoSeen.clear(); decoDone.clear();
@@ -507,12 +539,17 @@ const MapView = (() => {
       labels.push(MapArt.label(info.label || info.name, p.x, p.y + 21 * (k - 1)).replace('class="map-label-g"', `class="map-label-g" data-lb="${b.id}"`));
     }
 
-    el['l-terrain'].innerHTML = bucketHtml(terr) + riverHtml;
+    virtualLayer('l-terrain', terr, i => {
+      const c = map.cells[i], p = px(i);
+      // 1.3.0: маленький город — земля деревни, а главная улица и площадь вокруг Ратуши вымощены
+      const paved = (c.terrain === 'village' || c.terrain === 'castle') && (c.street || c.d <= 2);
+      return `<polygon class="hx${c.terrain === 'village' || c.terrain === 'castle' ? ' hx-town' : ''}${caves && c.terrain === 'mountain' ? ' hx-wall' : ''}" points="${hexPts(p.x, p.y)}" fill="url(#t-${caves ? (c.terrain === 'mountain' ? 'cave-wall' : 'cave-floor') : c.terrain === 'castle' && hasArt('map/tex-castle') ? (paved || !hasArt('map/tex-castle-grass') ? 'castle' : 'castle-grass') : paved ? 'cobble' : c.terrain === 'castle' ? 'village' : c.terrain === 'river' ? (c.base === 'mountain' ? 'hills' : c.base || 'meadow') : c.terrain})"/>`;
+    }, riverHtml);
     el['l-deco'].innerHTML = bucketHtml(deco);
     el['l-roads'].innerHTML = roads.join('');
     { const o = oakSpot(); if (o && !lite && Art.has('map/oak-ancient')) { const p = px(o.idx); vil.push(`<g class="oak" transform="translate(${p.x.toFixed(1)} ${(p.y - 44).toFixed(1)}) scale(5.8)"><use href="#s-oak"/></g>`); } }  
     el['l-village'].innerHTML = vil.join('') + `<g class="labels">${labels.join('')}</g>`;
-    ckIndex('l-terrain'); ckIndex('l-deco'); syncDeco();
+    ckIndex('l-deco'); syncDeco();
   }
 
   function renderFog() {
@@ -521,12 +558,14 @@ const MapView = (() => {
     for (const c of map.cells) {
       if (known(c.idx)) continue;
       const p = px(c.idx);
-      bucketPush(out, p, `<polygon data-i="${c.idx}" points="${hexPts(p.x, p.y, 1.04)}"/>`);
+      bucketPush(out, p, c.idx);
     }
     syncDeco();
-    el['l-fog'].innerHTML = bucketHtml(out);
-    for (const f of el['l-fog'].querySelectorAll('polygon')) fogEls.set(Number(f.getAttribute('data-i')), f);
-    ckIndex('l-fog');
+    virtualLayer('l-fog', out, i => {
+      if (known(i)) return '';
+      const p = px(i);
+      return `<polygon data-i="${i}" points="${hexPts(p.x, p.y, 1.04)}"/>`;
+    });
   }
 
   // 1.8.5: новые земли открываются волной от героя (чем дальше сота — тем позже), туман тает ~1 с, существа проявляются следом.
@@ -861,6 +900,8 @@ const MapView = (() => {
       if (world.getAttribute('transform') !== next) world.setAttribute('transform', next);
     }
     if (!light) return camHeavy(true);
+    // Never outrun the 40px overscan during a fast drag or a zoom.
+    if (cam.s !== culledScale || Math.abs(cam.x - culledX) >= 40 || Math.abs(cam.y - culledY) >= 40) return camHeavy();
     const remaining = 180 - (performance.now() - heavyAt);
     if (remaining <= 0) camHeavy();
     else if (!heavyTimer) heavyTimer = setTimeout(camHeavy, remaining);
@@ -1258,10 +1299,18 @@ const MapView = (() => {
   /* ---------- 1.8.9: стрелки компаса (js/compass.js): перенос на материке к Ратуше или к метке; нужен Пояс ---------- */
   const arrowsOk = () => !map.kind && !Profile.data.loc;
   function compassS() { return (Profile.data.compass = Compass.clean(Profile.data.compass)); }
+  // A jump bypasses the step animation. Clear already mounted fog as well as saved visibility.
+  function revealJump(idx, radius) {
+    for (const n of HexMap.area(map, idx, radius)) {
+      revealed.add(n);
+      fogEls.get(n)?.remove();
+      fogEls.delete(n);
+    }
+  }
   function arrowJump(kind, idx) {
     if (!arrowsOk() || !Compass.use(compassS(), kind, Profile.beltTier())) return toast(_t("Стрелки работают только на материке и только с Поясом"));
     closeCard(); walking = null; st.pos = idx;
-    for (const n of HexMap.area(map, idx, 3)) revealed.add(n);
+    revealJump(idx, 3);
     renderMonsters(); placePlayer(false); centerOn(idx, false); drawPath(null); updateRegion(true); save(); renderHud();
     toast(kind === 'home' ? _t("Стрелка перенесла вас в деревню") : _t("Стрелка перенесла вас к метке"));
   }
@@ -2237,7 +2286,7 @@ const MapView = (() => {
   function devTeleport(idx, radius = 7) {
     closeCard(); walking = null;
     st.pos = idx;
-    for (const n of HexMap.area(map, idx, radius)) revealed.add(n);
+    revealJump(idx, radius);
     renderMonsters(); placePlayer(false); centerOn(idx, false); drawPath(null); updateRegion(true); save();
   }
   // Открывает всю карту (проверки и снимки для рекламки): туман снимается, мини-карта перерисовывается.
