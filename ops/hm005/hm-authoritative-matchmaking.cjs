@@ -113,7 +113,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
   const since=queue.get(a)?.since;
   const metadata=friendly?{friendly:true}:Number.isSafeInteger(since)?{waitMs:Math.min(2147483647,Math.max(0,now-since))}:{};
-  rooms.set(matchId,{rules,server,record:{...record,...metadata}});byAccount.set(a,matchId);byAccount.set(b,matchId);
+  rooms.set(matchId,{rules,server,record:{...record,...metadata,
+   ...(!friendly&&!queue.get(a)?.ticket&&!queue.get(b)?.ticket?{rankedAt:now,played:{}}:{})}});byAccount.set(a,matchId);byAccount.set(b,matchId);
   removeWaiting(a);removeWaiting(b);return true;
  }
  async function dispatch(actor,route,input,debit){
@@ -135,6 +136,9 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     room.record=out.record;
     if(!out.duplicate){
      const {kind,a,b,key,spell,cell,dir,from,to,cells}=input;
+     const side=room.record.players.left===actor?'left':'right';
+     if(room.record.rankedAt&&!(kind==='swap'&&room.record.state.streaks[side].invalid))
+      room.record.played={...room.record.played,[side]:true};
      room.record.lastAction={rev:out.record.state.revision,kind,a,b,key,spell,cell,dir,from,to,cells};
     }
    }
@@ -274,6 +278,10 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
       if(data.items.length&&storage.numbers){
        const ids=await storage.numbers(data.items.map(i=>i.matchId));
        for(const i of data.items)i.number=ids.get(i.matchId);
+       if(storage.ratingHistory){
+        const log=await storage.ratingHistory(actor,data.items.map(i=>i.matchId));
+        for(const i of data.items)i.rating=log.get(i.matchId)||null;
+       }
       }
       return ok(data);
      }

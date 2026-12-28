@@ -23,3 +23,13 @@ test('queue time appears only while waiting',async()=>{
  await h.reply({state:'idle',maintenance:true});
  assert.equal(timer.hidden,true);
 });
+test('Arena league thresholds and display limits',()=>{
+ const league=vm.runInNewContext('('+source.match(/function league\(elo\)\{[^}]+\}/)[0]+')');
+ const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
+ assert.equal(league(-10),names[0]);assert.equal(league(3000),names[9]);
+ for(let i=1;i<names.length;i++){
+  const threshold=600+i*200;
+  assert.equal(league(threshold-1),names[i-1]);
+  assert.equal(league(threshold),names[i]);
+ }
+});

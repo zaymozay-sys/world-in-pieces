@@ -72,3 +72,19 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION hm_arena.claim(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION hm_arena.claim(uuid,text) TO hm_arena;
+
+-- Arena 3.2.1. No backfill: old results do not distinguish public challenges.
+CREATE TABLE IF NOT EXISTS hm_arena.ratings (
+ actor uuid PRIMARY KEY, elo integer NOT NULL DEFAULT 1000,
+ played integer NOT NULL DEFAULT 0, wins integer NOT NULL DEFAULT 0,
+ CHECK (played>=wins AND wins>=0)
+);
+CREATE TABLE IF NOT EXISTS hm_arena.rating_log (
+ match_id text PRIMARY KEY REFERENCES hm_arena.results(match_id),
+ a uuid NOT NULL,b uuid NOT NULL, at_time timestamptz NOT NULL DEFAULT clock_timestamp(),
+ delta integer NOT NULL, after_a integer NOT NULL, after_b integer NOT NULL,
+ CHECK (a<>b AND delta BETWEEN -32 AND 32)
+);
+CREATE INDEX IF NOT EXISTS rating_pair_time ON hm_arena.rating_log(least(a,b),greatest(a,b),at_time);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.ratings TO hm_arena;
+GRANT SELECT,INSERT ON hm_arena.rating_log TO hm_arena;

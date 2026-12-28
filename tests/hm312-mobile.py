@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.0',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.2.1',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -42,7 +42,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/qa/hm/status':
             return self.reply(dict(self.server.match,maintenance=self.server.paused))
         if path == '/qa/hm/history':
-            return self.reply({'items':[{'number':'000000012847','endedAt':1710000000000,'opponent':{'name':'Северный волк'},'result':'win','reason':'hp'}], 'totals':{'wins':1,'losses':0,'draws':0}})
+            return self.reply({'items':[{'number':'000000012847','rating':{'elo':1016,'delta':16},'endedAt':1710000000000,'opponent':{'name':'Северный волк'},'result':'win','reason':'hp'}], 'totals':{'wins':1,'losses':0,'draws':0}})
         if path == '/api/v1/save':
             return self.reply(fixture)
         if path.startswith(('/api/', '/qa/')):
@@ -63,11 +63,11 @@ class Handler(SimpleHTTPRequestHandler):
             self.server.match={'state':'idle'}
             return self.reply(self.server.match)
         if body.get('social',{}).get('action') == 'overview':
-            return self.reply({'online':18,'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
+            return self.reply({'online':18,'elo':1016,'waiting':1,'battles':3,'wins':5,'played':9,'hall':[{'name':'LongHero'*6,'level':10,'ticket':'a'*32,'meetings':3,'faction':'human'}]})
         if body.get('zone') == 'game':
             return self.reply({'pending':int(self.server.paused)})
         if body.get('social',{}).get('action') == 'leaders':
-            return self.reply({'leaders':[{'name':'Лучница','played':2,'score':4,'wins':1,'me':True}]})
+            return self.reply({'leaders':[{'name':'Лучница','played':2,'elo':1240,'wins':1,'me':True}]})
         if body.get('social',{}).get('action') == 'claim':
             assert body['social']['code']=='a'*16
             self.server.claims += 1
@@ -212,12 +212,13 @@ with sync_playwright() as pw:
     expect(page.locator('#results')).to_contain_text('000000012847')
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})")
     page.locator('#results button').click()
+    expect(page.locator('#results')).to_contain_text('1016 (+16)')
     assert page.evaluate('window.copied') == '000000012847'
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
     page.set_viewport_size({'width':320,'height':568})
     page.locator('#leaders summary').click()
-    expect(page.locator('#ranking')).to_contain_text('4 очк.')
+    expect(page.locator('#ranking')).to_contain_text('1240 · Ветеран')
     page.locator('#friends summary').click()
     expect(page.locator('#my-code')).to_have_text('b'*16)
     challenge = page.get_by_role('button',name='Вызвать на бой')
@@ -229,6 +230,7 @@ with sync_playwright() as pw:
     page.locator('#friend-refresh').click()
     expect(challenge).to_be_enabled()
     expect(page.locator('#overview')).to_contain_text('В сети: 18')
+    expect(page.locator('#overview')).to_contain_text('1016 · Воин')
     page.locator('#hall summary').click()
     expect(page.locator('#hall-list')).to_contain_text('Встреч: 3')
     for w,h in [(320,568),(360,335),(412,915),(844,390),(768,1024)]:

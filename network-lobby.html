@@ -27,7 +27,7 @@ main input{font-size:16px;min-width:0;max-width:100%}
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">
  <strong>Арена обновляется</strong>
  <p>Новые поединки временно закрыты. Текущий бой можно завершить. Когда обновление закончится, кнопки снова станут доступны.</p>
-</aside><main><h1>Арена</h1><small id="quality" role="status"></small><div id="overview" hidden></div><p>Бой на ваших персонажах без рейтинговых наград.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
+</aside><main><h1>Арена</h1><small id="quality" role="status"></small><div id="overview" hidden></div><p>Автоподбор — рейтинговый. Вызовы, приглашения и реванши — свободные.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
 <form id="login" hidden>
 <label>Электронная почта<input type="email" autocomplete="email" required maxlength="254" id="email"></label>
 <label id="pin" hidden>Код из письма<input inputmode="numeric" autocomplete="one-time-code" id="code" maxlength="12"></label>
@@ -36,12 +36,12 @@ main input{font-size:16px;min-width:0;max-width:100%}
 <button id="signout" hidden>Выйти из аккаунта</button>
 <button id="leave"  hidden>Отменить ожидание</button><section id="ready-panel" hidden><strong id="offer-label" role="status"></strong><button hidden id="ready" type="button">Принять бой</button><button type="button" id="map-search">Продолжить поиск на карте</button></section>
 <a href="/online/battle.html#hm-arena" id="resume" hidden>Вернуться в бой</a><button id="rematch" hidden>Предложить реванш</button>
-<form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Найти противника</button><details id="hall"><summary>Зал ожидания</summary><p>В открытом вызове видны имя, уровень и фракция. Для боя нужны два подтверждения. Разница уровней — до пяти.</p><button id="publish">Открыть вызов</button><button id="reload-hall">Обновить</button><div id="hall-list" aria-live="polite"></div></details><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
+<form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Рейтинговый бой</button><details id="hall"><summary>Зал ожидания</summary><p>В открытом вызове видны имя, уровень и фракция. Для боя нужны два подтверждения. Разница уровней — до пяти.</p><button id="publish">Открыть вызов</button><button id="reload-hall">Обновить</button><div id="hall-list" aria-live="polite"></div></details><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
 <div id="linkbox" hidden><label for="link">Ссылка для друга</label><input id="link" readonly><button id="copy">Копировать ссылку</button></div>
 <label hidden><input id="arena-vibrate" type="checkbox"> Вибрация при подборе и начале хода</label>
 <p id="availability" hidden></p>
 <details id="leaders" hidden><summary>Рейтинг Арены</summary>
-<p>Топ-50 с версии 3.1.4. Победа даёт 3 очка, ничья 1, поражение 0. Только автоматический подбор.</p>
+<p>Топ-50 · Старт с 1000. Чем сильнее соперник, тем больше очков за победу. Учитываются до трёх боёв с одной парой за 24 часа. Ничьи и бои короче 12 секунд вне зачёта.</p>
 <ol id="ranking" style="overflow-wrap:anywhere"></ol></details>
 <details id="friends"  hidden><summary>Друзья и вызовы</summary>
 <p>Мой код <code id="my-code"></code></p>

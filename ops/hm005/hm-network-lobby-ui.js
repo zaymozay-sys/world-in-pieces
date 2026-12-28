@@ -2,6 +2,10 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+function league(elo){
+ const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
+ return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
+}
 const serverClock=()=>api.now?.()??Date.now();
 let readingHall=false;
 function showHall(rows){
@@ -43,6 +47,7 @@ async function overview(){
   const d=await api.social('overview');
   if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
   area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
+  if(Number.isInteger(d.elo))area.textContent='Рейтинг: '+d.elo+' · '+league(d.elo)+' · '+area.textContent;
   area.hidden=false;showHall(d.hall||[]);
  }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
 }
@@ -288,7 +293,7 @@ if(leaders)leaders.ontoggle=async()=>{
   if(!data.leaders.length)list.textContent='Пока нет завершённых боёв.';
   for(const p of data.leaders){
    const row=document.createElement('li');
-   row.textContent=(p.name||'Герой')+(p.me?' (вы)':'')+' · '+p.score+' очк. · побед '+p.wins+' из '+p.played;
+   row.textContent=(p.name||'Герой')+(p.me?' (вы)':'')+' · '+p.elo+' · '+league(p.elo)+' · побед '+p.wins+' из '+p.played;
    list.append(row);
   }
  }catch{list.textContent='Рейтинг временно недоступен.';}
@@ -396,7 +401,7 @@ if(past)past.ontoggle=async()=>{
    const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
-   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,reason,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
+   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,item.rating?'Рейтинг: '+item.rating.elo+' ('+(item.rating.delta>0?'+':'')+item.rating.delta+')':item.rating===null?'Вне зачёта':null,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
    if(/^\d{12}$/.test(item.number)){
     const copy=document.createElement('button');
     copy.type='button';copy.textContent='Копировать номер';

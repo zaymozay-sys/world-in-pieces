@@ -168,7 +168,13 @@ async function openArenaStore(pool){
   const {rows}=await pool.query("SELECT match_id,lpad(battle_no::text,12,'0') AS number FROM hm_arena.results WHERE match_id=ANY($1::text[])",[ids]);
   return new Map(rows.map(r=>[r.match_id,r.number]));
  }
- const store=Object.freeze({numbers,transact,advanceDue,arenaItems:true,readStatus,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
+ async function ratingHistory(actor,ids){
+  const {rows}=await pool.query(`SELECT match_id,CASE WHEN a=$1 THEN delta ELSE -delta END AS delta,
+   CASE WHEN a=$1 THEN after_a ELSE after_b END AS elo FROM hm_arena.rating_log
+   WHERE (a=$1 OR b=$1) AND match_id=ANY($2::text[])`,[actor,ids]);
+  return new Map(rows.map(({match_id,delta,elo})=>[match_id,{delta,elo}]));
+ }
+ const store=Object.freeze({ratingHistory,numbers,transact,advanceDue,arenaItems:true,readStatus,readHistory,due});if(tacticalProfile)tacticalStores.set(store,tacticalProfile);return store;
 }
 module.exports={openArenaStore,tacticalStoreMatches};
 

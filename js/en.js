@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Честь Арены: рейтинг и десять лиг.": "Arena Honor: ratings and ten leagues.",
+  "Изменения рейтинга видны в истории боёв.": "Rating changes appear in battle history.",
   "В истории боёв появился счёт личных встреч.": "Battle history now shows head-to-head records.",
   "В зале Арены можно выбрать соперника или открыть вызов.": "Choose an opponent or post an open challenge in the Arena hall.",
   "Поиск соперника можно продолжить на карте.": "Keep searching for an opponent on the map.",

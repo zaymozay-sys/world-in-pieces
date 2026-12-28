@@ -22,6 +22,7 @@ async function finish(c,r){
  const w=r.state.result.winner;
  const inserted=await c.query('INSERT INTO hm_arena.results(match_id,a,b,winner,friendly,reason,moves,queue_ms) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',[r.matchId,left,right,w,!!r.friendly,r.state.result.reason||null,r.state.moves??null,r.waitMs??null]);
  if(!inserted.rowCount)return;
+ await require('./hm-elo.cjs').rate(c,r);
  for(const side of ['left','right']){
   const f=r.state.fighters[side];
   const {rows:[linked]}=await c.query('SELECT hm_arena.link_player($1) AS id',[r.players[side]]);

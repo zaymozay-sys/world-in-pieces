@@ -114,6 +114,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  console.log('clients',clients.length,'idle',idle.length);
  if(process.env.HM_TEST_UPGRADE)assert.equal((await act(2,'claim',ref)).body.reason,'hero-busy');
  const rooms=await db.query('SELECT * FROM hm_arena.rooms');assert.equal(rooms.rowCount,n);
+ assert.ok(rooms.rows.every(({record})=>Number.isSafeInteger(record.rankedAt)));
  const times=[];
  for(let j=0;j<10;j++)await Promise.all(clients.map(async(_,i)=>{
   if(i>=ids.length){assert.equal((await req(i)).state,'idle');return;}
@@ -154,6 +155,34 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal(log.body.battle.steps[0].detail.action.kind,'swap');
  assert.ok(log.body.battle.steps.at(-1).detail.result);
  assert.equal((await act(0,'leaders')).body.leaders.length,Math.min(50,n*2));
+ // Trusted result insert and rating must succeed or roll back together.
+ const {finish}=require(root+'/core/server/accounts/hm-live.cjs');
+ const {eligible}=require(root+'/core/server/accounts/hm-elo.cjs');
+ const event=(left,right)=>({matchId:randomUUID(),players:{left,right},rankedAt:1000,
+  played:{left:true,right:true},state:{clock:{lastMs:13000},result:{winner:'left',reason:'hp'},
+  fighters:{left:{level:10},right:{level:10}}}});
+ const [a,b]=[randomUUID(),randomUUID()],first=event(a,b);
+ assert.ok(eligible(first));
+ for(const patch of [{friendly:true},{rankedAt:undefined},{rankedAt:1001},{played:{left:true}},
+  {state:{...first.state,result:{winner:'draw',reason:'hp'}}}])assert.ok(!eligible({...first,...patch}));
+ async function commit(r,rollback=false){
+  const c=await pool.connect();
+  try{await c.query('BEGIN');await finish(c,r);await c.query(rollback?'ROLLBACK':'COMMIT')}
+  catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+ }
+ const scores=async()=> (await db.query('SELECT elo,played FROM hm_arena.ratings WHERE actor IN ($1,$2) ORDER BY elo',[a,b])).rows;
+ await commit(first,true);assert.deepEqual(await scores(),[]);
+ await Promise.all([commit(first),commit(first)]);
+ assert.deepEqual(await scores(),[{elo:984,played:1},{elo:1016,played:1}]);
+ const history=await storage.ratingHistory(a,[first.matchId]);
+ assert.deepEqual(history.get(first.matchId),{elo:1016,delta:16});
+ await Promise.all([commit(event(b,a)),commit(event(a,b)),commit(event(b,a))]);
+ const capped=await scores();
+ assert.equal(capped[0].played,3);assert.equal(capped[1].played,3);
+ assert.equal(capped[0].elo+capped[1].elo,2000);
+ await db.query("UPDATE hm_arena.rating_log SET at_time=now()-interval '25 hours' WHERE match_id=$1",[first.matchId]);
+ await commit(event(b,a));assert.equal((await scores())[0].played,4);
+ console.log('PASS rated result, history, rollback, duplicate, concurrent pair limit and expiry');
  console.log('PASS',n,'battles,',times.length,'reads, p95 ms',Math.round(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]),'concurrent moves, finishes, logs, leaderboard and gift');
  await Promise.all([pool.end(),analytics.end(),db.end()]);
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -7,6 +7,7 @@ async function social(pool,actor,{action,code},paused=false){
  if(action==='overview'){
   const {rows:[stats]}=await pool.query(`SELECT
    (SELECT count(*)::int FROM hm_arena.online) AS online,
+   coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=$2),1000) AS elo,
    (SELECT count(*)::int FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL) AS battles,
    (SELECT count(*)::int FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>$1 AND q#>>'{1,offer}' IS NULL) AS waiting,
    count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
@@ -21,15 +22,10 @@ async function social(pool,actor,{action,code},paused=false){
   return {status:200,body:{...stats,hall}};
  }
  if(action==='leaders'){
-  const {rows}=await pool.query(`WITH games AS (
-   SELECT side.id,CASE WHEN winner=side.key THEN 3 WHEN winner='draw' THEN 1 ELSE 0 END points
-   FROM hm_arena.results CROSS JOIN LATERAL (VALUES(a,'left'),(b,'right')) side(id,key)
-   WHERE NOT friendly AND battle_no IS NOT NULL
-  ), top_players AS (
-   SELECT id,sum(points)::int score,count(*)::int played,count(*) FILTER(WHERE points=3)::int wins
-   FROM games GROUP BY id ORDER BY score DESC,wins DESC,played,id LIMIT 50
-  ) SELECT left(campaign->>'name',40) AS name,score,played,wins,id=$1 AS me
-    FROM top_players JOIN hm_arena.cards ON account_id=id ORDER BY score DESC,wins DESC,played,id`,[actor]);
+  const {rows}=await pool.query(`SELECT left(c.campaign->>'name',40) AS name,
+    r.elo,r.played,r.wins,r.actor=$1 AS me
+    FROM hm_arena.ratings r JOIN hm_arena.cards c ON c.account_id=r.actor
+    WHERE r.played>0 ORDER BY r.elo DESC,r.wins DESC,r.played,r.actor LIMIT 50`,[actor]);
   return {status:200,body:{leaders:rows}};
  }
  if(action==='claim'&&typeof code==='string'&&/^[a-f0-9]{16}$/.test(code)){
@@ -94,7 +90,8 @@ async function perform(c,actor,action,code){
  }
  const {rows:friends}=await c.query(`SELECT t.code, left(h.campaign->>'name',40) AS name,
    CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' ELSE 'received' END AS state,
-   f.accepted AND o.account_id IS NOT NULL AS online,o.zone,
+   f.accepted AND o.account_id IS NOT NULL AS online,
+   o.zone,
    CASE WHEN f.accepted THEN h.campaign->>'faction' END AS faction
    FROM hm_arena.friendships f JOIN hm_arena.contacts t
    ON t.account_id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END
