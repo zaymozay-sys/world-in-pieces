@@ -3186,3 +3186,16 @@ body:has(#map-menu:not([hidden]),.modal-back:not([hidden]),dialog[open]) #tip-ba
 @media (pointer:coarse) {
   body #map-menu .mm-main > button, body #map-menu .mm-side button {min-height:44px}
 }
+
+#mm-feed { overflow-wrap:anywhere; white-space:normal; }
+#mm-feed p + p { border-top:1px solid var(--ui-gold-lo); padding-top:7px; }
+.modal :is(.arena-act,.card-act,.tryon-act) > button {
+  min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere;
+}
+.modal :is(.arena-act,.tryon-act), .modal .card-act:has(> button + button) {
+  flex-wrap:wrap; align-items:center; gap:6px;
+}
+@media (pointer:coarse) {
+  .modal :is(.arena-act,.card-act,.tryon-act) > button { min-height:44px; }
+}
+.tryon-stats caption { font-size:.85em; padding-bottom:4px; }

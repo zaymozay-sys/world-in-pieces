@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Уведомления": "Notifications",
+  "Пока нет сообщений за эту сессию.": "No messages this session yet.",
+  "Изменения показаны первыми": "Changes shown first",
+  "Обновлены меню, сравнение вещей и история Арены.": "Updated menus, equipment comparison and Arena history.",
+  "В меню доступны уведомления за текущую игру.": "Open the menu to see notifications from this session.",
   "Здания ещё не обнаружены.": "No buildings discovered yet.",
   "Подбор соперников больше не блокирует соседние бои.": "Matchmaking no longer locks unrelated battles.",
   "Карта загружает декорации рядом с экраном. Описание товара открывается по нажатию на картинку.": "Map decorations load near the viewport. Tap a product image to see its details.",

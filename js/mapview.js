@@ -2456,6 +2456,20 @@ const MapView = (() => {
     toast(_t("Браузер не даёт сохранять игру — прогресс пропадёт при закрытии вкладки. Скачать сохранение можно в Ратуше."), 8000, true);
   }
   let saveWarningUntil = 0;
+  const messages = [];
+  function renderMessages() {
+    const feed = document.getElementById('mm-feed');
+    if (!feed) return;
+    feed.replaceChildren();
+    for (const entry of messages) {
+      const line = document.createElement('p');
+      line.textContent = entry.time + ' · ' + entry.text;
+      feed.append(line);
+    }
+    if (!messages.length) feed.textContent = _t("Пока нет сообщений за эту сессию.");
+    const clear = document.querySelector('[data-mdo="clear-notices"]');
+    if (clear) clear.disabled = !messages.length;
+  }
   function toast(text, ms, saveWarning = false) {
     if (!saveWarning && Date.now() < saveWarningUntil) return;
     if (saveWarning) saveWarningUntil = Date.now() + (ms || 8000);
@@ -2463,6 +2477,10 @@ const MapView = (() => {
     if (!t) return;
     t.textContent = text;
     t.classList.toggle('save-warning', saveWarning);
+    if (messages[0]?.text === t.textContent) messages.shift();
+    messages.unshift({text:t.textContent,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});
+    if (messages.length > 30) messages.pop();
+    if (document.getElementById('mm-sub-notices')?.hidden === false) renderMessages();
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3200);
@@ -2643,6 +2661,7 @@ const MapView = (() => {
         const sub = document.getElementById(hd.getAttribute('aria-controls'));
         if (!sub) return;
         const open = sub.hidden;
+        if (open && sub.id === 'mm-sub-notices') renderMessages();
         collapseSubmenus();
         sub.hidden = !open;
         menuSide.hidden = !open;
@@ -2651,6 +2670,10 @@ const MapView = (() => {
         return;
       }
       const b = e.target.closest('button[data-mdo]'); if (!b) return;
+      if (b.dataset.mdo === 'clear-notices') {
+        messages.length = 0;
+        return renderMessages();
+      }
       if (b === directoryToggle) return showDirectory(directory.hidden);
       if (b.dataset.mdo === 'locate') {
         const target = map.buildings.find(item => item.id === b.dataset.building && discovered(item));

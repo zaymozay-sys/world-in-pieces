@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.7',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.1.8',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -42,7 +42,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/qa/hm/status':
             return self.reply({'state':'idle','maintenance':self.server.paused})
         if path == '/qa/hm/history':
-            return self.reply({'items':[], 'totals':{'wins':1,'losses':0,'draws':0}})
+            return self.reply({'items':[{'number':'000000012847','endedAt':1710000000000,'opponent':{'name':'Северный волк'},'result':'win','reason':'hp'}], 'totals':{'wins':1,'losses':0,'draws':0}})
         if path == '/api/v1/save':
             return self.reply(fixture)
         if path.startswith(('/api/', '/qa/')):
@@ -129,6 +129,8 @@ with sync_playwright() as pw:
           return n && n.scrollWidth <= n.clientWidth + 2 && n.scrollHeight <= n.clientHeight + 2; }
         """, timeout=3500)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width, height, 'horizontal overflow')
+        # A monster can move first. Compare counters only on a settled player turn.
+        page.wait_for_function("MAIN_BATTLE.turnSide === 'left' && !MAIN_BATTLE.busy && !MAIN_BATTLE.over")
         before = page.locator('#moves').inner_text()
         locked.tap(force=True)
         dialog = page.locator('#campaign-spell-description')
@@ -194,6 +196,10 @@ with sync_playwright() as pw:
     page.wait_for_function('window.hmCanLeave()')
     page.locator('[data-arena=history]').click()
     expect(page.locator('#results')).to_contain_text('Побед: 1')
+    expect(page.locator('#results')).to_contain_text('000000012847')
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})")
+    page.locator('#results button').click()
+    assert page.evaluate('window.copied') == '000000012847'
     expect(page.locator('#hm-break')).to_be_visible()
     expect(page.locator('#queue')).to_be_disabled()
     page.set_viewport_size({'width':320,'height':568})

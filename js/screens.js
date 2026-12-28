@@ -807,7 +807,7 @@ const Screens = (() => {
         return `<span class="shop-delta ${d > 0 ? 'up' : 'down'}" data-stat="${k}" data-delta="${d}">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]} ${uiStatDelta(k,d)}</span></span>`;
       });
       const comparison = check.ok
-        ? `<span class="shop-compare-label">${_t("Изменение характеристик героя")}</span><span class="shop-deltas">${changes.slice(0,3).join('') || _t("Характеристики не изменятся")}${changes.length > 3 ? '<span>…</span>' : ''}</span>`
+        ? `<span class="shop-compare-label">${_t("Изменение характеристик героя")}</span><span class="shop-deltas">${changes.slice(0,3).join('') || _t("Характеристики не изменятся")}${changes.length > 3 ? '<span>+' + (changes.length - 3) + '</span>' : ''}</span>`
         : `<span class="shop-unavailable">${escText(check.reason)}</span>`;
       const collection = it.set ? `<span class="shop-set-progress">${_t("В комплекте надето {0}/{1}", [worn[it.set] || 0, Gear.setMaxPieces(it.set)])}</span>` : '';
       const possession = have ? `<span class="shop-owned">${_t("Уже есть: {0}", [have.count])}${have.worn ? ' · ' + _t("Надето") : ''}</span>` : '';
@@ -848,7 +848,8 @@ const Screens = (() => {
     const before = Profile.totalStats(gear), after = Profile.totalStats(next);
     const check = Gear.canEquip(gear, probe, slot, Profile.data.faction, lv);
     const used0 = Gear.totalCost(gear), used1 = Gear.totalCost(next), budget = Profile.budget();
-    const rows = TRY_STATS.filter(([k]) => before[k] || after[k]).map(([k, u]) => {
+    const rows = TRY_STATS.filter(([k]) => before[k] || after[k])
+      .sort(([a],[b]) => Number(before[b] !== after[b]) - Number(before[a] !== after[a])).map(([k, u]) => {
       const d = after[k] - before[k], cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
       return `<tr class="${cls}" data-stat="${k}"><th><span class="ui-stat-label">${uiStatIcon(k)}<span>${Gear.STAT_NAMES[k]}</span></span></th><td>${before[k]}${u}</td><td>→</td><td>${after[k]}${u}</td><td>${d ? uiStatDelta(k,d) : ''}</td></tr>`;
     }).join('');
@@ -865,12 +866,12 @@ const Screens = (() => {
     return `<div class="tryon-back"><div class="tryon" role="dialog" aria-label="${_t("Примерка")}">
       <h3>${_t("Примерка: {0}", [it.name])} ${itemChip(it.tier)}</h3>
       <div class="tryon-body"><div class="tryon-fig figure-box">${Figures.figure(kind, next)}</div>
-        <div class="tryon-stats"><table><thead><tr><th></th><td>${_t("было")}</td><td></td><td>${_t("станет")}</td><td></td></tr></thead><tbody>${rows || `<tr><td colspan="5">${_t("Характеристики не изменятся")}</td></tr>`}</tbody></table>
+        <div class="tryon-stats"><table><caption>${_t("Изменения показаны первыми")}</caption><thead><tr><th></th><td>${_t("было")}</td><td></td><td>${_t("станет")}</td><td></td></tr></thead><tbody>${rows || `<tr><td colspan="5">${_t("Характеристики не изменятся")}</td></tr>`}</tbody></table>
         ${(setLines || lostSets) ? `<ul class="tryon-sets">${setLines}${lostSets}</ul>` : ''}</div></div>
       <p class="hint">${Hero.pointsOn() ? _t("Очки снаряжения: {0} → {1} из {2}", [used0, used1, budget]) : ''}${Gear.SLOT_NAMES[slot] ? (Hero.pointsOn() ? ' · ' : '') + _t("ячейка: {0}", [Gear.SLOT_NAMES[slot]]) : ''}</p>
       ${warn.length ? `<p class="hint warn">${warn.join(' · ')}</p>` : ''}
       ${opts.cost ? opts.cost : ''}
-      <div class="tryon-act">${opts.action || ''}<button type="button" data-act="tryon-close">${_t("Назад")}</button></div>
+      <div class="tryon-act"><button type="button" data-act="tryon-close">${_t("Назад")}</button>${opts.action || ''}</div>
     </div></div>`;
   }
   // Открыть примерку по описанию «вид:аргументы» (кнопки data-tryon в Лавке и Кузнице)

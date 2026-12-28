@@ -2,6 +2,15 @@
 'use strict';
 if(typeof location!=='undefined'&&location.pathname!=='/online/arena.html'){location.replace('/online/arena.html'+location.hash);return;}
 const api=HMNetworkLobby.create(),account=HMAccountClient.create(),el=id=>document.getElementById(id);
+let queueSince=0,elapsed;
+function showElapsed(){
+ if(!queueSince){if(elapsed)elapsed.hidden=true;return;}
+ if(!elapsed){elapsed=document.createElement("p");el("status").after(elapsed);}
+ elapsed.hidden=false;
+ const s=Math.floor((Date.now()-queueSince)/1000);
+ elapsed.textContent="Время поиска "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+setInterval(()=>{if(queueSince&&!document.hidden)showElapsed()},1000);
 let referral=new URLSearchParams(location.hash.slice(1)).get('ref');
 try{
  if(/^[a-f0-9]{16}$/.test(referral||''))sessionStorage.setItem('hm-referral',referral);
@@ -138,7 +147,10 @@ function render(data){
  if(data.state!=='idle')expired=false;
  set(el('resume'),'hidden',data.state!=='matched');
  if(data.state==='matched'&&(location.hash!=='#return'||state==='finished'||state==='queued'||state==='invited'||state==='idle'))location.replace('/online/battle.html#hm-arena');
+ if(data.state==='queued' && state!=='queued') queueSince=Date.now();
  state=data.state;
+ if(state!=='queued')queueSince=0;
+ showElapsed();
  set(login,'hidden',true);
  currentMatch=data.view?.matchId;
  set(again,'hidden',!data.rematchAvailable||!!data.rematch?.mine);
@@ -315,6 +327,15 @@ if(past)past.ontoggle=async()=>{
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
    row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason].filter(Boolean).join(' · ');
+   if(/^\d{12}$/.test(item.number)){
+    const copy=document.createElement('button');
+    copy.type='button';copy.textContent='Копировать номер';
+    copy.onclick=async()=>{
+     try{await navigator.clipboard.writeText(String(item.number));copy.textContent='Скопировано';}
+     catch{copy.textContent='Номер для копирования: '+item.number;copy.style.userSelect='text';}
+    };
+    row.append(' ',copy);
+   }
    out.append(row);
   }
  }catch{if(seq===historyRead)out.textContent='История временно недоступна.'}
