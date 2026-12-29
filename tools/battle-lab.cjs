@@ -28,18 +28,18 @@ function player({faction='human',gear=standard,l=level,spell,key}={}){
  if(key)assert.equal(inv.bag[key],1);
  return {card:{...assembleCard({faction,gear,level:l,spells:spell?[spell]:[]}),...inv},spell,key};
 }
-function duel(left,right,seed,first,{rules=standardRules,choose,wind}={}){
+function duel(left,right,seed,first,{rules=standardRules,choose,wind,limit=400,threshold,observe}={}){
  let s=rules.createBattle({left:left.card,right:right.card,seed,first,nowMs:0});
  let used=false,actions=0;
- while(!s.result&&actions<400){
+ while(!s.result&&actions<limit){
    const side=s.turn,p=side==='left'?left:right,f=s.fighters[side];
    const play=(fn,args)=>{
      const r=fn(s,{revision:s.revision,side,...args},s.revision+1);
-     if(r.ok){s=r.state;actions++;}
+     if(r.ok){if(observe)observe(r);s=r.state;actions++;}
      return r;
    };
    if(p.key&&f.bag[p.key]&&play(rules.useItem,{key:p.key}).ok){used=true;continue;}
-   if(!p.passive&&f.charge>=charge&&!f.qaUsed){
+   if(!p.passive&&f.charge>=(threshold?threshold(f):charge)&&!f.qaUsed){
      const cells=s.board.typ.flatMap((x,i)=>x===3&&!s.board.runes[i]?[i]:[]).slice(0,2);
      const target=f.faction==='elf'?(wind?wind(s.board):{cell:14,dir:1}):f.faction==='dwarf'?{cells}:{};
      if(play(rules.factionAbility,target).ok)continue;
@@ -95,7 +95,7 @@ function duration(values){
  values.sort((a,b)=>a-b);
  return {median:values[Math.ceil(values.length*.5)-1],p90:values[Math.ceil(values.length*.9)-1]};
 }
-module.exports={generate,duel,player};
+module.exports={generate,duel,player,spells};
 async function build(){
  const exec=require('node:util').promisify(require('node:child_process').execFile);
  const chunks=await Promise.all([1,9].map(async start=>JSON.parse((await exec(process.execPath,[__filename,'--chunk',String(start)])).stdout)));

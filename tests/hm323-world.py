@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     def client(i):
         name=['Северный волк','Лесная лучница'][i]
         hero=json.loads(subprocess.check_output(['node','-e',"""const d=require(process.argv[1]).createHero({name:process.argv[2],gender:'f',faction:'elf'});
-        Object.assign(d,{xp:300,wins:25,seenVersion:'3.3.8',tutorial:{done:true}});console.log(JSON.stringify(d))""",str(dist/'core/server/accounts/hm-hero-model.cjs'),name]))
+        Object.assign(d,{xp:300,wins:25,seenVersion:'3.3.9',tutorial:{done:true}});console.log(JSON.stringify(d))""",str(dist/'core/server/accounts/hm-hero-model.cjs'),name]))
         account={'account':str(i),'save':{'revision':10,'profile':hero}}
         def mock(route):
             req=route.request
