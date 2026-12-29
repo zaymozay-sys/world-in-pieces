@@ -44,7 +44,7 @@ main h1{background:linear-gradient(transparent 30%,#170e07ed),url('/online/hall/
 .cup{width:30px;height:34px;flex:none;display:grid;place-items:center;background:url('/online/hall/cup.svg') center/contain no-repeat}
 .silver{filter:grayscale(1)}.bronze{filter:sepia(.4) brightness(.78) hue-rotate(-17deg)}
 @media(max-width:560px){main{margin:0 auto;padding:14px;min-height:100dvh}main h1{padding-top:55px}#leaders li{gap:5px;font-size:14px}.crest{width:34px}}
-main:has(#overview:not([hidden]) .fighter) #hero-summary{display:none}
+
 #arena-vibrate{width:auto;vertical-align:middle;margin-right:6px}
 .records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
 .records span{border-inline-start:1px solid #785334;text-align:center;font-size:13px}
@@ -55,12 +55,133 @@ main:has(#overview:not([hidden]) .fighter) #hero-summary{display:none}
 #queue{border-radius:5px;box-shadow:inset 0 0 0 2px #a06a34;min-height:50px}
 #hall summary{padding:9px 0}
 #signout{font-size:14px}
+@font-face{font-family:AlegreyaSC;font-weight:700;font-display:swap;src:url('/fonts/alegreya-sc-cyrillic-700-normal.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:AlegreyaSC;font-weight:700;font-display:swap;src:url('/fonts/alegreya-sc-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
+:root{color-scheme:dark;--display:AlegreyaSC,Georgia,serif;--gold:#ffda90;--line:#92683e;--ink:#19130f;--frame:clamp(10px,2.2vmin,19px);--pad:clamp(8px,2.8vw,18px)}
+*,::before,::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+ margin:0;min-height:100vh;min-height:100dvh;color:#f5e8ce;font:1rem/1.4 system-ui;overflow-wrap:anywhere;
+ background:linear-gradient(#150e0950,#100b08a8),#160f0a url('/online/hall/gallery.webp') center top/cover fixed;
+ padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))
+}
+main,#hm-break{
+ max-width:39rem;margin:clamp(0px,3vh,48px) auto;color:#f7e5bc;
+ background:linear-gradient(#19181299,#160e0bbb),#21150e url('/art/ui/win-leather.webp') 0 0/256px;
+ border:var(--frame) solid #754721;border-image:url('/art/ui/win-frame.webp') 120 / calc(var(--frame)*1.714) stretch;
+ box-shadow:0 14px 44px #000c;padding:var(--pad)
+}
+#hm-break{text-align:center}
+#hm-break strong,h1,h3,.fighter strong{font:700 1.32rem/1.15 var(--display);color:var(--gold)}
+header{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+ margin:calc(0px - var(--pad)) calc(0px - var(--pad)) 0;min-height:clamp(68px,12vh,115px);padding:10px max(8px,var(--pad));
+ background:linear-gradient(90deg,#150f09ea,transparent 80%),linear-gradient(transparent,#130d0790),url('/online/hall/gallery.webp') center 53%/cover;
+ border-bottom:1px solid var(--line);text-shadow:0 1px 5px #000
+}
+h1{font-size:2rem;margin:0}
+.close{width:44px;height:44px;background:url('/art/ui/btn-close.webp') center/contain no-repeat;border-radius:50%}
+#quality{display:block;font-size:.8125rem;color:#f6dfb6;font-variant-numeric:tabular-nums}
+p{margin:.6em 0}
+a{color:var(--gold)}
+button,input,select,#resume,#return-game{
+ width:100%;min-width:0;max-width:100%;min-height:44px;font:inherit;padding:9px 10px;margin:4px 0;
+ border-radius:7px;scroll-margin-block:12px
+}
+input,select{background:#17120e;color:#fff2ce;border:1px solid #987648;font-size:max(1rem,16px)}
+input[readonly],#friend-code,#film-number,#code{font-family:ui-monospace,monospace}
+input[type=checkbox]{width:21px;height:21px;min-height:0;margin:0 6px 0 0;vertical-align:middle;accent-color:#efbd69}
+label{display:block;margin:6px 0}
+label:has(input[type=checkbox]){padding-block:9px;cursor:pointer}
+button,#resume,#return-game{
+ display:block;cursor:pointer;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;text-align:center;text-decoration:none;
+ font:700 1.05rem/1.2 var(--display);border:1px solid transparent;padding-inline:24px;
+ background:linear-gradient(#3e3022,#1e160f);border-image:url('/art/ui/btn-dark.webp') 30 70 fill / 12px 24px stretch;color:#ffe7af;
+ text-shadow:0 1px 1px black
+}
+:is(#send,#queue,#ready,#resume,#rematch,#accept,#gift,#publish),form:not(#login) button[type=submit],#hall-list button{
+ background:linear-gradient(#ffe3a2,#c69752);border-image:url('/art/ui/btn-gold.webp') 30 72 fill / 12px 25px stretch;
+ color:#281804;text-shadow:0 1px #ffecca;filter:saturate(.75)
+}
+#queue{min-height:50px;font-size:1.16rem}
+#signout,#reset,#leave,#friend-refresh,#reload-hall{
+ color:#edd1a2;border:1px solid #835d39;background:#17100c70;text-shadow:none;font:600 .9375rem system-ui
+}
+button:disabled{opacity:.58;cursor:default}
+:focus-visible{outline:2px solid #ffe296;outline-offset:2px}
+@media(hover:hover){:is(button:enabled,a,summary):hover{filter:brightness(1.14)}}
+:is(button:enabled,a):active{transform:translateY(1px)}
+#status,#offer-label{color:#ffdb92;font-weight:600}
+#status{padding:6px 0;border-top:1px solid #92683e77}
+#status:empty,#friend-note:empty,#film-note:empty,#gift-info:empty{display:none}
+#offer-label{display:block;margin:6px 0}
+#ready-panel,#linkbox,#login{padding:10px 0}
+#code{letter-spacing:.12em}
+#hero-summary{color:#fff0ba}
+#consent-version,.rules,#leaders p,#friends p,#hall p{color:#e9d7b7;font-size:.91rem}
+.rules{margin:8px 0}
+#overview{font-size:.92rem;color:#ead6ad}
+
+.fighter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fighter strong{display:block}
+.fighter progress{display:block;width:100%;height:12px;accent-color:#dfaa43}
+.crest{display:block;flex:none;width:clamp(32px,10vw,44px);aspect-ratio:1;background:url('/online/hall/shields.webp') 0 0/500% 200% no-repeat}
+.fighter .crest{width:clamp(56px,17vw,86px)}
+.records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0}
+.records span{text-align:center;font-size:.84rem}
+.records span+span{border-inline-start:1px solid var(--line)}
+.records b{font:700 1.2rem Georgia,serif;display:block;color:var(--gold)}
+.promotion{background:linear-gradient(90deg,#6d351a,#371b10);text-align:center;padding:10px;border:1px solid #d59944;color:#ffe7a7;font:bold 1.1rem var(--display);margin-top:8px}
+@media(prefers-reduced-motion:no-preference){.promotion{animation:honor 1s ease-out}@keyframes honor{from{box-shadow:inset 0 0 38px #ffc352}}}
+details{min-width:0}
+:is(#leaders,#hall,#friends,#chronicle,#past){
+ background:linear-gradient(160deg,#22333bd9,#171310 55%);border:1px solid var(--line);border-radius:8px;
+ padding:0 clamp(7px,2vw,12px);margin:8px 0;box-shadow:inset 0 0 0 2px #32251a
+}
+:is(#leaders,#hall,#friends,#chronicle,#past)[open]{padding-bottom:9px}
+summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 0;min-height:46px;font:700 1.1rem/1.24 var(--display);color:var(--gold);touch-action:manipulation}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'';flex:none;width:9px;height:9px;margin:0 5px 4px auto;transform:rotate(45deg);border-right:2px solid currentColor;border-bottom:2px solid currentColor}
+details[open]>summary::after{transform:rotate(225deg);margin-block:4px 0}
+details[open]>summary{border-bottom:1px solid #a9804777}
+details details>summary{color:#f5dcad;font:600 .96rem system-ui}
+#leaders ol{list-style:none;padding:0}
+#leaders li{display:flex;gap:7px;align-items:center;border-top:1px solid #77563380;padding:8px 0;font-size:.94rem}
+#leaders li span{min-width:0}
+#leaders li b{display:block;color:#ffe4ae}
+#leaders li.me{background:#e2b45c18}
+.cup{width:30px;height:34px;flex:none;display:grid;place-items:center;background:url('/online/hall/cup.svg') center/contain no-repeat}
+.silver{filter:grayscale(1)}.bronze{filter:sepia(.4) brightness(.78) hue-rotate(-17deg)}
+#friends code{user-select:all;color:var(--gold)}
+#contacts section,#results p,#hall-list article{border-top:1px solid var(--line);padding:9px 0}
+#contacts strong{color:var(--gold)}
+#contacts button,#results button{margin-top:8px}
+#film-note,#friend-note{color:#ffe4af;margin:6px 0}
+#film-host .hm-film{margin-block:8px;padding:clamp(5px,1.5vw,12px)}
+#film-host .hm-film .tiles{width:min(100%,340px);grid-template-columns:repeat(6,minmax(0,1fr))}
+#film-host .hm-film .tiles span{min-width:0;overflow-wrap:normal;font-size:clamp(12px,4vw,18px)}
+#film-host .hm-film :is(select,button){border-image:none;filter:none;text-shadow:none;font:600 .9375rem system-ui}
+#film-host .hm-film select{font-size:1rem}
+#film-host .hm-film input{background:none;min-height:44px}
+#film-host .hm-film .controls{gap:5px}
+#film-host .hm-film .controls :is(button,select){padding-inline:4px}
+@media(max-width:620px),(max-height:480px){
+ main,#hm-break{margin-block:0}
+ #hm-break{margin-bottom:6px}
+ body{background-attachment:scroll}
+}
+@media(max-height:480px){
+ header{min-height:54px;padding-block:4px}
+ h1{font-size:1.45rem}
+ .fighter{padding:5px 0}
+}
+
 </style></head>
 <body>
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">
  <strong>Арена обновляется</strong>
  <p>Новые поединки временно закрыты. Текущий бой можно завершить. Когда обновление закончится, кнопки снова станут доступны.</p>
-</aside><main><h1>Арена</h1><small id="quality" role="status"></small><div id="overview" hidden></div><p>Автоподбор — рейтинговый. Записи и трансляции с задержкой 60 секунд доступны другим игрокам. Вызовы, приглашения и реванши — свободные.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
+</aside><main><header><div><h1>Арена</h1><small id="quality" role="status"></small></div><a href="/online/" class="close" aria-label="Вернуться на карту"></a></header><div id="overview" hidden></div><p>Автоподбор — рейтинговый. Записи и трансляции с задержкой 60 секунд доступны другим игрокам. Вызовы, приглашения и реванши — свободные.</p><p id="status" role="status" aria-live="polite">Подключение…</p>
 <form id="login" hidden>
 <label>Электронная почта<input type="email" autocomplete="email" required maxlength="254" id="email"></label>
 <label id="pin" hidden>Код из письма<input inputmode="numeric" autocomplete="one-time-code" id="code" maxlength="12"></label>

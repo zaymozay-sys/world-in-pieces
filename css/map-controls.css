@@ -1,0 +1,67 @@
+/* Shared brass fittings. Keep the location paintings and the original seals. */
+:root{--hm-hit:44px;--hm-gap:6px;--hm-rule:linear-gradient(90deg,transparent,#c08943 25%,#ffe1a3,#c08943 75%,transparent)}
+body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head){
+ background-image:var(--hm-rule),linear-gradient(110deg,#25170bd9,#423020aa,#20150edd);
+ background-size:100% 1px,100% 100%;background-repeat:no-repeat;background-position:bottom;
+}
+body .modal:not(.icard-modal)>header.window-head .window-head-right{flex-wrap:nowrap;gap:4px}
+body .modal:not(.icard-modal)>header.window-head .wiki-context-help{
+ border:1px solid #be9054;border-radius:50%;background:radial-gradient(circle at 45% 30%,#59422c,#251b14 70%);
+ color:#ffe1a3;font:700 22px var(--ui-display);box-shadow:inset 0 0 0 3px #291b12,inset 0 0 0 4px #886237
+}
+body .modal :is(.tabs,.inv-tabs){scroll-padding-inline:8px;overscroll-behavior-inline:contain;scrollbar-color:#b4894d #221a12;scrollbar-width:thin}
+body .modal .tabs button.on{box-shadow:inset 0 -3px #945817,inset 0 0 0 1px #f5ce82}
+body .modal .tabs button:focus-visible,body #map-menu button:focus-visible,body .modal .screen-body :is(button,select,input):focus-visible{outline:2px solid #ffde88;outline-offset:-3px}
+body .modal :is(.card-act,.arena-act,.mc-act,.tryon-act,.inventory-actions) {gap:var(--hm-gap);max-width:100%;flex-wrap:wrap}
+body .modal :is(.card-act,.arena-act,.mc-act,.tryon-act,.inventory-actions)>button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.18}
+body :is(#hm-account-dialog,#world-profile){
+ box-sizing:border-box;max-height:calc(100dvh - 18px)!important;overflow:auto;overscroll-behavior:contain;
+ border:12px solid #754721!important;border-image:url('../art/ui/win-frame.webp') 120 / 19px stretch!important;
+ background:#21150e url('../art/ui/win-leather.webp') center/256px!important;color:#ffe4b4!important;overflow-wrap:anywhere
+}
+body :is(#hm-account-dialog,#world-profile) :is(h2,h3){font:700 22px/1.15 var(--ui-display);text-align:center;color:#ffe1a0}
+body :is(#hm-account-dialog,#world-profile) button{min-height:var(--hm-hit);max-width:100%;white-space:normal}
+body #map-menu :is(.mm-panel-title,.mm-head){font-family:var(--ui-display);font-weight:700}
+body #map-menu .mm-head[aria-expanded=true]{background:linear-gradient(100deg,#664422,#322318);color:#ffe7a8;box-shadow:inset 3px 0 var(--g,#f8c679)}
+body #map-menu .mm-panel-title{background:var(--hm-rule) bottom/100% 1px no-repeat;padding-bottom:5px}
+body .modal.home-modal .inv-tabs button{white-space:nowrap;flex-shrink:0}
+@media(max-width:700px),(pointer:coarse){
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head){
+ grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);column-gap:2px;padding:3px 5px
+ }
+ body .modal:not(.icard-modal)>header.window-head:has(.wallet-head) h2{font-size:clamp(14px,4vw,19px);overflow-wrap:anywhere;line-height:1.08}
+ body .modal:not(.icard-modal)>header.window-head .window-head-right {justify-self:end;width:max-content}
+ body .modal :is(.card-act,.arena-act,.mc-act,.tryon-act,.inventory-actions)>button,
+ body .modal .inv-tabs button,body #map-menu .mm-side button,body .battlelog-card button{min-height:var(--hm-hit)}
+ body .modal :is(select,input:not([type=checkbox],[type=radio],[type=range]),textarea),body #hm-account-dialog input{font-size:16px;box-sizing:border-box;max-width:100%}
+ body .modal .screen-body{scroll-padding-block:10px}
+ body .modal .tabs.forge-stations{align-items:stretch;gap:4px}
+ body .modal .tabs.forge-stations button{height:auto;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:560px){
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head) .window-head-left{grid-column:1/-1;grid-row:2;justify-content:center}
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head){grid-template-columns:1fr minmax(0,1.8fr) 1fr}
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wiki-context-help){grid-template-columns:92px minmax(0,1fr) 92px}
+ body .modal:not(.icard-modal)>header.window-head .wallet-head{padding:1px 5px}
+}
+
+/* Compass rose, inlaid in the space opposite the two round seals. */
+@media(max-width:560px){
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wiki-context-help)::before{
+  content:"";display:block;grid-area:1/1;justify-self:center;position:static;transform:none;pointer-events:none;
+  width:70px;height:40px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 44'%3E%3Cg stroke='%23b88643' fill='none'%3E%3Cpath d='M2 22H82M10 18l9 4-9 4M74 18l-9 4 9 4'/%3E%3Ccircle cx='42' cy='22' r='15'/%3E%3Ccircle cx='42' cy='22' r='12'/%3E%3Cpath d='M32 12l20 20m0-20L32 32'/%3E%3Cpath fill='%23582d19' d='M42 1l4 17 17 4-17 4-4 17-4-17-17-4 17-4Z'/%3E%3Cpath fill='%23f7d689' stroke='none' d='M42 2v20l-4-4ZM62 22H42l4-4ZM42 42V22l4 4ZM22 22h20l-4 4Z'/%3E%3Ccircle fill='%2385c7ba' cx='42' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E")
+ }
+ body .home-modal>.inventory-actions{justify-content:center}
+ body .home-modal>.inventory-actions button{flex:1 1 auto}
+ body .home-modal>header .wallet{justify-self:center}
+}
+@media(max-height:415px) and (min-width:490px){
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)){
+  grid-template-columns:1fr minmax(0,1fr) 1fr
+ }
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)) .window-head-left{grid-row:1;grid-column:1;justify-content:start}
+}
+body .modal .tabs:not(.sub):not(.forge-stations){scroll-snap-type:x proximity}
+body .modal .tabs:not(.sub)>button{scroll-snap-align:center}
+body .battlelog-card :is(button,select),body #map-card .mc-act button{min-height:44px;touch-action:manipulation}
+body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2a6;outline-offset:-3px}

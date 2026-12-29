@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Искусство управления: компактные окна и вкладки.": "Art of control: compact windows and tabs.",
+  "Единое оформление Арены и меню карты.": "Unified Arena and map menu design.",
   "Цель: четыре в ряд": "Goal: four in a row",
   "Ферзь": "Queen",
   "Ладья": "Rook",

@@ -1687,6 +1687,13 @@ const Inventory = (() => {
     const head=root.querySelector('.home-modal > header'), valor=head?.querySelector('.valor-link');
     if(valor){const actions=document.createElement('div');actions.className='inventory-actions';actions.append(valor);head.after(actions);}
     stashSearch(stash); bestBtn(); presetPanel();
+    // Rebuilding the inventory resets the horizontal scroll of both tab strips.
+    for (const strip of root.querySelectorAll('.inv-tabs,.bag-tabs')) {
+      const active = strip.querySelector('button.on');
+      if (!active || strip.scrollWidth <= strip.clientWidth) continue;
+      const r = active.getBoundingClientRect(), box = strip.getBoundingClientRect();
+      strip.scrollLeft += r.left - box.left - (box.width - r.width) / 2;
+    }
   }
   function presetPanel() {
     if (!armory || !canEditGear()) return;
