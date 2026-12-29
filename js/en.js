@@ -1,6 +1,22 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Работа кузнеца": "Forge fee",
+  "Недостающие материалы нельзя купить сейчас.": "Missing materials cannot be purchased now.",
+  "Докупить материалы": "Buy missing materials",
+  "Всего за улучшение": "Upgrade total",
+  "Вещи следующего цвета сейчас нет в Лавке.": "Next colour is not currently sold in the shop.",
+  "Новая вещь в Лавке": "New item in shop",
+  "Продажа недоступна. Выручка не учтена.": "Cannot sell now. Sale proceeds excluded.",
+  "Выручка за старую вещь": "Sale proceeds",
+  "Замена после продажи": "Replacement after sale",
+  "Затраты одинаковы": "Same cost",
+  "Выгоднее улучшить на": "Upgrade saves",
+  "Выгоднее заменить на": "Replacement saves",
+  "Улучшить или заменить?": "Upgrade or replace?",
+  "Сравниваются расходы в монетах. Новая вещь без доработок. Покупка и продажа выполняются отдельно.": "Coin costs only. New gear has no enhancements. Buy and sell separately.",
+  "Справедливая цена. В Кузнице можно сравнить улучшение и замену.": "Fair price. Compare upgrades and replacements at the forge.",
+  "Смета учитывает запасы материалов и возможность продажи вещи.": "Estimates include stock and eligibility for resale.",
   "Экономика мира. Альбом показывает, сколько боёв нужно для покупки.": "World economy. See how many battles a purchase might take.",
   "Сравните расходы на ремонт и свитки спешки.": "Compare repairs and haste scroll costs.",
   "Нет накоплений": "No savings",

@@ -1000,6 +1000,27 @@ const Screens = (() => {
     if (copy.defense) copy.defense = Math.max(1,Math.round(copy.defense * Tiers.ARMOR_UNIT[tier-1]));
     return fmtBonus(copy);
   }
+  function forgeComparison(entry,plan) {
+    const c=WorldEconomy.compare(entry,plan,Profile.level(),Profile.data.faction,
+      (k,t)=>Profile.res(k,t),Profile.saleQuote([entry.uid])?.total??null,RES_BUY_MARKUP);
+    if(!c)return '';
+    const row=(label,v)=>`<div><span>${label}</span><b>${money(v)}</b></div>`;
+    const lines=[row(_t("Работа кузнеца"),c.fee)];
+    if(c.upgrade===null)lines.push(_t("Недостающие материалы нельзя купить сейчас."));
+    else lines.push(row(_t("Докупить материалы"),c.missing),row(_t("Всего за улучшение"),c.upgrade));
+    if(c.price===null)lines.push(_t("Вещи следующего цвета сейчас нет в Лавке."));
+    else {
+      lines.push(row(_t("Новая вещь в Лавке"),c.price));
+      if(c.sale===null)lines.push(_t("Продажа недоступна. Выручка не учтена."));
+      else lines.push(row(_t("Выручка за старую вещь"),c.sale),row(_t("Замена после продажи"),c.replace));
+      if(c.upgrade!==null){
+        const d=c.replace-c.upgrade;
+        lines.push(d===0?_t("Затраты одинаковы"):row(d>0?_t("Выгоднее улучшить на"):_t("Выгоднее заменить на"),Math.abs(d)));
+      }
+    }
+    return `<details class="forge-comparison"><summary>${_t("Улучшить или заменить?")}</summary>
+      ${lines.join('')}<small>${_t("Сравниваются расходы в монетах. Новая вещь без доработок. Покупка и продажа выполняются отдельно.")}</small></details>`;
+  }
   function savingsPlan(need) {
     const level=Profile.level();
     const p=WorldEconomy.forecast(level,Profile.data.faction||'dwarf',Profile.gear(),need);
@@ -1535,6 +1556,7 @@ const Screens = (() => {
             const worn = Profile.equippedUid(it.uid), locked = worn && !canEditGear();
             detail = _t("{0}<div class=\"arrow-down\">повышение до {1}</div>{2}\n              <h3>Стоимость (ресурсы того же цвета, что у вещи)</h3>{3}{4}\n              {5}\n              <div class=\"reset\"><button type=\"button\" data-do-upgrade=\"1\" {6}>Улучшить</button></div>", [itemCard(it, _t("Сейчас")), itemChip(next.tier), itemCard(next, Hero.pointsOn() ? _t("В очках снаряжения: {0} → {1}", [it.cost, next.cost]) : '') + forgeStatDelta(it, next), costHtml(cost, Forge.hasPlan(uref) ? planKey(uref) : null), lvlWarn, locked ? _t("<p class=\"hint warn\">Надетую вещь можно улучшать до первого хода боя или после его окончания.</p>") : '', canPay(cost) && !locked ? '' : 'disabled']);
             if (Profile.item(it.uid).fit) detail += `<p class="hint">${_t("Перековка вещи сохранится после улучшения.")}</p>`;
+            detail += forgeComparison(uref.entry,cost);
             detail += `<div class="reset">${tryBtn('upgrade', it.uid)}</div>`;
           }
         }

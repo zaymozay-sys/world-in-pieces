@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),G=require('../js/items'),E=require('../js/world-economy'),B=require('../js/bestiary');
+const entry={id:'guard-head',tier:1},plan={ok:true,coins:20,res:[{kind:'hide',tier:1,n:2},{kind:'hide',tier:1,n:1}]};
+const run=(l,n,s)=>E.compare(entry,plan,l,'human',()=>n,s,3);
+const c=run(11,1,25);
+assert.equal(c.missing,2*Math.round(B.resPrice('hide',1)*3*.9));
+assert.equal(c.upgrade,c.missing+20);
+assert.equal(c.replace,Math.round(G.item({...entry,tier:2}).price*.9)-25);
+assert.equal(run(11,3,null).replace,c.price);
+assert.equal(run(11,3,null).upgrade,20);
+assert.equal(run(1,1,null).replace,null);
+assert.equal(E.compare({id:'moon-head',tier:8},plan,100,'human',()=>0,null,3).price,null);
+assert.equal(E.compare({...entry,tier:10},plan,100,'human',()=>0,null,3),null);
+assert.equal(E.compare(entry,{...plan,res:[{kind:'hide',tier:5,n:1}]},1,'human',()=>0,null,3).upgrade,null);
+console.log('Forge estimates OK');

@@ -105,3 +105,8 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
 .savings-plan ul {list-style:none;margin:8px 0;padding:0}
 .savings-plan li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding:6px 0;border-bottom:1px solid #76582f70}
 .savings-plan strong {color:#ffda86}
+
+.forge-comparison {margin:8px 0;padding:0 10px 6px;border:1px solid #98733e;border-radius:8px;background:#21190f;color:#efdbb2;line-height:1.45;overflow-wrap:anywhere}
+.forge-comparison summary {padding:12px 0;cursor:pointer;color:#ffda86}
+.forge-comparison>div {padding:5px 0;border-bottom:1px solid #795833;display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between}
+.forge-comparison small {display:block;margin-top:8px}

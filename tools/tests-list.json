@@ -118,6 +118,7 @@
   "tests/pet-magic-balance.test.js",
   "tests/gear-path.test.js",
   "tests/world-economy.test.js",
+  "tests/fair-price.test.js",
   "tests/measure.test.js",
   "tests/equipment-magic-parity.test.js"
 ]
