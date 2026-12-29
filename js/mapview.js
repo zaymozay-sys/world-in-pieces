@@ -2688,7 +2688,7 @@ const MapView = (() => {
         if (!building) return toast(_t("Арена находится на материке."));
         return focusQuestGiver('arena');
       }
-      if (b.dataset.mdo === 'gear-tab') { closeMenu(); return Inventory.open('left',{section:'gear'}); }
+      if (b.dataset.mdo === 'gear-tab') { closeMenu(); return Inventory.open('left',{field:true,armory:Inventory.fieldAllowed(),section:'gear'}); }
       if (b.dataset.mdo === 'achievements') { closeMenu(); return Screens.openValor(); }
       if (b.dataset.mdo === 'reset-ui') {
         if (window.hmCanLeave && !window.hmCanLeave()) return toast(_t("Дождитесь сохранения героя."));

@@ -1,6 +1,14 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "<p class=\"hint\">Снаряжение можно менять дома или через «Персонаж → Экипировка» на карте.</p>": "<p class=\"hint\">On the map, open Character → Equipment to change gear.</p>",
+  "<p class=\"hint\">Это сумка: эликсиры, расходники, боеприпасы и ресурсы. Для смены снаряжения откройте «Персонаж → Экипировка» на карте.</p>": "<p class=\"hint\">On the map, open Character → Equipment to change gear.</p>",
+  "Ячейка «{0}» пуста. На карте откройте «Персонаж → Экипировка».": "Slot “{0}” is empty. On the map, open Character → Equipment to change gear.",
+  "Походная оружейная": "Field armory",
+  "Походная оружейная: меняйте экипировку с карты.": "Field armory: change equipment from the map.",
+  "Купленную вещь можно сразу надеть.": "Equip new purchases immediately.",
+  "Купить и надеть": "Buy and equip",
+  "Оставить в ранце": "Keep in bag",
   "Искусство управления: компактные окна и вкладки.": "Art of control: compact windows and tabs.",
   "Единое оформление Арены и меню карты.": "Unified Arena and map menu design.",
   "Цель: четыре в ряд": "Goal: four in a row",

@@ -257,7 +257,11 @@ const Screens = (() => {
     wikiReturnScreen = null;
     try { if (typeof MapView !== 'undefined' && MapView.refreshMonsters) MapView.refreshMonsters(); } catch (e) { /* вне карты */ }   // 2.4.5: подсветка источников для закладок рецептов
   }
-  const onKey = (e) => { if (e.key === 'Escape' && !mustChoose()) close(); };
+  const onKey = (e) => {
+    if (e.key !== 'Escape' || mustChoose()) return;
+    const preview = root?.querySelector('.tryon-back');
+    if (preview) preview.remove(); else close();
+  };
   let wikiReturnScreen = null;
   const wikiHelpTopics = { shop: 'gear', forge: 'forge', best: 'bestiary', kennel: 'pets', alchemist: 'elixirs', village: 'village', arena: 'arena', library: 'runes', jeweler: 'gems', lighthouse: 'lighthouse', market: 'resources' };
   function openWikiHelp(from) {
@@ -622,6 +626,13 @@ const Screens = (() => {
       }
       close(); MapView.focusResource(kind,tier); return;
     }
+    if (b.dataset.wearUid) {
+      if (!root?.contains(b)) return;
+      const err = Inventory.equipUid(b.dataset.wearUid);
+      if (err) { b.textContent = err; b.disabled = true; return; }
+      st[cur].msg = _t("Надето");
+      return changed();
+    }
     if (b.dataset.tryon && cur) return openTryOn(b.dataset.tryon);
     if (b.dataset.tipShow) { if (Profile.data.tips) delete Profile.data.tips[b.dataset.tipShow]; Profile.save(); return render(); }
     if (b.dataset.tip) { Profile.data.tips = Profile.data.tips || {}; Profile.data.tips[b.dataset.tip] = true; Profile.save(); return render(); }
@@ -824,7 +835,7 @@ const Screens = (() => {
       const collection = it.set ? `<span class="shop-set-progress">${_t("В комплекте надето {0}/{1}", [worn[it.set] || 0, Gear.setMaxPieces(it.set)])}</span>` : '';
       const possession = have ? `<span class="shop-owned">${_t("Уже есть: {0}", [have.count])}${have.worn ? ' · ' + _t("Надето") : ''}</span>` : '';
       const foot = `<span class="shop-meta">${possession}${collection}</span><span class="shop-comparison">${comparison}</span><span class="shop-price"><small>${_t("Цена")}</small>${money(price)}</span>${afford ? '' : '<span class="shop-unavailable">' + _t("Не хватает монет") + '</span>'}`;
-      const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Сравнить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>`;
+      const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Примерить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>${quickButton(entry, afford)}`;
       return itemCard(it, foot, act, 'shop-product');
     };
     const key = JSON.stringify([s.set,s.kind,s.sort,tier]);
@@ -851,6 +862,40 @@ const Screens = (() => {
     }
     return it.type;
   }
+  let lastPurchase = '', repeatAfter = 0;
+  function wearable(entry) {
+    if (!Inventory.fieldAllowed()) return false;
+    const gear = Profile.gear(), slot = tryOnSlot(gear, Gear.item(entry));
+    return Gear.canEquip(gear, entry, slot, Profile.data.faction, Profile.level()).ok &&
+      Gear.totalCost(Gear.equip(gear, entry, slot)) <= Profile.budget();
+  }
+  function quickButton(entry, afford) {
+    return `<button type="button" class="field-buy" data-buy-wear="${entry.id}:${entry.tier}" ${afford && wearable({...entry,uid:'tryon-probe'}) ? '' : 'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="#dba749" stroke="#704115" d="M7 2l-6 4 3 5 2-1 1 10 5 2 5-2 1-10 2 1 3-5-6-4q-5 7-10 0Z"/><path fill="none" stroke="#fff2ae" d="M7 8l5 4 5-4m-5 4v7"/></svg> ${_t("Купить и надеть")}</button>`;
+  }
+  function received(entries) {
+    changed();
+    const items = entries.filter(e => e && Profile.item(e.uid) && !Profile.equippedUid(e.uid));
+    if (!items.length || !root) return;
+    function show(i) {
+      const e = items[i];
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'primary';
+      action.textContent = _t("Надеть");
+      action.dataset.wearUid = e.uid;
+      action.disabled = !wearable(e);
+      root.querySelector('.tryon-back')?.remove();
+      root.querySelector('.modal').insertAdjacentHTML('beforeend', tryOnHtml(e,{receipt:true,action:action.outerHTML}));
+      if (items.length > 1) {
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.textContent = `${i+1} / ${items.length} →`;
+        next.onclick = ev => { ev.stopPropagation(); show((i+1)%items.length); };
+        root.querySelector('.tryon-act').append(next);
+      }
+    }
+    show(0);
+  }
   function tryOnHtml(entry, opts = {}) {
     const it = Gear.item(entry); if (!it) return '';
     const gear = Profile.gear(), lv = Profile.level();
@@ -876,14 +921,14 @@ const Screens = (() => {
     if (Hero.pointsOn() && used1 > budget) warn.push(_t("Не хватает очков снаряжения: нужно {0}, лимит {1}", [used1, budget]));
     const kind = Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender);
     return `<div class="tryon-back"><div class="tryon" role="dialog" aria-label="${_t("Примерка")}">
-      <h3>${_t("Примерка: {0}", [it.name])} ${itemChip(it.tier)}</h3>
+      <h3>${opts.receipt ? _t("Получено: {0}", [it.name]) : _t("Примерка: {0}", [it.name])} ${itemChip(it.tier)}</h3>
       <div class="tryon-body"><div class="tryon-fig figure-box">${Figures.figure(kind, next)}</div>
         <div class="tryon-stats"><table><caption>${_t("Изменения показаны первыми")}</caption><thead><tr><th></th><td>${_t("было")}</td><td></td><td>${_t("станет")}</td><td></td></tr></thead><tbody>${rows || `<tr><td colspan="5">${_t("Характеристики не изменятся")}</td></tr>`}</tbody></table>
         ${(setLines || lostSets) ? `<ul class="tryon-sets">${setLines}${lostSets}</ul>` : ''}</div></div>
       <p class="hint">${Hero.pointsOn() ? _t("Очки снаряжения: {0} → {1} из {2}", [used0, used1, budget]) : ''}${Gear.SLOT_NAMES[slot] ? (Hero.pointsOn() ? ' · ' : '') + _t("ячейка: {0}", [Gear.SLOT_NAMES[slot]]) : ''}</p>
       ${warn.length ? `<p class="hint warn">${warn.join(' · ')}</p>` : ''}
       ${opts.cost ? opts.cost : ''}
-      <div class="tryon-act"><button type="button" data-act="tryon-close">${_t("Назад")}</button>${opts.action || ''}</div>
+      <div class="tryon-act"><button type="button" data-act="tryon-close">${opts.receipt ? _t("Оставить в ранце") : _t("Назад")}</button>${opts.action || ''}</div>
     </div></div>`;
   }
   // Открыть примерку по описанию «вид:аргументы» (кнопки data-tryon в Лавке и Кузнице)
@@ -895,6 +940,7 @@ const Screens = (() => {
       entry = { id: a, tier: Number(b) };
       const it = Gear.item(entry), price = buyPrice(it.price), btn = mainBtn(`[data-buy-cat="${a}:${b}"]`);
       opts.action = `<button type="button" class="primary" data-buy-cat="${a}:${b}" ${btn && !btn.disabled ? '' : 'disabled'}>${_t("Купить за {0}", [money(price)])}</button>`;
+      opts.action += quickButton(entry, btn && !btn.disabled);
     } else if (kind === 'craft') {
       entry = { id: a, tier: st.forge.craftTier || 1 };
       const cost = craftPlan(a, entry.tier), btn = mainBtn(`[data-craft="${a}"]`);
@@ -1055,22 +1101,31 @@ const Screens = (() => {
         let n = 0; for (const [id, tier, q] of picks) for (let i = 0; i < q; i++) { Profile.addItem(Gear.makeEntry(id, tier)); n++; }
         s.basket = {};
         workshopSuccess = 'shop'; s.msg = _t("Куплено вещей: {0}", [n]);
-        return changed();
+        return received(Profile.data.items.slice(-n));
       }
       if (d.tab) { clearSale(s); s.tab = d.tab; s.msg = ''; return render(); }
       if (d.restier) { s.resTier = Number(d.restier); return render(); }
       if (d.catset) { s.set = d.catset; return render(); }
       if (d.catkind) { s.kind = d.catkind; return render(); }
       if (d.cattier) { s.tier = Number(d.cattier); return render(); }
-      if (d.buyCat) {                                 // 1.6.5: покупка из постоянного каталога (вещь создаётся в момент покупки)
-        const [id, tr] = d.buyCat.split(':'), tier = Number(tr), top = Hero.shopGearTier(Profile.level());
+      if (d.buyCat || d.buyWear) {
+        const [id, tr] = (d.buyCat || d.buyWear).split(':'), tier = Number(tr), top = Hero.shopGearTier(Profile.level());
         if (!Gear.itemsFor(Profile.data.faction).some((x) => x.id === id && x.rarity !== 'epic') || !(tier >= 1 && tier <= top)) return;
         const it = Gear.item({ id, tier });
+        const key = id + ':' + tier;
+        if (!root?.contains(b) || (key === lastPurchase && performance.now() < repeatAfter)) return;
+        if (d.buyWear && !wearable({id,tier,uid:'tryon-probe'})) return;
         if (!Profile.spend(buyPrice(it.price))) return;
-        Profile.addItem(Gear.makeEntry(id, tier));
-        workshopSuccess = 'shop'; s.msg = _t("Куплено: {0} ({1})", [it.name, Tiers.get(it.tier).name]);
-        { const lo = Profile.data.loadout || {}; if (it.type in lo && !lo[it.type]) s.msg += ' ' + _t("Слот пуст — наденьте покупку дома, в оружейной.") }   // 2.2.7: новичок не знал, что вещь надо ещё надеть
-        return changed();
+        lastPurchase = key;
+        repeatAfter = Infinity;
+        try {
+          const acquired = Gear.makeEntry(id, tier); Profile.addItem(acquired);
+          workshopSuccess = 'shop'; s.msg = _t("Куплено: {0} ({1})", [it.name, Tiers.get(it.tier).name]);
+          if (!d.buyWear) return received([acquired]);
+          const err = Inventory.equipUid(acquired.uid);
+          s.msg += ' · ' + (err || _t("Надето"));
+          return changed();
+        } finally { repeatAfter = performance.now() + 600; }
       }
       if (d.qty) {
         const store = d.qty === 'cons' ? s.consQty : s.resQty;
@@ -1476,7 +1531,7 @@ const Screens = (() => {
         Profile.save();
         workshopSuccess = 'forge'; s.msg = _t("Перекована: {0} — теперь можно надеть с {1}-го уровня", [Gear.item(e).name, Hero.itemLevel(Gear.item(e).wt)]);
         onGearChanged();
-        return changed();
+        return received([e]);
       }
       if (d.doRepair) {
         const e = Profile.item(s.sel); if (!e) return;
@@ -1502,7 +1557,7 @@ const Screens = (() => {
         Profile.save(); if (tc.coins > 0) Profile.noteMaster('craft', 1);
         workshopSuccess = 'forge'; s.msg = _t("Закалено: {0}", [Gear.item(e).name]);
         onGearChanged();
-        return changed();
+        return received([e]);
       }
       if (d.vchoice) {
         const [key, i, k] = d.vchoice.split('|'), ref = refOfKey(key); if (!ref) return;
@@ -1532,7 +1587,7 @@ const Screens = (() => {
           s.msg += _t(". Лимит очков превышен — вещь снята");
         }
         onGearChanged();
-        return changed();
+        return received([e]);
       }
       if (d.swapq) {
         const [kind, tier, dir, op] = d.swapq.split(':'), t = Number(tier), to = dir === 'up' ? t + 1 : t - 1;
@@ -1580,7 +1635,7 @@ const Screens = (() => {
         const e = Gear.makeEntry(d.craft, s.craftTier || 1);
         Profile.addItem(e); Profile.noteMaster('craft', 1);
         workshopSuccess = 'forge'; s.msg = _t("Создано: {0}", [Gear.item(e).name]);
-        return changed();
+        return received([e]);
       }
     },
   };
@@ -2590,8 +2645,9 @@ const Screens = (() => {
         return MapView.startTraining('pike', Math.max(1, Hero.tierFor(Profile.level())), { deep: true });
       }
       if (!b.dataset.chest || chestOpenedOf(k) || !chestHasKey(k)) return;
+      const start = Profile.data.items.length;
       s.msg = _t("Замок щёлкнул! ") + giveChest(k);
-      changed();
+      received(Profile.data.items.slice(start));
     },
   };
   // Награда за победу над Щукой (вызывается из боя, см. grantRewards в game.js).
@@ -3592,7 +3648,7 @@ const credits = {
         mkReturn(lot);
         Profile.save();
         s.msg = _t("Снято с продажи: {0}", [lot.name]);
-        return changed();
+        return received(lot.kind === 'item' ? [lot.entry] : []);
       }
     },
   };

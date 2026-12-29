@@ -226,6 +226,7 @@ const Profile = (() => {
     }
   }
 
+  const recentGear = new WeakMap();
   let data = fresh(), raw = null, gearUndo = null, loadFailed = false;
   const migrationNotes = [];
   try {
@@ -362,7 +363,12 @@ const Profile = (() => {
       return g;
     },
     equippedUid: (uid) => Gear.SLOTS.find((s) => data.loadout[s] === uid) || null,
-    addItem(entry) { data.items.push(entry); save(); },
+    recentItems() { return recentGear.get(data) || []; },
+    addItem(entry) {
+      data.items.push(entry);
+      recentGear.set(data, [entry.uid, ...this.recentItems().filter(u => u !== entry.uid)].slice(0,8));
+      save();
+    },
     isFavorite(uid) { return Array.isArray(data.favoriteItems) && data.favoriteItems.includes(uid); },
     toggleFavorite(uid) {
       if (!findItem(uid)) return false;
@@ -1232,7 +1238,7 @@ const ItemInfo = (() => {
 
     const inArmory = typeof Inventory !== 'undefined' && Inventory.inArmory;
     let act = '';
-    if (mine && inArmory) act = worn
+    if (mine && (inArmory || (!worn && Inventory.fieldAllowed() && Profile.item(uid)))) act = worn
       ? _t("<button type=\"button\" data-ic=\"unequip\" data-slot-name=\"{0}\" {1}>Снять в ячейку хранения</button>", [worn, locked ? 'disabled' : ''])
       : _t("<button type=\"button\" class=\"primary\" data-ic=\"equip\" {0}>Надеть{1}</button>", [lowLv || alien ? 'disabled' : '', cur ? _t(" вместо «{0}»", [cur.name]) : '']);
     const durNote = (mine && it.dur < it.maxDur) ? ` <span class="ic-cmp">${it.broken ? _t("Сломано") : _t("Прочность {0}/{1}", [it.dur, it.maxDur])}</span>` : '';   // 1.6.6
@@ -1374,12 +1380,12 @@ const Inventory = (() => {
   let resetArmed = false;
   // 1.3.0: armory — окно открыто в Вашем доме (оружейная: сундук с вещами, кладовая, смена снаряжения);
   // иначе это сумка в дороге: только эликсиры, расходники и боеприпасы, снаряжение посмотреть, но не сменить.
-  let armory = false;
+  let armory = false, field = false;
   let bagTab = 'elix';       // 1.5.7: подвкладки сумки: elix (эликсиры) | res (ресурсы)
   let invTab = 'hero';       // вкладки окна на телефоне: hero | gear | pack (на широком экране показано всё сразу)
 
   function open(which = 'left', opts = {}) {
-    armory = !!opts.armory;
+    armory = !!opts.armory; field = armory && !!opts.field;
     tab = which;
     sel = which === 'left' ? null : 'main'; invTab = opts.section === 'gear' ? 'gear' : 'hero';
     pick = null;
@@ -1628,7 +1634,7 @@ const Inventory = (() => {
       if (!it) return `<div class="stash-cell empty${over}" aria-hidden="true"></div>`;
       const low = !Hero.canWear(it.wt, lv.level);
       const alien = it.faction && it.faction !== Profile.data.faction;
-      return _t("<button type=\"button\" class=\"stash-cell btile{0} {1}\" data-stash=\"{2}\" style=\"--c:{3}\"\n          title=\"{4} · {5} · {6} · {7} оч.{8}{9} — нажмите, чтобы надеть\">\n        {10}{11}</button>", [over, low || alien ? 'nofit' : '', k, tierColor(it.tier), it.name, Tiers.get(it.tier).name, Gear.TYPE_NAMES[it.type], it.cost, low ? _t(" · с {0}-го уровня", [Hero.itemLevel(it.tier)]) : '', alien ? _t(" · чужая фракция") : '', itemIcon(it.type, '', it.id), low ? '<b class="lock">🔒</b>' : '']);
+      return _t("<button type=\"button\" class=\"stash-cell btile{0} {1}\" data-stash=\"{2}\" style=\"--c:{3}\"\n          title=\"{4} · {5} · {6} · {7} оч.{8}{9} — нажмите, чтобы надеть\">\n        {10}{11}</button>", [over + (Profile.recentItems().includes(uid) ? ' field-new' : ''), low || alien ? 'nofit' : '', k, tierColor(it.tier), it.name, Tiers.get(it.tier).name, Gear.TYPE_NAMES[it.type], it.cost, low ? _t(" · с {0}-го уровня", [Hero.itemLevel(it.tier)]) : '', alien ? _t(" · чужая фракция") : '', itemIcon(it.type, '', it.id), low ? '<b class="lock">🔒</b>' : '']);
     }).join('');
 
     const bag = Profile.data.backpack || {};
@@ -1674,9 +1680,9 @@ const Inventory = (() => {
     const paneRes = `<div class="bp-pane" data-p="res">${bagGrid(resCells)}${_t("<h3>Список ресурсов</h3>{0}", [res])}${armory && runes ? _t("<h3>Кладовая: руны</h3>{0}", [runes]) : ''}</div>`;
     const sets = Gear.setProgress(gear).map((p) => _t("\n      <div class=\"set\" style=\"--c:{0}\"><b>Набор «{1}» {2}/{3}</b>\n        {4}\n        {5}\n      </div>", [p.color, p.name, p.count, p.total, p.active.map((a) => _t("<div class=\"on\">{0} шт.: {1}</div>", [a.need, fmtBonus(a.bonus)])).join(''), p.next.slice(0, 1).map((a) => _t("<div class=\"off\">ещё до {0} шт.: {1}</div>", [a.need, fmtBonus(a.bonus)])).join('')])).join('') || _t("<p class=\"hint\">Наборов нет: собирайте предметы одного набора — они усиливают друг друга.</p>");
 
-    root.innerHTML = _t("\n      <div class=\"modal home-modal{0}\" role=\"dialog\" aria-label=\"Ранец и экипировка\" style=\"{1}\">\n        <header>\n          <h2>{2}</h2>\n          <span class=\"wallet-head\">{3}</span>\n          <button type=\"button\" class=\"valor-link\" data-act=\"valor\">Стена доблести</button>\n          <button type=\"button\" class=\"close\" data-act=\"close\">Закрыть</button>\n        </header>\n        {4}{5}\n        <div class=\"tabs inv-tabs\">{6}</div>\n        <div class=\"gear-toast toast-phone\">{7}</div>\n        <div class=\"home-layout\" data-itab=\"{8}\" data-arm=\"{9}\">\n          <section class=\"home-hero\">\n            {10}\n            {11}\n            <div class=\"budget\"><div class=\"budget-bar\"><i style=\"width:{12}%\" class=\"{13}\"></i></div>\n              <span>Очки снаряжения: <b>{14}</b> / {15} (растут с уровнем)</span></div>\n          </section>\n          <section class=\"home-stats\">\n            {16}\n            {17}\n            <h3>Наборы</h3>{18}\n          </section>\n          <section class=\"home-bag\">\n            <div class=\"gear-toast toast-desk\">{19}</div>\n            <div class=\"bag-gear\">\n            {20}\n {21}\n            </div>\n            <div class=\"bag-pack\" data-btab=\"{22}\">\n            {23}\n            {24}\n            {25}\n            <h3>Деньги</h3><div class=\"bag-row money-row\">{26}</div>\n            {27}\n          </div>\n          </section>\n        </div>\n      </div>", [armory && typeof Art !== 'undefined' && Art.hasScene('home') ? ' has-scene' : '', typeof Art !== 'undefined' ? artVar('scene', 'ui/bg-home') + artVar('hpanel', typeof Art !== 'undefined' && Art.has('ui/hero-panel-5') ? 'ui/hero-panel-5' : 'ui/hero-panel') + artVar('sframe', 'ui/slot-frame') + artVar('bagbg', 'ui/bg-bag') : '', armory ? _t("Ваш дом · Оружейная") : _t("Сумка"), MonsterArt.moneyHtml(Profile.data.coins), tabsBattle, '', [['hero', _t("Герой")], ...(armory ? [['gear', _t("Вещи")]] : []), ['pack', _t("Сумка")]].map(([k, l]) => `<button type="button" class="${(invTab === k || (!armory && invTab === 'gear' && k === 'pack')) ? 'on' : ''}" data-itab="${k}">${l}</button>`).join('') + `<button type="button" class="pet-tab" data-act="kennel">${_t("Питомец")}</button>`, toast, !armory && invTab === 'gear' ? 'pack' : invTab, armory ? 1 : 0, doll, !armory ? _t("<p class=\"hint\">Снаряжение меняется в оружейной вашего дома.</p>") : !editable ? _t("<p class=\"hint warn\">Менять снаряжение можно вне боя.</p>") : '', pct, used > budget ? 'over' : '', used, budget, heroLine(lv, stats), statsBlock(stats), sets, toast, detail, armory ? _t("<h3>Ячейки хранения · {0} / {1}</h3>\n            <p class=\"hint\">Нажмите на вещь — откроется её карточка с кнопкой «Надеть» или «Снять». Название вещи видно при наведении, цвет уровня — свечение вокруг.</p>\n            <div class=\"stash-grid\">{2}</div>\n            {3}\n            <div class=\"stash-buy\">{4}</div>", [stash.filter(Boolean).length, stashCap(), tiles, stash.length > stashCap() ? _t("<p class=\"hint warn\">Сундук переполнен: {0} на {1}. Докупите ячейки или продайте лишнее в Лавке.</p>", [_nn(stash.filter(Boolean).length, 'вещь', 'вещи', 'вещей'), _nn(stashCap(), 'ячейка', 'ячейки', 'ячеек')]) : '', (Profile.data.stashRows || 0) < STASH_MAX_ROWS
+    root.innerHTML = _t("\n      <div class=\"modal home-modal{0}\" role=\"dialog\" aria-label=\"Ранец и экипировка\" style=\"{1}\">\n        <header>\n          <h2>{2}</h2>\n          <span class=\"wallet-head\">{3}</span>\n          <button type=\"button\" class=\"valor-link\" data-act=\"valor\">Стена доблести</button>\n          <button type=\"button\" class=\"close\" data-act=\"close\">Закрыть</button>\n        </header>\n        {4}{5}\n        <div class=\"tabs inv-tabs\">{6}</div>\n        <div class=\"gear-toast toast-phone\">{7}</div>\n        <div class=\"home-layout\" data-itab=\"{8}\" data-arm=\"{9}\">\n          <section class=\"home-hero\">\n            {10}\n            {11}\n            <div class=\"budget\"><div class=\"budget-bar\"><i style=\"width:{12}%\" class=\"{13}\"></i></div>\n              <span>Очки снаряжения: <b>{14}</b> / {15} (растут с уровнем)</span></div>\n          </section>\n          <section class=\"home-stats\">\n            {16}\n            {17}\n            <h3>Наборы</h3>{18}\n          </section>\n          <section class=\"home-bag\">\n            <div class=\"gear-toast toast-desk\">{19}</div>\n            <div class=\"bag-gear\">\n            {20}\n {21}\n            </div>\n            <div class=\"bag-pack\" data-btab=\"{22}\">\n            {23}\n            {24}\n            {25}\n            <h3>Деньги</h3><div class=\"bag-row money-row\">{26}</div>\n            {27}\n          </div>\n          </section>\n        </div>\n      </div>", [armory && typeof Art !== 'undefined' && Art.hasScene('home') ? ' has-scene' : '', typeof Art !== 'undefined' ? artVar('scene', 'ui/bg-home') + artVar('hpanel', typeof Art !== 'undefined' && Art.has('ui/hero-panel-5') ? 'ui/hero-panel-5' : 'ui/hero-panel') + artVar('sframe', 'ui/slot-frame') + artVar('bagbg', 'ui/bg-bag') : '', field ? _t("Походная оружейная") : armory ? _t("Ваш дом · Оружейная") : _t("Сумка"), MonsterArt.moneyHtml(Profile.data.coins), tabsBattle, '', [['hero', _t("Герой")], ...(armory ? [['gear', _t("Вещи")]] : []), ['pack', _t("Сумка")]].map(([k, l]) => `<button type="button" class="${(invTab === k || (!armory && invTab === 'gear' && k === 'pack')) ? 'on' : ''}" data-itab="${k}">${l}</button>`).join('') + `<button type="button" class="pet-tab" data-act="kennel">${_t("Питомец")}</button>`, toast, !armory && invTab === 'gear' ? 'pack' : invTab, armory ? 1 : 0, doll, !armory ? _t("<p class=\"hint\">Снаряжение можно менять дома или через «Персонаж → Экипировка» на карте.</p>") : !editable ? _t("<p class=\"hint warn\">Менять снаряжение можно вне боя.</p>") : '', pct, used > budget ? 'over' : '', used, budget, heroLine(lv, stats), statsBlock(stats), sets, toast, detail, armory ? _t("<h3>Ячейки хранения · {0} / {1}</h3>\n            <p class=\"hint\">Нажмите на вещь — откроется её карточка с кнопкой «Надеть» или «Снять». Название вещи видно при наведении, цвет уровня — свечение вокруг.</p>\n            <div class=\"stash-grid\">{2}</div>\n            {3}\n            <div class=\"stash-buy\">{4}</div>", [stash.filter(Boolean).length, stashCap(), tiles, stash.length > stashCap() ? _t("<p class=\"hint warn\">Сундук переполнен: {0} на {1}. Докупите ячейки или продайте лишнее в Лавке.</p>", [_nn(stash.filter(Boolean).length, 'вещь', 'вещи', 'вещей'), _nn(stashCap(), 'ячейка', 'ячейки', 'ячеек')]) : '', (Profile.data.stashRows || 0) < STASH_MAX_ROWS
               ? _t("<button type=\"button\" data-act=\"buyrow\" {0}>Докупить ряд ячеек (+{1}) — {2}</button>", [Profile.data.coins >= rowPrice() ? '' : 'disabled', STASH_ROW, MonsterArt.moneyHtml(rowPrice())])
-              : _t("<span class=\"hint\">Куплены все ряды ячеек.</span>")]) : _t("<p class=\"hint\">Это сумка: эликсиры, расходники, боеприпасы и ресурсы. Вещи и руны хранятся в оружейной вашего дома — там же меняется снаряжение.</p>"), bagTab, bagTabsHtml, paneElix, paneRes, MonsterArt.moneyHtml(Profile.data.coins), armory ? `<div class="reset"><button type="button" data-act="reset">${resetArmed ? _t("Точно сбросить? Нажмите ещё раз") : _t("Сбросить весь прогресс")}</button></div>` : '']);
+              : _t("<span class=\"hint\">Куплены все ряды ячеек.</span>")]) : _t("<p class=\"hint\">Это сумка: эликсиры, расходники, боеприпасы и ресурсы. Для смены снаряжения откройте «Персонаж → Экипировка» на карте.</p>"), bagTab, bagTabsHtml, paneElix, paneRes, MonsterArt.moneyHtml(Profile.data.coins), armory ? `<div class="reset"><button type="button" data-act="reset">${resetArmed ? _t("Точно сбросить? Нажмите ещё раз") : _t("Сбросить весь прогресс")}</button></div>` : '']);
     const fc = Village.frameColor(Profile.data.cosmetics), dfr = root.querySelector('.doll-frame');   // 1.5.1: рамка из гардероба
     if (fc && dfr) dfr.style.boxShadow = `0 0 0 3px ${fc}, 0 0 14px 4px ${fc}`;
     if (!Hero.pointsOn()) {
@@ -1877,7 +1883,7 @@ const Inventory = (() => {
     if (t.dataset.slot && tab === 'left' && !armory) {   // 1.5.7: карточка героя вне дома — нажатие на надетую вещь открывает её карточку (только просмотр)
       const wuid = Profile.data.loadout[t.dataset.slot];
       if (wuid) return ItemInfo.open(wuid);
-      return say(_t("Ячейка «{0}» пуста — снаряжение меняется в оружейной вашего дома", [Gear.SLOT_NAMES[t.dataset.slot]]));
+      return say(_t("Ячейка «{0}» пуста. На карте откройте «Персонаж → Экипировка».", [Gear.SLOT_NAMES[t.dataset.slot]]));
     }
     if (t.dataset.slot) { sel = (tab === 'left' && sel === t.dataset.slot) ? null : t.dataset.slot; pick = null; toast = ''; resetArmed = false; return render(); }
     if (t.dataset.pick) { pick = pick === t.dataset.pick ? null : t.dataset.pick; toast = ''; return render(); }
@@ -1912,6 +1918,7 @@ const Inventory = (() => {
   }
 
   function equipItem(uid) {
+    if (!canEditGear()) return say(_t("Менять снаряжение можно вне боя."));
     if (!armory) return say(_t("Снаряжение меняется в оружейной вашего дома"));
     const load = Profile.data.loadout;
     if (load[sel] === uid) {                         // повторный клик снимает вещь
@@ -1936,8 +1943,13 @@ const Inventory = (() => {
   }
 
   // Для карточки предмета (ItemInfo): надеть вещь из ячейки хранения / снять в ячейку. Возвращает текст ошибки или null.
+  function fieldAllowed() {
+    return typeof canEditGear === 'function' && canEditGear() &&
+      (typeof inBattle === 'undefined' || !inBattle || (typeof over !== 'undefined' && over));
+  }
   function equipUid(u) {
-    if (!armory || !canEditGear()) return _t("Снаряжение меняется в оружейной вашего дома");
+    if (!Profile.item(u) || Profile.equippedUid(u)) return _t("Вещь не найдена в ячейках");
+    if (!(root && armory && !field ? canEditGear() : fieldAllowed())) return _t("Менять снаряжение можно вне боя.");
     const k = stashLayout().indexOf(u);
     if (k < 0) return _t("Вещь не найдена в ячейках");
     const err = fromStash(k);
@@ -1984,7 +1996,7 @@ const Inventory = (() => {
     if (toStash(slot)) { onGearChanged(); render(); }
   }
 
-  return { open, close, equipUid, unequipSlot, refresh: () => render(), get isOpen() { return !!root; }, get inArmory() { return !!root && armory; } };
+  return { open, close, fieldAllowed, equipUid, unequipSlot, refresh: () => render(), get isOpen() { return !!root; }, get inArmory() { return !!root && armory; } };
 })();
 
 
