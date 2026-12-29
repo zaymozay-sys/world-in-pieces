@@ -99,3 +99,9 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
 .path-next {font-size:14px;text-align:center;color:#e7c988;overflow-wrap:anywhere}
 .path-quote {grid-column:1/-1;min-width:0;border-block:1px solid #816436}
 .path-quote>div {margin:6px 0;overflow-wrap:anywhere}
+
+.savings-plan {padding:9px;background:#18120e;border-radius:8px;line-height:1.4}
+.savings-plan h4,.savings-plan p {margin:4px 0}
+.savings-plan ul {list-style:none;margin:8px 0;padding:0}
+.savings-plan li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding:6px 0;border-bottom:1px solid #76582f70}
+.savings-plan strong {color:#ffda86}

@@ -1000,6 +1000,19 @@ const Screens = (() => {
     if (copy.defense) copy.defense = Math.max(1,Math.round(copy.defense * Tiers.ARMOR_UNIT[tier-1]));
     return fmtBonus(copy);
   }
+  function savingsPlan(need) {
+    const level=Profile.level();
+    const p=WorldEconomy.forecast(level,Profile.data.faction||'dwarf',Profile.gear(),need);
+    const row=(name,s)=>`<li><span>${name}</span><strong>${s.battles===null?_t("Нет накоплений"):_t("≈ {0} боёв",[s.battles])}</strong></li>`;
+    return `<section class="savings-plan">
+      <h4>${_t("Сколько копить")}</h4>
+      <p>${_t("{0} · уровень {1} · за победу около {2}",[Bestiary.MONSTERS[p.foe].name,level,money(p.reward)])}</p>
+      <p>${_t("Ремонт после поражения · {0}",[money(p.repair)])}</p>
+      <p>${Gear.CONSUMABLES.scroll.name} · ${money(p.scroll)}</p>
+      <ul>${row(_t("Только победы"),p.perfect)}${row(_t("4 победы из 5"),p.regular)}${row(_t("4 из 5 · свиток раз в 5 боёв"),p.occasional)}${row(_t("4 из 5 · свиток каждый бой"),p.frequent)}</ul>
+      <small>${_t("Только монеты. Обычные дневные бои на текущем уровне без продажи добычи, бонусов и сбора материалов.")}</small>
+    </section>`;
+  }
   function albumQuote(id,tier) {
     const faction=Profile.data.faction || 'dwarf';
     const q=GearPath.quote(id,tier,faction,Profile.data.items,buyPrice,craftPlan);
@@ -1019,6 +1032,7 @@ const Screens = (() => {
       const total=q.shop+q.forge;
       parts.push(_t("Всего монет")+' · '+money(total));
       if (total>Profile.data.coins) parts.push(_t("Не хватает монет")+' · '+money(total-Profile.data.coins));
+      if (total>Profile.data.coins) parts.push(savingsPlan(total-Profile.data.coins));
     }
     return `<details class="path-quote"><summary>${_t("До комплекта · цвет {0} · не хватает вещей {1}",[tier,q.missing])}</summary>
       ${parts.map(p=>`<div>${p}</div>`).join('')}</details>`;

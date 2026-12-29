@@ -26,6 +26,8 @@ const assert=require('node:assert/strict');
           page.scrollWidth>page.clientWidth+2)throw Error(id+' '+page.textContent.slice(0,130));
         const quote=page.querySelector('.path-quote');
         quote.open=true;
+        if(id==='guard' && quote.querySelectorAll('.savings-plan li').length!==4)throw Error('Missing savings scenarios');
+        if(Gear.LOCKED_SETS.has(id) && quote.querySelector('.savings-plan'))throw Error('Drop treated as purchase');
         if(!quote.textContent.trim() || page.scrollWidth>page.clientWidth+2)throw Error(id+' quote');
         if(page.querySelector('.heritage-skin svg'))skins++;
       }

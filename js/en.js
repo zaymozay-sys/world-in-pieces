@@ -1,6 +1,18 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Экономика мира. Альбом показывает, сколько боёв нужно для покупки.": "World economy. See how many battles a purchase might take.",
+  "Сравните расходы на ремонт и свитки спешки.": "Compare repairs and haste scroll costs.",
+  "Нет накоплений": "No savings",
+  "≈ {0} боёв": "≈ {0} battles",
+  "Сколько копить": "Saving up",
+  "{0} · уровень {1} · за победу около {2}": "{0} · level {1} · about {2} per win",
+  "Ремонт после поражения · {0}": "Repairs after a loss · {0}",
+  "Только победы": "All wins",
+  "4 победы из 5": "4 wins in 5",
+  "4 из 5 · свиток раз в 5 боёв": "4 in 5 · scroll every 5 battles",
+  "4 из 5 · свиток каждый бой": "4 in 5 · scroll every battle",
+  "Только монеты. Обычные дневные бои на текущем уровне без продажи добычи, бонусов и сбора материалов.": "Coins only. Normal daytime fights at your current level, excluding loot sales, bonuses and material gathering.",
   "Путь оружейника. Подборка Лавки растёт вместе с героем.": "Armsmith’s path. Shop recommendations grow with your hero.",
   "Альбом считает стоимость недостающих вещей и материалов.": "The album lists missing gear costs and materials.",
   "Дальше в подборке с уровня {0} · {1}": "Next recommendations at level {0} · {1}",
