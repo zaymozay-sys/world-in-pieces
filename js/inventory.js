@@ -1020,6 +1020,7 @@ const tierColor = (t) => Tiers.get(t).edge;
 // Сила вещей бывает дробной (десятые): запятая в русском, точка в английском
 const num1 = (x) => String(Math.round(x * 10) / 10).replace('.', (typeof I18N !== 'undefined' && I18N.lang === 'en') ? '.' : ',');
 const fmtStat = (k, v) => ({
+  pet: _t("Усиление питомца"),
   power: _t("+{0} Сила", [Math.round(v)]), health: _t("+{0} Здоровье", [v]), defense: _t("+{0} Броня", [v]),
   initiative: _t("+{0}% Проворство", [v]), ricochet: _t("+{0}% Рикошет", [v]), block: _t("+{0}% Блок", [v]), fury: _t("+{0}% Ярость", [v]),
   cunning: _t("+{0}% Хитрость", [v]), venom: _t("+{0}% Отрава", [v]), leech: _t("+{0}% Шанс регенерации", [v]), leechPower: _t("+{0}% Сила регенерации", [v]),

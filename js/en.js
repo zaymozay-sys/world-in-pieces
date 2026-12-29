@@ -1,6 +1,16 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Усиление питомца": "Pet boost",
+  "Наследие оружейников. Откройте альбом комплектов в Лавке.": "Legacy of the Armsmiths. Open the set album in the shop.",
+  "Примерьте полный комплект и узнайте, где искать недостающие вещи.": "Try a complete set and find its missing pieces.",
+  "Кузница с цвета {0}": "Forge from colour {0}",
+  "В ранце": "In bag",
+  "Вариант": "Alternative",
+  "Полная сила на уровнях {0}–{1}": "Full strength at levels {0}–{1}",
+  "Примерка · цвет {0} · вещей {1}": "Preview · colour {0} · pieces {1}",
+  "Кожаные перчатки в цвет доспеха. Только облик, без бонуса и учёта в примерке.": "Matching leather gloves. Cosmetic only, excluded from preview stats.",
+  "Альбом комплектов": "Set album",
   "По уровню": "By level",
   "Сравнить первые бонусы": "Compare first bonuses",
   "Комплекты для вашего уровня. Остальные доступны во вкладке «Все».": "Sets for your level. Choose All for the full range.",

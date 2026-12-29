@@ -230,6 +230,16 @@ const Screens = (() => {
     let sw = null;
     root.addEventListener('touchstart', (e) => { const h = e.target.closest && e.target.closest('.modal > header'); sw = h && e.touches.length === 1 ? { y: e.touches[0].clientY, x: e.touches[0].clientX } : null; }, { passive: true });
     root.addEventListener('touchend', (e) => { if (!sw) return; const t = e.changedTouches[0]; const dy = t.clientY - sw.y, dx = Math.abs(t.clientX - sw.x); sw = null; if (dy > 90 && dx < 60 && !mustChoose()) close(); }, { passive: true });
+    const drawAlbum = box => {
+      const select = box.querySelector('[data-album]');
+      box.querySelector('.album-body').innerHTML = albumPage(select.value);
+    };
+    root.addEventListener('toggle', e => {
+      if (e.target.matches('details.heritage') && e.target.open) drawAlbum(e.target);
+    }, true);
+    root.addEventListener('change', e => {
+      if (e.target.matches('[data-album]')) drawAlbum(e.target.closest('.heritage'));
+    });
     root.addEventListener('change', (e) => { const sel = e.target.dataset && e.target.dataset.catsel; if (!sel) return; if (cur !== 'shop') return; if (sel === 'set') st.shop.set = e.target.value; else if (sel === 'kind') st.shop.kind = e.target.value; else if (sel === 'sort') st.shop.sort = e.target.value; else return; render(); });
     root.addEventListener('change', (e) => {
       if (cur !== 'shop' || st.shop.tab !== 'sell') return;
@@ -803,14 +813,14 @@ const Screens = (() => {
       const links = picks.map(id => {
         const set = Gear.SETS[id];
         const [need, bonus] = Object.entries(set.bonuses)[0];
-        return `<button type="button" data-guide-set="${id}">${set.name} · ${_t("{0} шт.: {1}", [need, fmtBonus(bonus)])}</button>`;
+        return `<button type="button" data-guide-set="${id}">${set.name} · ${_t("{0} шт.: {1}", [need, albumBonus(bonus,Math.min(end,Gear.SET_WINDOWS[id][1]))])}</button>`;
       }).join('');
       const note = current > end ? _t("Ближайшие комплекты Лавки. На вашем цвете бонусы снижены.") :
         _t("Комплекты для вашего уровня. Остальные доступны во вкладке «Все».");
       info = `<div class="gear-guide"><p class="hint">${note}</p><details><summary>${_t("Сравнить первые бонусы")}</summary>${links}</details></div>`;
     } else if (s.set !== 'all' && s.set !== 'none') {
       const S = Gear.SETS[s.set], total = Gear.setMaxPieces(s.set), n = worn[s.set] || 0;
-      const rows = Object.entries(S.bonuses).map(([need, b]) => `<span class="${n >= Number(need) ? 'on' : ''}">${_t("{0} шт.: {1}", [need, fmtBonus(b)])}</span>`).join('');
+      const rows = Object.entries(S.bonuses).map(([need, b]) => `<span class="${n >= Number(need) ? 'on' : ''}">${_t("{0} шт.: {1}", [need, albumBonus(b,Math.max(Gear.SET_WINDOWS[s.set][0],Math.min(tier,Gear.SET_WINDOWS[s.set][1])))])}</span>`).join('');
       const styleKeys = [...new Set(Object.values(S.bonuses).flatMap((b) => Object.keys(b)))].filter((k) => Gear.STAT_NAMES[k] && k !== 'power' && k !== 'health'), styleTxt = styleKeys.length ? `<div class="set-style">${_t("Стиль")}: ${styleKeys.slice(0, 4).map((k) => Gear.STAT_NAMES[k]).join(', ')}</div>` : '';   // 2.4.1: фишка комплекта одной строкой
       const win = Gear.SET_WINDOWS && Gear.SET_WINDOWS[s.set], winTxt = styleTxt + (win ? `<div class="set-window">${_t("Сильнее всего на цветах {0}–{1}", [win[0], win[1]])}</div>` : '');
       info = `<div class="set-info" style="--c:${S.color}"><b>${S.name}</b> · ${_t("надето {0} из {1}", [n, total])}${winTxt}<details class="set-more"><summary>${_t("Бонусы в диапазоне полной силы")}</summary><div class="set-bonuses">${rows}</div></details></div>`;
@@ -862,7 +872,7 @@ const Screens = (() => {
     if (offset < bases.length) batch = { bases, card, offset };
     const list = bases.slice(0,offset).map(card).join('');
     const searchHtml = `<input type="search" class="cat-search" data-shq="1" value="${escText(s.q || '')}" placeholder="${_t("Поиск по названию")}" aria-label="${_t("Поиск по названию")}">`;
-    return { head: searchHtml + dropHtml + setsHtml + kindsHtml + tierHtml + info + '<p class="hint shop-count" role="status"></p>', list };
+    return { head: album() + searchHtml + dropHtml + setsHtml + kindsHtml + tierHtml + info + '<p class="hint shop-count" role="status"></p>', list };
   }
 
   // Примерка: портрет героя в обновке и «было → станет» по итоговым характеристикам (так же, как на экране персонажа), смена бонусов комплектов
@@ -982,6 +992,61 @@ const Screens = (() => {
   /* =============== ЛАВКА =============== */
   // 2.0.7: уникальные комплекты лежат на полке под замком: купить нельзя, подписано, как их получить
   const LOCKED_HOW = { hammer: _t("Выпадает на Арене в бою с тенью (5% за победу, гарантия на 25-й). Только с 8-го цвета."), bastion: _t("Выпадает у Хранителей глубин (30%, гарантия на каждом 4-м). Только с 8-го цвета."), legend: _t("Награда за рекордный этаж подземелья: 10, 15, 20, 25 и 30-й. Только с 8-го цвета."), sea: _t("Добыча особых морских боссов.") };
+  // Build a display-only loadout. Never create UIDs or write to the profile.
+  function albumBonus(bonus,tier) {
+    const copy = {...bonus};
+    if (copy.defense) copy.defense = Math.max(1,Math.round(copy.defense * Tiers.ARMOR_UNIT[tier-1]));
+    return fmtBonus(copy);
+  }
+  function albumPage(id) {
+    const set = Gear.SETS[id], items = Gear.ITEMS.filter(b => b.set === id);
+    const [lo,hi] = Gear.SET_WINDOWS[id];
+    const tier = Math.min(hi, Math.max(lo, Profile.shopTop()));
+    const faction = set.faction || Profile.data.faction || 'dwarf';
+    const gear = Gear.emptyLoadout();
+    const found = new Set(Profile.data.items.map(e => e.id));
+    const worn = new Set(Gear.equipped(Profile.gear()).map(i => i.id));
+    const rows = items.map(b => {
+      const slot = b.type === 'shield' ? 'off' : b.type === 'weapon1' ? (gear.main ? 'off' : 'main') :
+        b.type === 'weapon2' ? 'main' : b.type;
+      const alternate = id === 'sea' && b.type === 'weapon2';
+      if (!alternate) gear[slot] = {id:b.id,tier};
+      const source = LOCKED_HOW[id] || (set.forge ? _t("Кузница с цвета {0}",[set.minTier]) :
+        b.rarity === 'epic' ? _t("Кузница") : _t("Лавка"));
+      const status = worn.has(b.id) ? _t("Надето") : found.has(b.id) ? _t("В ранце") : source;
+      return `<li class="${found.has(b.id) ? 'collected' : ''}">${itemIcon(b.type,'',b.id)}<div>${b.name}${alternate ? ' · '+_t("Вариант") : ''}<small>${status}</small></div></li>`;
+    }).join('');
+    const complete = Gear.setProgress(gear)[0];
+    const stats = Gear.statsFor(gear,Hero.itemLevel(tier));
+    const roles = {
+      guard:'block defense',berserk:'power fury',mage:'power ricochet',crown:'initiative block',
+      rune:'defense block',grove:'leech ricochet',scale:'ricochet block',sea:'initiative cunning',
+      wanderer:'health cunning',swift:'initiative defense',archer:'venom ricochet',ancient:'health defense',
+      tracker:'cunning leech',hammer:'power fury',bastion:'block ricochet',legend:'venom leech',
+      moon:'initiative cunning',granite:'health block'
+    };
+    const style = roles[id].split(' ').map(k=>Gear.STAT_NAMES[k]).join(' · ');
+    const highlights = Object.entries(stats).filter(([k,v])=>v>0 && Gear.STAT_NAMES[k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    const owned = items.filter(i=>found.has(i.id)).length;
+    const kind = Factions.heroKind(faction, Profile.data.gender);
+    const skin = !gear.gloves && gear.chest;
+    const preview = skin ? {...gear,gloves:{id:'leather-gloves',tier}} : gear;
+    const powers = complete.active.map(b=>`<li>${_t("{0} шт.: {1}", [b.need,albumBonus(b.bonus,tier)])}</li>`).join('');
+    return `<section class="heritage-page" style="--accent:${set.color}">
+      <div class="heritage-hero">${Figures.figure(kind,preview,true)}</div>
+      <div><h3>${set.name} · ${owned}/${items.length}</h3>
+      <b>${style}</b> ${set.faction ? ' · '+Factions.get(set.faction).name : ''}
+      <p>${_t("Полная сила на уровнях {0}–{1}",[Hero.itemLevel(lo),Hero.itemLevel(hi+1)-1])}</p>
+      <b>${_t("Примерка · цвет {0} · вещей {1}",[tier,complete.count])}</b>
+      <p>${fmtBonus(Object.fromEntries(highlights))}</p>
+      <details><summary>${_t("Бонусы комплекта")}</summary><ul>${powers}</ul></details></div>
+      ${skin ? `<div class="heritage-skin">${Parts.gloveEmblem(id)}${_t("Кожаные перчатки в цвет доспеха. Только облик, без бонуса и учёта в примерке.")}</div>` : ''}
+      <ul class="heritage-items">${rows}</ul></section>`;
+  }
+  function album() {
+    const options = Object.entries(Gear.SETS).map(([id,s])=>`<option value="${id}">${s.name}</option>`).join('');
+    return `<details class="heritage"><summary>${_t("Альбом комплектов")}</summary><select aria-label="${_t("Комплект")}" data-album>${options}</select><div class="album-body"></div></details>`;
+  }
   function lockedShelf() {
     const sets = [...Gear.LOCKED_SETS].filter((id) => Gear.SETS[id] && Gear.ITEMS.some((i) => i.set === id));
     if (!sets.length) return '';

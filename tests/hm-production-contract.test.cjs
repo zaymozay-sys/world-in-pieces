@@ -243,19 +243,19 @@ test('node package builder creates a complete, loadable 005 install tree', async
     ]) assert.ok(fs.existsSync(path.join(out, rel)), 'missing ' + rel);
     assert.ok(read('ops/hm005/hm-live.cjs').includes('local('));
     const index = fs.readFileSync(path.join(out, 'online/index.html'), 'utf8');
-    assert.ok(index.includes('/online/campaign.js?hm328'));
-    assert.ok(index.includes('/online/presence.js?hm328'));
-    assert.ok(index.includes('/online/hm-account-client.js?hm328'));
-    assert.ok(index.includes('/online/hm-online-account.js?hm328'));
+    assert.ok(index.includes('/online/campaign.js?hm329'));
+    assert.ok(index.includes('/online/presence.js?hm329'));
+    assert.ok(index.includes('/online/hm-account-client.js?hm329'));
+    assert.ok(index.includes('/online/hm-online-account.js?hm329'));
     assert.ok(!index.includes('?hm005'));
     assert.ok(!index.includes('Проверочный сетевой режим'));
     assert.ok(!index.includes('id="hero-create"'));
     const arena = fs.readFileSync(path.join(out, 'online/arena.html'), 'utf8');
     assert.ok(arena.includes('id="consent"'));
     assert.ok(arena.includes('id="return-game"'));
-    assert.ok(arena.includes('/online/hm-account-client.js?hm328'));
-    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm328'));
-    assert.ok(arena.includes('/online/presence.js?hm328'));
+    assert.ok(arena.includes('/online/hm-account-client.js?hm329'));
+    assert.ok(arena.includes('/online/hm-network-lobby-ui.js?hm329'));
+    assert.ok(arena.includes('/online/presence.js?hm329'));
     const battle = fs.readFileSync(path.join(out, 'online/battle.html'), 'utf8');
     for (const page of [index, arena, battle]) {
       assert.deepEqual(page.match(/<link[^>]*rel="manifest"[^>]*>/gi), ['<link rel="manifest" href="/online/app.webmanifest">']);
@@ -272,7 +272,7 @@ test('node package builder creates a complete, loadable 005 install tree', async
       assert.ok(fs.existsSync(path.join(root, icon.src)));
     }
     assert.ok(battle.includes('/online/screen.js'));
-    assert.ok(battle.includes('/online/presence.js?hm328'));
+    assert.ok(battle.includes('/online/presence.js?hm329'));
     const game = fs.readFileSync(path.join(out, 'online/game.js'), 'utf8');
     assert.ok(game.includes('/online/arena.html'));
     assert.ok(!game.includes('unlockAll: true'));

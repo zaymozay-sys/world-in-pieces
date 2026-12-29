@@ -279,6 +279,21 @@ const Parts = (() => {
 
   /* ================== ПЕРЧАТКИ (1.3.2) ================== */
   // Кисть вокруг точки руки h: ладонь, пальцы, манжета. Вид — латная, кожаная, лучника, когтистая.
+  const cuffs = {
+    guard:'M-6-6H6V0Q6 5 0 8Q-6 5-6 0Z',
+    berserk:'M-6-6L0-2L6-6L3 0L6 6L0 2L-6 6L-3 0Z',
+    mage:'M0-8L3-2L7 0L3 2L0 8L-3 2L-7 0L-3-2Z',
+    sea:'M-1-7H1V3L6-1L5 4L0 7L-5 4L-6-1L-1 3ZM-4-4H4V-2H-4Z',
+    wanderer:'M-5 6Q-8-5 6-7Q8 5-3 6L3-3Z',
+    ancient:'M-6-5L0-8L6-5V4L0 8L-6 4ZM-3-3V2L0 4L3 2V-3L0-5Z',
+    bastion:'M-6 6V-6H-3V-3H-1V-6H1V-3H3V-6H6V6H2V1H-2V6Z'
+  };
+  const hasCuff = id => Object.hasOwn(cuffs,id);
+  function gloveEmblem(set) {
+    const c = newCtx();
+    const body = gloves(c,null,{id:'leather-gloves',set},[{x:0,y:0}]);
+    return `<svg aria-hidden="true" viewBox="-18 -18 36 36"><defs>${Object.values(c.defs).join('')}</defs>${body}</svg>`;
+  }
   function gloves(c, A, it, hands) {
     const P = pal(it), lk = look(it);
     const M = metal(c, P.metal), T = metal(c, P.trim), L = dye(c, lk === 'archer' ? '#4f7a3a' : P.leather);
@@ -287,6 +302,14 @@ const Parts = (() => {
       const cuff = `M${x - 13} ${y - 14} h26 l-2 10 h-22z`;
       const palm = `M${x - 11} ${y - 5} h22 l1 12 Q${x} ${y + 15} ${x - 12} ${y + 7}Z`;
       const fing = (fill, w = 4.4) => [-7.5, -2.5, 2.5, 7.5].map((dx) => `<rect x="${x + dx - w / 2}" y="${y + 5}" width="${w}" height="10" rx="2.1" fill="${fill}" stroke="${OUT}" stroke-width="1"/>`).join('');
+      if (it.id === 'leather-gloves' && hasCuff(it.set)) {
+        const cloth = dye(c,it.set === 'sea' ? '#17627a' : P.cloth);
+        return `<g stroke="${OUT}" stroke-width="1.3"><path d="${palm}" fill="${L}"/>${fing(L)}
+          <path d="${cuff}" fill="${cloth}"/>${shadeOn(c,cuff)}
+          <path d="M${x-12} ${y-12}h24m-22 7h20" stroke="${T}" stroke-width="2"/>
+          <g transform="translate(${x} ${y-2})"><path d="M-8-4L0-8L8-4V4L0 8L-8 4Z" fill="${M}"/>
+          <path d="${cuffs[it.set]}" fill-rule="evenodd" transform="scale(.76)" fill="${T}" stroke-width=".9"/></g></g>`;
+      }
       if (lk === 'gauntlet') {
         return `<path d="${cuff}" fill="${M}" stroke="${OUT}" stroke-width="1.6"/>${shadeOn(c, cuff)}
           <path d="${palm}" fill="${M}" stroke="${OUT}" stroke-width="1.5"/>${fing(M)}
@@ -620,5 +643,5 @@ const Parts = (() => {
       <path d="M40 48 q-2 8 -6 10 M40 48 q4 6 8 8" stroke="#b3261e" stroke-width="2.2" fill="none"/>`;
   }
 
-  return { newCtx, shade, metal, dye, cyl, def, pal, look, LOOK, helm, chest, armGuards, legGuards, pauldrons, gloves, amulet, bag, leash, compass, belt, ranged, weapon, shield, consumable, OUT, mailFill, furFill, shadeOn, rivet, stitch };
+  return { hasCuff, gloveEmblem, newCtx, shade, metal, dye, cyl, def, pal, look, LOOK, helm, chest, armGuards, legGuards, pauldrons, gloves, amulet, bag, leash, compass, belt, ranged, weapon, shield, consumable, OUT, mailFill, furFill, shadeOn, rivet, stitch };
 })();

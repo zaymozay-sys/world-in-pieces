@@ -326,7 +326,8 @@ const Figures = (() => {
     if (it('chest')) parts.push(Parts.chest(c, A, it('chest')));
     parts.push(B.arm(c, A, A.shL, hL), B.arm(c, A, A.shR, hR));
     if (it('arms')) parts.push(Parts.armGuards(c, A, it('arms'), [hL, hR]));
-    if (it('gloves')) parts.push(Parts.gloves(c, A, it('gloves'), [hL, hR]));
+    const glove = it('gloves'), style = it('chest')?.set;
+    if (glove) parts.push(Parts.gloves(c, A, glove.id === 'leather-gloves' && Parts.hasCuff(style) ? {...glove,set:style} : glove, [hL, hR]));
     if (it('shoulders')) parts.push(Parts.pauldrons(c, A, it('shoulders')));
     if (it('amulet')) parts.push(Parts.amulet(c, A, it('amulet')));
     parts.push(B.head(c, A));
@@ -339,8 +340,8 @@ const Figures = (() => {
   const defsOf = (c) => `<defs>${Object.values(c.defs).join('')}</defs>`;
 
   // Полноростовая фигура для окна ранца.
-  function figure(kind, gear) {
-    if (typeof Art !== 'undefined' && Art.hasBody(kind)) return Art.body(kind, gear, FIG[baseOf(kind)].name);   // рисунок из папки art/
+  function figure(kind, gear, vector = false) {
+    if (!vector && typeof Art !== 'undefined' && Art.hasBody(kind)) return Art.body(kind, gear, FIG[baseOf(kind)].name);   // рисунок из папки art/
     const c = Parts.newCtx();
     const body = build(kind, gear, c).join('');
     return `<svg class="figure" viewBox="-24 -26 288 426" role="img" aria-label="${FIG[baseOf(kind)].name}">${defsOf(c)}
