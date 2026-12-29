@@ -436,7 +436,19 @@ const Screens = (() => {
       const portrait = document.createElement('img'); portrait.className = 'forge-master-portrait'; portrait.src = Art.url('npc/forge-master-portrait'); portrait.alt = '';
       const speech = document.createElement('div'); speech.className = 'forge-master-speech';
       const line = document.createElement('p'); const phrase = FORGE_SAY[selected.dataset.tab]; line.textContent = phrase ? phrase() : '';
-      speech.append(title, line); scene.append(portrait, speech); stock.before(scene);
+      speech.append(title, line); scene.append(portrait, speech);
+      const tip = modal.querySelector('.screen-body > .tip-q');
+      if (tip) scene.append(tip);
+      stock.before(scene);
+      requestAnimationFrame(() => {
+        for(const strip of [nav,modal.querySelector(".forge-filter + .tabs.sub")]) {
+          if(!strip?.isConnected || strip.scrollWidth <= strip.clientWidth) continue;
+          const active = strip.querySelector("button.on");
+          if (!active) continue;
+          const tab = active.getBoundingClientRect(), box = strip.getBoundingClientRect();
+          strip.scrollLeft += tab.left + tab.width / 2 - box.left - box.width / 2;
+        }
+      });
     }
   }
   function decorateWorkshop() {
@@ -455,6 +467,14 @@ const Screens = (() => {
     }
     if (cur === 'forge') {
       modal.dataset.forgeTab = st.forge.tab;
+      for (const info of modal.querySelectorAll(".card > .card-info[data-info-item]")) {
+        const icon = info.parentElement.querySelector(":scope > .icon-wrap");
+        if (!icon) continue;
+        for (const key of ["role","tabindex","title","aria-label","data-info-item"]) {
+          if (info.hasAttribute(key)) icon.setAttribute(key, info.getAttribute(key));
+        }
+        info.remove();
+      }
       decorateForgeStations(modal);
       const split = modal.querySelector('.forge-split'), detail = split && split.querySelector('.forge-detail');
       if (!detail) return;

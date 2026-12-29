@@ -3330,3 +3330,111 @@ body .modal .lh-stage .lh-board,body .modal :is(.lesson-play,.puzzle-room)>.lh-b
 body .modal :is(.lh-stage,.lesson-play,.puzzle-room) .lh-board button.lh-cell{
  min-width:0!important;min-height:0!important;width:100%;height:100%;box-sizing:border-box;padding:0
 }
+
+/* 3.4.2. Кузница. Размер подложки и рисунка задаются совместно. */
+.modal.forge-workshop .forge-scene-banner {min-height:0;padding:6px 10px;margin-bottom:5px}
+.modal.forge-workshop .forge-master-portrait {width:52px;height:52px}
+.modal.forge-workshop .forge-master-speech strong {font-size:20px}
+.modal.forge-workshop .forge-master-speech p {margin:1px 0 0}
+.modal.forge-workshop .screen-body>.stock-line {min-height:0;padding:3px 9px;margin:0 0 7px;align-items:center}
+.modal.forge-workshop .card>.icon-wrap[data-info-item] {display:grid;place-items:center;cursor:zoom-in;align-self:center;position:relative}
+.modal.forge-workshop .card>.icon-wrap[data-info-item]:focus-visible {outline:2px solid #f0cc78;border-radius:8px}
+.modal.forge-workshop :is(.forge-detail,.forge-blueprint)>.card>.icon-wrap[data-info-item] {
+ width:var(--forge-art,72px);height:var(--forge-art,72px);max-width:100%;margin:0 auto;
+ background:radial-gradient(ellipse,#e5aa5540,transparent 72%);
+}
+.modal.forge-workshop :is(.forge-detail,.forge-blueprint)>.card>.icon-wrap[data-info-item]>:first-child {
+ display:block;width:90%;height:90%;max-width:100%;max-height:100%;object-fit:contain;grid-area:1/1;
+}
+.modal.forge-workshop .forge-comparing {align-content:start;gap:6px;padding:8px}
+.modal.forge-workshop .forge-comparing>.arrow-down {padding:3px 0 6px}
+.modal.forge-workshop .forge-detail>.card:is(.forge-before,.forge-result) {
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;
+ padding:6px;gap:4px;min-height:0;align-content:start;align-items:start;box-sizing:border-box;
+}
+.modal.forge-workshop .forge-stage-label {margin:0;padding:1px 0 4px;letter-spacing:.1em}
+.modal.forge-workshop .forge-comparing>.card .card-body {text-align:center;align-items:center;margin:0;gap:3px}
+.modal.forge-workshop .forge-comparing .chips {justify-content:center}
+.modal.forge-workshop .forge-materials {padding:9px}
+.modal.forge-workshop .forge-materials h3 {margin:4px 0;font-size:13px;line-height:1.35}
+.modal.forge-workshop .forge-materials .costs {margin:5px 0;gap:5px}
+.modal.forge-workshop .forge-materials .res-icon {width:32px;height:32px}
+.modal.forge-workshop .forge-materials .reset {margin:6px 0 0}
+.modal.forge-workshop .forge-materials .reset:has([data-do-upgrade]) {text-align:center}
+.modal.forge-workshop .forge-filter+.tabs.sub {
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:6px 0;
+ padding:6px;border:1px solid #97633388;border-radius:9px;background:#1b1411de;
+}
+.modal.forge-workshop .forge-filter+.tabs.sub button {
+ min-width:0;min-height:38px;white-space:normal;overflow-wrap:anywhere;padding:4px;font-size:13px;line-height:1.15;
+}
+.modal.forge-workshop .forge-filter+.tabs.sub+p {margin:7px 0 4px}
+.modal.forge-workshop .forge-blueprint>.card {
+ --forge-art:108px;display:grid;grid-template-columns:var(--forge-art) minmax(0,1fr);
+ grid-template-rows:1fr auto;gap:10px 12px;align-items:center;align-content:center;
+ background:radial-gradient(ellipse at 10% 20%,#67412670,transparent 75%),linear-gradient(135deg,#33241d,#201917);
+ border:1px solid #90653c;border-radius:8px;padding:12px;
+}
+.modal.forge-workshop .forge-blueprint>.card .card-body {min-width:0;width:auto;text-align:left;align-items:flex-start;gap:6px}
+.modal.forge-workshop .forge-blueprint>.card .item-title {font-size:16px;white-space:normal;overflow-wrap:anywhere}
+.modal.forge-workshop .forge-blueprint>.card .card-act {
+ grid-column:1/-1;display:flex;flex-flow:row wrap;gap:6px;align-items:center;
+ justify-content:center;width:100%;max-width:none;border-top:1px solid #ad845644;padding:10px 0 0;margin:0;
+}
+.modal.forge-workshop .forge-blueprint>.card .card-act button {min-height:44px;margin:0;max-width:100%}
+.modal.forge-workshop .forge-blueprint>.card .card-act button[data-craft] {
+ flex:1 1 94px;font:700 15px var(--ui-display);color:#281707;border:1px solid #eec06b;border-radius:9px;
+ background:linear-gradient(#ffe6a5,#dba244);text-shadow:none;
+}
+.modal.forge-workshop .forge-blueprint>.card .card-act button[data-craft]:disabled {
+ color:#d4bf9e;background:#352a22;border:1px solid #846846;opacity:1;cursor:not-allowed;
+}
+@media(min-width:1050px) {
+ .modal.forge-workshop .forge-detail>.card:is(.forge-before,.forge-result) {
+  --forge-art:78px;grid-template-columns:78px minmax(0,1fr);grid-template-rows:auto 1fr;
+  align-items:center;gap:6px;padding:8px;
+ }
+ .modal.forge-workshop .forge-stage-label {grid-column:1/-1;text-align:center}
+ .modal.forge-workshop .forge-comparing>.card .card-body {text-align:left;align-items:flex-start}
+ .modal.forge-workshop .forge-comparing .chips {justify-content:flex-start}
+}
+@media(max-width:920px) {
+ .modal.forge-workshop .forge-filter+.tabs.sub {grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr))}
+ .modal.forge-workshop .forge-blueprint>.card {--forge-art:76px;gap:8px;padding:8px}
+}
+@media(max-width:700px) {
+ .modal.forge-workshop .forge-comparing {--forge-art:56px;gap:4px;padding:5px}
+ .modal.forge-workshop .forge-detail>.card:is(.forge-before,.forge-result) {padding:4px;overflow-wrap:anywhere}
+ .modal.forge-workshop .forge-comparing>.card .item-title {font-size:13px;line-height:1.3}
+ .modal.forge-workshop .forge-filter+.tabs.sub button {min-height:44px}
+ .modal.forge-workshop .forge-filter+.tabs.sub {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .modal.forge-workshop .forge-blueprint {grid-template-columns:minmax(0,1fr)}
+ .modal.forge-workshop .forge-master-portrait {height:44px;width:44px}
+ .modal.forge-workshop .forge-master-speech strong {font-size:16px}
+}
+.modal.forge-workshop .forge-scene-banner>.tip-q {position:static;flex:none;float:none;margin:0 0 0 auto}
+.modal.forge-workshop .forge-master-speech {flex:1}
+.modal.forge-workshop .forge-stations>button span {min-width:0;line-height:1.15}
+@media(min-width:701px) and (max-width:900px) {
+ .modal.forge-workshop .forge-stations {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .modal.forge-workshop .forge-stations button {flex-direction:row;min-height:46px}
+}
+@media(max-height:480px),(max-width:600px) {
+ body .modal.forge-workshop .tabs.forge-stations {
+  display:flex;flex-flow:row nowrap;max-width:100%;min-width:0;box-sizing:border-box;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;
+  padding:3px 5px;overscroll-behavior-x:contain;
+ }
+ body .modal.forge-workshop .tabs.forge-stations button {
+  flex:1 0 auto;min-width:78px;min-height:44px;flex-direction:row;padding:4px 7px;gap:5px;
+  scroll-snap-align:center;font-size:12px;white-space:nowrap;
+ }
+ body .modal.forge-workshop .tabs.forge-stations button img {width:23px;height:23px}
+ .modal.forge-workshop .forge-scene-banner {padding:4px 6px;gap:6px}
+ .modal.forge-workshop .forge-master-portrait {width:36px;height:36px}
+ .modal.forge-workshop .forge-master-speech strong {font-size:15px}
+ .modal.forge-workshop .forge-master-speech p {font-size:12px;line-height:1.2}
+ .modal.forge-workshop .forge-comparing>.forge-back {min-height:44px;margin:0}
+ .modal.forge-workshop .forge-filter+.tabs.sub {display:flex;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;justify-content:flex-start}
+ .modal.forge-workshop .forge-filter+.tabs.sub button {flex:none;min-height:44px;padding:5px 10px;white-space:nowrap}
+}
