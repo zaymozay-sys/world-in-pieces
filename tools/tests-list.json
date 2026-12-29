@@ -122,6 +122,7 @@
   "tests/battle-lab.test.js",
   "tests/nation-balance.test.js",
   "tests/balance-trials.test.js",
+  "tests/arena-masters.test.js",
   "tests/treasury.test.js",
   "tests/fair-price.test.js",
   "tests/measure.test.js",
