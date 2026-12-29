@@ -120,6 +120,7 @@
   "tests/world-economy.test.js",
   "tests/balance-keeper.test.js",
   "tests/battle-lab.test.js",
+  "tests/nation-balance.test.js",
   "tests/treasury.test.js",
   "tests/fair-price.test.js",
   "tests/measure.test.js",

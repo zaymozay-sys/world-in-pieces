@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {assembleCard,arenaInventory,nativeGear:G,nativeHero:H,nativeFactions:F,nativeElixirs:E,coreConfig}=require('./hm-authoritative-card.cjs');
-const rules=require('./hm-tactical-offline.cjs').createTacticalHM('progress',true);
+const standardRules=require('./hm-tactical-offline.cjs').createTacticalHM('progress',true);
 const spells={lightning:'Шаровая молния',fire:'Огненный крест',square:'Захват',transmute:'Превращение',heal:'Целебный дождь',chaos:'Хаос',pierce:'Выпад',strike:'Удар',mirror:'Зеркало',tide:'Прилив',sacrifice:'Жертва',temper:'Закалка',fury:'Кулак ярости'};
 const charge=coreConfig().balance.faction.charge;
 const level=85,tier=H.tierFor(level);
@@ -28,7 +28,7 @@ function player({faction='human',gear=standard,l=level,spell,key}={}){
  if(key)assert.equal(inv.bag[key],1);
  return {card:{...assembleCard({faction,gear,level:l,spells:spell?[spell]:[]}),...inv},spell,key};
 }
-function duel(left,right,seed,first){
+function duel(left,right,seed,first,{rules=standardRules,choose,wind}={}){
  let s=rules.createBattle({left:left.card,right:right.card,seed,first,nowMs:0});
  let used=false,actions=0;
  while(!s.result&&actions<400){
@@ -39,9 +39,9 @@ function duel(left,right,seed,first){
      return r;
    };
    if(p.key&&f.bag[p.key]&&play(rules.useItem,{key:p.key}).ok){used=true;continue;}
-   if(f.charge>=charge&&!f.qaUsed){
+   if(!p.passive&&f.charge>=charge&&!f.qaUsed){
      const cells=s.board.typ.flatMap((x,i)=>x===3&&!s.board.runes[i]?[i]:[]).slice(0,2);
-     const target=f.faction==='elf'?{cell:14,dir:1}:f.faction==='dwarf'?{cells}:{};
+     const target=f.faction==='elf'?(wind?wind(s.board):{cell:14,dir:1}):f.faction==='dwarf'?{cells}:{};
      if(play(rules.factionAbility,target).ok)continue;
    }
    if(p.spell&&!f.magic){
@@ -50,7 +50,7 @@ function duel(left,right,seed,first){
    }
    const moves=rules.legalMoves(s);
    assert.ok(moves.length);
-   const move=moves[(seed+s.moves*17)%moves.length];
+   const move=choose?choose(s,moves,seed):moves[(seed+s.moves*17)%moves.length];
    const r=play(rules.swap,move);
    assert.ok(r.ok,r.reason);
  }
