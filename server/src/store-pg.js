@@ -151,12 +151,17 @@ const create = async (databaseUrl) => {
       const c = await pool.connect();
       try {
         await c.query('BEGIN');
-        const dup = await c.query('SELECT 1 FROM premium_ledger WHERE ref=$1', [ref]);
+        await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ref]);
+        const dup = await c.query('SELECT pid,delta,reason FROM premium_ledger WHERE ref=$1', [ref]);
+        if (dup.rows[0] && (dup.rows[0].pid!==pid || Number(dup.rows[0].delta)!==delta || dup.rows[0].reason!==reason)) {
+          await c.query('ROLLBACK'); return {ok:false,reason:'conflict'};
+        }
         const cur = await c.query('INSERT INTO premium_wallet(pid) VALUES($1) ON CONFLICT (pid) DO UPDATE SET pid=EXCLUDED.pid RETURNING balance', [pid]);
         const bal = Number(cur.rows[0].balance);
         if (dup.rows[0]) { await c.query('ROLLBACK'); return { ok: true, dup: true, balance: bal }; }
         const lock = await c.query('SELECT balance FROM premium_wallet WHERE pid=$1 FOR UPDATE', [pid]);
         const b0 = Number(lock.rows[0].balance);
+        if (!Number.isSafeInteger(delta)||!delta||!Number.isSafeInteger(b0+delta)) { await c.query('ROLLBACK'); return {ok:false,reason:'amount'}; }
         if (b0 + delta < 0) { await c.query('ROLLBACK'); return { ok: false, reason: 'funds', balance: b0 }; }
         if (right) { const own = await c.query('SELECT 1 FROM premium_rights WHERE pid=$1 AND item=$2', [pid, right]); if (own.rows[0]) { await c.query('ROLLBACK'); return { ok: false, reason: 'owned', balance: b0 }; } }
         await c.query('UPDATE premium_wallet SET balance=balance+$2, test_at=CASE WHEN $3::bigint > 0 THEN $3 ELSE test_at END WHERE pid=$1', [pid, delta, setTestAt || 0]);

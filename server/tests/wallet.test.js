@@ -21,16 +21,15 @@ assert.strictEqual(premium.check({ kind: 'convert', n: 5, ref: 'x' }, new Set())
   assert.strictEqual((await call('GET', '/wallet')).code, 401);
   assert.strictEqual((await call('GET', '/wallet', null, tok)).json.balance, 0);
   assert.strictEqual((await call('POST', '/wallet/spend', { kind: 'convert', n: 10, ref: 'conv-00000001' }, tok)).code, 402, 'без искр тратить нельзя');
-  // выдача разработчиком: только по ключу, повтор с тем же ref не удваивает
-  assert.strictEqual((await call('POST', '/wallet/grant', { pid, n: 500 * R, ref: 'grant-0000001' })).code, 404);
-  let r = await call('POST', '/wallet/grant?key=secret-key-123', { pid, n: 500 * R, ref: 'grant-0000001' });
-  assert.strictEqual(r.json.balance, 500 * R);
-  r = await call('POST', '/wallet/grant?key=secret-key-123', { pid, n: 500 * R, ref: 'grant-0000001' });
-  assert.strictEqual(r.json.balance, 500 * R, 'повторная выдача с тем же номером не удваивается');
-  // тестовые искры раз в сутки
-  r = await call('POST', '/wallet/test-grant', null, tok); assert.strictEqual(r.json.balance, 1500 * R);
-  assert.strictEqual((await call('POST', '/wallet/test-grant', null, tok)).code, 429);
-  T += 86400000 + 1; assert.strictEqual((await call('POST', '/wallet/test-grant', null, tok)).json.balance, 2500 * R);
+  for(const path of ['/wallet/grant','/wallet/grant?key=secret-key-123','/wallet/test-grant']){
+    assert.strictEqual((await call('POST',path,{pid,n:500*R,ref:'grant-0000001'},tok)).code,404);
+  }
+  assert.equal((await call('GET','/wallet',null,tok)).json.testGrant,false);
+  let r=await st.walletApply(pid,2500*R,'fixture','grant-0000001',T,null,0);
+  assert.equal(r.balance,2500*R);
+  assert.equal((await st.walletApply(pid,2500*R,'fixture','grant-0000001',T,null,0)).dup,true);
+  assert.equal((await st.walletApply(pid,1,'fixture','grant-0000001',T,null,0)).reason,'conflict');
+  assert.equal((await st.walletApply('other',2500*R,'fixture','grant-0000001',T,null,0)).reason,'conflict');
   // траты
   r = await call('POST', '/wallet/spend', { kind: 'convert', n: 100 * R, ref: 'conv-00000002' }, tok); assert.deepStrictEqual([r.code, r.json.balance], [200, 2400 * R]);
   r = await call('POST', '/wallet/spend', { kind: 'convert', n: 100 * R, ref: 'conv-00000002' }, tok); assert.deepStrictEqual([r.json.balance, r.json.dup], [2400 * R, true], 'повтор запроса не списывает дважды');

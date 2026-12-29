@@ -2,7 +2,7 @@
 const create = () => {
   const rating = require('./rating');
   const checks = new Map(), vouchers = [];  let voucherSeq = 0;
-  const wallets = new Map(), ledger = [], ledgerRefs = new Set(), rightsMap = new Map(), tele = [], posts = [], reports = [], hides = new Map(), funnel = new Map(); let postSeq = 0, teleSeq = 0;
+  const wallets = new Map(), ledger = [], ledgerRefs = new Map(), rightsMap = new Map(), tele = [], posts = [], reports = [], hides = new Map(), funnel = new Map(); let postSeq = 0, teleSeq = 0;
   const rats = new Map(), rlog = [], claims = new Set(), tours = new Map(), cards = new Map(), players = new Map(), byExt = new Map(), snaps = new Map(), sessions = new Map(), audit = [];
   return {
     async findOrCreatePlayer(platform, ext, wantPid) {
@@ -139,11 +139,15 @@ const create = () => {
     // Искры: баланс, права, операции. apply — одна атомарная операция: ref уникален (повтор возвращает прежний итог), баланс не уходит ниже нуля.
     async walletGet(pid) { const w = wallets.get(pid) || { balance: 0, testAt: 0 }; return { balance: w.balance, testAt: w.testAt, rights: [...(rightsMap.get(pid) || [])] }; },
     async walletApply(pid, delta, reason, ref, at, right, setTestAt) {
+      if (!Number.isSafeInteger(delta) || !delta) return {ok:false, reason:'amount'};
+      const fingerprint = JSON.stringify([pid,delta,reason,right||null]);
+      if (ledgerRefs.has(ref) && ledgerRefs.get(ref)!==fingerprint) return {ok:false,reason:'conflict'};
       if (ledgerRefs.has(ref)) { const w = wallets.get(pid) || { balance: 0 }; return { ok: true, dup: true, balance: w.balance }; }
       const w = wallets.get(pid) || { balance: 0, testAt: 0 };
+      if (!Number.isSafeInteger(w.balance+delta)) return {ok:false,reason:'amount'};
       if (w.balance + delta < 0) return { ok: false, reason: 'funds', balance: w.balance };
       if (right && (rightsMap.get(pid) || new Set()).has(right)) return { ok: false, reason: 'owned', balance: w.balance };
-      w.balance += delta; if (setTestAt) w.testAt = setTestAt; wallets.set(pid, w); ledgerRefs.add(ref); ledger.push({ pid, delta, reason, ref, at });
+      w.balance += delta; if (setTestAt) w.testAt = setTestAt; wallets.set(pid, w); ledgerRefs.set(ref,fingerprint); ledger.push({ pid, delta, reason, ref, at });
       if (right) { if (!rightsMap.has(pid)) rightsMap.set(pid, new Set()); rightsMap.get(pid).add(right); }
       return { ok: true, balance: w.balance };
     },

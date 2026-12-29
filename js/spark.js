@@ -40,6 +40,7 @@ const Spark = (() => {
   async function spend(body) {                     // вернёт { ok, balance } или { error }
     const r = remote(); if (!r) return { error: 'net' };
     const j = await r.walletSpend(Object.assign({ ref: uid('sp') }, body));
+    if (j && j.ok && j.dup) return { error: 'duplicate' };
     if (j && j.ok) { state.balance = j.balance; if (j.rights) state.rights = j.rights; }
     return j || { error: 'net' };
   }

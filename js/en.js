@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Обновлены серверные проверки операций.": "Updated server-side operation checks.",
+  "Добавлены проверки повторных запросов.": "Added duplicate request checks.",
   "Мастера Арены. Полигон сравнивает тактики четырёх народов.": "Arena Masters. Battle Lab compares the tactics of four peoples.",
   "В админке можно изучить сочетания магии и расходников.": "Admin reports cover spell and consumable combinations.",
   "Идеальный баланс. Полигон сравнивает варианты правил.": "Ideal Balance. Battle Lab compares rule variants.",

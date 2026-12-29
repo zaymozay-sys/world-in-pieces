@@ -7,6 +7,18 @@ function createHandler({pool,identify,verifyWrite,services}){
  const principal=await identify(req);
  if(!principal||principal.canReadAnalytics!==true)return reply(403,{error:'forbidden'});
  const u=new URL(req.path,'https://analytics.invalid'),q=u.searchParams;
+ if(u.pathname==='/api/analytics/vault'){
+   if(principal.canManageAnalytics!==true||!principal.id)return reply(403,{error:'forbidden'});
+   if(q.size||!['GET','POST'].includes(req.method))throw Error('invalid-command');
+   let cmd=null;
+   if(req.method==='POST'){
+     if(!await verifyWrite(req,principal))return reply(403,{error:'forbidden'});
+     if(typeof req.raw!=='string'||Buffer.byteLength(req.raw)>16384)throw Error('invalid-command');
+     try{cmd=JSON.parse(req.raw)}catch{throw Error('invalid-command')}
+     if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))throw Error('invalid-command');
+   }
+   return reply(200,await require('./hm-spark-vault.cjs').handle(pool,principal.id,cmd));
+ }
  const days=()=>q.has('days')?Number(q.get('days')):30,staff=()=>q.get('staff')==='1';
  if(req.method==='GET'){
  if(u.pathname==='/api/analytics/online'){
