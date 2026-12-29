@@ -776,30 +776,48 @@ const Screens = (() => {
     const faction = Profile.data.faction, all = Gear.itemsFor(faction).filter((i) => i.rarity !== 'epic');      // 1.6.6: эпические вещи в Лавке не продаются (Кузница, добыча, события)
     const setIds = Object.keys(Gear.SETS).filter((id) => all.some((i) => i.set === id));
     const hasNone = all.some((i) => !i.set);
-    const own = 'all';
-    if (!(s.set === 'all' || (s.set === 'none' && hasNone) || setIds.includes(s.set))) s.set = own;
+    const own = 'guide';
+    if (!(s.set === own || s.set === 'all' || (s.set === 'none' && hasNone) || setIds.includes(s.set))) s.set = own;
     if (!CAT_KINDS.some((k) => k[0] === s.kind)) s.kind = 'all';
     const tier = (s.tier >= 1 && s.tier <= top) ? s.tier : Profile.shopTop();
     s.tier = tier;
     const worn = Object.fromEntries(Gear.setProgress(Profile.gear()).map((p) => [p.id, p.count]));
     const setBtn = (id, label, color, extra) => `<button type="button" class="${id === s.set ? 'on' : ''}" data-catset="${id}" ${color ? `style="--c:${color}"` : ''}>${label}${extra}</button>`;
-    const setsHtml = `<div class="tabs sub cat-sets">${setBtn('all', _t("Все"), '', '')}${setIds.map((id) => setBtn(id, Gear.SETS[id].name, Gear.SETS[id].color, ` <small>${worn[id] || 0}/${Gear.setMaxPieces(id)}</small>`)).join('')}${hasNone ? setBtn('none', _t("Без комплекта"), '', '') : ''}</div>`;
+    const setsHtml = `<div class="tabs sub cat-sets">${setBtn('guide', _t("По уровню"), '', '')}${setBtn('all', _t("Все"), '', '')}${setIds.map((id) => setBtn(id, Gear.SETS[id].name, Gear.SETS[id].color, ` <small>${worn[id] || 0}/${Gear.setMaxPieces(id)}</small>`)).join('')}${hasNone ? setBtn('none', _t("Без комплекта"), '', '') : ''}</div>`;
     const kindsHtml = `<div class="tabs sub cat-kinds">${CAT_KINDS.map(([k, label]) => `<button type="button" class="${k === s.kind ? 'on' : ''}" data-catkind="${k}">${label}</button>`).join('')}</div>`;
     // 2.0.9: на телефоне вместо двух рядов кнопок — два выпадающих списка (CSS прячет то, что не нужно)
     const opt = (v, label, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`;
-    const dropHtml = `<div class="cat-drops"><label>${_t("Комплект")}<select data-catsel="set">${opt('all', _t("Все"), s.set)}${setIds.map((id) => opt(id, `${Gear.SETS[id].name} ${worn[id] || 0}/${Gear.setMaxPieces(id)}`, s.set)).join('')}${hasNone ? opt('none', _t("Без комплекта"), s.set) : ''}</select></label><label>${_t("Тип")}<select data-catsel="kind">${CAT_KINDS.map(([k, label]) => opt(k, label, s.kind)).join('')}</select></label></div>`;
+    const dropHtml = `<div class="cat-drops"><label>${_t("Комплект")}<select data-catsel="set">${opt('guide', _t("По уровню"), s.set)}${opt('all', _t("Все"), s.set)}${setIds.map((id) => opt(id, `${Gear.SETS[id].name} ${worn[id] || 0}/${Gear.setMaxPieces(id)}`, s.set)).join('')}${hasNone ? opt('none', _t("Без комплекта"), s.set) : ''}</select></label><label>${_t("Тип")}<select data-catsel="kind">${CAT_KINDS.map(([k, label]) => opt(k, label, s.kind)).join('')}</select></label></div>`;
     const tiers = Array.from({ length: top }, (_, i) => i + 1);
     const tierHtml = `<div class="tier-picker cat-tiers">${tiers.map((t) => { const T = Tiers.get(t); return `<button type="button" class="tp ${t === tier ? 'on' : ''}" data-cattier="${t}" style="--t:${T.color};--ti:${T.ink}" title="${T.name}">${t}</button>`; }).join('')}<span class="hint">${_t("Цвет вещей: {0}", [Tiers.get(tier).name])}</span></div>`;
     let info = '';
-    if (s.set !== 'all' && s.set !== 'none') {
+    // Recommend by wearable colour, even when the next colour is on presale.
+    const current = Profile.shopTop();
+    const end = Math.min(current, Math.max(...setIds.map(id => Gear.SET_WINDOWS[id][1])));
+    const picks = setIds.filter(id => {
+      const [lo, hi] = Gear.SET_WINDOWS[id];
+      return lo <= end && end <= hi;
+    });
+    const covered = new Set(all.filter(i => picks.includes(i.set)).map(i => i.type));
+    if (s.set === 'guide') {
+      const links = picks.map(id => {
+        const set = Gear.SETS[id];
+        const [need, bonus] = Object.entries(set.bonuses)[0];
+        return `<button type="button" data-guide-set="${id}">${set.name} · ${_t("{0} шт.: {1}", [need, fmtBonus(bonus)])}</button>`;
+      }).join('');
+      const note = current > end ? _t("Ближайшие комплекты Лавки. На вашем цвете бонусы снижены.") :
+        _t("Комплекты для вашего уровня. Остальные доступны во вкладке «Все».");
+      info = `<div class="gear-guide"><p class="hint">${note}</p><details><summary>${_t("Сравнить первые бонусы")}</summary>${links}</details></div>`;
+    } else if (s.set !== 'all' && s.set !== 'none') {
       const S = Gear.SETS[s.set], total = Gear.setMaxPieces(s.set), n = worn[s.set] || 0;
       const rows = Object.entries(S.bonuses).map(([need, b]) => `<span class="${n >= Number(need) ? 'on' : ''}">${_t("{0} шт.: {1}", [need, fmtBonus(b)])}</span>`).join('');
       const styleKeys = [...new Set(Object.values(S.bonuses).flatMap((b) => Object.keys(b)))].filter((k) => Gear.STAT_NAMES[k] && k !== 'power' && k !== 'health'), styleTxt = styleKeys.length ? `<div class="set-style">${_t("Стиль")}: ${styleKeys.slice(0, 4).map((k) => Gear.STAT_NAMES[k]).join(', ')}</div>` : '';   // 2.4.1: фишка комплекта одной строкой
       const win = Gear.SET_WINDOWS && Gear.SET_WINDOWS[s.set], winTxt = styleTxt + (win ? `<div class="set-window">${_t("Сильнее всего на цветах {0}–{1}", [win[0], win[1]])}</div>` : '');
-      info = `<div class="set-info" style="--c:${S.color}"><b>${S.name}</b> · ${_t("надето {0} из {1}", [n, total])}${winTxt}<details class="set-more"><summary>${_t("Бонусы комплекта")}</summary><div class="set-bonuses">${rows}</div></details></div>`;
+      info = `<div class="set-info" style="--c:${S.color}"><b>${S.name}</b> · ${_t("надето {0} из {1}", [n, total])}${winTxt}<details class="set-more"><summary>${_t("Бонусы в диапазоне полной силы")}</summary><div class="set-bonuses">${rows}</div></details></div>`;
     }
     const kindFn = CAT_KINDS.find((k) => k[0] === s.kind)[2];
-    const bases = all.filter((i) => (s.set === 'all' || (s.set === 'none' ? !i.set : i.set === s.set)) && kindFn(i.type))
+    const recommended = i => i.set ? picks.includes(i.set) : !covered.has(i.type);
+    const bases = all.filter((i) => (s.set === 'guide' ? recommended(i) : s.set === 'all' || (s.set === 'none' ? !i.set : i.set === s.set)) && kindFn(i.type))
       .sort((a, b) => {
         if (s.sort === 'name') return Gear.item({id:a.id,tier}).name.localeCompare(Gear.item({id:b.id,tier}).name);
         if (s.sort === 'price' || s.sort === 'price-desc') return (s.sort === 'price' ? 1 : -1) * (buyPrice(Gear.item({id:a.id,tier}).price) - buyPrice(Gear.item({id:b.id,tier}).price));
@@ -838,7 +856,7 @@ const Screens = (() => {
       const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Примерить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>${quickButton(entry, afford)}`;
       return itemCard(it, foot, act, 'shop-product');
     };
-    const key = JSON.stringify([s.set,s.kind,s.sort,tier]);
+    const key = JSON.stringify([s.set,s.kind,s.sort,tier,current]);
     if (key !== s.batchKey) { s.batchKey = key; s.loaded = 12; }
     const offset = s.q?.trim() || s.affordable ? bases.length : Math.min(bases.length, s.loaded || 12);
     if (offset < bases.length) batch = { bases, card, offset };
@@ -1105,7 +1123,7 @@ const Screens = (() => {
       }
       if (d.tab) { clearSale(s); s.tab = d.tab; s.msg = ''; return render(); }
       if (d.restier) { s.resTier = Number(d.restier); return render(); }
-      if (d.catset) { s.set = d.catset; return render(); }
+      if (d.catset || d.guideSet) { s.set = d.catset || d.guideSet; return render(); }
       if (d.catkind) { s.kind = d.catkind; return render(); }
       if (d.cattier) { s.tier = Number(d.cattier); return render(); }
       if (d.buyCat || d.buyWear) {

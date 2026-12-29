@@ -72,3 +72,8 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
  .field-buy:enabled svg {animation:field-glint .8s ease-out}
  @keyframes field-glint {50% {filter:brightness(1.6);transform:scale(1.1)}}
 }
+
+.gear-guide summary {cursor:pointer;color:#f1d598;padding:10px 0}
+.gear-guide details[open] {display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.gear-guide summary {grid-column:1/-1}
+.gear-guide button {min-height:44px;white-space:normal;overflow-wrap:anywhere}

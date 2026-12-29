@@ -1,6 +1,11 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "По уровню": "By level",
+  "Сравнить первые бонусы": "Compare first bonuses",
+  "Комплекты для вашего уровня. Остальные доступны во вкладке «Все».": "Sets for your level. Choose All for the full range.",
+  "Ближайшие комплекты Лавки. На вашем цвете бонусы снижены.": "Closest shop sets. Bonuses are reduced at your colour.",
+  "Бонусы в диапазоне полной силы": "Bonuses at full strength",
   "<p class=\"hint\">Снаряжение можно менять дома или через «Персонаж → Экипировка» на карте.</p>": "<p class=\"hint\">On the map, open Character → Equipment to change gear.</p>",
   "<p class=\"hint\">Это сумка: эликсиры, расходники, боеприпасы и ресурсы. Для смены снаряжения откройте «Персонаж → Экипировка» на карте.</p>": "<p class=\"hint\">On the map, open Character → Equipment to change gear.</p>",
   "Ячейка «{0}» пуста. На карте откройте «Персонаж → Экипировка».": "Slot “{0}” is empty. On the map, open Character → Equipment to change gear.",
