@@ -1,6 +1,18 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Путь оружейника. Подборка Лавки растёт вместе с героем.": "Armsmith’s path. Shop recommendations grow with your hero.",
+  "Альбом считает стоимость недостающих вещей и материалов.": "The album lists missing gear costs and materials.",
+  "Дальше в подборке с уровня {0} · {1}": "Next recommendations at level {0} · {1}",
+  "Все вещи этого цвета уже собраны.": "All pieces of this colour collected.",
+  "Для этого героя расчёт недоступен.": "Unavailable for this hero.",
+  "Все рецепты откроются после {0} побед.": "Full recipe list after {0} wins.",
+  "Изготовление с уровня {0}": "Craft from level {0}",
+  "Всего монет": "Total coins",
+  "До комплекта · цвет {0} · не хватает вещей {1}": "Complete set · colour {0} · missing {1}",
+  "Материалы · есть / нужно": "Materials · owned / required",
+  "В Кузнице доступны Лунный и Гранитный комплекты.": "Find Moon and Granite sets at the forge.",
+  "С уровня 71 ищите новые комплекты в Кузнице.": "Find new sets at the forge from level 71.",
   "Равновесие. В альбоме появились подсказки для всех комплектов.": "Equilibrium. The album now offers tips for every set.",
   "Сравните стили боя перед выбором снаряжения.": "Compare combat styles before choosing gear.",
   "Собирайте блок и броню, чтобы чаще переживать серию ударов.": "Stack block and armour to survive repeated hits.",

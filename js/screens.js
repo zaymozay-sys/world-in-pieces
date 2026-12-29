@@ -802,13 +802,8 @@ const Screens = (() => {
     const tierHtml = `<div class="tier-picker cat-tiers">${tiers.map((t) => { const T = Tiers.get(t); return `<button type="button" class="tp ${t === tier ? 'on' : ''}" data-cattier="${t}" style="--t:${T.color};--ti:${T.ink}" title="${T.name}">${t}</button>`; }).join('')}<span class="hint">${_t("Цвет вещей: {0}", [Tiers.get(tier).name])}</span></div>`;
     let info = '';
     // Recommend by wearable colour, even when the next colour is on presale.
-    const current = Profile.shopTop();
-    const end = Math.min(current, Math.max(...setIds.map(id => Gear.SET_WINDOWS[id][1])));
-    const picks = setIds.filter(id => {
-      const [lo, hi] = Gear.SET_WINDOWS[id];
-      return lo <= end && end <= hi;
-    });
-    const covered = new Set(all.filter(i => picks.includes(i.set)).map(i => i.type));
+    const {current,end,picks,active,next} = GearPath.guide(setIds,Profile.level());
+    const covered = new Set(all.filter(i => active.includes(i.set)).map(i => i.type));
     if (s.set === 'guide') {
       const links = picks.map(id => {
         const set = Gear.SETS[id];
@@ -817,7 +812,8 @@ const Screens = (() => {
       }).join('');
       const note = current > end ? _t("Ближайшие комплекты Лавки. На вашем цвете бонусы снижены.") :
         _t("Комплекты для вашего уровня. Остальные доступны во вкладке «Все».");
-      info = `<div class="gear-guide"><p class="hint">${note}</p><details><summary>${_t("Сравнить первые бонусы")}</summary>${links}</details></div>`;
+      const path = next.length ? _t("Дальше в подборке с уровня {0} · {1}",[GearPath.start(next[0]),next.map(id=>Gear.SETS[id].name).join(', ')]) : (current >= 8 ? _t("В Кузнице доступны Лунный и Гранитный комплекты.") : _t("С уровня 71 ищите новые комплекты в Кузнице."));
+      info = `<div class="gear-guide"><p class="hint">${note}</p><div class="path-next">${path}</div><details><summary>${_t("Сравнить первые бонусы")}</summary>${links}</details></div>`;
     } else if (s.set !== 'all' && s.set !== 'none') {
       const S = Gear.SETS[s.set], total = Gear.setMaxPieces(s.set), n = worn[s.set] || 0;
       const rows = Object.entries(S.bonuses).map(([need, b]) => `<span class="${n >= Number(need) ? 'on' : ''}">${_t("{0} шт.: {1}", [need, albumBonus(b,Math.max(Gear.SET_WINDOWS[s.set][0],Math.min(tier,Gear.SET_WINDOWS[s.set][1])))])}</span>`).join('');
@@ -826,7 +822,7 @@ const Screens = (() => {
       info = `<div class="set-info" style="--c:${S.color}"><b>${S.name}</b> · ${_t("надето {0} из {1}", [n, total])}${winTxt}<details class="set-more"><summary>${_t("Бонусы в диапазоне полной силы")}</summary><div class="set-bonuses">${rows}</div></details></div>`;
     }
     const kindFn = CAT_KINDS.find((k) => k[0] === s.kind)[2];
-    const recommended = i => i.set ? picks.includes(i.set) : !covered.has(i.type);
+    const recommended = i => i.set ? active.includes(i.set) : !covered.has(i.type);
     const bases = all.filter((i) => (s.set === 'guide' ? recommended(i) : s.set === 'all' || (s.set === 'none' ? !i.set : i.set === s.set)) && kindFn(i.type))
       .sort((a, b) => {
         if (s.sort === 'name') return Gear.item({id:a.id,tier}).name.localeCompare(Gear.item({id:b.id,tier}).name);
@@ -866,7 +862,7 @@ const Screens = (() => {
       const act = `<button type="button" data-tryon="shop:${b.id}:${tier}">${_t("Примерить")}</button><button type="button" class="primary" data-buy-cat="${b.id}:${tier}" ${afford ? '' : 'disabled'}>${_t("Купить")}</button>${quickButton(entry, afford)}`;
       return itemCard(it, foot, act, 'shop-product');
     };
-    const key = JSON.stringify([s.set,s.kind,s.sort,tier,current]);
+    const key = JSON.stringify([s.set,s.kind,s.sort,tier,current,Profile.level()]);
     if (key !== s.batchKey) { s.batchKey = key; s.loaded = 12; }
     const offset = s.q?.trim() || s.affordable ? bases.length : Math.min(bases.length, s.loaded || 12);
     if (offset < bases.length) batch = { bases, card, offset };
@@ -1004,14 +1000,37 @@ const Screens = (() => {
     if (copy.defense) copy.defense = Math.max(1,Math.round(copy.defense * Tiers.ARMOR_UNIT[tier-1]));
     return fmtBonus(copy);
   }
+  function albumQuote(id,tier) {
+    const faction=Profile.data.faction || 'dwarf';
+    const q=GearPath.quote(id,tier,faction,Profile.data.items,buyPrice,craftPlan);
+    const parts=[];
+    if (!q.missing) parts.push(_t("Все вещи этого цвета уже собраны."));
+    else if (q.drops) parts.push(LOCKED_HOW[id]);
+    else if (q.unknown) parts.push(_t("Для этого героя расчёт недоступен."));
+    else {
+      if (q.shop) parts.push(_t("Лавка")+' · '+money(q.shop));
+      if (q.recipes) {
+        parts.push(_t("Кузница")+' · '+money(q.forge));
+        if (earlyGame()) parts.push(_t("Все рецепты откроются после {0} побед.",[EARLY_WINS]));
+        if (tier>Profile.shopTop()) parts.push(_t("Изготовление с уровня {0}",[Hero.itemLevel(tier)]));
+        parts.push(_t("Материалы · есть / нужно"));
+        parts.push(q.materials.map(r=>`<div>${Bestiary.RESOURCES[r.kind].name} · ${Tiers.get(r.tier).name} · ${Profile.res(r.kind,r.tier)}/${r.n}</div>`).join(''));
+      }
+      const total=q.shop+q.forge;
+      parts.push(_t("Всего монет")+' · '+money(total));
+      if (total>Profile.data.coins) parts.push(_t("Не хватает монет")+' · '+money(total-Profile.data.coins));
+    }
+    return `<details class="path-quote"><summary>${_t("До комплекта · цвет {0} · не хватает вещей {1}",[tier,q.missing])}</summary>
+      ${parts.map(p=>`<div>${p}</div>`).join('')}</details>`;
+  }
   function albumPage(id) {
     const set = Gear.SETS[id], items = Gear.ITEMS.filter(b => b.set === id);
     const [lo,hi] = Gear.SET_WINDOWS[id];
-    const tier = Math.min(hi, Math.max(lo, Profile.shopTop()));
+    const tier = Math.max(set.minTier || (Gear.LOCKED_SETS.has(id) ? lo : 1),Profile.shopTop());
     const faction = set.faction || Profile.data.faction || 'dwarf';
     const gear = Gear.emptyLoadout();
-    const found = new Set(Profile.data.items.map(e => e.id));
-    const worn = new Set(Gear.equipped(Profile.gear()).map(i => i.id));
+    const found = new Set(Profile.data.items.filter(e=>(e.tier||1)===tier).map(e => e.id));
+    const worn = new Set(Gear.equipped(Profile.gear()).filter(i=>i.tier===tier).map(i => i.id));
     const rows = items.map(b => {
       const slot = b.type === 'shield' ? 'off' : b.type === 'weapon1' ? (gear.main ? 'off' : 'main') :
         b.type === 'weapon2' ? 'main' : b.type;
@@ -1023,7 +1042,8 @@ const Screens = (() => {
       return `<li class="${found.has(b.id) ? 'collected' : ''}">${itemIcon(b.type,'',b.id)}<div>${b.name}${alternate ? ' · '+_t("Вариант") : ''}<small>${status}</small></div></li>`;
     }).join('');
     const complete = Gear.setProgress(gear)[0];
-    const stats = Gear.statsFor(gear,Hero.itemLevel(tier));
+    const previewLevel = Math.max(Profile.level(),Hero.itemLevel(tier));
+    const stats = Gear.statsFor(gear,previewLevel);
     const roles = {
       guard:'block defense',berserk:'power fury',mage:'power ricochet',crown:'initiative block',
       rune:'defense block',grove:'leech ricochet',scale:'ricochet block',sea:'initiative cunning',
@@ -1066,8 +1086,10 @@ const Screens = (() => {
       <p>${_t("Полная сила на уровнях {0}–{1}",[Hero.itemLevel(lo),Hero.itemLevel(hi+1)-1])}</p>
       <b>${_t("Примерка · цвет {0} · вещей {1}",[tier,complete.count])}</b>
       <p>${fmtBonus(Object.fromEntries(highlights))}</p>
+      <p>${_t("Мощь снаряжения")} ≈ ${Math.round(GearValue.value(stats,previewLevel))} · ${_t("Уровень {0}",[previewLevel])}</p>
       <details><summary>${_t("Бонусы комплекта")}</summary><ul>${powers}</ul></details></div>
       ${skin ? `<div class="heritage-skin">${Parts.gloveEmblem(id)}${_t("Кожаные перчатки в цвет доспеха. Только облик, без бонуса и учёта в примерке.")}</div>` : ''}
+      ${albumQuote(id,tier)}
       <ul class="heritage-items">${rows}</ul></section>`;
   }
   function album() {
