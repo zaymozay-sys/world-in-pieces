@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {duel,player}=require('../tools/battle-lab.cjs');
+const {nativeElixirs:E,nativeGear:G}=require('../tools/hm-authoritative-card.cjs');
+const src=fs.readFileSync('ops/hm005/admin.js','utf8');
+const d=JSON.parse(src.match(/^const labData=(.*);$/m)[1]);
+const rows=Object.values(d.groups).flat();
+assert.equal(d.n,32);
+assert.equal(d.total,rows.length*d.n);
+assert.equal(d.groups.magic.length,13);
+assert.equal(d.groups.nations.length,6);
+assert.equal(d.groups.sets.length,Object.keys(G.SETS).length);
+assert.equal(d.groups.alchemy.length,Object.keys(E.KINDS).length-1);
+assert.equal(d.groups.items.length,Object.keys(G.CONSUMABLES).length-1);
+assert.equal(d.groups.pairs.length,5);
+assert.equal(d.groups.levels.length,9);
+for(const r of rows){
+ assert.equal(r.wins+r.loss+r.limits,d.n,r.name);
+ assert.ok(r.firstWins<=d.n-r.limits);
+ assert.ok(r.median>0&&r.median<=r.p90&&r.p90<=400);
+}
+const ref=player(),backup=structuredClone(ref);
+const seed=2654435761;
+const a=duel(ref,ref,seed,'left'),b=duel(ref,ref,seed,'right');
+assert.equal(a.actions,b.actions);
+assert.notEqual(a.winner,b.winner);
+assert.deepEqual(ref,backup);
+const item=player({key:'scroll'});
+assert.ok(duel(item,ref,seed,'left').used);
+assert.equal(item.card.bag.scroll,1);
+assert.ok(duel(player({spell:'strike'}),ref,seed,'left').used);
+assert.throws(()=>player({key:'luck'}));
+console.log('Battle Lab OK');
