@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "В отчёте сравниваются три стратегии развития героя.": "The report compares three hero progression strategies.",
+  "Хранитель баланса. В административную панель добавлено моделирование экономики.": "Balance Keeper. Economic simulations added to the admin panel.",
   "Казначейство. Ведётся сводная статистика игровой экономики.": "Treasury. Aggregate game economy statistics are now collected.",
   "В разделе помощи можно сообщить, что мешает играть.": "Use Help to tell us what gets in the way of playing.",
   "Работа кузнеца": "Forge fee",
