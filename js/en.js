@@ -1,6 +1,10 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Мера силы. В карточке героя появилась оценка снаряжения.": "Measure of Strength. See your equipment score in your hero profile.",
+  "Примерка показывает, как изменится оценка всего комплекта.": "Preview the change to your overall equipment score.",
+  "Мощь снаряжения": "Equipment power",
+  "Приблизительная оценка характеристик на вашем уровне с учётом комплектов и рун. Не учитывает особые приёмы оружия и питомцев.": "Estimated stats at your level including sets and runes. Excludes weapon perks and pets.",
   "Усиление питомца": "Pet boost",
   "Наследие оружейников. Откройте альбом комплектов в Лавке.": "Legacy of the Armsmiths. Open the set album in the shop.",
   "Примерьте полный комплект и узнайте, где искать недостающие вещи.": "Try a complete set and find its missing pieces.",

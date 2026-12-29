@@ -1,0 +1,1651 @@
+level,tier,id,name,type,set,rarity,base_price,value,target,gap_percent,price_per_point,price_vs_slot_median,review
+1,1,crown-sword,"Меч знаменосца",weapon1,crown,rare,150,5.68,18.49,-69.29,26.41,1.44,low
+1,1,crown-shield,"Геральдический щит",shield,crown,rare,230,12.02,14.79,-18.75,19.13,1.09,
+1,1,crown-head,"Шлем с плюмажем",head,crown,common,110,16.78,11.45,46.58,6.56,0.56,high|cheap
+1,1,crown-chest,"Бригантина",chest,crown,rare,160,22.66,18.49,22.53,7.06,0.89,
+1,1,crown-amulet,"Печать гильдии",amulet,crown,epic,190,2.32,11.62,-80.04,81.9,4.61,low|expensive
+1,1,rune-hammer,"Рунный молот",weapon2,rune,epic,250,19.7,34.87,-43.51,12.69,0.49,low|cheap
+1,1,rune-head,"Рунный шлем",head,rune,common,90,15.3,11.45,33.65,5.88,0.5,high|cheap
+1,1,rune-chest,"Рунная кираса",chest,rune,rare,140,19.3,18.49,4.37,7.25,0.92,
+1,1,rune-arms,"Рунные наручи",arms,rune,rare,130,12.02,7.4,62.5,10.82,0.92,high
+1,1,rune-legs,"Кованые сапоги",legs,rune,common,140,17.66,10.57,67.12,7.93,0.77,high
+1,1,grove-bow,"Длинный лук",weapon2,grove,epic,260,6.16,34.87,-82.34,42.21,1.64,low|expensive
+1,1,grove-head,"Венец листьев",head,grove,common,170,7.82,11.45,-31.69,21.74,1.87,low|expensive
+1,1,grove-chest,"Плащ из листьев",chest,grove,rare,210,13.82,18.49,-25.27,15.2,1.92,expensive
+1,1,grove-legs,"Мягкие сапоги",legs,grove,common,120,10.26,10.57,-2.91,11.7,1.13,
+1,1,grove-amulet,"Семя древа",amulet,grove,rare,220,14.54,11.1,31.04,15.13,0.85,high
+1,1,scale-blade,"Ядовитый клинок",weapon1,scale,rare,150,8.54,18.49,-53.82,17.56,0.96,low
+1,1,scale-shield,"Щит из панциря",shield,scale,common,200,16.02,14.09,13.7,12.48,0.71,
+1,1,scale-chest,"Чешуйчатый доспех",chest,scale,rare,130,23.3,18.49,26,5.58,0.71,
+1,1,scale-arms,"Костяные наручи",arms,scale,common,100,1.36,7.04,-80.7,73.53,6.27,low|expensive
+1,1,scale-amulet,"Клык змея",amulet,scale,epic,240,9.55,11.62,-17.84,25.13,1.42,
+1,1,guard-head,"Шлем стража",head,guard,common,130,18.66,11.45,63,6.97,0.6,high|cheap
+1,1,guard-chest,"Кираса стража",chest,guard,common,200,27.64,17.61,56.94,7.24,0.92,high
+1,1,guard-arms,"Наручи стража",arms,guard,common,130,10.66,7.04,51.32,12.2,1.04,high
+1,1,guard-legs,"Поножи стража",legs,guard,rare,150,19.78,11.1,78.27,7.58,0.73,high
+1,1,guard-shield,"Щит стража",shield,guard,rare,310,18.74,14.79,26.67,16.54,0.94,
+1,1,berserk-axe,"Топор берсерка",weapon2,berserk,rare,260,10.88,33.29,-67.31,23.9,0.93,low
+1,1,berserk-head,"Шлем берсерка",head,berserk,common,120,4.48,11.45,-60.87,26.79,2.3,low|expensive
+1,1,berserk-chest,"Кираса берсерка",chest,berserk,rare,150,13.34,18.49,-27.86,11.24,1.42,
+1,1,berserk-arms,"Наручи берсерка",arms,berserk,rare,100,5.68,7.4,-23.21,17.61,1.5,expensive
+1,1,berserk-legs,"Поножи берсерка",legs,berserk,rare,140,6.48,11.1,-41.6,21.6,2.09,low|expensive
+1,1,berserk-amulet,"Амулет ярости",amulet,berserk,epic,480,15.5,11.62,33.34,30.97,1.74,high|expensive
+1,1,mage-staff,"Посох чародея",weapon2,mage,rare,280,10.88,33.29,-67.31,25.74,1,low
+1,1,mage-head,"Колпак чародея",head,mage,common,110,5.48,11.45,-52.13,20.07,1.72,low|expensive
+1,1,mage-chest,"Мантия чародея",chest,mage,rare,220,27.84,18.49,50.55,7.9,1,high
+1,1,mage-arms,"Наручи чародея",arms,mage,epic,140,6.56,7.75,-15.35,21.34,1.82,expensive
+1,1,mage-legs,"Поножи чародея",legs,mage,rare,150,14.98,11.1,35.01,10.01,0.97,high
+1,1,mage-amulet,"Кристалл чародея",amulet,mage,epic,250,19.88,11.62,71.03,12.58,0.71,high
+1,1,wand-dagger,"Кинжал странника",weapon1,wanderer,common,160,5.68,17.61,-67.75,28.17,1.54,low|expensive
+1,1,wand-blade,"Клинок странника",weapon1,wanderer,rare,180,15.86,18.49,-14.24,11.35,0.62,cheap
+1,1,wand-head,"Капюшон странника",head,wanderer,common,110,6.48,11.45,-43.4,16.98,1.46,low
+1,1,wand-chest,"Плащ странника",chest,wanderer,common,150,22.66,17.61,28.66,6.62,0.84,
+1,1,wand-legs,"Сапоги странника",legs,wanderer,common,190,17.78,10.57,68.26,10.69,1.03,high
+1,1,wand-amulet,"Талисман странника",amulet,wanderer,rare,170,13.34,11.1,20.23,12.74,0.72,
+1,1,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,200,5.68,18.49,-69.29,35.21,1.93,low|expensive
+1,1,sea-harpoon,"Гарпун",weapon2,sea,epic,330,13.74,34.87,-60.6,24.02,0.93,low
+1,1,sea-buckler,"Якорный щит",shield,sea,rare,250,13.38,14.79,-9.56,18.68,1.06,
+1,1,sea-head,"Шляпа капитана",head,sea,rare,130,17.78,12.02,47.92,7.31,0.63,high|cheap
+1,1,sea-chest,"Бушлат морехода",chest,sea,rare,190,24.66,18.49,33.35,7.7,0.98,high
+1,1,sea-arms,"Перчатки такелажника",arms,sea,rare,120,10.66,7.4,44.11,11.26,0.96,high
+1,1,sea-legs,"Сапоги морехода",legs,sea,rare,160,18.78,11.1,69.26,8.52,0.82,high
+1,1,sea-amulet,"Компас штурмана",amulet,sea,epic,290,2.02,11.62,-82.62,143.56,8.09,low|expensive
+1,1,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,110,15.66,8.32,88.18,7.02,0.79,high
+1,1,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,100,1.84,6.47,-71.57,54.35,1.83,low|expensive
+1,1,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,110,15.66,8.32,88.18,7.02,0.79,high
+1,1,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,70,9.3,6.16,50.87,7.53,0.25,high|cheap
+1,1,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,130,7.82,8.32,-6.03,16.62,1.86,expensive
+1,1,grove-gloves,"Перчатки лучника",gloves,grove,rare,100,0.48,6.47,-92.58,208.33,7.02,low|expensive
+1,1,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,110,17.66,8.32,112.22,6.23,0.7,high
+1,1,scale-gloves,"Когтистые перчатки",gloves,scale,rare,100,3.34,6.47,-48.4,29.94,1.01,low
+1,1,sword-novice,"Меч новичка",weapon1,,common,60,5.2,17.61,-70.47,11.54,0.63,low|cheap
+1,1,club,"Дубина",weapon1,,common,90,8.2,17.61,-53.44,10.98,0.6,low|cheap
+1,1,sword-two,"Двуручный меч",weapon2,,rare,220,6.56,33.29,-80.29,33.54,1.3,low
+1,1,hammer,"Тяжёлый молот",weapon2,,epic,310,16.4,34.87,-52.97,18.9,0.73,low
+1,1,shield-wood,"Деревянный щит",shield,,common,180,12.02,14.09,-14.69,14.98,0.85,
+1,1,leather-head,"Кожаный шлем",head,,common,50,12.3,11.45,7.44,4.07,0.35,cheap
+1,1,leather-chest,"Кожаная куртка",chest,,common,70,17.3,17.61,-1.77,4.05,0.51,cheap
+1,1,leather-arms,"Кожаные наручи",arms,,common,50,10.66,7.04,51.32,4.69,0.4,high|cheap
+1,1,leather-legs,"Кожаные поножи",legs,,common,60,14.78,10.57,39.87,4.06,0.39,high|cheap
+1,1,leather-shoulders,"Кожаные наплечники",shoulders,,common,40,13.3,7.93,67.81,3.01,0.34,high|cheap
+1,1,leather-gloves,"Кожаные перчатки",gloves,,common,40,1.36,6.16,-77.94,29.41,0.99,low
+1,1,amulet-copper,"Медный амулет",amulet,,common,50,7.36,10.57,-30.35,6.79,0.38,low|cheap
+1,1,amulet-power,"Амулет силы",amulet,,rare,130,8.54,11.1,-23.03,15.22,0.86,
+1,1,amulet-spark,"Амулет искры",amulet,,rare,110,5.68,11.1,-48.81,19.37,1.09,low
+1,1,bag-satchel,"Дорожная сумка",bag,,common,50,5.48,1.89,190.61,9.12,0.08,high|cheap
+1,1,bag-herbal,"Сумка травника",bag,,rare,110,10.36,1.98,423.23,10.62,0.09,high|cheap
+1,1,bag-courier,"Сумка гонца",bag,,rare,160,1.01,1.98,-48.99,158.42,1.36,low
+1,1,bag-bandolier,"Патронташ охотника",bag,,epic,210,0.97,2.07,-53.24,216.49,1.86,low|expensive
+1,1,leash-rope,"Верёвочный поводок",leash,,common,40,3.48,6.98,-50.13,11.49,0.95,low
+1,1,leash-chain,"Цепной поводок",leash,,rare,80,1.36,7.33,-81.44,58.82,4.86,low|expensive
+1,1,leash-silver,"Серебряный поводок",leash,,epic,150,11.82,7.68,53.99,12.69,1.05,high
+1,1,compass-brass,"Латунный компас",compass,,common,70,1.01,3.47,-70.85,69.31,1.22,low
+1,1,compass-sea,"Морской компас",compass,,rare,170,1.54,3.64,-57.67,110.39,1.95,low|expensive
+1,1,compass-star,"Звёздный компас",compass,,epic,320,7.27,3.81,90.73,44.02,0.78,high
+1,1,belt-hunter,"Пояс охотника",belt,,rare,120,1.01,6.47,-84.4,118.81,8.78,low|expensive
+1,1,crown-belt,"Перевязь знаменосца",belt,crown,rare,110,6.84,6.47,5.68,16.08,1.19,
+1,1,rune-belt,"Кузнечный пояс",belt,rune,common,80,15.3,6.16,148.21,5.23,0.39,high|cheap
+1,1,grove-belt,"Пояс из лиан",belt,grove,common,150,3.82,6.16,-38.03,39.27,2.9,low|expensive
+1,1,scale-belt,"Пояс из чешуи",belt,scale,common,50,6,6.16,-2.66,8.33,0.62,cheap
+1,1,guard-belt,"Пояс стража",belt,guard,common,100,16.66,6.16,170.27,6,0.44,high|cheap
+1,1,berserk-belt,"Пояс берсерка",belt,berserk,rare,110,4.48,6.47,-30.78,24.55,1.81,low|expensive
+1,1,mage-belt,"Пояс чародея",belt,mage,rare,120,9.34,6.47,44.3,12.85,0.95,high
+1,1,wand-belt,"Пояс странника",belt,wanderer,common,110,16.78,6.16,172.22,6.56,0.48,high|cheap
+1,1,sea-belt,"Канатный пояс",belt,sea,rare,140,9.84,6.47,52.03,14.23,1.05,high
+1,1,swift-head,"Шлем стрижа",head,swift,common,150,17.78,11.45,55.31,8.44,0.72,high
+1,1,swift-chest,"Куртка стрижа",chest,swift,rare,210,23.78,18.49,28.59,8.83,1.12,
+1,1,swift-arms,"Наручи стрижа",arms,swift,common,170,17.78,7.04,152.38,9.56,0.82,high
+1,1,swift-legs,"Поножи стрижа",legs,swift,rare,230,22.26,11.1,100.62,10.33,1,high
+1,1,swift-feather,"Перо стрижа",amulet,swift,rare,250,22.74,11.1,104.95,10.99,0.62,high|cheap
+1,1,archer-bow,"Короткий лук",weapon1,archer,rare,180,5.68,18.49,-69.29,31.69,1.73,low|expensive
+1,1,archer-hood,"Капюшон стрелка",head,archer,common,220,2.02,11.45,-82.35,108.91,9.35,low|expensive
+1,1,archer-jacket,"Куртка стрелка",chest,archer,rare,190,15.82,18.49,-14.45,12.01,1.52,expensive
+1,1,archer-gloves,"Перчатки стрелка",gloves,archer,rare,180,1.54,6.47,-76.21,116.88,3.94,low|expensive
+1,1,archer-quiver,"Колчан",bag,archer,rare,230,1.98,1.98,0,116.16,1,
+1,1,ancient-shield,"Щит-панцирь",shield,ancient,rare,240,24.3,14.79,64.25,9.88,0.56,high|cheap
+1,1,ancient-head,"Шлем-раковина",head,ancient,common,120,18.3,11.45,59.85,6.56,0.56,high|cheap
+1,1,ancient-chest,"Панцирь",chest,ancient,rare,190,26.3,18.49,42.22,7.22,0.91,high
+1,1,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,110,19.3,7.93,143.52,5.7,0.64,high|cheap
+1,1,ancient-legs,"Поножи из панциря",legs,ancient,common,130,20.3,10.57,92.1,6.4,0.62,high|cheap
+1,1,tracker-knife,"Охотничий нож",weapon1,tracker,common,160,5.73,17.61,-67.47,27.92,1.53,low|expensive
+1,1,tracker-hat,"Шапка следопыта",head,tracker,common,130,6.53,11.45,-42.96,19.91,1.71,low|expensive
+1,1,tracker-cloak,"Плащ следопыта",chest,tracker,rare,270,13.01,18.49,-29.65,20.75,2.63,expensive
+1,1,tracker-leash,"Поводок следопыта",leash,tracker,rare,110,11,7.33,50.13,10,0.83,high
+1,1,tracker-compass,"Компас следопыта",compass,tracker,epic,220,6.01,3.81,57.67,36.61,0.65,high|cheap
+1,1,moon-head,"Лунный шлем",head,moon,common,170,18.31,11.45,59.94,9.28,0.8,high
+1,1,moon-chest,"Лунная кираса",chest,moon,rare,230,24.31,18.49,31.46,9.46,1.2,high
+1,1,moon-arms,"Лунные наручи",arms,moon,common,160,18.31,7.04,159.91,8.74,0.75,high
+1,1,moon-legs,"Лунные поножи",legs,moon,rare,230,22.79,11.1,105.4,10.09,0.98,high
+1,1,moon-amulet,"Слеза селенита",amulet,moon,epic,250,15.49,11.62,33.26,16.14,0.91,high
+1,1,granite-shield,"Гранитный щит",shield,granite,epic,350,16.02,15.5,3.36,21.85,1.24,
+1,1,granite-head,"Гранитный шлем",head,granite,common,150,14.66,11.45,28.06,10.23,0.88,
+1,1,granite-chest,"Гранитная кираса",chest,granite,rare,230,15.66,18.49,-15.32,14.69,1.86,expensive
+1,1,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,140,15.66,7.93,97.59,8.94,1,high
+1,1,granite-legs,"Гранитные поножи",legs,granite,rare,200,16.66,11.1,50.15,12,1.16,high
+1,1,hammer-weapon,"Боевой молот",weapon2,hammer,epic,400,11.38,34.87,-67.37,35.15,1.37,low
+1,1,hammer-head,"Шлем Молота",head,hammer,rare,160,5.69,12.02,-52.66,28.12,2.41,low|expensive
+1,1,hammer-chest,"Кираса Молота",chest,hammer,rare,220,19.2,18.49,3.82,11.46,1.45,
+1,1,hammer-arms,"Наручи Молота",arms,hammer,rare,150,7.69,7.4,3.96,19.51,1.66,expensive
+1,1,hammer-legs,"Сапоги Молота",legs,hammer,rare,200,6.17,11.1,-44.39,32.41,3.14,low|expensive
+1,1,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,330,12.12,15.5,-21.8,27.23,1.55,expensive
+1,1,bastion-head,"Шлем бастиона",head,bastion,rare,150,6.06,12.02,-49.59,24.75,2.12,low|expensive
+1,1,bastion-chest,"Кираса бастиона",chest,bastion,rare,220,6.06,18.49,-67.23,36.3,4.59,low|expensive
+1,1,bastion-arms,"Наручи бастиона",arms,bastion,rare,210,15.36,7.4,107.65,13.67,1.17,high
+1,1,bastion-legs,"Поножи бастиона",legs,bastion,rare,190,6.06,11.1,-45.38,31.35,3.03,low|expensive
+1,1,legend-blade,"Клинок легенды",weapon1,legend,epic,240,5.69,19.37,-70.63,42.18,2.31,low|expensive
+1,1,legend-crown,"Венец легенды",head,legend,epic,190,14.53,12.59,15.38,13.08,1.12,
+1,1,legend-robe,"Мантия легенды",chest,legend,epic,260,34.66,19.37,78.91,7.5,0.95,high
+1,1,legend-gloves,"Перчатки легенды",gloves,legend,epic,150,0.96,6.78,-85.84,156.25,5.27,low|expensive
+1,1,legend-amulet,"Амулет легенды",amulet,legend,epic,240,11.83,11.62,1.77,20.29,1.14,
+1,1,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,230,14.16,18.49,-23.43,16.24,0.89,
+1,1,swift-gloves,"Перчатки стрижа",gloves,swift,common,140,18.78,6.16,204.66,7.45,0.25,high|cheap
+1,1,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,110,1.01,7.93,-87.26,108.91,12.18,low|expensive
+1,1,archer-legs,"Поножи стрелка",legs,archer,common,100,8.48,10.57,-19.75,11.79,1.14,
+1,1,ancient-mace,"Булава из рога",weapon1,ancient,rare,150,22.5,18.49,21.67,6.67,0.36,cheap
+1,1,ancient-arms,"Наручи-панцирь",arms,ancient,common,110,18.3,7.04,159.76,6.01,0.51,high|cheap
+1,1,tracker-legs,"Поножи следопыта",legs,tracker,common,120,9.53,10.57,-9.82,12.59,1.22,
+1,1,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,150,1.01,6.47,-84.4,148.51,5,low|expensive
+1,1,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,150,5.69,6.47,-12.09,26.36,0.89,
+1,1,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,170,17.69,8.32,112.58,9.61,1.07,high
+1,1,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,290,13.42,19.37,-30.73,21.61,1.18,low
+1,1,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,240,14.06,8.32,68.96,17.07,1.91,high|expensive
+1,1,legend-legs,"Поножи легенды",legs,legend,epic,230,27.78,11.62,138.99,8.28,0.8,high
+1,1,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,200,12.53,8.72,43.73,15.96,1.79,high|expensive
+1,1,moon-sickle,"Лунный серп",weapon1,moon,epic,270,14.21,19.37,-26.65,19,1.04,
+1,1,moon-gloves,"Лунные перчатки",gloves,moon,rare,220,19.31,6.47,198.34,11.39,0.38,high|cheap
+1,1,granite-mace,"Гранитная булава",weapon1,granite,epic,190,15.86,19.37,-18.13,11.98,0.66,cheap
+1,1,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,180,14.66,6.47,126.5,12.28,0.41,high|cheap
+1,1,crossbow-hunt,"Охотничий арбалет",ranged,,common,50,0.48,5.51,-91.29,104.17,3.54,low|expensive
+1,1,crossbow-siege,"Осадный арбалет",ranged,,rare,90,6.56,5.79,13.3,13.72,0.47,cheap
+1,1,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,220,6.17,6.07,1.72,35.66,1.21,
+1,1,petard-clay,"Глиняная петарда",ranged,,common,60,0.49,5.51,-91.11,122.45,4.16,low|expensive
+1,1,petard-iron,"Железная петарда",ranged,,rare,110,5.69,5.79,-1.72,19.33,0.66,cheap
+1,1,petard-fire,"Огненная петарда",ranged,,epic,210,9.03,6.07,48.88,23.26,0.79,high
+1,1,amulet-fox,"Амулет лиса",amulet,,epic,290,2.55,11.62,-78.06,113.73,6.41,low|expensive
+1,1,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,190,5.68,33.29,-82.94,33.45,1.3,low|perk
+1,1,morningstar,"Утренняя звезда",weapon1,,rare,130,14.5,18.49,-21.59,8.97,0.49,cheap|perk
+11,2,crown-sword,"Меч знаменосца",weapon1,crown,rare,413,5.82,23.03,-74.72,70.91,1.73,low|expensive
+11,2,crown-shield,"Геральдический щит",shield,crown,rare,633,14.6,18.43,-20.75,43.34,1.08,
+11,2,crown-head,"Шлем с плюмажем",head,crown,common,303,18.92,14.26,32.72,16.01,0.61,high|cheap
+11,2,crown-chest,"Бригантина",chest,crown,rare,440,27.07,23.03,17.51,16.26,0.89,
+11,2,crown-amulet,"Печать гильдии",amulet,crown,epic,523,3.02,14.48,-79.17,173.41,4.82,low|expensive
+11,2,rune-hammer,"Рунный молот",weapon2,rune,epic,688,19.7,43.43,-54.64,34.92,0.6,low|cheap
+11,2,rune-head,"Рунный шлем",head,rune,common,248,17.3,14.26,21.33,14.34,0.54,cheap
+11,2,rune-chest,"Рунная кираса",chest,rune,rare,385,22.3,23.03,-3.19,17.26,0.94,
+11,2,rune-arms,"Рунные наручи",arms,rune,rare,358,12.84,9.21,39.32,27.89,0.9,high
+11,2,rune-legs,"Кованые сапоги",legs,rune,common,385,20.07,13.16,52.47,19.18,0.75,high
+11,2,grove-bow,"Длинный лук",weapon2,grove,epic,715,12.27,43.43,-71.75,58.26,1,low
+11,2,grove-head,"Венец листьев",head,grove,common,468,9.97,14.26,-30.11,46.96,1.78,low|expensive
+11,2,grove-chest,"Плащ из листьев",chest,grove,rare,578,17.97,23.03,-22,32.17,1.76,expensive
+11,2,grove-legs,"Мягкие сапоги",legs,grove,common,330,10.55,13.16,-19.86,31.29,1.23,
+11,2,grove-amulet,"Семя древа",amulet,grove,rare,605,17.54,13.82,26.93,34.49,0.96,
+11,2,scale-blade,"Ядовитый клинок",weapon1,scale,rare,413,9.54,23.03,-58.57,43.28,1.06,low
+11,2,scale-shield,"Щит из панциря",shield,scale,common,550,17.84,17.55,1.63,30.84,0.77,
+11,2,scale-chest,"Чешуйчатый доспех",chest,scale,rare,358,27.3,23.03,18.52,13.11,0.72,
+11,2,scale-arms,"Костяные наручи",arms,scale,common,275,1.77,8.77,-79.85,155.54,5,low|expensive
+11,2,scale-amulet,"Клык змея",amulet,scale,epic,660,12.17,14.48,-15.96,54.24,1.51,expensive
+11,2,guard-head,"Шлем стража",head,guard,common,358,21.07,14.26,47.75,16.99,0.64,high|cheap
+11,2,guard-chest,"Кираса стража",chest,guard,common,550,33.64,21.94,53.36,16.35,0.89,high
+11,2,guard-arms,"Наручи стража",arms,guard,common,358,11.07,8.77,26.13,32.35,1.04,
+11,2,guard-legs,"Поножи стража",legs,guard,rare,413,22.92,13.82,65.87,18.02,0.71,high
+11,2,guard-shield,"Щит стража",shield,guard,rare,853,23.14,18.43,25.58,36.86,0.91,
+11,2,berserk-axe,"Топор берсерка",weapon2,berserk,rare,715,11.02,41.46,-73.41,64.86,1.11,low
+11,2,berserk-head,"Шлем берсерка",head,berserk,common,330,5.62,14.26,-60.56,58.68,2.23,low|expensive
+11,2,berserk-chest,"Кираса берсерка",chest,berserk,rare,413,22.54,23.03,-2.13,18.32,1,
+11,2,berserk-arms,"Наручи берсерка",arms,berserk,rare,275,5.82,9.21,-36.79,47.22,1.52,low|expensive
+11,2,berserk-legs,"Поножи берсерка",legs,berserk,rare,385,9.25,13.82,-33.08,41.63,1.64,low|expensive
+11,2,berserk-amulet,"Амулет ярости",amulet,berserk,epic,1320,24.07,14.48,66.24,54.84,1.52,high|expensive
+11,2,mage-staff,"Посох чародея",weapon2,mage,rare,770,11.02,41.46,-73.41,69.85,1.2,low
+11,2,mage-head,"Колпак чародея",head,mage,common,303,7.62,14.26,-46.53,39.74,1.51,low|expensive
+11,2,mage-chest,"Мантия чародея",chest,mage,rare,605,31.84,23.03,38.24,19,1.04,high
+11,2,mage-arms,"Наручи чародея",arms,mage,epic,385,6.97,9.65,-27.81,55.25,1.78,expensive
+11,2,mage-legs,"Поножи чародея",legs,mage,rare,413,15.12,13.82,9.43,27.31,1.07,
+11,2,mage-amulet,"Кристалл чародея",amulet,mage,epic,688,23.88,14.48,64.96,28.81,0.8,high
+11,2,wand-dagger,"Кинжал странника",weapon1,wanderer,common,440,6.45,21.94,-70.61,68.24,1.67,low|expensive
+11,2,wand-blade,"Клинок странника",weapon1,wanderer,rare,495,16.27,23.03,-29.37,30.43,0.74,
+11,2,wand-head,"Капюшон странника",head,wanderer,common,303,8.62,14.26,-39.52,35.13,1.33,low
+11,2,wand-chest,"Плащ странника",chest,wanderer,common,413,27.07,21.94,23.39,15.26,0.83,
+11,2,wand-legs,"Сапоги странника",legs,wanderer,common,523,20.55,13.16,56.12,25.45,1,high
+11,2,wand-amulet,"Талисман странника",amulet,wanderer,rare,468,17.34,13.82,25.48,26.99,0.75,
+11,2,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,550,6.45,23.03,-72.01,85.3,2.09,low|expensive
+11,2,sea-harpoon,"Гарпун",weapon2,sea,epic,908,24.28,43.43,-44.09,37.39,0.64,low|cheap
+11,2,sea-buckler,"Якорный щит",shield,sea,rare,688,16.37,18.43,-11.15,42.02,1.04,
+11,2,sea-head,"Шляпа капитана",head,sea,rare,358,19.92,14.97,33.08,17.97,0.68,high
+11,2,sea-chest,"Бушлат морехода",chest,sea,rare,523,29.07,23.03,26.2,17.99,0.98,
+11,2,sea-arms,"Перчатки такелажника",arms,sea,rare,330,11.07,9.21,20.13,29.82,0.96,
+11,2,sea-legs,"Сапоги морехода",legs,sea,rare,440,22.55,13.82,63.15,19.51,0.77,high
+11,2,sea-amulet,"Компас штурмана",amulet,sea,epic,798,3.32,14.48,-77.1,240.72,6.68,low|expensive
+11,2,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,303,18.07,10.37,74.31,16.77,0.79,high
+11,2,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,275,2.39,8.06,-70.33,114.97,1.82,low|expensive
+11,2,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,303,18.07,10.37,74.31,16.77,0.79,high
+11,2,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,193,9.3,7.68,21.13,20.75,0.33,cheap
+11,2,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,358,9.97,10.37,-3.85,35.92,1.69,expensive
+11,2,grove-gloves,"Перчатки лучника",gloves,grove,rare,275,0.62,8.06,-92.26,440.71,6.98,low|expensive
+11,2,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,303,20.07,10.37,93.61,15.1,0.71,high
+11,2,scale-gloves,"Когтистые перчатки",gloves,scale,rare,275,9.54,8.06,18.36,28.82,0.46,cheap
+11,2,sword-novice,"Меч новичка",weapon1,,common,165,5.2,21.94,-76.3,31.73,0.78,low
+11,2,club,"Дубина",weapon1,,common,248,9.2,21.94,-58.06,26.96,0.66,low|cheap
+11,2,sword-two,"Двуручный меч",weapon2,,rare,605,12.17,41.46,-70.65,49.72,0.85,low
+11,2,hammer,"Тяжёлый молот",weapon2,,epic,853,23.6,43.43,-45.67,36.14,0.62,low|cheap
+11,2,shield-wood,"Деревянный щит",shield,,common,495,12.84,17.55,-26.86,38.56,0.96,
+11,2,leather-head,"Кожаный шлем",head,,common,138,13.3,14.26,-6.73,10.38,0.39,cheap
+11,2,leather-chest,"Кожаная куртка",chest,,common,193,19.3,21.94,-12.02,10,0.55,cheap
+11,2,leather-arms,"Кожаные наручи",arms,,common,138,11.07,8.77,26.13,12.47,0.4,cheap
+11,2,leather-legs,"Кожаные поножи",legs,,common,165,16.92,13.16,28.58,9.75,0.38,cheap
+11,2,leather-shoulders,"Кожаные наплечники",shoulders,,common,110,14.3,9.87,44.86,7.69,0.36,high|cheap
+11,2,leather-gloves,"Кожаные перчатки",gloves,,common,110,1.77,7.68,-76.97,62.22,0.99,low
+11,2,amulet-copper,"Медный амулет",amulet,,common,138,9.77,13.16,-25.79,14.13,0.39,cheap
+11,2,amulet-power,"Амулет силы",amulet,,rare,358,9.54,13.82,-30.96,37.52,1.04,low
+11,2,amulet-spark,"Амулет искры",amulet,,rare,303,5.82,13.82,-57.86,52.03,1.44,low
+11,2,bag-satchel,"Дорожная сумка",bag,,common,138,7.62,6.45,18.15,18.1,0.22,cheap
+11,2,bag-herbal,"Сумка травника",bag,,rare,303,13.77,6.78,103.21,22.01,0.27,high|cheap
+11,2,bag-courier,"Сумка гонца",bag,,rare,440,1.94,6.78,-71.41,227.16,2.79,low|expensive
+11,2,bag-bandolier,"Патронташ охотника",bag,,epic,578,7.1,7.1,0,81.43,1,
+11,2,leash-rope,"Верёвочный поводок",leash,,common,110,4.62,9.11,-49.27,23.79,0.93,low
+11,2,leash-chain,"Цепной поводок",leash,,rare,220,1.77,9.57,-81.53,124.43,4.84,low|expensive
+11,2,leash-silver,"Серебряный поводок",leash,,epic,413,14.97,10.03,49.27,27.6,1.07,high
+11,2,compass-brass,"Латунный компас",compass,,common,193,1.31,4.73,-72.25,146.99,1.18,low
+11,2,compass-sea,"Морской компас",compass,,rare,468,2,4.97,-59.71,233.77,1.87,low|expensive
+11,2,compass-star,"Звёздный компас",compass,,epic,880,8.58,5.21,64.84,102.56,0.82,high
+11,2,belt-hunter,"Пояс охотника",belt,,rare,330,1.31,8.06,-83.71,251.33,9.18,low|expensive
+11,2,crown-belt,"Перевязь знаменосца",belt,crown,rare,303,9.39,8.06,16.5,32.26,1.18,
+11,2,rune-belt,"Кузнечный пояс",belt,rune,common,220,17.3,7.68,125.32,12.72,0.46,high|cheap
+11,2,grove-belt,"Пояс из лиан",belt,grove,common,413,4.97,7.68,-35.32,83.17,3.04,low|expensive
+11,2,scale-belt,"Пояс из чешуи",belt,scale,common,138,8,7.68,4.2,17.25,0.63,cheap
+11,2,guard-belt,"Пояс стража",belt,guard,common,275,19.07,7.68,148.35,14.42,0.53,high|cheap
+11,2,berserk-belt,"Пояс берсерка",belt,berserk,rare,303,10.82,8.06,34.26,27.99,1.02,high
+11,2,mage-belt,"Пояс чародея",belt,mage,rare,330,12.34,8.06,53.09,26.74,0.98,high
+11,2,wand-belt,"Пояс странника",belt,wanderer,common,303,18.92,7.68,146.47,16.01,0.59,high|cheap
+11,2,sea-belt,"Канатный пояс",belt,sea,rare,385,12.39,8.06,53.71,31.07,1.14,high
+11,2,swift-head,"Шлем стрижа",head,swift,common,413,20.55,14.26,44.11,20.1,0.76,high
+11,2,swift-chest,"Куртка стрижа",chest,swift,rare,578,28.55,23.03,23.94,20.25,1.11,
+11,2,swift-arms,"Наручи стрижа",arms,swift,common,468,20.55,8.77,134.17,22.78,0.73,high
+11,2,swift-legs,"Поножи стрижа",legs,swift,rare,633,27.17,13.82,96.61,23.3,0.92,high
+11,2,swift-feather,"Перо стрижа",amulet,swift,rare,688,27.8,13.82,101.13,24.75,0.69,high
+11,2,archer-bow,"Короткий лук",weapon1,archer,rare,495,6.45,23.03,-72.01,76.77,1.88,low|expensive
+11,2,archer-hood,"Капюшон стрелка",head,archer,common,605,3.94,14.26,-72.38,153.59,5.83,low|expensive
+11,2,archer-jacket,"Куртка стрелка",chest,archer,rare,523,21.59,23.03,-6.27,24.22,1.32,
+11,2,archer-gloves,"Перчатки стрелка",gloves,archer,rare,495,2,8.06,-75.17,247.25,3.92,low|expensive
+11,2,archer-quiver,"Колчан",bag,archer,rare,633,3.89,6.78,-42.63,162.85,2,low|expensive
+11,2,ancient-shield,"Щит-панцирь",shield,ancient,rare,660,29.3,18.43,59.01,22.53,0.56,high|cheap
+11,2,ancient-head,"Шлем-раковина",head,ancient,common,330,21.3,14.26,49.38,15.49,0.59,high|cheap
+11,2,ancient-chest,"Панцирь",chest,ancient,rare,523,31.3,23.03,35.89,16.71,0.91,high
+11,2,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,303,22.3,9.87,125.9,13.59,0.64,high|cheap
+11,2,ancient-legs,"Поножи из панциря",legs,ancient,common,358,23.3,13.16,77.02,15.36,0.6,high|cheap
+11,2,tracker-knife,"Охотничий нож",weapon1,tracker,common,440,5.89,21.94,-73.15,74.72,1.83,low|expensive
+11,2,tracker-hat,"Шапка следопыта",head,tracker,common,358,9.38,14.26,-34.23,38.17,1.45,low
+11,2,tracker-cloak,"Плащ следопыта",chest,tracker,rare,743,17.94,23.03,-22.13,41.42,2.26,expensive
+11,2,tracker-leash,"Поводок следопыта",leash,tracker,rare,303,19.2,9.57,100.62,15.78,0.61,high|cheap
+11,2,tracker-compass,"Компас следопыта",compass,tracker,epic,605,8.31,5.21,59.71,72.78,0.58,high|cheap
+11,2,moon-head,"Лунный шлем",head,moon,common,468,20.61,14.26,44.56,22.7,0.86,high
+11,2,moon-chest,"Лунная кираса",chest,moon,rare,633,29.24,23.03,26.93,21.65,1.18,
+11,2,moon-arms,"Лунные наручи",arms,moon,common,440,20.61,8.77,134.91,21.35,0.69,high
+11,2,moon-legs,"Лунные поножи",legs,moon,rare,633,27.24,13.82,97.08,23.24,0.91,high
+11,2,moon-amulet,"Слеза селенита",amulet,moon,epic,688,19.94,14.48,37.7,34.51,0.96,high
+11,2,granite-shield,"Гранитный щит",shield,granite,epic,963,19.6,19.3,1.55,49.12,1.22,
+11,2,granite-head,"Гранитный шлем",head,granite,common,413,16.07,14.26,12.69,25.7,0.98,
+11,2,granite-chest,"Гранитная кираса",chest,granite,rare,633,18.07,23.03,-21.56,35.03,1.91,expensive
+11,2,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,385,18.07,9.87,83.03,21.31,1,high
+11,2,granite-legs,"Гранитные поножи",legs,granite,rare,550,19.07,13.82,37.97,28.84,1.13,high
+11,2,hammer-weapon,"Боевой молот",weapon2,hammer,epic,1100,17.51,43.43,-59.68,62.82,1.08,low
+11,2,hammer-head,"Шлем Молота",head,hammer,rare,440,6.47,14.97,-56.76,67.96,2.58,low|expensive
+11,2,hammer-chest,"Кираса Молота",chest,hammer,rare,605,28.4,23.03,23.3,21.3,1.16,
+11,2,hammer-arms,"Наручи Молота",arms,hammer,rare,413,8.84,9.21,-4.09,46.74,1.5,expensive
+11,2,hammer-legs,"Сапоги Молота",legs,hammer,rare,550,7.09,13.82,-48.73,77.63,3.05,low|expensive
+11,2,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,908,17.52,19.3,-9.22,51.81,1.29,
+11,2,bastion-head,"Шлем бастиона",head,bastion,rare,413,7.88,14.97,-47.38,52.42,1.99,low|expensive
+11,2,bastion-chest,"Кираса бастиона",chest,bastion,rare,605,9.65,23.03,-58.12,62.72,3.42,low|expensive
+11,2,bastion-arms,"Наручи бастиона",arms,bastion,rare,578,17.18,9.21,86.44,33.65,1.08,high
+11,2,bastion-legs,"Поножи бастиона",legs,bastion,rare,523,9.65,13.82,-30.2,54.22,2.13,low|expensive
+11,2,legend-blade,"Клинок легенды",weapon1,legend,epic,660,11.67,24.13,-51.62,56.54,1.38,low
+11,2,legend-crown,"Венец легенды",head,legend,epic,523,19.38,15.68,23.55,26.99,1.02,
+11,2,legend-robe,"Мантия легенды",chest,legend,epic,715,42.07,24.13,74.34,17,0.93,high
+11,2,legend-gloves,"Перчатки легенды",gloves,legend,epic,413,6.45,8.45,-23.65,64.05,1.01,
+11,2,legend-amulet,"Амулет легенды",amulet,legend,epic,660,20.18,14.48,39.37,32.71,0.91,high
+11,2,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,633,16.45,23.03,-28.59,38.48,0.94,
+11,2,swift-gloves,"Перчатки стрижа",gloves,swift,common,385,22.55,7.68,193.67,17.07,0.27,high|cheap
+11,2,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,303,1.31,9.87,-86.7,230.77,10.83,low|expensive
+11,2,archer-legs,"Поножи стрелка",legs,archer,common,275,10.62,13.16,-19.28,25.88,1.02,
+11,2,ancient-mace,"Булава из рога",weapon1,ancient,rare,413,24.5,23.03,6.37,16.86,0.41,cheap
+11,2,ancient-arms,"Наручи-панцирь",arms,ancient,common,303,21.3,8.77,142.74,14.23,0.46,high|cheap
+11,2,tracker-legs,"Поножи следопыта",legs,tracker,common,330,12.69,13.16,-3.59,26.01,1.02,
+11,2,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,413,1.31,8.06,-83.71,314.55,4.98,low|expensive
+11,2,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,413,5.84,8.06,-27.6,70.76,1.12,
+11,2,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,468,21.84,10.37,110.68,21.43,1.01,high
+11,2,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,798,23.76,24.13,-1.55,33.59,0.82,
+11,2,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,660,19.65,10.37,89.54,33.59,1.58,high|expensive
+11,2,legend-legs,"Поножи легенды",legs,legend,epic,633,33.55,14.48,131.71,18.87,0.74,high
+11,2,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,550,17.38,10.86,60.04,31.65,1.49,high
+11,2,moon-sickle,"Лунный серп",weapon1,moon,epic,743,17.14,24.13,-28.98,43.36,1.06,
+11,2,moon-gloves,"Лунные перчатки",gloves,moon,rare,605,23.24,8.06,188.24,26.04,0.41,high|cheap
+11,2,granite-mace,"Гранитная булава",weapon1,granite,epic,523,16.27,24.13,-32.58,32.15,0.79,low
+11,2,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,495,16.07,8.06,99.31,30.81,0.49,high|cheap
+11,2,crossbow-hunt,"Охотничий арбалет",ranged,,common,138,0.62,5.72,-89.08,221.15,2.94,low|expensive
+11,2,crossbow-siege,"Осадный арбалет",ranged,,rare,248,6.97,6,16.09,35.59,0.47,cheap
+11,2,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,605,6.46,6.29,2.75,93.64,1.25,
+11,2,petard-clay,"Глиняная петарда",ranged,,common,165,0.64,5.72,-88.86,259.03,3.44,low|expensive
+11,2,petard-iron,"Железная петарда",ranged,,rare,303,5.84,6,-2.75,51.91,0.69,
+11,2,petard-fire,"Огненная петарда",ranged,,epic,578,10.18,6.29,61.88,56.78,0.75,high
+11,2,amulet-fox,"Амулет лиса",amulet,,epic,798,4,14.48,-72.34,199.3,5.53,low|expensive
+11,2,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,523,5.82,41.46,-85.95,89.8,1.54,low|expensive|perk
+11,2,morningstar,"Утренняя звезда",weapon1,,rare,358,14.5,23.03,-37.05,24.69,0.6,low|cheap|perk
+21,3,crown-sword,"Меч знаменосца",weapon1,crown,rare,1080,6.83,29.7,-77,158.08,2.13,low|expensive
+21,3,crown-shield,"Геральдический щит",shield,crown,rare,1656,18.55,23.76,-21.94,89.28,1.14,
+21,3,crown-head,"Шлем с плюмажем",head,crown,common,792,22.12,18.39,20.28,35.81,0.68,
+21,3,crown-chest,"Бригантина",chest,crown,rare,1152,31.61,29.7,6.43,36.44,0.95,
+21,3,crown-amulet,"Печать гильдии",amulet,crown,epic,1368,7.07,18.67,-62.12,193.44,2.39,low|expensive
+21,3,rune-hammer,"Рунный молот",weapon2,rune,epic,1800,24.9,56.01,-55.54,72.29,0.82,low
+21,3,rune-head,"Рунный шлем",head,rune,common,648,19.3,18.39,4.97,33.58,0.63,cheap
+21,3,rune-chest,"Рунная кираса",chest,rune,rare,1008,26.3,29.7,-11.45,38.33,1,
+21,3,rune-arms,"Рунные наручи",arms,rune,rare,936,16.24,11.88,36.66,57.65,0.92,high
+21,3,rune-legs,"Кованые сапоги",legs,rune,common,1008,23.61,16.97,39.12,42.69,0.84,high
+21,3,grove-bow,"Длинный лук",weapon2,grove,epic,1872,12.85,56.01,-77.06,145.7,1.65,low|expensive
+21,3,grove-head,"Венец листьев",head,grove,common,1224,14.31,18.39,-22.17,85.53,1.62,expensive
+21,3,grove-chest,"Плащ из листьев",chest,grove,rare,1512,29.17,29.7,-1.78,51.83,1.35,
+21,3,grove-legs,"Мягкие сапоги",legs,grove,common,864,11.75,16.97,-30.78,73.54,1.45,low
+21,3,grove-amulet,"Семя древа",amulet,grove,rare,1584,20.88,17.82,17.15,75.87,0.94,
+21,3,scale-blade,"Ядовитый клинок",weapon1,scale,rare,1080,16.08,29.7,-45.87,67.17,0.9,low
+21,3,scale-shield,"Щит из панциря",shield,scale,common,1440,23.24,22.63,2.68,61.97,0.79,
+21,3,scale-chest,"Чешуйчатый доспех",chest,scale,rare,936,33.3,29.7,12.11,28.11,0.73,
+21,3,scale-arms,"Костяные наручи",arms,scale,common,720,9.82,11.31,-13.18,73.29,1.17,
+21,3,scale-amulet,"Клык змея",amulet,scale,epic,1728,19.99,18.67,7.07,86.44,1.07,
+21,3,guard-head,"Шлем стража",head,guard,common,936,25.61,18.39,39.3,36.55,0.69,high
+21,3,guard-chest,"Кираса стража",chest,guard,common,1440,40.98,28.29,44.86,35.14,0.92,high
+21,3,guard-arms,"Наручи стража",arms,guard,common,936,13.92,11.31,23.06,67.22,1.08,
+21,3,guard-legs,"Поножи стража",legs,guard,rare,1080,27.12,17.82,52.16,39.83,0.79,high
+21,3,guard-shield,"Щит стража",shield,guard,rare,2232,30.17,23.76,26.98,73.98,0.94,
+21,3,berserk-axe,"Топор берсерка",weapon2,berserk,rare,1872,21.62,53.46,-59.57,86.6,0.98,low
+21,3,berserk-head,"Шлем берсерка",head,berserk,common,864,13.83,18.39,-24.77,62.46,1.18,
+21,3,berserk-chest,"Кираса берсерка",chest,berserk,rare,1080,27.88,29.7,-6.14,38.74,1.01,
+21,3,berserk-arms,"Наручи берсерка",arms,berserk,rare,720,6.02,11.88,-49.36,119.68,1.92,low|expensive
+21,3,berserk-legs,"Поножи берсерка",legs,berserk,rare,1008,11.63,17.82,-34.73,86.66,1.71,low|expensive
+21,3,berserk-amulet,"Амулет ярости",amulet,berserk,epic,3456,35.75,18.67,91.51,96.66,1.19,high
+21,3,mage-staff,"Посох чародея",weapon2,mage,rare,2016,22.43,53.46,-58.04,89.87,1.02,low
+21,3,mage-head,"Колпак чародея",head,mage,common,792,15.02,18.39,-18.33,52.74,1,
+21,3,mage-chest,"Мантия чародея",chest,mage,rare,1584,42.86,29.7,44.29,36.96,0.96,high
+21,3,mage-arms,"Наручи чародея",arms,mage,epic,1008,12.71,12.45,2.13,79.3,1.27,
+21,3,mage-legs,"Поножи чародея",legs,mage,rare,1080,16.13,17.82,-9.48,66.95,1.32,
+21,3,mage-amulet,"Кристалл чародея",amulet,mage,epic,1800,36.23,18.67,94.08,49.68,0.61,high|cheap
+21,3,wand-dagger,"Кинжал странника",weapon1,wanderer,common,1152,6.83,28.29,-75.85,168.62,2.27,low|expensive
+21,3,wand-blade,"Клинок странника",weapon1,wanderer,rare,1296,24.32,29.7,-18.11,53.28,0.72,
+21,3,wand-head,"Капюшон странника",head,wanderer,common,792,11.63,18.39,-36.74,68.09,1.29,low
+21,3,wand-chest,"Плащ странника",chest,wanderer,common,1080,31.61,28.29,11.75,34.16,0.89,
+21,3,wand-legs,"Сапоги странника",legs,wanderer,common,1368,30.13,16.97,77.53,45.4,0.9,high
+21,3,wand-amulet,"Талисман странника",amulet,wanderer,rare,1224,33.56,17.82,88.29,36.48,0.45,high|cheap
+21,3,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,1440,12.03,29.7,-59.49,119.68,1.61,low|expensive
+21,3,sea-harpoon,"Гарпун",weapon2,sea,epic,2376,32.16,56.01,-42.59,73.89,0.84,low
+21,3,sea-buckler,"Якорный щит",shield,sea,rare,1800,18.55,23.76,-21.94,97.05,1.24,
+21,3,sea-head,"Шляпа капитана",head,sea,rare,936,24.93,19.31,29.14,37.54,0.71,
+21,3,sea-chest,"Бушлат морехода",chest,sea,rare,1368,37.92,29.7,27.68,36.07,0.94,
+21,3,sea-arms,"Перчатки такелажника",arms,sea,rare,864,11.61,11.88,-2.26,74.41,1.19,
+21,3,sea-legs,"Сапоги морехода",legs,sea,rare,1152,25.93,17.82,45.51,44.42,0.88,high
+21,3,sea-amulet,"Компас штурмана",amulet,sea,epic,2088,10.35,18.67,-44.56,201.72,2.49,low|expensive
+21,3,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,792,20.61,13.37,54.21,38.42,0.82,high
+21,3,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,720,8.33,10.4,-19.89,86.46,0.9,
+21,3,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,792,20.61,13.37,54.21,38.42,0.82,high
+21,3,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,504,14.5,9.9,46.46,34.76,0.36,high|cheap
+21,3,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,936,14.31,13.37,7.06,65.41,1.39,
+21,3,grove-gloves,"Перчатки лучника",gloves,grove,rare,720,6.83,10.4,-34.28,105.39,1.1,low
+21,3,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,792,23.61,13.37,76.66,33.54,0.71,high
+21,3,scale-gloves,"Когтистые перчатки",gloves,scale,rare,720,10.88,10.4,4.64,66.19,0.69,
+21,3,sword-novice,"Меч новичка",weapon1,,common,432,5.2,28.29,-81.62,83.08,1.12,low
+21,3,club,"Дубина",weapon1,,common,648,10.2,28.29,-63.94,63.53,0.85,low
+21,3,sword-two,"Двуручный меч",weapon2,,rare,1584,17.91,53.46,-66.5,88.43,1,low
+21,3,hammer,"Тяжёлый молот",weapon2,,epic,2232,36,56.01,-35.72,62,0.7,low
+21,3,shield-wood,"Деревянный щит",shield,,common,1296,16.24,22.63,-28.25,79.82,1.02,
+21,3,leather-head,"Кожаный шлем",head,,common,360,14.3,18.39,-22.23,25.17,0.48,cheap
+21,3,leather-chest,"Кожаная куртка",chest,,common,504,23.3,28.29,-17.63,21.63,0.56,cheap
+21,3,leather-arms,"Кожаные наручи",arms,,common,360,11.61,11.31,2.63,31,0.5,cheap
+21,3,leather-legs,"Кожаные поножи",legs,,common,432,19.12,16.97,12.63,22.6,0.45,cheap
+21,3,leather-shoulders,"Кожаные наплечники",shoulders,,common,288,16.3,12.73,28.05,17.67,0.38,cheap
+21,3,leather-gloves,"Кожаные перчатки",gloves,,common,288,2.31,9.9,-76.65,124.57,1.3,low
+21,3,amulet-copper,"Медный амулет",amulet,,common,360,12.31,16.97,-27.46,29.24,0.36,cheap
+21,3,amulet-power,"Амулет силы",amulet,,rare,936,10.88,17.82,-38.96,86.05,1.06,low
+21,3,amulet-spark,"Амулет искры",amulet,,rare,792,6.02,17.82,-66.24,131.65,1.63,low|expensive
+21,3,bag-satchel,"Дорожная сумка",bag,,common,360,9.82,7.73,27.06,36.67,0.21,cheap
+21,3,bag-herbal,"Сумка травника",bag,,rare,792,22.51,8.11,177.52,35.18,0.2,high|cheap
+21,3,bag-courier,"Сумка гонца",bag,,rare,1152,3.43,8.11,-57.67,335.47,1.89,low|expensive
+21,3,bag-bandolier,"Патронташ охотника",bag,,epic,1512,8.5,8.5,0,177.92,1,
+21,3,leash-rope,"Верёвочный поводок",leash,,common,288,5.82,13.26,-56.15,49.52,0.99,low
+21,3,leash-chain,"Цепной поводок",leash,,rare,576,7.51,13.93,-46.06,76.68,1.53,low|expensive
+21,3,leash-silver,"Серебряный поводок",leash,,epic,1080,21.31,14.59,46.06,50.68,1.01,high
+21,3,compass-brass,"Латунный компас",compass,,common,504,1.72,6.42,-73.25,293.54,1.14,low
+21,3,compass-sea,"Морской компас",compass,,rare,1224,3.52,6.74,-47.79,347.83,1.35,low
+21,3,compass-star,"Звёздный компас",compass,,epic,2304,10.44,7.06,47.79,220.77,0.86,high
+21,3,belt-hunter,"Пояс охотника",belt,,rare,864,1.72,10.4,-83.48,503.2,10.79,low|expensive
+21,3,crown-belt,"Перевязь знаменосца",belt,crown,rare,792,12.94,10.4,24.51,61.19,1.31,
+21,3,rune-belt,"Кузнечный пояс",belt,rune,common,576,19.3,9.9,94.94,29.84,0.64,high|cheap
+21,3,grove-belt,"Пояс из лиан",belt,grove,common,1080,7.31,9.9,-26.17,147.74,3.17,expensive
+21,3,scale-belt,"Пояс из чешуи",belt,scale,common,360,10,9.9,1,36,0.77,
+21,3,guard-belt,"Пояс стража",belt,guard,common,720,21.61,9.9,118.29,33.31,0.71,high
+21,3,berserk-belt,"Пояс берсерка",belt,berserk,rare,792,13.02,10.4,25.21,60.85,1.31,
+21,3,mage-belt,"Пояс чародея",belt,mage,rare,864,20.88,10.4,100.83,41.38,0.89,high
+21,3,wand-belt,"Пояс странника",belt,wanderer,common,792,22.93,9.9,131.62,34.54,0.74,high
+21,3,sea-belt,"Канатный пояс",belt,sea,rare,1008,19.44,10.4,87,51.85,1.11,high
+21,3,swift-head,"Шлем стрижа",head,swift,common,1080,24.93,18.39,35.6,43.32,0.82,high
+21,3,swift-chest,"Куртка стрижа",chest,swift,rare,1512,34.93,29.7,17.61,43.28,1.13,
+21,3,swift-arms,"Наручи стрижа",arms,swift,common,1224,24.93,11.31,120.35,49.09,0.79,high
+21,3,swift-legs,"Поножи стрижа",legs,swift,rare,1656,31.75,17.82,78.15,52.16,1.03,high
+21,3,swift-feather,"Перо стрижа",amulet,swift,rare,1800,32.56,17.82,82.73,55.28,0.68,high
+21,3,archer-bow,"Короткий лук",weapon1,archer,rare,1296,12.03,29.7,-59.49,107.71,1.45,low
+21,3,archer-hood,"Капюшон стрелка",head,archer,common,1584,6.05,18.39,-67.09,261.73,4.95,low|expensive
+21,3,archer-jacket,"Куртка стрелка",chest,archer,rare,1368,27.31,29.7,-8.05,50.09,1.31,
+21,3,archer-gloves,"Перчатки стрелка",gloves,archer,rare,1296,5.24,10.4,-49.63,247.52,2.58,low|expensive
+21,3,archer-quiver,"Колчан",bag,archer,rare,1656,5.9,8.11,-27.28,280.73,1.58,expensive
+21,3,ancient-shield,"Щит-панцирь",shield,ancient,rare,1728,35.3,23.76,48.56,48.95,0.62,high|cheap
+21,3,ancient-head,"Шлем-раковина",head,ancient,common,864,24.3,18.39,32.16,35.56,0.67,high
+21,3,ancient-chest,"Панцирь",chest,ancient,rare,1368,38.3,29.7,28.95,35.72,0.93,
+21,3,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,792,26.3,12.73,106.61,30.11,0.64,high|cheap
+21,3,ancient-legs,"Поножи из панциря",legs,ancient,common,936,28.3,16.97,66.74,33.07,0.65,high|cheap
+21,3,tracker-knife,"Охотничий нож",weapon1,tracker,common,1152,7,28.29,-75.25,164.52,2.21,low|expensive
+21,3,tracker-hat,"Шапка следопыта",head,tracker,common,936,11.8,18.39,-35.81,79.31,1.5,low
+21,3,tracker-cloak,"Плащ следопыта",chest,tracker,rare,1944,22.53,29.7,-24.14,86.27,2.25,expensive
+21,3,tracker-leash,"Поводок следопыта",leash,tracker,rare,792,24.2,13.93,73.77,32.73,0.65,high|cheap
+21,3,tracker-compass,"Компас следопыта",compass,tracker,epic,1584,12.43,7.06,76.09,127.39,0.5,high|cheap
+21,3,moon-head,"Лунный шлем",head,moon,common,1224,25.83,18.39,40.5,47.38,0.9,high
+21,3,moon-chest,"Лунная кираса",chest,moon,rare,1656,35.83,29.7,20.64,46.21,1.21,
+21,3,moon-arms,"Лунные наручи",arms,moon,common,1152,25.83,11.31,128.31,44.59,0.71,high
+21,3,moon-legs,"Лунные поножи",legs,moon,rare,1656,32.65,17.82,83.2,50.72,1,high
+21,3,moon-amulet,"Слеза селенита",amulet,moon,epic,1800,28.25,18.67,51.31,63.72,0.79,high
+21,3,granite-shield,"Гранитный щит",shield,granite,epic,2520,23.24,24.89,-6.66,108.45,1.38,
+21,3,granite-head,"Гранитный шлем",head,granite,common,1080,18.61,18.39,1.22,58.03,1.1,
+21,3,granite-chest,"Гранитная кираса",chest,granite,rare,1656,20.61,29.7,-30.6,80.34,2.1,low|expensive
+21,3,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,1008,20.61,12.73,61.93,48.9,1.04,high
+21,3,granite-legs,"Гранитные поножи",legs,granite,rare,1440,21.61,17.82,21.27,66.63,1.31,
+21,3,hammer-weapon,"Боевой молот",weapon2,hammer,epic,2880,23.3,56.01,-58.4,123.61,1.4,low
+21,3,hammer-head,"Шлем Молота",head,hammer,rare,1152,6.87,19.31,-64.44,167.78,3.17,low|expensive
+21,3,hammer-chest,"Кираса Молота",chest,hammer,rare,1584,34.4,29.7,15.82,46.05,1.2,
+21,3,hammer-arms,"Наручи Молота",arms,hammer,rare,1080,9.87,11.88,-16.96,109.47,1.75,expensive
+21,3,hammer-legs,"Сапоги Молота",legs,hammer,rare,1440,7.67,17.82,-56.99,187.87,3.7,low|expensive
+21,3,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,2376,30.91,24.89,24.16,76.88,0.98,
+21,3,bastion-head,"Шлем бастиона",head,bastion,rare,1080,12.61,19.31,-34.66,85.62,1.62,low|expensive
+21,3,bastion-chest,"Кираса бастиона",chest,bastion,rare,1584,20.6,29.7,-30.63,76.88,2.01,low|expensive
+21,3,bastion-arms,"Наручи бастиона",arms,bastion,rare,1512,27.59,11.88,132.24,54.8,0.88,high
+21,3,bastion-legs,"Поножи бастиона",legs,bastion,rare,1368,14.93,17.82,-16.25,91.65,1.81,expensive
+21,3,legend-blade,"Клинок легенды",weapon1,legend,epic,1728,12.07,31.12,-61.22,143.21,1.93,low|expensive
+21,3,legend-crown,"Венец легенды",head,legend,epic,1368,25.8,20.23,27.57,53.02,1,
+21,3,legend-robe,"Мантия легенды",chest,legend,epic,1872,54.92,31.12,76.51,34.08,0.89,high
+21,3,legend-gloves,"Перчатки легенды",gloves,legend,epic,1080,7.65,10.89,-29.77,141.21,1.47,
+21,3,legend-amulet,"Амулет легенды",amulet,legend,epic,1728,32.22,18.67,72.59,53.63,0.66,high|cheap
+21,3,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,1656,21.65,29.7,-27.12,76.5,1.03,
+21,3,swift-gloves,"Перчатки стрижа",gloves,swift,common,1008,25.93,9.9,161.92,38.87,0.41,high|cheap
+21,3,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,792,2.53,12.73,-80.1,312.67,6.65,low|expensive
+21,3,archer-legs,"Поножи стрелка",legs,archer,common,720,15.63,16.97,-7.9,46.06,0.91,
+21,3,ancient-mace,"Булава из рога",weapon1,ancient,rare,1080,28.5,29.7,-4.05,37.89,0.51,cheap
+21,3,ancient-arms,"Наручи-панцирь",arms,ancient,common,792,24.3,11.31,114.76,32.59,0.52,high|cheap
+21,3,tracker-legs,"Поножи следопыта",legs,tracker,common,864,16.8,16.97,-1,51.42,1.01,
+21,3,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,1080,2.62,10.4,-74.82,412.53,4.3,low|expensive
+21,3,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,1080,6.87,10.4,-33.95,157.3,1.64,low|expensive
+21,3,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,1224,26.03,13.37,94.77,47.02,1,high
+21,3,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,2088,30.6,31.12,-1.65,68.23,0.92,
+21,3,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,1728,32.29,13.37,141.6,53.51,1.14,high
+21,3,legend-legs,"Поножи легенды",legs,legend,epic,1656,41.93,18.67,124.6,39.49,0.78,high
+21,3,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,1440,27,14,92.84,53.33,1.13,high
+21,3,moon-sickle,"Лунный серп",weapon1,moon,epic,1944,26.93,31.12,-13.44,72.18,0.97,
+21,3,moon-gloves,"Лунные перчатки",gloves,moon,rare,1584,27.73,10.4,166.79,57.11,0.6,high|cheap
+21,3,granite-mace,"Гранитная булава",weapon1,granite,epic,1368,19.12,31.12,-38.54,71.53,0.96,low
+21,3,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,1296,18.61,10.4,79.04,69.63,0.73,high
+21,3,crossbow-hunt,"Охотничий арбалет",ranged,,common,360,0.82,6.45,-87.35,441.18,2.78,low|expensive
+21,3,crossbow-siege,"Осадный арбалет",ranged,,rare,648,7.51,6.77,10.92,86.26,0.54,cheap
+21,3,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,1584,8.5,7.1,19.77,186.4,1.17,
+21,3,petard-clay,"Глиняная петарда",ranged,,common,432,0.83,6.45,-87.09,518.61,3.27,low|expensive
+21,3,petard-iron,"Железная петарда",ranged,,rare,792,6.03,6.77,-10.92,131.28,0.83,
+21,3,petard-fire,"Огненная петарда",ranged,,epic,1512,12.54,7.1,76.8,120.54,0.76,high
+21,3,amulet-fox,"Амулет лиса",amulet,,epic,2088,7.77,18.67,-58.39,268.76,3.32,low|expensive
+21,3,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,1368,12.03,53.46,-77.49,113.7,1.29,low|perk
+21,3,morningstar,"Утренняя звезда",weapon1,,rare,936,19.7,29.7,-33.67,47.51,0.64,low|cheap|perk
+31,4,crown-sword,"Меч знаменосца",weapon1,crown,rare,2925,12.51,37.28,-66.43,233.78,1.44,low
+31,4,crown-shield,"Геральдический щит",shield,crown,rare,4485,24.26,29.82,-18.65,184.87,1.13,
+31,4,crown-head,"Шлем с плюмажем",head,crown,common,2145,25.36,23.08,9.88,84.6,0.73,
+31,4,crown-chest,"Бригантина",chest,crown,rare,3120,38.29,37.28,2.72,81.48,0.97,
+31,4,crown-amulet,"Печать гильдии",amulet,crown,epic,3705,14.35,23.43,-38.75,258.15,1.66,low|expensive
+31,4,rune-hammer,"Рунный молот",weapon2,rune,epic,4875,35.3,70.29,-49.78,138.1,0.74,low
+31,4,rune-head,"Рунный шлем",head,rune,common,1755,22.3,23.08,-3.36,78.7,0.68,
+31,4,rune-chest,"Рунная кираса",chest,rune,rare,2730,31.3,37.28,-16.03,87.22,1.04,
+31,4,rune-arms,"Рунные наручи",arms,rune,rare,2535,18.28,14.91,22.57,138.71,1.02,
+31,4,rune-legs,"Кованые сапоги",legs,rune,common,2730,27.29,21.3,28.13,100.03,0.95,
+31,4,grove-bow,"Длинный лук",weapon2,grove,epic,5070,19.82,70.29,-71.8,255.75,1.36,low
+31,4,grove-head,"Венец листьев",head,grove,common,3315,18.46,23.08,-20,179.58,1.54,expensive
+31,4,grove-chest,"Плащ из листьев",chest,grove,rare,4095,37.75,37.28,1.28,108.47,1.29,
+31,4,grove-legs,"Мягкие сапоги",legs,grove,common,2340,12.47,21.3,-41.47,187.68,1.79,low|expensive
+31,4,grove-amulet,"Семя древа",amulet,grove,rare,4290,25.55,22.37,14.23,167.92,1.08,
+31,4,scale-blade,"Ядовитый клинок",weapon1,scale,rare,2925,17.75,37.28,-52.39,164.81,1.01,low
+31,4,scale-shield,"Щит из панциря",shield,scale,common,3900,27.28,28.4,-3.96,142.98,0.88,
+31,4,scale-chest,"Чешуйчатый доспех",chest,scale,rare,2535,40.3,37.28,8.11,62.9,0.75,
+31,4,scale-arms,"Костяные наручи",arms,scale,common,1950,11.18,14.2,-21.24,174.36,1.28,
+31,4,scale-amulet,"Клык змея",amulet,scale,epic,4680,26.56,23.43,13.36,176.19,1.13,
+31,4,guard-head,"Шлем стража",head,guard,common,2535,30.29,23.08,31.27,83.69,0.72,high
+31,4,guard-chest,"Кираса стража",chest,guard,common,3900,49.65,35.5,39.85,78.55,0.94,high
+31,4,guard-arms,"Наручи стража",arms,guard,common,2535,15.28,14.2,7.63,165.86,1.22,
+31,4,guard-legs,"Поножи стража",legs,guard,rare,2925,32.36,22.37,44.67,90.4,0.86,high
+31,4,guard-shield,"Щит стража",shield,guard,rare,6045,39.24,29.82,31.6,154.04,0.94,high
+31,4,berserk-axe,"Топор берсерка",weapon2,berserk,rare,5070,27.06,67.1,-59.68,187.39,1,low
+31,4,berserk-head,"Шлем берсерка",head,berserk,common,2340,16.31,23.08,-29.31,143.45,1.23,
+31,4,berserk-chest,"Кираса берсерка",chest,berserk,rare,2925,34.55,37.28,-7.32,84.66,1.01,
+31,4,berserk-arms,"Наручи берсерка",arms,berserk,rare,1950,6.26,14.91,-58.04,311.7,2.29,low|expensive
+31,4,berserk-legs,"Поножи берсерка",legs,berserk,rare,2730,21.37,22.37,-4.46,127.76,1.22,
+31,4,berserk-amulet,"Амулет ярости",amulet,berserk,epic,9360,50.99,23.43,117.62,183.57,1.18,high
+31,4,mage-staff,"Посох чародея",weapon2,mage,rare,5460,28.11,67.1,-58.1,194.22,1.04,low
+31,4,mage-head,"Колпак чародея",head,mage,common,2145,17.26,23.08,-25.22,124.3,1.07,
+31,4,mage-chest,"Мантия чародея",chest,mage,rare,4290,51.2,37.28,37.34,83.8,1,high
+31,4,mage-arms,"Наручи чародея",arms,mage,epic,2730,13.39,15.62,-14.27,203.85,1.5,
+31,4,mage-legs,"Поножи чародея",legs,mage,rare,2925,16.61,22.37,-25.73,176.08,1.68,expensive
+31,4,mage-amulet,"Кристалл чародея",amulet,mage,epic,4875,50.44,23.43,115.29,96.64,0.62,high|cheap
+31,4,wand-dagger,"Кинжал странника",weapon1,wanderer,common,3120,13.57,35.5,-61.78,229.95,1.41,low
+31,4,wand-blade,"Клинок странника",weapon1,wanderer,rare,3510,25.68,37.28,-31.1,136.66,0.84,low
+31,4,wand-head,"Капюшон странника",head,wanderer,common,2145,15.11,23.08,-34.51,141.94,1.22,low
+31,4,wand-chest,"Плащ странника",chest,wanderer,common,2925,38.29,35.5,7.86,76.39,0.91,
+31,4,wand-legs,"Сапоги странника",legs,wanderer,common,3705,35.67,21.3,67.45,103.87,0.99,high
+31,4,wand-amulet,"Талисман странника",amulet,wanderer,rare,3315,41.9,22.37,87.32,79.12,0.51,high|cheap
+31,4,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,3900,18.77,37.28,-49.65,207.8,1.28,low
+31,4,sea-harpoon,"Гарпун",weapon2,sea,epic,6435,48.04,70.29,-31.65,133.94,0.71,low
+31,4,sea-buckler,"Якорный щит",shield,sea,rare,4875,24.26,29.82,-18.65,200.95,1.23,
+31,4,sea-head,"Шляпа капитана",head,sea,rare,2535,29.41,24.23,21.39,86.19,0.74,
+31,4,sea-chest,"Бушлат морехода",chest,sea,rare,3705,46.28,37.28,24.16,80.05,0.96,
+31,4,sea-arms,"Перчатки такелажника",arms,sea,rare,2340,17.49,14.91,17.31,133.78,0.98,
+31,4,sea-legs,"Сапоги морехода",legs,sea,rare,3120,32.47,22.37,45.17,96.09,0.92,high
+31,4,sea-amulet,"Компас штурмана",amulet,sea,epic,5655,13.03,23.43,-44.38,433.93,2.79,low|expensive
+31,4,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,2145,23.29,16.77,38.85,92.09,0.9,high
+31,4,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,1950,9.25,13.05,-29.12,210.86,0.95,
+31,4,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,2145,23.29,16.77,38.85,92.09,0.9,high
+31,4,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,1365,14.5,12.43,16.7,94.14,0.42,cheap
+31,4,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,2535,18.46,16.77,10.05,137.32,1.34,
+31,4,grove-gloves,"Перчатки лучника",gloves,grove,rare,1950,7.31,13.05,-43.96,266.68,1.2,low
+31,4,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,2145,27.29,16.77,62.7,78.59,0.77,high
+31,4,scale-gloves,"Когтистые перчатки",gloves,scale,rare,1950,12.55,13.05,-3.82,155.4,0.7,
+31,4,sword-novice,"Меч новичка",weapon1,,common,1170,5.2,35.5,-85.35,225,1.38,low
+31,4,club,"Дубина",weapon1,,common,1755,17.4,35.5,-50.99,100.86,0.62,low|cheap
+31,4,sword-two,"Двуручный меч",weapon2,,rare,4290,23.79,67.1,-64.54,180.31,0.96,low
+31,4,hammer,"Тяжёлый молот",weapon2,,epic,6045,49.4,70.29,-29.72,122.37,0.65,cheap
+31,4,shield-wood,"Деревянный щит",shield,,common,3510,18.28,28.4,-35.65,192.06,1.18,low
+31,4,leather-head,"Кожаный шлем",head,,common,975,16.3,23.08,-29.36,59.82,0.51,cheap
+31,4,leather-chest,"Кожаная куртка",chest,,common,1365,27.3,35.5,-23.1,50,0.6,cheap
+31,4,leather-arms,"Кожаные наручи",arms,,common,975,12.29,14.2,-13.44,79.32,0.58,cheap
+31,4,leather-legs,"Кожаные поножи",legs,,common,1170,21.36,21.3,0.26,54.79,0.52,cheap
+31,4,leather-shoulders,"Кожаные наплечники",shoulders,,common,780,18.3,15.98,14.55,42.62,0.42,cheap
+31,4,leather-gloves,"Кожаные перчатки",gloves,,common,780,2.99,12.43,-75.92,260.7,1.17,low
+31,4,amulet-copper,"Медный амулет",amulet,,common,975,15.99,21.3,-24.92,60.97,0.39,cheap
+31,4,amulet-power,"Амулет силы",amulet,,rare,2535,17.75,22.37,-20.65,142.83,0.92,
+31,4,amulet-spark,"Амулет искры",amulet,,rare,2145,11.46,22.37,-48.78,187.24,1.21,low
+31,4,bag-satchel,"Дорожная сумка",bag,,common,975,12.06,9.59,25.75,80.87,0.21,cheap
+31,4,bag-herbal,"Сумка травника",bag,,rare,2145,28.19,10.07,180.05,76.09,0.2,high|cheap
+31,4,bag-courier,"Сумка гонца",bag,,rare,3120,5.5,10.07,-45.36,567.27,1.46,low
+31,4,bag-bandolier,"Патронташ охотника",bag,,epic,4095,10.55,10.55,0,388.3,1,
+31,4,leash-rope,"Верёвочный поводок",leash,,common,780,8.06,16.51,-51.2,96.82,0.95,low
+31,4,leash-chain,"Цепной поводок",leash,,rare,1560,8.19,17.34,-52.74,190.43,1.87,low|expensive
+31,4,leash-silver,"Серебряный поводок",leash,,epic,2925,27.46,18.16,51.2,106.52,1.05,high
+31,4,compass-brass,"Латунный компас",compass,,common,1365,2.22,8.14,-72.71,614.31,1.13,low
+31,4,compass-sea,"Морской компас",compass,,rare,3315,4.55,8.55,-46.73,727.93,1.34,low
+31,4,compass-star,"Звёздный компас",compass,,epic,6240,13.14,8.96,46.73,474.81,0.87,high
+31,4,belt-hunter,"Пояс охотника",belt,,rare,2340,7.42,13.05,-43.11,315.28,3.14,low|expensive
+31,4,crown-belt,"Перевязь знаменосца",belt,crown,rare,2145,16.1,13.05,23.43,133.2,1.33,
+31,4,rune-belt,"Кузнечный пояс",belt,rune,common,1560,22.3,12.43,79.47,69.96,0.7,high
+31,4,grove-belt,"Пояс из лиан",belt,grove,common,2925,9.46,12.43,-23.87,309.2,3.08,expensive
+31,4,scale-belt,"Пояс из чешуи",belt,scale,common,975,13,12.43,4.62,75,0.75,
+31,4,guard-belt,"Пояс стража",belt,guard,common,1950,25.29,12.43,103.55,77.1,0.77,high
+31,4,berserk-belt,"Пояс берсерка",belt,berserk,rare,2145,15.26,13.05,16.93,140.6,1.4,
+31,4,mage-belt,"Пояс чародея",belt,mage,rare,2340,25.55,13.05,95.82,91.59,0.91,high
+31,4,wand-belt,"Пояс странника",belt,wanderer,common,2145,26.41,12.43,112.56,81.21,0.81,high
+31,4,sea-belt,"Канатный пояс",belt,sea,rare,2730,25.04,13.05,91.92,109.03,1.09,high
+31,4,swift-head,"Шлем стрижа",head,swift,common,2925,30.47,23.08,32.03,96,0.83,high
+31,4,swift-chest,"Куртка стрижа",chest,swift,rare,4095,43.47,37.28,16.61,94.21,1.12,
+31,4,swift-arms,"Наручи стрижа",arms,swift,common,3315,30.47,14.2,114.55,108.8,0.8,high
+31,4,swift-legs,"Поножи стрижа",legs,swift,rare,4485,39.52,22.37,76.72,113.48,1.08,high
+31,4,swift-feather,"Перо стрижа",amulet,swift,rare,4875,40.58,22.37,81.44,120.13,0.77,high
+31,4,archer-bow,"Короткий лук",weapon1,archer,rare,3510,13.57,37.28,-63.6,258.7,1.59,low|expensive
+31,4,archer-hood,"Капюшон стрелка",head,archer,common,4290,10.05,23.08,-56.43,426.7,3.67,low|expensive
+31,4,archer-jacket,"Куртка стрелка",chest,archer,rare,3705,36.52,37.28,-2.04,101.46,1.21,
+31,4,archer-gloves,"Перчатки стрелка",gloves,archer,rare,3510,11.98,13.05,-8.21,293.09,1.32,
+31,4,archer-quiver,"Колчан",bag,archer,rare,4485,9.86,10.07,-2.09,455.05,1.17,
+31,4,ancient-shield,"Щит-панцирь",shield,ancient,rare,4680,42.3,29.82,41.85,110.64,0.68,high
+31,4,ancient-head,"Шлем-раковина",head,ancient,common,2340,29.3,23.08,26.97,79.86,0.69,
+31,4,ancient-chest,"Панцирь",chest,ancient,rare,3705,46.3,37.28,24.21,80.02,0.95,
+31,4,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,2145,31.3,15.98,95.92,68.53,0.67,high
+31,4,ancient-legs,"Поножи из панциря",legs,ancient,common,2535,33.3,21.3,56.33,76.13,0.73,high
+31,4,tracker-knife,"Охотничий нож",weapon1,tracker,common,3120,12.73,35.5,-64.14,245.05,1.51,low|expensive
+31,4,tracker-hat,"Шапка следопыта",head,tracker,common,2535,16.5,23.08,-28.51,153.65,1.32,
+31,4,tracker-cloak,"Плащ следопыта",chest,tracker,rare,5265,30.33,37.28,-18.62,173.57,2.07,expensive
+31,4,tracker-leash,"Поводок следопыта",leash,tracker,rare,2145,29.2,17.34,68.44,73.46,0.72,high
+31,4,tracker-compass,"Компас следопыта",compass,tracker,epic,4290,15.44,8.96,72.43,277.78,0.51,high|cheap
+31,4,moon-head,"Лунный шлем",head,moon,common,3315,30.58,23.08,32.51,108.41,0.93,high
+31,4,moon-chest,"Лунная кираса",chest,moon,rare,4485,44.63,37.28,19.74,100.48,1.2,
+31,4,moon-arms,"Лунные наручи",arms,moon,common,3120,30.58,14.2,115.33,102.03,0.75,high
+31,4,moon-legs,"Лунные поножи",legs,moon,rare,4485,39.63,22.37,77.21,113.16,1.08,high
+31,4,moon-amulet,"Слеза селенита",amulet,moon,epic,4875,36.5,23.43,55.78,133.56,0.86,high
+31,4,granite-shield,"Гранитный щит",shield,granite,epic,6825,39.57,31.24,26.65,172.49,1.06,
+31,4,granite-head,"Гранитный шлем",head,granite,common,2925,21.29,23.08,-7.73,137.38,1.18,
+31,4,granite-chest,"Гранитная кираса",chest,granite,rare,4485,23.29,37.28,-37.52,192.56,2.3,low|expensive
+31,4,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,2730,23.29,15.98,45.8,117.21,1.14,high
+31,4,granite-legs,"Гранитные поножи",legs,granite,rare,3900,25.29,22.37,13.08,154.2,1.47,
+31,4,hammer-weapon,"Боевой молот",weapon2,hammer,epic,7800,35.51,70.29,-49.48,219.64,1.17,low
+31,4,hammer-head,"Шлем Молота",head,hammer,rare,3120,8.43,24.23,-65.19,369.93,3.18,low|expensive
+31,4,hammer-chest,"Кираса Молота",chest,hammer,rare,4290,51.8,37.28,38.96,82.82,0.99,high
+31,4,hammer-arms,"Наручи Молота",arms,hammer,rare,2925,11.36,14.91,-23.84,257.57,1.89,expensive
+31,4,hammer-legs,"Сапоги Молота",legs,hammer,rare,3900,14.65,22.37,-34.52,266.28,2.54,low|expensive
+31,4,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,6435,42.99,31.24,37.6,149.69,0.92,high
+31,4,bastion-head,"Шлем бастиона",head,bastion,rare,2925,16.32,24.23,-32.63,179.18,1.54,low|expensive
+31,4,bastion-chest,"Кираса бастиона",chest,bastion,rare,4290,29.66,37.28,-20.44,144.66,1.73,expensive
+31,4,bastion-arms,"Наручи бастиона",arms,bastion,rare,4095,32.97,14.91,121.13,124.2,0.91,high
+31,4,bastion-legs,"Поножи бастиона",legs,bastion,rare,3705,22.31,22.37,-0.26,166.08,1.59,expensive
+31,4,legend-blade,"Клинок легенды",weapon1,legend,epic,4680,18.83,39.05,-51.77,248.49,1.53,low|expensive
+31,4,legend-crown,"Венец легенды",head,legend,epic,3705,34.5,25.38,35.91,107.4,0.92,high
+31,4,legend-robe,"Мантия легенды",chest,legend,epic,5070,68.28,39.05,74.86,74.25,0.89,high
+31,4,legend-gloves,"Перчатки легенды",gloves,legend,epic,2925,8.37,13.67,-38.78,349.55,1.58,low|expensive
+31,4,legend-amulet,"Амулет легенды",amulet,legend,epic,4680,40.05,23.43,70.94,116.85,0.75,high
+31,4,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,4485,31.57,37.28,-15.31,142.07,0.87,
+31,4,swift-gloves,"Перчатки стрижа",gloves,swift,common,2730,32.47,12.43,161.3,84.08,0.38,high|cheap
+31,4,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,2145,3.28,15.98,-79.48,654.36,6.37,low|expensive
+31,4,archer-legs,"Поножи стрелка",legs,archer,common,1950,20.11,21.3,-5.58,96.96,0.93,
+31,4,ancient-mace,"Булава из рога",weapon1,ancient,rare,2925,37.7,37.28,1.14,77.59,0.48,cheap
+31,4,ancient-arms,"Наручи-панцирь",arms,ancient,common,2145,29.3,14.2,106.33,73.21,0.54,high|cheap
+31,4,tracker-legs,"Поножи следопыта",legs,tracker,common,2340,22.33,21.3,4.84,104.78,1,
+31,4,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,2925,8.59,13.05,-34.18,340.59,1.53,low|expensive
+31,4,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,2925,12.56,13.05,-3.76,232.96,1.05,
+31,4,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,3315,32.28,16.77,92.42,102.7,1,high
+31,4,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,5655,50,39.05,28.05,113.09,0.69,
+31,4,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,4680,44.66,16.77,166.26,104.78,1.02,high
+31,4,legend-legs,"Поножи легенды",legs,legend,epic,4485,52.47,23.43,123.93,85.48,0.82,high
+31,4,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,3900,34.7,17.57,97.45,112.4,1.09,high
+31,4,moon-sickle,"Лунный серп",weapon1,moon,epic,5265,32.73,39.05,-16.18,160.84,0.99,
+31,4,moon-gloves,"Лунные перчатки",gloves,moon,rare,4290,34.8,13.05,166.73,123.28,0.56,high|cheap
+31,4,granite-mace,"Гранитная булава",weapon1,granite,epic,3705,25.68,39.05,-34.23,144.25,0.89,low
+31,4,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,3510,21.29,13.05,63.2,164.85,0.74,high
+31,4,crossbow-hunt,"Охотничий арбалет",ranged,,common,975,6.26,9.52,-34.26,155.85,0.79,low
+31,4,crossbow-siege,"Осадный арбалет",ranged,,rare,1755,13.39,9.99,34.03,131.05,0.67,high
+31,4,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,4290,14.67,10.47,40.13,292.47,1.49,high
+31,4,petard-clay,"Глиняная петарда",ranged,,common,1170,6.28,9.52,-34.03,186.37,0.95,low
+31,4,petard-iron,"Железная петарда",ranged,,rare,2145,6.28,9.99,-37.17,341.67,1.74,low|expensive
+31,4,petard-fire,"Огненная петарда",ranged,,epic,4095,19.9,10.47,90.15,205.74,1.05,high
+31,4,amulet-fox,"Амулет лиса",amulet,,epic,5655,11.22,23.43,-52.11,504.01,3.24,low|expensive
+31,4,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,3705,17.71,67.1,-73.6,209.18,1.12,low|perk
+31,4,morningstar,"Утренняя звезда",weapon1,,rare,2535,24.9,37.28,-33.2,101.81,0.63,low|cheap|perk
+41,5,crown-sword,"Меч знаменосца",weapon1,crown,rare,7350,18.29,50.15,-63.54,401.9,1.41,low
+41,5,crown-shield,"Геральдический щит",shield,crown,rare,11270,28.34,40.12,-29.37,397.67,1.22,
+41,5,crown-head,"Шлем с плюмажем",head,crown,common,5390,31.99,31.05,3.03,168.5,0.78,
+41,5,crown-chest,"Бригантина",chest,crown,rare,7840,50.92,50.15,1.52,153.98,0.94,
+41,5,crown-amulet,"Печать гильдии",amulet,crown,epic,9310,18.19,31.53,-42.29,511.76,2.06,low|expensive
+41,5,rune-hammer,"Рунный молот",weapon2,rune,epic,12250,45.7,94.58,-51.68,268.05,0.82,low
+41,5,rune-head,"Рунный шлем",head,rune,common,4410,26.3,31.05,-15.29,167.68,0.77,
+41,5,rune-chest,"Рунная кираса",chest,rune,rare,6860,37.3,50.15,-25.63,183.91,1.12,
+41,5,rune-arms,"Рунные наручи",arms,rune,rare,6370,24.53,20.06,22.28,259.66,0.99,
+41,5,rune-legs,"Кованые сапоги",legs,rune,common,6860,36.92,28.66,28.81,185.83,0.85,
+41,5,grove-bow,"Длинный лук",weapon2,grove,epic,12740,32.72,94.58,-65.4,389.36,1.19,low
+41,5,grove-head,"Венец листьев",head,grove,common,8330,23.04,31.05,-25.79,361.55,1.67,expensive
+41,5,grove-chest,"Плащ из листьев",chest,grove,rare,10290,49.39,50.15,-1.52,208.33,1.27,
+41,5,grove-legs,"Мягкие сапоги",legs,grove,common,5880,14.68,28.66,-48.79,400.65,1.84,low|expensive
+41,5,grove-amulet,"Семя древа",amulet,grove,rare,10780,46.1,30.09,53.21,233.82,0.94,high
+41,5,scale-blade,"Ядовитый клинок",weapon1,scale,rare,7350,34.3,50.15,-31.6,214.26,0.75,low
+41,5,scale-shield,"Щит из панциря",shield,scale,common,9800,35.53,38.21,-7.01,275.81,0.85,
+41,5,scale-chest,"Чешуйчатый доспех",chest,scale,rare,6370,48.3,50.15,-3.7,131.88,0.8,
+41,5,scale-arms,"Костяные наручи",arms,scale,common,4900,12.82,19.11,-32.92,382.33,1.46,low
+41,5,scale-amulet,"Клык змея",amulet,scale,epic,11760,37.59,31.53,19.23,312.87,1.26,
+41,5,guard-head,"Шлем стража",head,guard,common,6370,38.92,31.05,25.34,163.69,0.76,
+41,5,guard-chest,"Кираса стража",chest,guard,common,9800,70,47.77,46.56,139.99,0.85,high
+41,5,guard-arms,"Наручи стража",arms,guard,common,6370,22.12,19.11,15.75,288.03,1.1,
+41,5,guard-legs,"Поножи стража",legs,guard,rare,7350,39.99,30.09,32.88,183.81,0.84,high
+41,5,guard-shield,"Щит стража",shield,guard,rare,15190,50.76,40.12,26.52,299.23,0.92,
+41,5,berserk-axe,"Топор берсерка",weapon2,berserk,rare,12740,39.09,90.28,-56.7,325.93,1,low
+41,5,berserk-head,"Шлем берсерка",head,berserk,common,5880,18.89,31.05,-39.16,311.31,1.44,low
+41,5,berserk-chest,"Кираса берсерка",chest,berserk,rare,7350,57.1,50.15,13.86,128.71,0.78,
+41,5,berserk-arms,"Наручи берсерка",arms,berserk,rare,4900,13.09,20.06,-34.76,374.39,1.42,low
+41,5,berserk-legs,"Поножи берсерка",legs,berserk,rare,6860,26.23,30.09,-12.83,261.51,1.2,
+41,5,berserk-amulet,"Амулет ярости",amulet,berserk,epic,23520,68.63,31.53,117.7,342.7,1.38,high
+41,5,mage-staff,"Посох чародея",weapon2,mage,rare,13720,39.09,90.28,-56.7,351,1.08,low
+41,5,mage-head,"Колпак чародея",head,mage,common,5390,21.89,31.05,-29.5,246.25,1.14,
+41,5,mage-chest,"Мантия чародея",chest,mage,rare,10780,66.4,50.15,32.4,162.34,0.99,high
+41,5,mage-arms,"Наручи чародея",arms,mage,epic,6860,23.22,21.02,10.46,295.49,1.12,
+41,5,mage-legs,"Поножи чародея",legs,mage,rare,7350,22.39,30.09,-25.6,328.3,1.5,expensive
+41,5,mage-amulet,"Кристалл чародея",amulet,mage,epic,12250,75.01,31.53,137.93,163.32,0.66,high|cheap
+41,5,wand-dagger,"Кинжал странника",weapon1,wanderer,common,7840,19.63,47.77,-58.9,399.35,1.4,low
+41,5,wand-blade,"Клинок странника",weapon1,wanderer,rare,8820,32.52,50.15,-35.17,271.25,0.95,low
+41,5,wand-head,"Капюшон странника",head,wanderer,common,5390,24.89,31.05,-19.84,216.57,1,
+41,5,wand-chest,"Плащ странника",chest,wanderer,common,7350,50.92,47.77,6.6,144.36,0.88,
+41,5,wand-legs,"Сапоги странника",legs,wanderer,common,9310,40.53,28.66,41.43,229.7,1.05,high
+41,5,wand-amulet,"Талисман странника",amulet,wanderer,rare,8330,51.9,30.09,72.48,160.49,0.65,high|cheap
+41,5,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,9800,24.83,50.15,-50.49,394.65,1.39,low
+41,5,sea-harpoon,"Гарпун",weapon2,sea,epic,16170,69.66,94.58,-26.35,232.14,0.71,
+41,5,sea-buckler,"Якорный щит",shield,sea,rare,12250,32.15,40.12,-19.88,381.05,1.17,
+41,5,sea-head,"Шляпа капитана",head,sea,rare,6370,33.99,32.6,4.26,187.42,0.87,
+41,5,sea-chest,"Бушлат морехода",chest,sea,rare,9310,55.92,50.15,11.49,166.5,1.01,
+41,5,sea-arms,"Перчатки такелажника",arms,sea,rare,5880,22.12,20.06,10.24,265.87,1.01,
+41,5,sea-legs,"Сапоги морехода",legs,sea,rare,7840,38.33,30.09,27.38,204.53,0.94,
+41,5,sea-amulet,"Компас штурмана",amulet,sea,epic,14210,18,31.53,-42.92,789.62,3.18,low|expensive
+41,5,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,5390,30.92,22.57,36.98,174.34,0.89,high
+41,5,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,4900,14.16,17.55,-19.33,346.05,1.05,
+41,5,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,5390,27.11,22.57,20.11,198.83,1.01,
+41,5,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,3430,14.5,16.72,-13.27,236.55,0.71,
+41,5,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,6370,32.39,22.57,43.52,196.65,1,high
+41,5,grove-gloves,"Перчатки лучника",gloves,grove,rare,4900,7.89,17.55,-55.06,621.2,1.88,low|expensive
+41,5,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,5390,36.92,22.57,63.57,146.01,0.74,high
+41,5,scale-gloves,"Когтистые перчатки",gloves,scale,rare,4900,29.1,17.55,65.8,168.36,0.51,high|cheap
+41,5,sword-novice,"Меч новичка",weapon1,,common,2940,10.4,47.77,-78.23,282.69,0.99,low
+41,5,club,"Дубина",weapon1,,common,4410,18.4,47.77,-61.48,239.67,0.84,low
+41,5,sword-two,"Двуручный меч",weapon2,,rare,10780,38.82,90.28,-57,277.72,0.85,low
+41,5,hammer,"Тяжёлый молот",weapon2,,epic,15190,63.8,94.58,-32.54,238.09,0.73,low
+41,5,shield-wood,"Деревянный щит",shield,,common,8820,24.53,38.21,-35.8,359.53,1.1,low
+41,5,leather-head,"Кожаный шлем",head,,common,2450,17.3,31.05,-44.28,141.62,0.65,low|cheap
+41,5,leather-chest,"Кожаная куртка",chest,,common,3430,31.3,47.77,-34.47,109.58,0.67,low
+41,5,leather-arms,"Кожаные наручи",arms,,common,2450,13.11,19.11,-31.39,186.91,0.71,low
+41,5,leather-legs,"Кожаные поножи",legs,,common,2940,24.64,28.66,-14.01,119.3,0.55,cheap
+41,5,leather-shoulders,"Кожаные наплечники",shoulders,,common,1960,20.3,21.49,-5.56,96.55,0.49,cheap
+41,5,leather-gloves,"Кожаные перчатки",gloves,,common,1960,9.01,16.72,-46.12,217.58,0.66,low|cheap
+41,5,amulet-copper,"Медный амулет",amulet,,common,2450,20.81,28.66,-27.4,117.74,0.47,cheap
+41,5,amulet-power,"Амулет силы",amulet,,rare,6370,34.3,30.09,14,185.69,0.75,
+41,5,amulet-spark,"Амулет искры",amulet,,rare,5390,13.09,30.09,-56.51,411.83,1.66,low|expensive
+41,5,bag-satchel,"Дорожная сумка",bag,,common,2450,15.34,15.64,-1.89,159.67,0.27,cheap
+41,5,bag-herbal,"Сумка травника",bag,,rare,5390,34.01,16.42,107.09,158.49,0.27,high|cheap
+41,5,bag-courier,"Сумка гонца",bag,,rare,7840,7,16.42,-57.37,1120,1.9,low|expensive
+41,5,bag-bandolier,"Патронташ охотника",bag,,epic,10290,17.2,17.2,0,598.12,1.01,
+41,5,leash-rope,"Верёвочный поводок",leash,,common,1960,9.34,25.82,-63.81,209.76,1.11,low
+41,5,leash-chain,"Цепной поводок",leash,,rare,3920,12.82,27.11,-52.72,305.87,1.61,low|expensive
+41,5,leash-silver,"Серебряный поводок",leash,,epic,7350,43.39,28.4,52.79,169.39,0.89,high
+41,5,compass-brass,"Латунный компас",compass,,common,3430,4.17,13.04,-68.01,822.15,1.07,low
+41,5,compass-sea,"Морской компас",compass,,rare,8330,8.62,13.69,-37.02,965.91,1.26,low
+41,5,compass-star,"Звёздный компас",compass,,epic,15680,21.99,14.35,53.3,712.99,0.93,high
+41,5,belt-hunter,"Пояс охотника",belt,,rare,5880,10.86,17.55,-38.16,541.64,2.84,low|expensive
+41,5,crown-belt,"Перевязь знаменосца",belt,crown,rare,5390,20.5,17.55,16.76,262.98,1.38,
+41,5,rune-belt,"Кузнечный пояс",belt,rune,common,3920,26.3,16.72,57.32,149.05,0.78,high
+41,5,grove-belt,"Пояс из лиан",belt,grove,common,7350,12.04,16.72,-27.98,610.47,3.21,expensive
+41,5,scale-belt,"Пояс из чешуи",belt,scale,common,2450,22.2,16.72,32.79,110.36,0.58,high|cheap
+41,5,guard-belt,"Пояс стража",belt,guard,common,4900,30.11,16.72,80.09,162.75,0.85,high
+41,5,berserk-belt,"Пояс берсерка",belt,berserk,rare,5390,24.09,17.55,37.22,223.76,1.18,high
+41,5,mage-belt,"Пояс чародея",belt,mage,rare,5880,40.9,17.55,133.02,143.75,0.75,high
+41,5,wand-belt,"Пояс странника",belt,wanderer,common,5390,31.99,16.72,91.34,168.5,0.88,high
+41,5,sea-belt,"Канатный пояс",belt,sea,rare,6860,32.3,17.55,84.03,212.36,1.12,high
+41,5,swift-head,"Шлем стрижа",head,swift,common,7350,35.33,31.05,13.8,208.03,0.96,
+41,5,swift-chest,"Куртка стрижа",chest,swift,rare,10290,52.33,50.15,4.34,196.63,1.2,
+41,5,swift-arms,"Наручи стрижа",arms,swift,common,8330,35.33,19.11,84.92,235.76,0.9,high
+41,5,swift-legs,"Поножи стрижа",legs,swift,rare,11270,50.02,30.09,66.22,225.31,1.03,high
+41,5,swift-feather,"Перо стрижа",amulet,swift,rare,12250,51.36,30.09,70.69,238.49,0.96,high
+41,5,archer-bow,"Короткий лук",weapon1,archer,rare,8820,19.63,50.15,-60.86,449.27,1.58,low|expensive
+41,5,archer-hood,"Капюшон стрелка",head,archer,common,10780,14.14,31.05,-54.46,762.38,3.52,low|expensive
+41,5,archer-jacket,"Куртка стрелка",chest,archer,rare,9310,56.74,50.15,13.12,164.09,1,
+41,5,archer-gloves,"Перчатки стрелка",gloves,archer,rare,8820,13.82,17.55,-21.25,638.02,1.93,expensive
+41,5,archer-quiver,"Колчан",bag,archer,rare,11270,19.12,16.42,16.4,589.56,1,
+41,5,ancient-shield,"Щит-панцирь",shield,ancient,rare,11760,60.6,40.12,51.03,194.06,0.6,high|cheap
+41,5,ancient-head,"Шлем-раковина",head,ancient,common,5880,34.3,31.05,10.48,171.43,0.79,
+41,5,ancient-chest,"Панцирь",chest,ancient,rare,9310,57.3,50.15,14.25,162.48,0.99,
+41,5,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,5390,37.3,21.49,73.53,144.5,0.73,high
+41,5,ancient-legs,"Поножи из панциря",legs,ancient,common,6370,40.3,28.66,40.62,158.06,0.72,high
+41,5,tracker-knife,"Охотничий нож",weapon1,tracker,common,7840,18.57,47.77,-61.13,422.23,1.48,low
+41,5,tracker-hat,"Шапка следопыта",head,tracker,common,6370,21.45,31.05,-30.91,296.94,1.37,low
+41,5,tracker-cloak,"Плащ следопыта",chest,tracker,rare,13230,41,50.15,-18.25,322.68,1.97,expensive
+41,5,tracker-leash,"Поводок следопыта",leash,tracker,rare,5390,41.4,27.11,52.72,130.19,0.69,high
+41,5,tracker-compass,"Компас следопыта",compass,tracker,epic,10780,19.66,14.35,37.02,548.43,0.71,high
+41,5,moon-head,"Лунный шлем",head,moon,common,8330,36.96,31.05,19.03,225.4,1.04,
+41,5,moon-chest,"Лунная кираса",chest,moon,rare,11270,55.3,50.15,10.26,203.8,1.24,
+41,5,moon-arms,"Лунные наручи",arms,moon,common,7840,35.47,19.11,85.66,221.02,0.84,high
+41,5,moon-legs,"Лунные поножи",legs,moon,rare,11270,51.64,30.09,71.62,218.22,1,high
+41,5,moon-amulet,"Слеза селенита",amulet,moon,epic,12250,47.34,31.53,50.18,258.74,1.04,high
+41,5,granite-shield,"Гранитный щит",shield,granite,epic,17150,48.64,42.03,15.72,352.59,1.08,
+41,5,granite-head,"Гранитный шлем",head,granite,common,7350,24.11,31.05,-22.35,304.88,1.41,
+41,5,granite-chest,"Гранитная кираса",chest,granite,rare,11270,40.22,50.15,-19.81,280.24,1.71,expensive
+41,5,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,6860,27.11,21.49,26.12,253.06,1.29,
+41,5,granite-legs,"Гранитные поножи",legs,granite,rare,9800,39.41,30.09,30.96,248.68,1.14,high
+41,5,hammer-weapon,"Боевой молот",weapon2,hammer,epic,19600,48.46,94.58,-48.76,404.46,1.24,low
+41,5,hammer-head,"Шлем Молота",head,hammer,rare,7840,14.52,32.6,-55.47,540.09,2.49,low|expensive
+41,5,hammer-chest,"Кираса Молота",chest,hammer,rare,10780,65,50.15,29.6,165.85,1.01,
+41,5,hammer-arms,"Наручи Молота",arms,hammer,rare,7350,19.14,20.06,-4.57,383.93,1.46,
+41,5,hammer-legs,"Сапоги Молота",legs,hammer,rare,9800,17.18,30.09,-42.92,570.56,2.61,low|expensive
+41,5,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,16170,67.87,42.03,61.47,238.24,0.73,high
+41,5,bastion-head,"Шлем бастиона",head,bastion,rare,7350,33.94,32.6,4.1,216.58,1,
+41,5,bastion-chest,"Кираса бастиона",chest,bastion,rare,10780,37.74,50.15,-24.74,285.61,1.74,expensive
+41,5,bastion-arms,"Наручи бастиона",arms,bastion,rare,10290,43.24,20.06,115.52,238,0.91,high
+41,5,bastion-legs,"Поножи бастиона",legs,bastion,rare,9310,37.74,30.09,25.43,246.66,1.13,
+41,5,legend-blade,"Клинок легенды",weapon1,legend,epic,11760,30.12,52.54,-42.68,390.49,1.37,low
+41,5,legend-crown,"Венец легенды",head,legend,epic,9310,48.65,34.15,42.46,191.36,0.88,high
+41,5,legend-robe,"Мантия легенды",chest,legend,epic,12740,83.92,52.54,59.71,151.82,0.93,high
+41,5,legend-gloves,"Перчатки легенды",gloves,legend,epic,7350,15.78,18.39,-14.21,465.9,1.41,
+41,5,legend-amulet,"Амулет легенды",amulet,legend,epic,11760,53.85,31.53,70.81,218.39,0.88,high
+41,5,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,11270,42.98,50.15,-14.31,262.24,0.92,
+41,5,swift-gloves,"Перчатки стрижа",gloves,swift,common,6860,38.33,16.72,129.29,178.96,0.54,high|cheap
+41,5,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,5390,5.66,21.49,-73.69,952.97,4.85,low|expensive
+41,5,archer-legs,"Поножи стрелка",legs,archer,common,4900,24.69,28.66,-13.86,198.48,0.91,
+41,5,ancient-mace,"Булава из рога",weapon1,ancient,rare,7350,46.9,50.15,-6.49,156.72,0.55,cheap
+41,5,ancient-arms,"Наручи-панцирь",arms,ancient,common,5390,34.3,19.11,79.52,157.14,0.6,high|cheap
+41,5,tracker-legs,"Поножи следопыта",legs,tracker,common,5880,27.97,28.66,-2.41,210.24,0.96,
+41,5,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,7350,10.86,17.55,-38.16,677.04,2.05,low|expensive
+41,5,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,7350,13.14,17.55,-25.12,559.19,1.69,expensive
+41,5,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,8330,47.14,22.57,108.89,176.69,0.9,high
+41,5,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,14210,67.9,52.54,29.24,209.27,0.74,
+41,5,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,11760,59.74,22.57,164.71,196.84,1,high
+41,5,legend-legs,"Поножи легенды",legs,legend,epic,11270,63.33,31.53,100.89,177.95,0.82,high
+41,5,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,9800,43.65,23.64,84.62,224.5,1.14,high
+41,5,moon-sickle,"Лунный серп",weapon1,moon,epic,13230,44.6,52.54,-15.12,296.64,1.04,
+41,5,moon-gloves,"Лунные перчатки",gloves,moon,rare,10780,41.3,17.55,135.28,261.02,0.79,high
+41,5,granite-mace,"Гранитная булава",weapon1,granite,epic,9310,32.52,52.54,-38.11,286.32,1.01,low
+41,5,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,8820,27.92,17.55,59.03,315.95,0.95,high
+41,5,crossbow-hunt,"Охотничий арбалет",ranged,,common,2450,6.54,13.02,-49.76,374.39,0.95,low
+41,5,crossbow-siege,"Осадный арбалет",ranged,,rare,4410,14.21,13.68,3.89,310.39,0.79,
+41,5,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,10780,21.03,14.33,46.8,512.55,1.31,high
+41,5,petard-clay,"Глиняная петарда",ranged,,common,2940,6.57,13.02,-49.54,447.35,1.14,low
+41,5,petard-iron,"Железная петарда",ranged,,rare,5390,13.14,13.68,-3.89,410.07,1.05,
+41,5,petard-fire,"Огненная петарда",ranged,,epic,10290,37.05,14.33,158.58,277.75,0.71,high
+41,5,amulet-fox,"Амулет лиса",amulet,,epic,14210,15.76,31.53,-50,901.42,3.63,low|expensive
+41,5,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,9310,23.49,90.28,-73.98,396.37,1.22,low|perk
+41,5,morningstar,"Утренняя звезда",weapon1,,rare,6370,30.1,50.15,-39.98,211.63,0.74,low|perk
+51,6,crown-sword,"Меч знаменосца",weapon1,crown,rare,18000,25.84,64.32,-59.83,696.59,1.39,low
+51,6,crown-shield,"Геральдический щит",shield,crown,rare,27600,37.86,51.46,-26.43,729,1.21,
+51,6,crown-head,"Шлем с плюмажем",head,crown,common,13200,37.66,39.82,-5.42,350.5,0.84,
+51,6,crown-chest,"Бригантина",chest,crown,rare,19200,60.82,64.32,-5.45,315.69,1,
+51,6,crown-amulet,"Печать гильдии",amulet,crown,epic,22800,26.2,40.43,-35.2,870.23,1.89,low|expensive
+51,6,rune-hammer,"Рунный молот",weapon2,rune,epic,30000,56.1,121.29,-53.75,534.76,0.95,low
+51,6,rune-head,"Рунный шлем",head,rune,common,10800,30.3,39.82,-23.91,356.44,0.85,
+51,6,rune-chest,"Рунная кираса",chest,rune,rare,16800,44.3,64.32,-31.13,379.23,1.21,low
+51,6,rune-arms,"Рунные наручи",arms,rune,rare,15600,28.34,25.73,10.15,550.46,1.15,
+51,6,rune-legs,"Кованые сапоги",legs,rune,common,16800,43.82,36.76,19.22,383.39,0.92,
+51,6,grove-bow,"Длинный лук",weapon2,grove,epic,31200,39.6,121.29,-67.35,787.88,1.4,low
+51,6,grove-head,"Венец листьев",head,grove,common,20400,30.73,39.82,-22.83,663.85,1.58,expensive
+51,6,grove-chest,"Плащ из листьев",chest,grove,rare,25200,73.43,64.32,14.16,343.18,1.09,
+51,6,grove-legs,"Мягкие сапоги",legs,grove,common,14400,16.02,36.76,-56.42,898.88,2.15,low|expensive
+51,6,grove-amulet,"Семя древа",amulet,grove,rare,26400,59.98,38.59,55.41,440.15,0.96,high
+51,6,scale-blade,"Ядовитый клинок",weapon1,scale,rare,18000,49.38,64.32,-23.23,364.52,0.73,
+51,6,scale-shield,"Щит из панциря",shield,scale,common,24000,42.34,49.01,-13.61,566.84,0.94,
+51,6,scale-chest,"Чешуйчатый доспех",chest,scale,rare,15600,58.3,64.32,-9.36,267.58,0.85,
+51,6,scale-arms,"Костяные наручи",arms,scale,common,12000,24.68,24.5,0.72,486.22,1.01,
+51,6,scale-amulet,"Клык змея",amulet,scale,epic,28800,64.81,40.43,60.3,444.38,0.97,high
+51,6,guard-head,"Шлем стража",head,guard,common,15600,46.82,39.82,17.58,333.19,0.8,
+51,6,guard-chest,"Кираса стража",chest,guard,common,24000,85.68,61.26,39.86,280.11,0.89,high
+51,6,guard-arms,"Наручи стража",arms,guard,common,15600,28.78,24.5,17.45,542.04,1.13,
+51,6,guard-legs,"Поножи стража",legs,guard,rare,18000,47.66,38.59,23.49,377.68,0.9,
+51,6,guard-shield,"Щит стража",shield,guard,rare,37200,66.14,51.46,28.53,562.44,0.93,
+51,6,berserk-axe,"Топор берсерка",weapon2,berserk,rare,31200,55.36,115.78,-52.19,563.58,1,low
+51,6,berserk-head,"Шлем берсерка",head,berserk,common,14400,29.44,39.82,-26.07,489.13,1.17,
+51,6,berserk-chest,"Кираса берсерка",chest,berserk,rare,18000,68.78,64.32,6.93,261.7,0.83,
+51,6,berserk-arms,"Наручи берсерка",arms,berserk,rare,12000,18.96,25.73,-26.31,632.91,1.32,
+51,6,berserk-legs,"Поножи берсерка",legs,berserk,rare,16800,32.92,38.59,-14.7,510.33,1.22,
+51,6,berserk-amulet,"Амулет ярости",amulet,berserk,epic,57600,106.19,40.43,162.65,542.4,1.18,high
+51,6,mage-staff,"Посох чародея",weapon2,mage,rare,33600,57.04,115.78,-50.73,589.06,1.05,low
+51,6,mage-head,"Колпак чародея",head,mage,common,13200,31.76,39.82,-20.24,415.62,0.99,
+51,6,mage-chest,"Мантия чародея",chest,mage,rare,26400,94.97,64.32,47.65,277.98,0.88,high
+51,6,mage-arms,"Наручи чародея",arms,mage,epic,16800,35.52,26.95,31.78,472.97,0.99,high
+51,6,mage-legs,"Поножи чародея",legs,mage,rare,18000,29.94,38.59,-22.42,601.2,1.43,
+51,6,mage-amulet,"Кристалл чародея",amulet,mage,epic,30000,95.56,40.43,136.35,313.94,0.68,high
+51,6,wand-dagger,"Кинжал странника",weapon1,wanderer,common,19200,27.52,61.26,-55.08,697.67,1.4,low
+51,6,wand-blade,"Клинок странника",weapon1,wanderer,rare,21600,49.58,64.32,-22.92,435.66,0.87,
+51,6,wand-head,"Капюшон странника",head,wanderer,common,13200,31.24,39.82,-21.54,422.54,1.01,
+51,6,wand-chest,"Плащ странника",chest,wanderer,common,18000,60.82,61.26,-0.72,295.96,0.94,
+51,6,wand-legs,"Сапоги странника",legs,wanderer,common,22800,54.42,36.76,48.06,418.96,1,high
+51,6,wand-amulet,"Талисман странника",amulet,wanderer,rare,20400,80.47,38.59,108.5,253.51,0.55,high|cheap
+51,6,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,24000,32.72,64.32,-49.13,733.5,1.47,low
+51,6,sea-harpoon,"Гарпун",weapon2,sea,epic,39600,98.76,121.29,-18.58,400.97,0.71,
+51,6,sea-buckler,"Якорный щит",shield,sea,rare,30000,42.62,51.46,-17.18,703.89,1.17,
+51,6,sea-head,"Шляпа капитана",head,sea,rare,15600,42.34,41.81,1.27,368.45,0.88,
+51,6,sea-chest,"Бушлат морехода",chest,sea,rare,22800,72.58,64.32,12.84,314.14,1,
+51,6,sea-arms,"Перчатки такелажника",arms,sea,rare,14400,24.02,25.73,-6.64,599.5,1.25,
+51,6,sea-legs,"Сапоги морехода",legs,sea,rare,19200,48.02,38.59,24.42,399.83,0.95,
+51,6,sea-amulet,"Компас штурмана",amulet,sea,epic,34800,26.4,40.43,-34.72,1318.43,2.87,low|expensive
+51,6,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,13200,36.82,28.95,27.21,358.5,1,
+51,6,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,12000,21.6,22.51,-4.06,555.56,1.04,
+51,6,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,13200,32.06,28.95,10.76,411.73,1.15,
+51,6,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,8400,19.7,21.44,-8.12,426.4,0.8,
+51,6,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,15600,42.42,28.95,46.55,367.75,1.03,high
+51,6,grove-gloves,"Перчатки лучника",gloves,grove,rare,12000,15.44,22.51,-31.42,777.2,1.45,low
+51,6,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,13200,43.82,28.95,51.39,301.23,0.84,high
+51,6,scale-gloves,"Когтистые перчатки",gloves,scale,rare,12000,33.78,22.51,50.05,355.24,0.67,high|cheap
+51,6,sword-novice,"Меч новичка",weapon1,,common,7200,15.6,61.26,-74.53,461.54,0.92,low
+51,6,club,"Дубина",weapon1,,common,10800,26.6,61.26,-56.58,406.02,0.81,low
+51,6,sword-two,"Двуручный меч",weapon2,,rare,26400,51.12,115.78,-55.85,516.43,0.92,low
+51,6,hammer,"Тяжёлый молот",weapon2,,epic,37200,88.6,121.29,-26.95,419.86,0.74,
+51,6,shield-wood,"Деревянный щит",shield,,common,21600,28.34,49.01,-42.17,762.17,1.26,low
+51,6,leather-head,"Кожаный шлем",head,,common,6000,20.3,39.82,-49.02,295.57,0.71,low
+51,6,leather-chest,"Кожаная куртка",chest,,common,8400,37.3,61.26,-39.11,225.2,0.72,low
+51,6,leather-arms,"Кожаные наручи",arms,,common,6000,14.06,24.5,-42.62,426.74,0.89,low
+51,6,leather-legs,"Кожаные поножи",legs,,common,7200,28.98,36.76,-21.16,248.45,0.59,cheap
+51,6,leather-shoulders,"Кожаные наплечники",shoulders,,common,4800,23.3,27.57,-15.48,206.01,0.57,cheap
+51,6,leather-gloves,"Кожаные перчатки",gloves,,common,4800,9.96,21.44,-53.55,481.93,0.9,low
+51,6,amulet-copper,"Медный амулет",amulet,,common,6000,25.76,36.76,-29.92,232.92,0.51,cheap
+51,6,amulet-power,"Амулет силы",amulet,,rare,15600,44.18,38.59,14.47,353.1,0.77,
+51,6,amulet-spark,"Амулет искры",amulet,,rare,13200,18.96,38.59,-50.87,696.2,1.51,low|expensive
+51,6,bag-satchel,"Дорожная сумка",bag,,common,6000,19.68,20.27,-2.92,304.88,0.31,cheap
+51,6,bag-herbal,"Сумка травника",bag,,rare,13200,47.16,21.29,121.55,279.9,0.28,high|cheap
+51,6,bag-courier,"Сумка гонца",bag,,rare,19200,12.29,21.29,-42.29,1562.88,1.57,low|expensive
+51,6,bag-bandolier,"Патронташ охотника",bag,,epic,25200,22.3,22.3,0,1130.04,1.14,
+51,6,leash-rope,"Верёвочный поводок",leash,,common,4800,12.68,33.01,-61.59,378.55,1.09,low
+51,6,leash-chain,"Цепной поводок",leash,,rare,9600,19.92,34.66,-42.53,481.93,1.38,low
+51,6,leash-silver,"Серебряный поводок",leash,,epic,18000,56.42,36.31,55.38,319.04,0.91,high
+51,6,compass-brass,"Латунный компас",compass,,common,8400,5.21,18.14,-71.24,1610.74,1.17,low
+51,6,compass-sea,"Морской компас",compass,,rare,20400,10.78,19.04,-43.39,1892.39,1.37,low
+51,6,compass-star,"Звёздный компас",compass,,epic,38400,33.63,19.95,68.55,1142.01,0.83,high
+51,6,belt-hunter,"Пояс охотника",belt,,rare,14400,12.27,22.51,-45.5,1173.59,3.3,low|expensive
+51,6,crown-belt,"Перевязь знаменосца",belt,crown,rare,13200,27.8,22.51,23.48,474.82,1.34,
+51,6,rune-belt,"Кузнечный пояс",belt,rune,common,9600,30.3,21.44,41.32,316.83,0.89,high
+51,6,grove-belt,"Пояс из лиан",belt,grove,common,18000,16.73,21.44,-21.97,1075.91,3.03,expensive
+51,6,scale-belt,"Пояс из чешуи",belt,scale,common,6000,26.2,21.44,22.2,229.01,0.64,cheap
+51,6,guard-belt,"Пояс стража",belt,guard,common,12000,35.06,21.44,63.52,342.27,0.96,high
+51,6,berserk-belt,"Пояс берсерка",belt,berserk,rare,13200,27.76,22.51,23.31,475.5,1.34,
+51,6,mage-belt,"Пояс чародея",belt,mage,rare,14400,54.78,22.51,143.33,262.87,0.74,high
+51,6,wand-belt,"Пояс странника",belt,wanderer,common,13200,39.34,21.44,83.48,335.54,0.94,high
+51,6,sea-belt,"Канатный пояс",belt,sea,rare,16800,45.64,22.51,102.73,368.1,1.04,high
+51,6,swift-head,"Шлем стрижа",head,swift,common,18000,44.02,39.82,10.55,408.91,0.98,
+51,6,swift-chest,"Куртка стрижа",chest,swift,rare,25200,65.02,64.32,1.08,387.57,1.23,
+51,6,swift-arms,"Наручи стрижа",arms,swift,common,20400,44.02,24.5,79.64,463.43,0.97,high
+51,6,swift-legs,"Поножи стрижа",legs,swift,rare,27600,59.7,38.59,54.69,462.31,1.1,high
+51,6,swift-feather,"Перо стрижа",amulet,swift,rare,30000,63.06,38.59,63.39,475.74,1.03,high
+51,6,archer-bow,"Короткий лук",weapon1,archer,rare,21600,32.72,64.32,-49.13,660.15,1.32,low
+51,6,archer-hood,"Капюшон стрелка",head,archer,common,26400,23.07,39.82,-42.08,1144.59,2.73,low|expensive
+51,6,archer-jacket,"Куртка стрелка",chest,archer,rare,22800,72.1,64.32,12.09,316.23,1.01,
+51,6,archer-gloves,"Перчатки стрелка",gloves,archer,rare,21600,21.37,22.51,-5.08,1010.76,1.89,expensive
+51,6,archer-quiver,"Колчан",bag,archer,rare,27600,27.81,21.29,30.65,992.45,1,high
+51,6,ancient-shield,"Щит-панцирь",shield,ancient,rare,28800,71.6,51.46,39.14,402.23,0.67,high
+51,6,ancient-head,"Шлем-раковина",head,ancient,common,14400,41.3,39.82,3.72,348.67,0.83,
+51,6,ancient-chest,"Панцирь",chest,ancient,rare,22800,78.6,64.32,22.2,290.08,0.92,
+51,6,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,13200,44.3,27.57,60.7,297.97,0.83,high
+51,6,ancient-legs,"Поножи из панциря",legs,ancient,common,15600,48.3,36.76,31.41,322.98,0.77,high
+51,6,tracker-knife,"Охотничий нож",weapon1,tracker,common,19200,26.37,61.26,-56.96,728.24,1.46,low
+51,6,tracker-hat,"Шапка следопыта",head,tracker,common,15600,28.42,39.82,-28.63,548.91,1.31,
+51,6,tracker-cloak,"Плащ следопыта",chest,tracker,rare,32400,52.43,64.32,-18.49,617.97,1.97,expensive
+51,6,tracker-leash,"Поводок следопыта",leash,tracker,rare,13200,49.4,34.66,42.53,267.21,0.77,high
+51,6,tracker-compass,"Компас следопыта",compass,tracker,epic,26400,28.61,19.95,43.39,922.92,0.67,high
+51,6,moon-head,"Лунный шлем",head,moon,common,20400,46.05,39.82,15.65,443,1.06,
+51,6,moon-chest,"Лунная кираса",chest,moon,rare,27600,68.73,64.32,6.85,401.57,1.28,
+51,6,moon-arms,"Лунные наручи",arms,moon,common,19200,44.19,24.5,80.36,434.44,0.91,high
+51,6,moon-legs,"Лунные поножи",legs,moon,rare,27600,61.73,38.59,59.95,447.11,1.07,high
+51,6,moon-amulet,"Слеза селенита",amulet,moon,epic,30000,61.28,40.43,51.58,489.52,1.06,high
+51,6,granite-shield,"Гранитный щит",shield,granite,epic,42000,65.7,53.91,21.87,639.27,1.06,
+51,6,granite-head,"Гранитный шлем",head,granite,common,18000,37.36,39.82,-6.18,481.8,1.15,
+51,6,granite-chest,"Гранитная кираса",chest,granite,rare,27600,46.12,64.32,-28.3,598.44,1.91,expensive
+51,6,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,16800,32.06,27.57,16.3,524.02,1.46,
+51,6,granite-legs,"Гранитные поножи",legs,granite,rare,24000,44.36,38.59,14.94,541.03,1.29,
+51,6,hammer-weapon,"Боевой молот",weapon2,hammer,epic,48000,65.78,121.29,-45.77,729.76,1.29,low
+51,6,hammer-head,"Шлем Молота",head,hammer,rare,19200,22.46,41.81,-46.28,854.85,2.04,low|expensive
+51,6,hammer-chest,"Кираса Молота",chest,hammer,rare,26400,85.4,64.32,32.77,309.13,0.98,high
+51,6,hammer-arms,"Наручи Молота",arms,hammer,rare,18000,27.75,25.73,7.83,648.77,1.35,
+51,6,hammer-legs,"Сапоги Молота",legs,hammer,rare,24000,25.75,38.59,-33.28,932.04,2.22,low|expensive
+51,6,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,39600,89.6,53.91,66.21,441.96,0.73,high
+51,6,bastion-head,"Шлем бастиона",head,bastion,rare,18000,42.42,41.81,1.46,424.33,1.01,
+51,6,bastion-chest,"Кираса бастиона",chest,bastion,rare,26400,63.63,64.32,-1.08,414.9,1.32,
+51,6,bastion-arms,"Наручи бастиона",arms,bastion,rare,25200,63.41,25.73,146.45,397.41,0.83,high
+51,6,bastion-legs,"Поножи бастиона",legs,bastion,rare,22800,51.94,38.59,34.58,438.97,1.05,high
+51,6,legend-blade,"Клинок легенды",weapon1,legend,epic,28800,38.06,67.39,-43.52,756.7,1.51,low|expensive
+51,6,legend-crown,"Венец легенды",head,legend,epic,22800,61.62,43.8,40.68,370.01,0.88,high
+51,6,legend-robe,"Мантия легенды",chest,legend,epic,31200,107.58,67.39,59.65,290.02,0.92,high
+51,6,legend-gloves,"Перчатки легенды",gloves,legend,epic,18000,17.12,23.59,-27.41,1051.4,1.97,expensive
+51,6,legend-amulet,"Амулет легенды",amulet,legend,epic,28800,78.61,40.43,94.44,366.34,0.8,high
+51,6,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,27600,55.52,64.32,-13.69,497.12,0.99,
+51,6,swift-gloves,"Перчатки стрижа",gloves,swift,common,16800,48.02,21.44,123.96,349.85,0.65,high|cheap
+51,6,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,13200,8.75,27.57,-68.26,1508.57,4.21,low|expensive
+51,6,archer-legs,"Поножи стрелка",legs,archer,common,12000,33.04,36.76,-10.11,363.2,0.87,
+51,6,ancient-mace,"Булава из рога",weapon1,ancient,rare,18000,58.1,64.32,-9.67,309.81,0.62,cheap
+51,6,ancient-arms,"Наручи-панцирь",arms,ancient,common,13200,41.3,24.5,68.54,319.61,0.67,high|cheap
+51,6,tracker-legs,"Поножи следопыта",legs,tracker,common,14400,37.56,36.76,2.2,383.34,0.91,
+51,6,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,18000,14.13,22.51,-37.26,1274.34,2.39,low|expensive
+51,6,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,18000,20.75,22.51,-7.85,867.68,1.62,expensive
+51,6,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,20400,61.03,28.95,110.85,334.26,0.93,high
+51,6,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,34800,101.08,67.39,50,344.28,0.69,high
+51,6,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,28800,86.87,28.95,200.12,331.53,0.92,high
+51,6,legend-legs,"Поножи легенды",legs,legend,epic,27600,79.02,40.43,95.44,349.28,0.83,high
+51,6,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,24000,59.82,30.32,97.27,401.2,1.12,high
+51,6,moon-sickle,"Лунный серп",weapon1,moon,epic,32400,64.43,67.39,-4.39,502.87,1.01,
+51,6,moon-gloves,"Лунные перчатки",gloves,moon,rare,26400,53.58,22.51,138.02,492.68,0.92,high
+51,6,granite-mace,"Гранитная булава",weapon1,granite,epic,22800,44.38,67.39,-34.14,513.74,1.03,low
+51,6,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,21600,42.12,22.51,87.09,512.82,0.96,high
+51,6,crossbow-hunt,"Охотничий арбалет",ranged,,common,6000,6.88,18.76,-63.32,872.09,1.13,low
+51,6,crossbow-siege,"Осадный арбалет",ranged,,rare,10800,20.36,19.7,3.38,530.45,0.69,
+51,6,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,26400,30.98,20.63,50.17,852.03,1.1,high
+51,6,petard-clay,"Глиняная петарда",ranged,,common,7200,6.92,18.76,-63.13,1041.21,1.35,low
+51,6,petard-iron,"Железная петарда",ranged,,rare,13200,19.03,19.7,-3.38,693.64,0.9,
+51,6,petard-fire,"Огненная петарда",ranged,,epic,25200,49.33,20.63,139.06,510.9,0.66,high|cheap
+51,6,amulet-fox,"Амулет лиса",amulet,,epic,34800,24.92,40.43,-38.37,1396.47,3.04,low|expensive
+51,6,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,22800,36.24,115.78,-68.7,629.14,1.12,low|perk
+51,6,morningstar,"Утренняя звезда",weapon1,,rare,15600,35.3,64.32,-45.12,441.93,0.88,low|perk
+61,7,crown-sword,"Меч знаменосца",weapon1,crown,rare,38250,37.54,82.55,-54.53,1019.02,1.23,low
+61,7,crown-shield,"Геральдический щит",shield,crown,rare,58650,60.49,66.04,-8.4,969.61,1.1,
+61,7,crown-head,"Шлем с плюмажем",head,crown,common,28050,44.52,51.1,-12.87,630,0.86,
+61,7,crown-chest,"Бригантина",chest,crown,rare,40800,74.27,82.55,-10.03,549.36,1.03,
+61,7,crown-amulet,"Печать гильдии",amulet,crown,epic,48450,38.91,51.89,-25.01,1245.12,1.62,expensive
+61,7,rune-hammer,"Рунный молот",weapon2,rune,epic,63750,71.7,155.66,-53.94,889.12,1,low
+61,7,rune-head,"Рунный шлем",head,rune,common,22950,35.3,51.1,-30.92,650.14,0.88,low
+61,7,rune-chest,"Рунная кираса",chest,rune,rare,35700,62.6,82.55,-24.17,570.29,1.07,
+61,7,rune-arms,"Рунные наручи",arms,rune,rare,33150,39.22,33.02,18.78,845.23,1.01,
+61,7,rune-legs,"Кованые сапоги",legs,rune,common,35700,52.27,47.17,10.81,683.02,0.97,
+61,7,grove-bow,"Длинный лук",weapon2,grove,epic,66300,59.47,155.66,-61.79,1114.81,1.25,low
+61,7,grove-head,"Венец листьев",head,grove,common,43350,39.03,51.1,-23.62,1110.63,1.51,expensive
+61,7,grove-chest,"Плащ из листьев",chest,grove,rare,53550,92.31,82.55,11.83,580.1,1.09,
+61,7,grove-legs,"Мягкие сапоги",legs,grove,common,30600,19.86,47.17,-57.9,1540.79,2.18,low|expensive
+61,7,grove-amulet,"Семя древа",amulet,grove,rare,56100,76.19,49.53,53.83,736.3,0.96,high
+61,7,scale-blade,"Ядовитый клинок",weapon1,scale,rare,38250,60.59,82.55,-26.6,631.27,0.76,
+61,7,scale-shield,"Щит из панциря",shield,scale,common,51000,66.52,62.89,5.77,766.69,0.87,
+61,7,scale-chest,"Чешуйчатый доспех",chest,scale,rare,33150,71.3,82.55,-13.63,464.94,0.87,
+61,7,scale-arms,"Костяные наручи",arms,scale,common,25500,28.35,31.45,-9.84,899.41,1.07,
+61,7,scale-amulet,"Клык змея",amulet,scale,epic,61200,82.66,51.89,59.31,740.35,0.96,high
+61,7,guard-head,"Шлем стража",head,guard,common,33150,56.27,51.1,10.11,589.14,0.8,
+61,7,guard-chest,"Кираса стража",chest,guard,common,51000,113.99,78.62,45,447.4,0.84,high
+61,7,guard-arms,"Наручи стража",arms,guard,common,33150,32.45,31.45,3.2,1021.51,1.22,
+61,7,guard-legs,"Поножи стража",legs,guard,rare,38250,57.52,49.53,16.14,664.94,0.94,
+61,7,guard-shield,"Щит стража",shield,guard,rare,79050,96.44,66.04,46.04,819.68,0.93,high
+61,7,berserk-axe,"Топор берсерка",weapon2,berserk,rare,66300,77.02,148.59,-48.16,860.77,0.97,low
+61,7,berserk-head,"Шлем берсерка",head,berserk,common,30600,34.74,51.1,-32.03,880.93,1.2,low
+61,7,berserk-chest,"Кираса берсерка",chest,berserk,rare,38250,88.99,82.55,7.81,429.81,0.81,
+61,7,berserk-arms,"Наручи берсерка",arms,berserk,rare,25500,25.02,33.02,-24.21,1019.02,1.21,
+61,7,berserk-legs,"Поножи берсерка",legs,berserk,rare,35700,44.85,49.53,-9.45,796.02,1.13,
+61,7,berserk-amulet,"Амулет ярости",amulet,berserk,epic,122400,133.54,51.89,157.37,916.55,1.19,high
+61,7,mage-staff,"Посох чародея",weapon2,mage,rare,71400,79.14,148.59,-46.74,902.24,1.01,low
+61,7,mage-head,"Колпак чародея",head,mage,common,28050,36.62,51.1,-28.33,765.89,1.04,
+61,7,mage-chest,"Мантия чародея",chest,mage,rare,56100,118.19,82.55,43.17,474.67,0.89,high
+61,7,mage-arms,"Наручи чародея",arms,mage,epic,35700,43.17,34.59,24.79,827,0.98,
+61,7,mage-legs,"Поножи чародея",legs,mage,rare,38250,36.44,49.53,-26.43,1049.79,1.49,
+61,7,mage-amulet,"Кристалл чародея",amulet,mage,epic,63750,134.48,51.89,159.18,474.05,0.61,high|cheap
+61,7,wand-dagger,"Кинжал странника",weapon1,wanderer,common,40800,34.45,78.62,-56.18,1184.39,1.43,low
+61,7,wand-blade,"Клинок странника",weapon1,wanderer,rare,45900,58.45,82.55,-29.19,785.26,0.95,
+61,7,wand-head,"Капюшон странника",head,wanderer,common,28050,37.54,51.1,-26.55,747.28,1.02,
+61,7,wand-chest,"Плащ странника",chest,wanderer,common,38250,74.27,78.62,-5.53,515.03,0.97,
+61,7,wand-legs,"Сапоги странника",legs,wanderer,common,48450,63.15,47.17,33.87,767.25,1.09,high
+61,7,wand-amulet,"Талисман странника",amulet,wanderer,rare,43350,98.49,49.53,98.85,440.16,0.57,high|cheap
+61,7,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,51000,44.85,82.55,-45.67,1137.17,1.38,low
+61,7,sea-harpoon,"Гарпун",weapon2,sea,epic,84150,131.58,155.66,-15.47,639.52,0.72,
+61,7,sea-buckler,"Якорный щит",shield,sea,rare,63750,66.47,66.04,0.66,959.05,1.09,
+61,7,sea-head,"Шляпа капитана",head,sea,rare,33150,50.64,53.66,-5.63,654.67,0.89,
+61,7,sea-chest,"Бушлат морехода",chest,sea,rare,48450,89.25,82.55,8.12,542.84,1.02,
+61,7,sea-arms,"Перчатки такелажника",arms,sea,rare,30600,31.67,33.02,-4.09,966.28,1.15,
+61,7,sea-legs,"Сапоги морехода",legs,sea,rare,40800,57.75,49.53,16.59,706.52,1,
+61,7,sea-amulet,"Компас штурмана",amulet,sea,epic,73950,34.95,51.89,-32.64,2115.76,2.74,low|expensive
+61,7,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,28050,43.27,37.15,16.48,648.29,1.05,
+61,7,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,25500,24.48,28.89,-15.27,1041.67,1.07,
+61,7,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,28050,37.28,37.15,0.37,752.33,1.22,
+61,7,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,17850,19.7,27.52,-28.41,906.09,0.93,
+61,7,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,33150,53.73,37.15,44.64,617,1,high
+61,7,grove-gloves,"Перчатки лучника",gloves,grove,rare,25500,16.74,28.89,-42.07,1523.66,1.56,low|expensive
+61,7,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,28050,52.27,37.15,40.71,536.66,0.87,high
+61,7,scale-gloves,"Когтистые перчатки",gloves,scale,rare,25500,44.99,28.89,55.73,566.77,0.58,high|cheap
+61,7,sword-novice,"Меч новичка",weapon1,,common,15300,20.8,78.62,-73.54,735.58,0.89,low
+61,7,club,"Дубина",weapon1,,common,22950,33.8,78.62,-57.01,678.99,0.82,low
+61,7,sword-two,"Двуручный меч",weapon2,,rare,56100,69.17,148.59,-53.45,811.07,0.91,low
+61,7,hammer,"Тяжёлый молот",weapon2,,epic,79050,114.4,155.66,-26.51,691,0.78,
+61,7,shield-wood,"Деревянный щит",shield,,common,45900,48.52,62.89,-22.85,946,1.07,
+61,7,leather-head,"Кожаный шлем",head,,common,12750,22.3,51.1,-56.36,571.75,0.78,low
+61,7,leather-chest,"Кожаная куртка",chest,,common,17850,44.3,78.62,-43.65,402.93,0.76,low
+61,7,leather-arms,"Кожаные наручи",arms,,common,12750,15.28,31.45,-51.4,834.21,0.99,low
+61,7,leather-legs,"Кожаные поножи",legs,,common,15300,33.41,47.17,-29.17,457.92,0.65,cheap
+61,7,leather-shoulders,"Кожаные наплечники",shoulders,,common,10200,27.3,35.38,-22.83,373.63,0.61,cheap
+61,7,leather-gloves,"Кожаные перчатки",gloves,,common,10200,11.18,27.52,-59.35,912.02,0.93,low
+61,7,amulet-copper,"Медный амулет",amulet,,common,12750,31.98,47.17,-32.19,398.64,0.52,low|cheap
+61,7,amulet-power,"Амулет силы",amulet,,rare,33150,55.39,49.53,11.84,598.46,0.78,
+61,7,amulet-spark,"Амулет искры",amulet,,rare,28050,25.02,49.53,-49.48,1120.92,1.45,low
+61,7,bag-satchel,"Дорожная сумка",bag,,common,12750,24.11,27.78,-13.21,528.78,0.3,cheap
+61,7,bag-herbal,"Сумка травника",bag,,rare,28050,56.38,29.17,93.29,497.48,0.29,high|cheap
+61,7,bag-courier,"Сумка гонца",bag,,rare,40800,15.44,29.17,-47.06,2641.8,1.51,low|expensive
+61,7,bag-bandolier,"Патронташ охотника",bag,,epic,53550,30.56,30.56,0,1752.29,1,
+61,7,leash-rope,"Верёвочный поводок",leash,,common,10200,15.11,40.94,-63.08,674.96,1.11,low
+61,7,leash-chain,"Цепной поводок",leash,,rare,20400,22.37,42.98,-47.96,912.02,1.5,low|expensive
+61,7,leash-silver,"Серебряный поводок",leash,,epic,38250,70.73,45.03,57.07,540.8,0.89,high
+61,7,compass-brass,"Латунный компас",compass,,common,17850,6.56,23.62,-72.25,2722.7,1.21,low
+61,7,compass-sea,"Морской компас",compass,,rare,43350,15.88,24.8,-35.96,2729.16,1.21,low
+61,7,compass-star,"Звёздный компас",compass,,epic,81600,45.79,25.99,76.22,1781.97,0.79,high
+61,7,belt-hunter,"Пояс охотника",belt,,rare,30600,19.29,28.89,-33.24,1586.48,2.55,low|expensive
+61,7,crown-belt,"Перевязь знаменосца",belt,crown,rare,28050,34.32,28.89,18.79,817.31,1.32,
+61,7,rune-belt,"Кузнечный пояс",belt,rune,common,20400,35.3,27.52,28.29,577.9,0.93,
+61,7,grove-belt,"Пояс из лиан",belt,grove,common,38250,21.03,27.52,-23.56,1818.66,2.93,expensive
+61,7,scale-belt,"Пояс из чешуи",belt,scale,common,12750,31.2,27.52,13.39,408.65,0.66,cheap
+61,7,guard-belt,"Пояс стража",belt,guard,common,25500,41.28,27.52,50.04,617.67,0.99,high
+61,7,berserk-belt,"Пояс берсерка",belt,berserk,rare,28050,37.82,28.89,30.92,741.59,1.19,high
+61,7,mage-belt,"Пояс чародея",belt,mage,rare,30600,65.79,28.89,127.72,465.1,0.75,high
+61,7,wand-belt,"Пояс странника",belt,wanderer,common,28050,46.64,27.52,69.49,601.47,0.97,high
+61,7,sea-belt,"Канатный пояс",belt,sea,rare,35700,57.18,28.89,97.9,624.39,1.01,high
+61,7,swift-head,"Шлем стрижа",head,swift,common,38250,52.75,51.1,3.22,725.15,0.98,
+61,7,swift-chest,"Куртка стрижа",chest,swift,rare,53550,79.75,82.55,-3.39,671.49,1.26,
+61,7,swift-arms,"Наручи стрижа",arms,swift,common,43350,52.75,31.45,67.74,821.83,0.98,high
+61,7,swift-legs,"Поножи стрижа",legs,swift,rare,58650,74.97,49.53,51.37,782.29,1.11,high
+61,7,swift-feather,"Перо стрижа",amulet,swift,rare,63750,79.2,49.53,59.9,804.96,1.04,high
+61,7,archer-bow,"Короткий лук",weapon1,archer,rare,45900,39.65,82.55,-51.97,1157.69,1.4,low
+61,7,archer-hood,"Капюшон стрелка",head,archer,common,56100,29,51.1,-43.26,1934.75,2.63,low|expensive
+61,7,archer-jacket,"Куртка стрелка",chest,archer,rare,48450,90.84,82.55,10.04,533.36,1,
+61,7,archer-gloves,"Перчатки стрелка",gloves,archer,rare,45900,30.73,28.89,6.36,1493.75,1.53,expensive
+61,7,archer-quiver,"Колчан",bag,archer,rare,58650,33.62,29.17,15.27,1744.29,1,
+61,7,ancient-shield,"Щит-панцирь",shield,ancient,rare,61200,93.9,66.04,42.19,651.76,0.74,high
+61,7,ancient-head,"Шлем-раковина",head,ancient,common,30600,58.6,51.1,14.67,522.18,0.71,
+61,7,ancient-chest,"Панцирь",chest,ancient,rare,48450,93.6,82.55,13.39,517.63,0.97,
+61,7,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,28050,53.3,35.38,50.66,526.27,0.85,high
+61,7,ancient-legs,"Поножи из панциря",legs,ancient,common,33150,66.6,47.17,41.19,497.75,0.7,high
+61,7,tracker-knife,"Охотничий нож",weapon1,tracker,common,40800,33,78.62,-58.03,1236.51,1.5,low
+61,7,tracker-hat,"Шапка следопыта",head,tracker,common,33150,35.33,51.1,-30.87,938.35,1.27,low
+61,7,tracker-cloak,"Плащ следопыта",chest,tracker,rare,68850,66.11,82.55,-19.91,1041.41,1.95,expensive
+61,7,tracker-leash,"Поводок следопыта",leash,tracker,rare,28050,63.6,42.98,47.96,441.04,0.73,high
+61,7,tracker-compass,"Компас следопыта",compass,tracker,epic,56100,35.33,25.99,35.96,1587.8,0.7,high
+61,7,moon-head,"Лунный шлем",head,moon,common,43350,55.3,51.1,8.22,783.91,1.06,
+61,7,moon-chest,"Лунная кираса",chest,moon,rare,58650,84.41,82.55,2.26,694.81,1.3,
+61,7,moon-arms,"Лунные наручи",arms,moon,common,40800,52.97,31.45,68.44,770.28,0.92,high
+61,7,moon-legs,"Лунные поножи",legs,moon,rare,58650,77.52,49.53,56.52,756.54,1.07,high
+61,7,moon-amulet,"Слеза селенита",amulet,moon,epic,63750,79.56,51.89,53.32,801.32,1.04,high
+61,7,granite-shield,"Гранитный щит",shield,granite,epic,89250,91.1,69.18,31.69,979.65,1.11,high
+61,7,granite-head,"Гранитный шлем",head,granite,common,38250,42.58,51.1,-16.67,898.22,1.22,
+61,7,granite-chest,"Гранитная кираса",chest,granite,rare,58650,61.87,82.55,-25.05,947.99,1.78,expensive
+61,7,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,35700,46.58,35.38,31.68,766.36,1.24,high
+61,7,granite-legs,"Гранитные поножи",legs,granite,rare,51000,59.88,49.53,20.91,851.65,1.21,
+61,7,hammer-weapon,"Боевой молот",weapon2,hammer,epic,102000,90.94,155.66,-41.58,1121.67,1.26,low
+61,7,hammer-head,"Шлем Молота",head,hammer,rare,40800,29.42,53.66,-45.16,1386.62,1.88,low|expensive
+61,7,hammer-chest,"Кираса Молота",chest,hammer,rare,56100,108.8,82.55,31.8,515.63,0.97,high
+61,7,hammer-arms,"Наручи Молота",arms,hammer,rare,38250,36.27,33.02,9.84,1054.65,1.26,
+61,7,hammer-legs,"Сапоги Молота",legs,hammer,rare,51000,33.56,49.53,-32.24,1519.67,2.15,low|expensive
+61,7,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,84150,133.32,69.18,92.71,631.19,0.71,high
+61,7,bastion-head,"Шлем бастиона",head,bastion,rare,38250,59.31,53.66,10.54,644.89,0.88,
+61,7,bastion-chest,"Кираса бастиона",chest,bastion,rare,56100,85.98,82.55,4.15,652.51,1.22,
+61,7,bastion-arms,"Наручи бастиона",arms,bastion,rare,53550,83.31,33.02,152.3,642.8,0.77,high
+61,7,bastion-legs,"Поножи бастиона",legs,bastion,rare,48450,71.28,49.53,43.92,679.71,0.96,high
+61,7,legend-blade,"Клинок легенды",weapon1,legend,epic,61200,55.42,86.48,-35.91,1104.21,1.34,low
+61,7,legend-crown,"Венец легенды",head,legend,epic,48450,76.53,56.21,36.14,633.1,0.86,high
+61,7,legend-robe,"Мантия легенды",chest,legend,epic,66300,142.55,86.48,64.84,465.09,0.87,high
+61,7,legend-gloves,"Перчатки легенды",gloves,legend,epic,38250,26.16,30.27,-13.57,1462.16,1.5,
+61,7,legend-amulet,"Амулет легенды",amulet,legend,epic,61200,101.16,51.89,94.95,605.01,0.78,high
+61,7,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,58650,76.76,82.55,-7.01,764.07,0.92,
+61,7,swift-gloves,"Перчатки стрижа",gloves,swift,common,35700,57.75,27.52,109.87,618.2,0.63,high|cheap
+61,7,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,28050,11,35.38,-68.91,2550,4.13,low|expensive
+61,7,archer-legs,"Поножи стрелка",legs,archer,common,25500,41.34,47.17,-12.37,616.9,0.87,
+61,7,ancient-mace,"Булава из рога",weapon1,ancient,rare,38250,70.3,82.55,-14.84,544.1,0.66,cheap
+61,7,ancient-arms,"Наручи-панцирь",arms,ancient,common,28050,49.3,31.45,56.77,568.97,0.68,high
+61,7,tracker-legs,"Поножи следопыта",legs,tracker,common,30600,47,47.17,-0.37,651.12,0.92,
+61,7,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,38250,21.62,28.89,-25.17,1769.2,1.81,expensive
+61,7,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,38250,27.27,28.89,-5.62,1402.74,1.44,
+61,7,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,43350,78.11,37.15,110.28,554.97,0.9,high
+61,7,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,73950,132.66,86.48,53.4,557.46,0.67,high
+61,7,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,61200,114.99,37.15,209.56,532.21,0.86,high
+61,7,legend-legs,"Поножи легенды",legs,legend,epic,58650,96.75,51.89,86.46,606.21,0.86,high
+61,7,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,51000,72.73,38.92,86.89,701.24,1.14,high
+61,7,moon-sickle,"Лунный серп",weapon1,moon,epic,68850,79.31,86.48,-8.29,868.09,1.05,
+61,7,moon-gloves,"Лунные перчатки",gloves,moon,rare,56100,64.74,28.89,124.09,866.49,0.89,high
+61,7,granite-mace,"Гранитная булава",weapon1,granite,epic,48450,53.25,86.48,-38.42,909.82,1.1,low
+61,7,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,45900,57.87,28.89,100.29,793.18,0.81,high
+61,7,crossbow-hunt,"Охотничий арбалет",ranged,,common,12750,12.51,24.71,-49.37,1019.02,0.95,low
+61,7,crossbow-siege,"Осадный арбалет",ranged,,rare,22950,26.78,25.95,3.22,856.85,0.8,
+61,7,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,56100,38.8,27.18,42.75,1445.73,1.35,high
+61,7,petard-clay,"Глиняная петарда",ranged,,common,15300,12.56,24.71,-49.19,1218.54,1.14,low
+61,7,petard-iron,"Железная петарда",ranged,,rare,28050,25.11,25.95,-3.22,1117,1.05,
+61,7,petard-fire,"Огненная петарда",ranged,,epic,53550,61.86,27.18,127.56,865.66,0.81,high
+61,7,amulet-fox,"Амулет лиса",amulet,,epic,73950,33.66,51.89,-35.13,2196.97,2.85,low|expensive
+61,7,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,48450,47.94,148.59,-67.74,1010.72,1.14,low|perk
+61,7,morningstar,"Утренняя звезда",weapon1,,rare,33150,45.7,82.55,-44.64,725.38,0.88,low|perk
+71,8,crown-sword,"Меч знаменосца",weapon1,crown,rare,71400,49.52,104.66,-52.68,1441.84,1.19,low
+71,8,crown-shield,"Геральдический щит",shield,crown,rare,109480,87.74,83.73,4.79,1247.78,1.01,
+71,8,crown-head,"Шлем с плюмажем",head,crown,common,52360,53.58,64.79,-17.3,977.23,0.93,
+71,8,crown-chest,"Бригантина",chest,crown,rare,76160,99.56,104.66,-4.87,764.97,1,
+71,8,crown-amulet,"Печать гильдии",amulet,crown,epic,90440,51.24,65.79,-22.11,1765.03,1.53,expensive
+71,8,rune-hammer,"Рунный молот",weapon2,rune,epic,119000,97.7,197.36,-50.5,1218.01,0.97,low
+71,8,rune-head,"Рунный шлем",head,rune,common,42840,51.6,64.79,-20.36,830.23,0.79,
+71,8,rune-chest,"Рунная кираса",chest,rune,rare,66640,82.9,104.66,-20.79,803.86,1.05,
+71,8,rune-arms,"Рунные наручи",arms,rune,rare,61880,46.7,41.86,11.55,1325.05,1.02,
+71,8,rune-legs,"Кованые сапоги",legs,rune,common,66640,72.56,59.81,21.33,918.41,0.84,
+71,8,grove-bow,"Длинный лук",weapon2,grove,epic,123760,80.88,197.36,-59.02,1530.17,1.22,low
+71,8,grove-head,"Венец листьев",head,grove,common,80920,48.29,64.79,-25.47,1675.71,1.6,expensive
+71,8,grove-chest,"Плащ из листьев",chest,grove,rare,99960,115.39,104.66,10.25,866.28,1.13,
+71,8,grove-legs,"Мягкие сапоги",legs,grove,common,57120,22.5,59.81,-62.38,2538.67,2.33,low|expensive
+71,8,grove-amulet,"Семя древа",amulet,grove,rare,104720,95.74,62.8,52.46,1093.8,0.95,high
+71,8,scale-blade,"Ядовитый клинок",weapon1,scale,rare,71400,78.34,104.66,-25.15,911.41,0.75,
+71,8,scale-shield,"Щит из панциря",shield,scale,common,95200,78,79.74,-2.18,1220.51,0.99,
+71,8,scale-chest,"Чешуйчатый доспех",chest,scale,rare,61880,95.6,104.66,-8.66,647.28,0.84,
+71,8,scale-arms,"Костяные наручи",arms,scale,common,47600,38.04,39.87,-4.59,1251.31,0.97,
+71,8,scale-amulet,"Клык змея",amulet,scale,epic,114240,103.33,65.79,57.07,1105.58,0.96,high
+71,8,guard-head,"Шлем стража",head,guard,common,61880,68.26,64.79,5.36,906.53,0.87,
+71,8,guard-chest,"Кираса стража",chest,guard,common,95200,138.34,99.68,38.79,688.16,0.9,high
+71,8,guard-arms,"Наручи стража",arms,guard,common,61880,42.14,39.87,5.69,1468.44,1.13,
+71,8,guard-legs,"Поножи стража",legs,guard,rare,71400,78.88,62.8,25.61,905.17,0.83,
+71,8,guard-shield,"Щит стража",shield,guard,rare,147560,132.18,83.73,57.87,1116.36,0.9,high
+71,8,berserk-axe,"Топор берсерка",weapon2,berserk,rare,123760,98.88,188.39,-47.51,1251.62,1,low
+71,8,berserk-head,"Шлем берсерка",head,berserk,common,57120,45.52,64.79,-29.74,1254.83,1.2,
+71,8,berserk-chest,"Кираса берсерка",chest,berserk,rare,71400,112.54,104.66,7.53,634.44,0.83,
+71,8,berserk-arms,"Наручи берсерка",arms,berserk,rare,47600,31.28,41.86,-25.28,1521.74,1.17,
+71,8,berserk-legs,"Поножи берсерка",legs,berserk,rare,66640,59.16,62.8,-5.79,1126.44,1.03,
+71,8,berserk-amulet,"Амулет ярости",amulet,berserk,epic,228480,172.72,65.79,162.56,1322.8,1.15,high
+71,8,mage-staff,"Посох чародея",weapon2,mage,rare,133280,101.52,188.39,-46.11,1312.84,1.05,low
+71,8,mage-head,"Колпак чародея",head,mage,common,52360,48.88,64.79,-24.56,1071.19,1.02,
+71,8,mage-chest,"Мантия чародея",chest,mage,rare,104720,145.41,104.66,38.94,720.17,0.94,high
+71,8,mage-arms,"Наручи чародея",arms,mage,epic,66640,56.56,43.86,28.96,1178.22,0.91,
+71,8,mage-legs,"Поножи чародея",legs,mage,rare,71400,43.22,62.8,-31.17,1652.01,1.52,low|expensive
+71,8,mage-amulet,"Кристалл чародея",amulet,mage,epic,119000,172.25,65.79,161.83,690.86,0.6,high|cheap
+71,8,wand-dagger,"Кинжал странника",weapon1,wanderer,common,76160,46.96,99.68,-52.89,1621.81,1.34,low
+71,8,wand-blade,"Клинок странника",weapon1,wanderer,rare,85680,73.34,104.66,-29.92,1168.26,0.96,
+71,8,wand-head,"Капюшон странника",head,wanderer,common,52360,51.32,64.79,-20.79,1020.27,0.98,
+71,8,wand-chest,"Плащ странника",chest,wanderer,common,71400,90.26,99.68,-9.45,791.05,1.03,
+71,8,wand-legs,"Сапоги странника",legs,wanderer,common,90440,79.46,59.81,32.86,1138.18,1.04,high
+71,8,wand-amulet,"Талисман странника",amulet,wanderer,rare,80920,125.71,62.8,100.19,643.7,0.56,high|cheap
+71,8,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,95200,62.56,104.66,-40.23,1521.74,1.25,low
+71,8,sea-harpoon,"Гарпун",weapon2,sea,epic,157080,172.28,197.36,-12.71,911.77,0.73,
+71,8,sea-buckler,"Якорный щит",shield,sea,rare,119000,95.22,83.73,13.73,1249.74,1.01,
+71,8,sea-head,"Шляпа капитана",head,sea,rare,61880,61.22,68.03,-10.01,1010.78,0.97,
+71,8,sea-chest,"Бушлат морехода",chest,sea,rare,90440,118.04,104.66,12.79,766.18,1,
+71,8,sea-arms,"Перчатки такелажника",arms,sea,rare,57120,39.86,41.86,-4.79,1433.02,1.11,
+71,8,sea-legs,"Сапоги морехода",legs,sea,rare,76160,69.86,62.8,11.25,1090.18,1,
+71,8,sea-amulet,"Компас штурмана",amulet,sea,epic,138040,49.2,65.79,-25.2,2805.41,2.43,expensive
+71,8,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,52360,52.26,47.1,10.96,1001.91,1.08,
+71,8,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,47600,33.2,36.63,-9.37,1433.73,1.03,
+71,8,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,52360,54.08,47.1,14.83,968.2,1.04,
+71,8,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,33320,24.9,34.89,-28.63,1338.15,0.97,
+71,8,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,61880,66.66,47.1,41.54,928.29,1,high
+71,8,grove-gloves,"Перчатки лучника",gloves,grove,rare,47600,23.52,36.63,-35.79,2023.81,1.46,low
+71,8,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,52360,63.26,47.1,34.32,827.7,0.89,high
+71,8,scale-gloves,"Когтистые перчатки",gloves,scale,rare,47600,57.54,36.63,57.08,827.25,0.6,high|cheap
+71,8,sword-novice,"Меч новичка",weapon1,,common,28560,26,99.68,-73.92,1098.46,0.9,low
+71,8,club,"Дубина",weapon1,,common,42840,48.2,99.68,-51.64,888.8,0.73,low
+71,8,sword-two,"Двуручный меч",weapon2,,rare,104720,92.96,188.39,-50.65,1126.51,0.9,low
+71,8,hammer,"Тяжёлый молот",weapon2,,epic,147560,152.6,197.36,-22.68,966.97,0.77,
+71,8,shield-wood,"Деревянный щит",shield,,common,85680,56,79.74,-29.77,1530,1.24,
+71,8,leather-head,"Кожаный шлем",head,,common,23800,26.3,64.79,-59.41,904.94,0.87,low
+71,8,leather-chest,"Кожаная куртка",chest,,common,33320,53.3,99.68,-46.53,625.14,0.82,low
+71,8,leather-arms,"Кожаные наручи",arms,,common,23800,16.78,39.87,-57.91,1418.36,1.09,low
+71,8,leather-legs,"Кожаные поножи",legs,,common,28560,39.94,59.81,-33.22,715.07,0.66,low|cheap
+71,8,leather-shoulders,"Кожаные наплечники",shoulders,,common,19040,31.3,44.85,-30.22,608.31,0.66,low|cheap
+71,8,leather-gloves,"Кожаные перчатки",gloves,,common,19040,17.88,34.89,-48.75,1064.88,0.77,low
+71,8,amulet-copper,"Медный амулет",amulet,,common,23800,40.48,59.81,-32.31,587.94,0.51,low|cheap
+71,8,amulet-power,"Амулет силы",amulet,,rare,61880,73.14,62.8,16.47,846.05,0.73,
+71,8,amulet-spark,"Амулет искры",amulet,,rare,52360,36.48,62.8,-41.91,1435.31,1.24,low
+71,8,bag-satchel,"Дорожная сумка",bag,,common,23800,30.64,35.91,-14.67,776.76,0.33,cheap
+71,8,bag-herbal,"Сумка травника",bag,,rare,52360,73.08,37.7,93.82,716.48,0.3,high|cheap
+71,8,bag-courier,"Сумка гонца",bag,,rare,76160,19.3,37.7,-48.8,3945.09,1.66,low|expensive
+71,8,bag-bandolier,"Патронташ охотника",bag,,epic,99960,39.5,39.5,0,2530.63,1.06,
+71,8,leash-rope,"Верёвочный поводок",leash,,common,19040,19.64,53.5,-63.29,969.45,1.09,low
+71,8,leash-chain,"Цепной поводок",leash,,rare,38080,30.56,56.18,-45.6,1246.07,1.4,low
+71,8,leash-silver,"Серебряный поводок",leash,,epic,71400,88.66,58.86,50.64,805.32,0.91,high
+71,8,compass-brass,"Латунный компас",compass,,common,33320,8.2,29.76,-72.46,4065.89,1.23,low
+71,8,compass-sea,"Морской компас",compass,,rare,80920,19.86,31.24,-36.45,4075.55,1.24,low
+71,8,compass-star,"Звёздный компас",compass,,epic,152320,60.16,32.73,83.78,2532.13,0.77,high
+71,8,belt-hunter,"Пояс охотника",belt,,rare,57120,26.71,36.63,-27.08,2138.52,2.27,expensive
+71,8,crown-belt,"Перевязь знаменосца",belt,crown,rare,52360,43.4,36.63,18.48,1206.45,1.28,
+71,8,rune-belt,"Кузнечный пояс",belt,rune,common,38080,42.3,34.89,21.25,900.24,0.95,
+71,8,grove-belt,"Пояс из лиан",belt,grove,common,71400,26.29,34.89,-24.64,2715.86,2.88,expensive
+71,8,scale-belt,"Пояс из чешуи",belt,scale,common,23800,43.4,34.89,24.4,548.39,0.58,cheap
+71,8,guard-belt,"Пояс стража",belt,guard,common,47600,49.78,34.89,42.69,956.21,1.01,high
+71,8,berserk-belt,"Пояс берсерка",belt,berserk,rare,52360,48.08,36.63,31.26,1089.02,1.15,high
+71,8,mage-belt,"Пояс чародея",belt,mage,rare,57120,85.34,36.63,132.97,669.32,0.71,high
+71,8,wand-belt,"Пояс странника",belt,wanderer,common,52360,56.22,34.89,61.15,931.34,0.99,high
+71,8,sea-belt,"Канатный пояс",belt,sea,rare,66640,71.72,36.63,95.79,929.17,0.98,high
+71,8,swift-head,"Шлем стрижа",head,swift,common,71400,63.86,64.79,-1.43,1118.07,1.07,
+71,8,swift-chest,"Куртка стрижа",chest,swift,rare,99960,106.16,104.66,1.43,941.6,1.23,
+71,8,swift-arms,"Наручи стрижа",arms,swift,common,80920,63.86,39.87,60.17,1267.15,0.98,high
+71,8,swift-legs,"Поножи стрижа",legs,swift,rare,109480,93.78,62.8,49.34,1167.41,1.07,high
+71,8,swift-feather,"Перо стрижа",amulet,swift,rare,119000,99.06,62.8,57.75,1201.29,1.04,high
+71,8,archer-bow,"Короткий лук",weapon1,archer,rare,85680,52.16,104.66,-50.16,1642.64,1.35,low
+71,8,archer-hood,"Капюшон стрелка",head,archer,common,104720,36.24,64.79,-44.06,2889.23,2.76,low|expensive
+71,8,archer-jacket,"Куртка стрелка",chest,archer,rare,90440,113.3,104.66,8.26,798.23,1.04,
+71,8,archer-gloves,"Перчатки стрелка",gloves,archer,rare,85680,41.01,36.63,11.96,2089.25,1.51,expensive
+71,8,archer-quiver,"Колчан",bag,archer,rare,109480,45.93,37.7,21.82,2383.63,1,
+71,8,ancient-shield,"Щит-панцирь",shield,ancient,rare,114240,129.5,83.73,54.67,882.16,0.71,high
+71,8,ancient-head,"Шлем-раковина",head,ancient,common,57120,68.6,64.79,5.88,832.65,0.8,
+71,8,ancient-chest,"Панцирь",chest,ancient,rare,90440,121.9,104.66,16.47,741.92,0.97,
+71,8,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,52360,73.6,44.85,64.09,711.41,0.77,high
+71,8,ancient-legs,"Поножи из панциря",legs,ancient,common,61880,79.6,59.81,33.1,777.39,0.71,high
+71,8,tracker-knife,"Охотничий нож",weapon1,tracker,common,76160,45.14,99.68,-54.71,1687.01,1.39,low
+71,8,tracker-hat,"Шапка следопыта",head,tracker,common,61880,44.66,64.79,-31.07,1385.58,1.32,low
+71,8,tracker-cloak,"Плащ следопыта",chest,tracker,rare,128520,82.39,104.66,-21.28,1559.9,2.04,expensive
+71,8,tracker-leash,"Поводок следопыта",leash,tracker,rare,52360,81.8,56.18,45.6,640.1,0.72,high
+71,8,tracker-compass,"Компас следопыта",compass,tracker,epic,104720,44.67,32.73,36.45,2344.57,0.71,high
+71,8,moon-head,"Лунный шлем",head,moon,common,80920,67.05,64.79,3.49,1206.86,1.15,
+71,8,moon-chest,"Лунная кираса",chest,moon,rare,109480,102.69,104.66,-1.88,1066.12,1.39,
+71,8,moon-arms,"Лунные наручи",arms,moon,common,76160,64.14,39.87,60.86,1187.5,0.92,high
+71,8,moon-legs,"Лунные поножи",legs,moon,rare,109480,94.33,62.8,50.22,1160.61,1.06,high
+71,8,moon-amulet,"Слеза селенита",amulet,moon,epic,119000,98.95,65.79,50.4,1202.69,1.04,high
+71,8,granite-shield,"Гранитный щит",shield,granite,epic,166600,130.16,87.71,48.39,1279.96,1.04,high
+71,8,granite-head,"Гранитный шлем",head,granite,common,71400,57.38,64.79,-11.44,1244.34,1.19,
+71,8,granite-chest,"Гранитная кираса",chest,granite,rare,109480,89.46,104.66,-14.52,1223.79,1.6,expensive
+71,8,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,66640,63.38,44.85,41.3,1051.44,1.13,high
+71,8,granite-legs,"Гранитные поножи",legs,granite,rare,95200,77.68,62.8,23.7,1225.54,1.12,
+71,8,hammer-weapon,"Боевой молот",weapon2,hammer,epic,190400,128.06,197.36,-35.11,1486.75,1.19,low
+71,8,hammer-head,"Шлем Молота",head,hammer,rare,76160,36.78,68.03,-45.93,2070.69,1.98,low|expensive
+71,8,hammer-chest,"Кираса Молота",chest,hammer,rare,104720,144.6,104.66,38.16,724.2,0.95,high
+71,8,hammer-arms,"Наручи Молота",arms,hammer,rare,71400,45.09,41.86,7.69,1583.68,1.22,
+71,8,hammer-legs,"Сапоги Молота",legs,hammer,rare,95200,47.15,62.8,-24.92,2019.09,1.85,expensive
+71,8,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,157080,174.13,87.71,98.52,902.08,0.73,high
+71,8,bastion-head,"Шлем бастиона",head,bastion,rare,71400,74.14,68.03,8.98,963.04,0.92,
+71,8,bastion-chest,"Кираса бастиона",chest,bastion,rare,104720,114.95,104.66,9.83,911,1.19,
+71,8,bastion-arms,"Наручи бастиона",arms,bastion,rare,99960,101.81,41.86,143.19,981.83,0.76,high
+71,8,bastion-legs,"Поножи бастиона",legs,bastion,rare,90440,96.58,62.8,53.8,936.43,0.86,high
+71,8,legend-blade,"Клинок легенды",weapon1,legend,epic,114240,73.18,109.64,-33.26,1561.08,1.29,low
+71,8,legend-crown,"Венец легенды",head,legend,epic,90440,99.06,71.27,39,912.98,0.87,high
+71,8,legend-robe,"Мантия легенды",chest,legend,epic,123760,173.04,109.64,57.82,715.21,0.93,high
+71,8,legend-gloves,"Перчатки легенды",gloves,legend,epic,71400,34,38.38,-11.4,2100,1.52,expensive
+71,8,legend-amulet,"Амулет легенды",amulet,legend,epic,114240,127.99,65.79,94.56,892.53,0.77,high
+71,8,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,109480,98.8,104.66,-5.6,1108.1,0.91,
+71,8,swift-gloves,"Перчатки стрижа",gloves,swift,common,66640,69.86,34.89,100.25,953.91,0.69,high
+71,8,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,52360,13.75,44.85,-69.34,3808,4.1,low|expensive
+71,8,archer-legs,"Поножи стрелка",legs,archer,common,47600,51.92,59.81,-13.18,916.8,0.84,
+71,8,ancient-mace,"Булава из рога",weapon1,ancient,rare,71400,89.7,104.66,-14.29,795.99,0.66,cheap
+71,8,ancient-arms,"Наручи-панцирь",arms,ancient,common,52360,68.6,39.87,72.06,763.27,0.59,high|cheap
+71,8,tracker-legs,"Поножи следопыта",legs,tracker,common,57120,58.75,59.81,-1.77,972.34,0.89,
+71,8,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,71400,29.63,36.63,-19.13,2410.13,1.74,expensive
+71,8,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,71400,39.29,36.63,7.25,1817.49,1.31,
+71,8,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,80920,97.39,47.1,106.79,830.89,0.9,high
+71,8,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,138040,173.8,109.64,58.51,794.25,0.65,high|cheap
+71,8,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,114240,151.47,47.1,221.62,754.21,0.81,high
+71,8,legend-legs,"Поножи легенды",legs,legend,epic,109480,128.16,65.79,94.81,854.24,0.78,high
+71,8,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,95200,93.26,49.34,89.02,1020.8,1.1,high
+71,8,moon-sickle,"Лунный серп",weapon1,moon,epic,128520,101.99,109.64,-6.98,1260.12,1.04,
+71,8,moon-gloves,"Лунные перчатки",gloves,moon,rare,104720,78.61,36.63,114.59,1332.23,0.96,high
+71,8,granite-mace,"Гранитная булава",weapon1,granite,epic,90440,68.14,109.64,-37.85,1327.27,1.09,low
+71,8,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,85680,74.16,36.63,102.45,1155.34,0.83,high
+71,8,crossbow-hunt,"Охотничий арбалет",ranged,,common,23800,18.24,33.37,-45.33,1304.82,0.91,low
+71,8,crossbow-siege,"Осадный арбалет",ranged,,rare,42840,38.68,35.04,10.4,1107.55,0.77,
+71,8,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,104720,52.41,36.7,42.78,1998.28,1.39,high
+71,8,petard-clay,"Глиняная петарда",ranged,,common,28560,18.3,33.37,-45.17,1561.08,1.09,low
+71,8,petard-iron,"Железная петарда",ranged,,rare,52360,31.39,35.04,-10.4,1668.05,1.16,
+71,8,petard-fire,"Огненная петарда",ranged,,epic,99960,81.22,36.7,121.3,1230.66,0.86,high
+71,8,amulet-fox,"Амулет лиса",amulet,,epic,138040,44.99,65.79,-31.61,3068.24,2.66,low|expensive
+71,8,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,90440,65.12,188.39,-65.43,1388.82,1.11,low|perk
+71,8,morningstar,"Утренняя звезда",weapon1,,rare,61880,56.1,104.66,-46.4,1103.03,0.91,low|perk
+81,9,crown-sword,"Меч знаменосца",weapon1,crown,rare,122400,65.44,140.17,-53.31,1870.42,1.26,low
+81,9,crown-shield,"Геральдический щит",shield,crown,rare,187680,113.36,112.14,1.09,1655.61,1.11,
+81,9,crown-head,"Шлем с плюмажем",head,crown,common,89760,65.02,86.77,-25.07,1380.5,1.01,
+81,9,crown-chest,"Бригантина",chest,crown,rare,130560,121.64,140.17,-13.22,1073.33,1.07,
+81,9,crown-amulet,"Печать гильдии",amulet,crown,epic,155040,73.84,88.11,-16.19,2099.67,1.41,
+81,9,rune-hammer,"Рунный молот",weapon2,rune,epic,204000,138.2,264.32,-47.71,1476.12,0.95,low
+81,9,rune-head,"Рунный шлем",head,rune,common,73440,60.6,86.77,-30.16,1211.88,0.88,low
+81,9,rune-chest,"Рунная кираса",chest,rune,rare,114240,107.2,140.17,-23.52,1065.67,1.06,
+81,9,rune-arms,"Рунные наручи",arms,rune,rare,106080,66.42,56.07,18.46,1597.11,1.01,
+81,9,rune-legs,"Кованые сапоги",legs,rune,common,114240,86.64,80.1,8.17,1318.56,0.92,
+81,9,grove-bow,"Длинный лук",weapon2,grove,epic,212160,106.72,264.32,-59.62,1988.01,1.28,low
+81,9,grove-head,"Венец листьев",head,grove,common,138720,64.82,86.77,-25.3,2140.08,1.56,expensive
+81,9,grove-chest,"Плащ из листьев",chest,grove,rare,171360,170.24,140.17,21.45,1006.58,1,
+81,9,grove-legs,"Мягкие сапоги",legs,grove,common,97920,29.46,80.1,-63.22,3323.83,2.32,low|expensive
+81,9,grove-amulet,"Семя древа",amulet,grove,rare,179520,125.16,84.1,48.82,1434.32,0.97,high
+81,9,scale-blade,"Ядовитый клинок",weapon1,scale,rare,122400,103.96,140.17,-25.83,1177.38,0.79,
+81,9,scale-shield,"Щит из панциря",shield,scale,common,163200,113.02,106.8,5.83,1443.99,0.97,
+81,9,scale-chest,"Чешуйчатый доспех",chest,scale,rare,106080,116.6,140.17,-16.82,909.78,0.9,
+81,9,scale-arms,"Костяные наручи",arms,scale,common,81600,64.08,53.4,20,1273.41,0.8,
+81,9,scale-amulet,"Клык змея",amulet,scale,epic,195840,165.27,88.11,87.58,1184.97,0.8,high
+81,9,guard-head,"Шлем стража",head,guard,common,106080,93.64,86.77,7.92,1132.85,0.83,
+81,9,guard-chest,"Кираса стража",chest,guard,common,163200,179.66,133.49,34.58,908.38,0.9,high
+81,9,guard-arms,"Наручи стража",arms,guard,common,106080,67.08,53.4,25.62,1581.4,1,
+81,9,guard-legs,"Поножи стража",legs,guard,rare,122400,95.32,84.1,13.34,1284.1,0.9,
+81,9,guard-shield,"Щит стража",shield,guard,rare,252960,179.44,112.14,60.02,1409.72,0.94,high
+81,9,berserk-axe,"Топор берсерка",weapon2,berserk,rare,212160,136.72,252.31,-45.81,1551.78,1,low
+81,9,berserk-head,"Шлем берсерка",head,berserk,common,97920,67.44,86.77,-22.28,1451.96,1.06,
+81,9,berserk-chest,"Кираса берсерка",chest,berserk,rare,122400,147.96,140.17,5.56,827.25,0.82,
+81,9,berserk-arms,"Наручи берсерка",arms,berserk,rare,81600,43.12,56.07,-23.09,1892.39,1.2,
+81,9,berserk-legs,"Поножи берсерка",legs,berserk,rare,114240,74.4,84.1,-11.54,1535.48,1.07,
+81,9,berserk-amulet,"Амулет ярости",amulet,berserk,epic,391680,250.26,88.11,184.04,1565.09,1.05,high
+81,9,mage-staff,"Посох чародея",weapon2,mage,rare,228480,143.44,252.31,-43.15,1592.86,1.03,low
+81,9,mage-head,"Колпак чародея",head,mage,common,89760,67.72,86.77,-21.96,1325.46,0.97,
+81,9,mage-chest,"Мантия чародея",chest,mage,rare,179520,209.22,140.17,49.26,858.04,0.85,high
+81,9,mage-arms,"Наручи чародея",arms,mage,epic,114240,76.24,58.74,29.8,1498.43,0.95,
+81,9,mage-legs,"Поножи чародея",legs,mage,rare,122400,59.14,84.1,-29.68,2069.67,1.44,
+81,9,mage-amulet,"Кристалл чародея",amulet,mage,epic,204000,243.08,88.11,175.89,839.23,0.57,high|cheap
+81,9,wand-dagger,"Кинжал странника",weapon1,wanderer,common,130560,63.6,133.49,-52.36,2052.83,1.39,low
+81,9,wand-blade,"Клинок странника",weapon1,wanderer,rare,146880,104.58,140.17,-25.39,1404.48,0.95,
+81,9,wand-head,"Капюшон странника",head,wanderer,common,89760,65.84,86.77,-24.12,1363.3,0.99,
+81,9,wand-chest,"Плащ странника",chest,wanderer,common,122400,121.64,133.49,-8.88,1006.25,1,
+81,9,wand-legs,"Сапоги странника",legs,wanderer,common,155040,108.1,80.1,34.96,1434.23,1,high
+81,9,wand-amulet,"Талисман странника",amulet,wanderer,rare,138720,189.52,84.1,125.35,731.95,0.49,high|cheap
+81,9,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,163200,89.6,140.17,-36.08,1821.43,1.23,low
+81,9,sea-harpoon,"Гарпун",weapon2,sea,epic,269280,252.1,264.32,-4.62,1068.15,0.69,
+81,9,sea-buckler,"Якорный щит",shield,sea,rare,204000,132.4,112.14,18.07,1540.79,1.03,
+81,9,sea-head,"Шляпа капитана",head,sea,rare,106080,78.74,91.11,-13.58,1347.22,0.98,
+81,9,sea-chest,"Бушлат морехода",chest,sea,rare,155040,154.68,140.17,10.35,1002.33,1,
+81,9,sea-arms,"Перчатки такелажника",arms,sea,rare,97920,53.24,56.07,-5.04,1839.22,1.16,
+81,9,sea-legs,"Сапоги морехода",legs,sea,rare,130560,89.1,84.1,5.94,1465.32,1.02,
+81,9,sea-amulet,"Компас штурмана",amulet,sea,epic,236640,72.13,88.11,-18.13,3280.74,2.21,expensive
+81,9,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,89760,72.64,63.08,15.16,1235.68,1.03,
+81,9,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,81600,48.4,49.06,-1.34,1685.95,0.99,
+81,9,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,89760,63.12,63.08,0.07,1422.05,1.18,
+81,9,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,57120,35.3,46.72,-24.45,1618.13,0.95,
+81,9,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,106080,88.2,63.08,39.83,1202.72,1,high
+81,9,grove-gloves,"Перчатки лучника",gloves,grove,rare,81600,39.44,49.06,-19.61,2068.97,1.21,
+81,9,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,89760,77.34,63.08,22.61,1160.59,0.96,
+81,9,scale-gloves,"Когтистые перчатки",gloves,scale,rare,81600,77.96,49.06,58.91,1046.69,0.61,high|cheap
+81,9,sword-novice,"Меч новичка",weapon1,,common,48960,36.4,133.49,-72.73,1345.05,0.91,low
+81,9,club,"Дубина",weapon1,,common,73440,62.6,133.49,-53.11,1173.16,0.79,low
+81,9,sword-two,"Двуручный меч",weapon2,,rare,179520,128.24,252.31,-49.17,1399.88,0.9,low
+81,9,hammer,"Тяжёлый молот",weapon2,,epic,252960,208.4,264.32,-21.16,1213.82,0.78,
+81,9,shield-wood,"Деревянный щит",shield,,common,146880,85.02,106.8,-20.39,1727.59,1.16,
+81,9,leather-head,"Кожаный шлем",head,,common,40800,30.3,86.77,-65.08,1346.53,0.98,low
+81,9,leather-chest,"Кожаная куртка",chest,,common,57120,65.3,133.49,-51.08,874.73,0.87,low
+81,9,leather-arms,"Кожаные наручи",arms,,common,40800,18.82,53.4,-64.76,2167.91,1.37,low
+81,9,leather-legs,"Кожаные поножи",legs,,common,48960,47.66,80.1,-40.5,1027.28,0.72,low
+81,9,leather-shoulders,"Кожаные наплечники",shoulders,,common,32640,37.3,60.07,-37.91,875.07,0.73,low
+81,9,leather-gloves,"Кожаные перчатки",gloves,,common,32640,19.92,46.72,-57.37,1638.55,0.96,low
+81,9,amulet-copper,"Медный амулет",amulet,,common,40800,51.52,80.1,-35.68,791.93,0.53,low|cheap
+81,9,amulet-power,"Амулет силы",amulet,,rare,106080,93.56,84.1,11.25,1133.82,0.76,
+81,9,amulet-spark,"Амулет искры",amulet,,rare,89760,48.32,84.1,-42.55,1857.62,1.25,low
+81,9,bag-satchel,"Дорожная сумка",bag,,common,40800,38.36,56.17,-31.71,1063.61,0.38,low|cheap
+81,9,bag-herbal,"Сумка травника",bag,,rare,89760,98.52,58.98,67.04,911.08,0.33,high|cheap
+81,9,bag-courier,"Сумка гонца",bag,,rare,130560,31.64,58.98,-46.36,4126.42,1.49,low
+81,9,bag-bandolier,"Патронташ охотника",bag,,epic,171360,61.79,61.79,0,2773.26,1,
+81,9,leash-rope,"Верёвочный поводок",leash,,common,32640,24.36,72.97,-66.62,1339.9,1.12,low
+81,9,leash-chain,"Цепной поводок",leash,,rare,65280,45.04,76.62,-41.22,1449.38,1.21,low
+81,9,leash-silver,"Серебряный поводок",leash,,epic,122400,116.2,80.27,44.76,1053.36,0.88,high
+81,9,compass-brass,"Латунный компас",compass,,common,57120,10.43,42.56,-75.5,5476.51,1.41,low
+81,9,compass-sea,"Морской компас",compass,,rare,138720,28.98,44.69,-35.16,4786.75,1.23,low
+81,9,compass-star,"Звёздный компас",compass,,epic,261120,86.94,46.82,85.69,3003.45,0.77,high
+81,9,belt-hunter,"Пояс охотника",belt,,rare,97920,29.74,49.06,-39.38,3292.54,2.73,low|expensive
+81,9,crown-belt,"Перевязь знаменосца",belt,crown,rare,89760,57.96,49.06,18.14,1548.65,1.28,
+81,9,rune-belt,"Кузнечный пояс",belt,rune,common,65280,60.6,46.72,29.7,1077.23,0.89,
+81,9,grove-belt,"Пояс из лиан",belt,grove,common,122400,36.82,46.72,-21.2,3324.28,2.75,expensive
+81,9,scale-belt,"Пояс из чешуи",belt,scale,common,40800,52.4,46.72,12.15,778.63,0.64,cheap
+81,9,guard-belt,"Пояс стража",belt,guard,common,81600,70.12,46.72,50.08,1163.72,0.96,high
+81,9,berserk-belt,"Пояс берсерка",belt,berserk,rare,89760,65.92,49.06,34.37,1361.65,1.13,high
+81,9,mage-belt,"Пояс чародея",belt,mage,rare,97920,114.76,49.06,133.92,853.26,0.71,high
+81,9,wand-belt,"Пояс странника",belt,wanderer,common,89760,71.74,46.72,53.54,1251.18,1.04,high
+81,9,sea-belt,"Канатный пояс",belt,sea,rare,114240,100.8,49.06,105.47,1133.33,0.94,high
+81,9,swift-head,"Шлем стрижа",head,swift,common,122400,82.1,86.77,-5.38,1490.86,1.09,
+81,9,swift-chest,"Куртка стрижа",chest,swift,rare,171360,133.4,140.17,-4.83,1284.56,1.28,
+81,9,swift-arms,"Наручи стрижа",arms,swift,common,138720,91.4,53.4,71.17,1517.72,0.96,high
+81,9,swift-legs,"Поножи стрижа",legs,swift,rare,187680,126.12,84.1,49.96,1488.11,1.04,high
+81,9,swift-feather,"Перо стрижа",amulet,swift,rare,204000,126.9,84.1,50.89,1607.57,1.08,high
+81,9,archer-bow,"Короткий лук",weapon1,archer,rare,146880,74,140.17,-47.21,1984.86,1.34,low
+81,9,archer-hood,"Капюшон стрелка",head,archer,common,179520,56.91,86.77,-34.41,3154.45,2.3,low|expensive
+81,9,archer-jacket,"Куртка стрелка",chest,archer,rare,155040,147.56,140.17,5.27,1050.69,1.04,
+81,9,archer-gloves,"Перчатки стрелка",gloves,archer,rare,146880,58.72,49.06,19.69,2501.36,1.47,
+81,9,archer-quiver,"Колчан",bag,archer,rare,187680,66.05,58.98,11.98,2841.48,1.02,
+81,9,ancient-shield,"Щит-панцирь",shield,ancient,rare,195840,170.1,112.14,51.69,1151.32,0.77,high
+81,9,ancient-head,"Шлем-раковина",head,ancient,common,97920,90.9,86.77,4.76,1077.23,0.79,
+81,9,ancient-chest,"Панцирь",chest,ancient,rare,155040,156.2,140.17,11.44,992.57,0.99,
+81,9,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,89760,88.6,60.07,47.49,1013.09,0.84,high
+81,9,ancient-legs,"Поножи из панциря",legs,ancient,common,106080,104.9,80.1,30.97,1011.25,0.71,high
+81,9,tracker-knife,"Охотничий нож",weapon1,tracker,common,130560,61.64,133.49,-53.83,2118.11,1.43,low
+81,9,tracker-hat,"Шапка следопыта",head,tracker,common,106080,60.55,86.77,-30.22,1751.94,1.28,low
+81,9,tracker-cloak,"Плащ следопыта",chest,tracker,rare,220320,108.22,140.17,-22.79,2035.85,2.02,expensive
+81,9,tracker-leash,"Поводок следопыта",leash,tracker,rare,89760,108.2,76.62,41.22,829.57,0.69,high
+81,9,tracker-compass,"Компас следопыта",compass,tracker,epic,179520,63.28,46.82,35.16,2836.92,0.73,high
+81,9,moon-head,"Лунный шлем",head,moon,common,138720,86.16,86.77,-0.7,1610.03,1.17,
+81,9,moon-chest,"Лунная кираса",chest,moon,rare,187680,131.52,140.17,-6.17,1427.01,1.42,
+81,9,moon-arms,"Лунные наручи",arms,moon,common,130560,82.45,53.4,54.41,1583.51,1,high
+81,9,moon-legs,"Лунные поножи",legs,moon,rare,187680,120.88,84.1,43.73,1552.61,1.08,high
+81,9,moon-amulet,"Слеза селенита",amulet,moon,epic,204000,133,88.11,50.95,1533.83,1.03,high
+81,9,granite-shield,"Гранитный щит",shield,granite,epic,285600,178.34,117.48,51.81,1601.44,1.07,high
+81,9,granite-head,"Гранитный шлем",head,granite,common,122400,74.72,86.77,-13.89,1638.12,1.19,
+81,9,granite-chest,"Гранитная кираса",chest,granite,rare,187680,119.14,140.17,-15,1575.29,1.57,expensive
+81,9,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,114240,81.72,60.07,36.04,1397.94,1.16,high
+81,9,granite-legs,"Гранитные поножи",legs,granite,rare,163200,107.32,84.1,27.61,1520.69,1.06,
+81,9,hammer-weapon,"Боевой молот",weapon2,hammer,epic,326400,174.81,264.32,-33.86,1867.17,1.2,low
+81,9,hammer-head,"Шлем Молота",head,hammer,rare,130560,53.55,91.11,-41.23,2438.1,1.78,low|expensive
+81,9,hammer-chest,"Кираса Молота",chest,hammer,rare,179520,186.4,140.17,32.98,963.09,0.96,high
+81,9,hammer-arms,"Наручи Молота",arms,hammer,rare,122400,64.12,56.07,14.36,1908.92,1.21,
+81,9,hammer-legs,"Сапоги Молота",legs,hammer,rare,163200,65.26,84.1,-22.4,2500.77,1.74,expensive
+81,9,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,269280,254.52,117.48,116.66,1057.99,0.71,high
+81,9,bastion-head,"Шлем бастиона",head,bastion,rare,122400,103.88,91.11,14.02,1178.28,0.86,
+81,9,bastion-chest,"Кираса бастиона",chest,bastion,rare,179520,169.68,140.17,21.05,1057.99,1.05,
+81,9,bastion-arms,"Наручи бастиона",arms,bastion,rare,171360,159.94,56.07,185.26,1071.4,0.68,high
+81,9,bastion-legs,"Поножи бастиона",legs,bastion,rare,155040,122.92,84.1,46.16,1261.31,0.88,high
+81,9,legend-blade,"Клинок легенды",weapon1,legend,epic,195840,100.35,146.84,-31.66,1951.57,1.32,low
+81,9,legend-crown,"Венец легенды",head,legend,epic,155040,126.95,95.45,33,1221.27,0.89,high
+81,9,legend-robe,"Мантия легенды",chest,legend,epic,212160,233.98,146.84,59.34,906.74,0.9,high
+81,9,legend-gloves,"Перчатки легенды",gloves,legend,epic,122400,51.36,51.4,-0.07,2383.18,1.4,
+81,9,legend-amulet,"Амулет легенды",amulet,legend,epic,195840,194.44,88.11,120.69,1007.2,0.68,high
+81,9,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,187680,128.16,140.17,-8.57,1464.42,0.99,
+81,9,swift-gloves,"Перчатки стрижа",gloves,swift,common,114240,89.1,46.72,90.7,1282.15,0.75,high
+81,9,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,89760,20.86,60.07,-65.28,4302.97,3.58,low|expensive
+81,9,archer-legs,"Поножи стрелка",legs,archer,common,81600,69.44,80.1,-13.31,1175.12,0.82,
+81,9,ancient-mace,"Булава из рога",weapon1,ancient,rare,122400,112.1,140.17,-20.03,1091.88,0.74,
+81,9,ancient-arms,"Наручи-панцирь",arms,ancient,common,89760,81.6,53.4,52.81,1100,0.7,high
+81,9,tracker-legs,"Поножи следопыта",legs,tracker,common,97920,77.84,80.1,-2.82,1257.97,0.88,
+81,9,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,122400,37.16,49.06,-24.26,3293.86,1.93,expensive
+81,9,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,122400,55.32,49.06,12.76,2212.58,1.3,
+81,9,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,138720,127.26,63.08,101.76,1090.05,0.91,high
+81,9,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,236640,254.1,146.84,73.04,931.29,0.63,high|cheap
+81,9,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,195840,216.16,63.08,242.7,906,0.75,high
+81,9,legend-legs,"Поножи легенды",legs,legend,epic,187680,161.4,88.11,83.19,1162.83,0.81,high
+81,9,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,163200,128.55,66.08,94.54,1269.54,1.06,high
+81,9,moon-sickle,"Лунный серп",weapon1,moon,epic,220320,137.42,146.84,-6.42,1603.26,1.08,
+81,9,moon-gloves,"Лунные перчатки",gloves,moon,rare,179520,103.94,49.06,111.87,1727.15,1.01,high
+81,9,granite-mace,"Гранитная булава",weapon1,granite,epic,155040,103.48,146.84,-29.53,1498.26,1.01,
+81,9,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,146880,93.54,49.06,90.67,1570.24,0.92,high
+81,9,crossbow-hunt,"Охотничий арбалет",ranged,,common,40800,18.96,44.94,-57.81,2151.9,1.02,low
+81,9,crossbow-siege,"Осадный арбалет",ranged,,rare,73440,51.12,47.19,8.33,1436.62,0.68,
+81,9,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,179520,73.96,49.44,49.6,2427.26,1.15,high
+81,9,petard-clay,"Глиняная петарда",ranged,,common,48960,19.03,44.94,-57.66,2572.78,1.22,low
+81,9,petard-iron,"Железная петарда",ranged,,rare,89760,43.26,47.19,-8.33,2074.9,0.98,
+81,9,petard-fire,"Огненная петарда",ranged,,epic,171360,107.28,49.44,117,1597.32,0.76,high
+81,9,amulet-fox,"Амулет лиса",amulet,,epic,236640,67.69,88.11,-23.17,3495.94,2.36,expensive
+81,9,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,155040,91.44,252.31,-63.76,1695.54,1.09,low|perk
+81,9,morningstar,"Утренняя звезда",weapon1,,rare,106080,76.9,140.17,-45.14,1379.45,0.93,low|perk
+91,10,crown-sword,"Меч знаменосца",weapon1,crown,rare,198900,90.08,191.7,-53.01,2208.04,1.24,low
+91,10,crown-shield,"Геральдический щит",shield,crown,rare,304980,156.66,153.36,2.15,1946.76,1.05,
+91,10,crown-head,"Шлем с плюмажем",head,crown,common,145860,94.56,118.67,-20.32,1542.51,0.93,
+91,10,crown-chest,"Бригантина",chest,crown,rare,212160,172.62,191.7,-9.95,1229.06,1.02,
+91,10,crown-amulet,"Печать гильдии",amulet,crown,epic,251940,100.88,120.5,-16.28,2497.42,1.46,
+91,10,rune-hammer,"Рунный молот",weapon2,rune,epic,331500,194.3,361.49,-46.25,1706.12,0.96,low
+91,10,rune-head,"Рунный шлем",head,rune,common,119340,81.9,118.67,-30.99,1457.14,0.88,low
+91,10,rune-chest,"Рунная кираса",chest,rune,rare,185640,136.5,191.7,-28.8,1360,1.13,
+91,10,rune-arms,"Рунные наручи",arms,rune,rare,172380,92.04,76.68,20.03,1872.88,1.01,
+91,10,rune-legs,"Кованые сапоги",legs,rune,common,185640,127.62,109.54,16.5,1454.63,0.83,
+91,10,grove-bow,"Длинный лук",weapon2,grove,epic,344760,148.96,361.49,-58.79,2314.45,1.31,low
+91,10,grove-head,"Венец листьев",head,grove,common,225420,83.34,118.67,-29.77,2704.82,1.63,expensive
+91,10,grove-chest,"Плащ из листьев",chest,grove,rare,278460,223.2,191.7,16.43,1247.58,1.03,
+91,10,grove-legs,"Мягкие сапоги",legs,grove,common,159120,35.22,109.54,-67.85,4517.89,2.58,low|expensive
+91,10,grove-amulet,"Семя древа",amulet,grove,rare,291720,190.98,115.02,66.04,1527.49,0.89,high
+91,10,scale-blade,"Ядовитый клинок",weapon1,scale,rare,198900,173.38,191.7,-9.56,1147.19,0.65,cheap
+91,10,scale-shield,"Щит из панциря",shield,scale,common,265200,146.64,146.06,0.4,1808.51,0.98,
+91,10,scale-chest,"Чешуйчатый доспех",chest,scale,rare,172380,153.9,191.7,-19.72,1120.08,0.93,
+91,10,scale-arms,"Костяные наручи",arms,scale,common,132600,80.16,73.03,9.76,1654.19,0.89,
+91,10,scale-amulet,"Клык змея",amulet,scale,epic,318240,212.49,120.5,76.34,1497.67,0.88,high
+91,10,guard-head,"Шлем стража",head,guard,common,172380,136.62,118.67,15.12,1261.75,0.76,
+91,10,guard-chest,"Кираса стража",chest,guard,common,265200,262.38,182.57,43.71,1010.75,0.84,high
+91,10,guard-arms,"Наручи стража",arms,guard,common,172380,92.46,73.03,26.61,1864.37,1,
+91,10,guard-legs,"Поножи стража",legs,guard,rare,198900,130.86,115.02,13.77,1519.94,0.87,
+91,10,guard-shield,"Щит стража",shield,guard,rare,411060,241.62,153.36,57.55,1701.27,0.92,high
+91,10,berserk-axe,"Топор берсерка",weapon2,berserk,rare,344760,194.96,345.06,-43.5,1768.36,1,low
+91,10,berserk-head,"Шлем берсерка",head,berserk,common,159120,84.48,118.67,-28.81,1883.52,1.14,
+91,10,berserk-chest,"Кираса берсерка",chest,berserk,rare,198900,221.78,191.7,15.69,896.83,0.74,
+91,10,berserk-arms,"Наручи берсерка",arms,berserk,rare,132600,59.76,76.68,-22.07,2218.88,1.19,
+91,10,berserk-legs,"Поножи берсерка",legs,berserk,rare,185640,101.6,115.02,-11.67,1827.17,1.04,
+91,10,berserk-amulet,"Амулет ярости",amulet,berserk,epic,636480,335.83,120.5,178.7,1895.24,1.11,high
+91,10,mage-staff,"Посох чародея",weapon2,mage,rare,371280,199.28,345.06,-42.25,1863.11,1.05,low
+91,10,mage-head,"Колпак чародея",head,mage,common,145860,89.16,118.67,-24.87,1635.94,0.99,
+91,10,mage-chest,"Мантия чародея",chest,mage,rare,291720,275.64,191.7,43.79,1058.34,0.88,high
+91,10,mage-arms,"Наручи чародея",arms,mage,epic,185640,119.92,80.33,49.28,1548.03,0.83,high
+91,10,mage-legs,"Поножи чародея",legs,mage,rare,198900,82.68,115.02,-28.12,2405.66,1.37,
+91,10,mage-amulet,"Кристалл чародея",amulet,mage,epic,331500,319.96,120.5,165.53,1036.07,0.61,high|cheap
+91,10,wand-dagger,"Кинжал странника",weapon1,wanderer,common,212160,89.2,182.57,-51.14,2378.48,1.34,low
+91,10,wand-blade,"Клинок странника",weapon1,wanderer,rare,238680,141.46,191.7,-26.21,1687.26,0.95,
+91,10,wand-head,"Капюшон странника",head,wanderer,common,145860,86.88,118.67,-26.79,1678.87,1.01,
+91,10,wand-chest,"Плащ странника",chest,wanderer,common,198900,172.62,182.57,-5.45,1152.24,0.95,
+91,10,wand-legs,"Сапоги странника",legs,wanderer,common,251940,143.4,109.54,30.91,1756.9,1,high
+91,10,wand-amulet,"Талисман странника",amulet,wanderer,rare,225420,241.44,115.02,109.91,933.65,0.55,high|cheap
+91,10,sea-cutlass,"Абордажная сабля",weapon1,sea,rare,265200,120.4,191.7,-37.19,2202.66,1.24,low
+91,10,sea-harpoon,"Гарпун",weapon2,sea,epic,437580,337.5,361.49,-6.64,1296.53,0.73,
+91,10,sea-buckler,"Якорный щит",shield,sea,rare,331500,168.9,153.36,10.13,1962.7,1.06,
+91,10,sea-head,"Шляпа капитана",head,sea,rare,172380,107.88,124.61,-13.42,1597.89,0.96,
+91,10,sea-chest,"Бушлат морехода",chest,sea,rare,251940,202.86,191.7,5.82,1241.94,1.03,
+91,10,sea-arms,"Перчатки такелажника",arms,sea,rare,159120,90.62,76.68,18.18,1755.9,0.94,
+91,10,sea-legs,"Сапоги морехода",legs,sea,rare,212160,121.2,115.02,5.37,1750.5,1,
+91,10,sea-amulet,"Компас штурмана",amulet,sea,epic,384540,95.28,120.5,-20.93,4035.89,2.36,expensive
+91,10,crown-shoulders,"Наплечники знаменосца",shoulders,crown,rare,145860,109.62,86.27,27.07,1330.6,1,
+91,10,crown-gloves,"Латные перчатки рыцаря",gloves,crown,rare,132600,72.24,67.1,7.67,1835.55,0.89,
+91,10,rune-shoulders,"Рунные наплечники",shoulders,rune,rare,145860,85.14,86.27,-1.31,1713.18,1.29,
+91,10,rune-gloves,"Кузнечные рукавицы",gloves,rune,common,92820,49.8,63.9,-22.07,1863.86,0.9,
+91,10,grove-shoulders,"Наплечники из коры",shoulders,grove,rare,172380,143.46,86.27,66.3,1201.59,0.9,high
+91,10,grove-gloves,"Перчатки лучника",gloves,grove,rare,132600,48.48,67.1,-27.74,2735.15,1.32,
+91,10,scale-shoulders,"Наплечники из панциря",shoulders,scale,rare,145860,118.32,86.27,37.16,1232.76,0.93,high
+91,10,scale-gloves,"Когтистые перчатки",gloves,scale,rare,132600,131.78,67.1,96.41,1006.22,0.49,high|cheap
+91,10,sword-novice,"Меч новичка",weapon1,,common,79560,46.8,182.57,-74.37,1700,0.96,low
+91,10,club,"Дубина",weapon1,,common,119340,84.2,182.57,-53.88,1417.34,0.8,low
+91,10,sword-two,"Двуручный меч",weapon2,,rare,291720,182.32,345.06,-47.16,1600.04,0.9,low
+91,10,hammer,"Тяжёлый молот",weapon2,,epic,411060,282.8,361.49,-21.77,1453.54,0.82,
+91,10,shield-wood,"Деревянный щит",shield,,common,238680,110.64,146.06,-24.25,2157.27,1.17,
+91,10,leather-head,"Кожаный шлем",head,,common,66300,45.6,118.67,-61.57,1453.95,0.88,low
+91,10,leather-chest,"Кожаная куртка",chest,,common,92820,90.6,182.57,-50.38,1024.5,0.85,low
+91,10,leather-arms,"Кожаные наручи",arms,,common,66300,30.84,73.03,-57.77,2149.81,1.16,low
+91,10,leather-legs,"Кожаные поножи",legs,,common,79560,58.62,109.54,-46.49,1357.22,0.78,low
+91,10,leather-shoulders,"Кожаные наплечники",shoulders,,common,53040,45.3,82.16,-44.86,1170.86,0.88,low
+91,10,leather-gloves,"Кожаные перчатки",gloves,,common,53040,27.84,63.9,-56.43,1905.17,0.92,low
+91,10,amulet-copper,"Медный амулет",amulet,,common,66300,66.24,109.54,-39.53,1000.91,0.58,low|cheap
+91,10,amulet-power,"Амулет силы",amulet,,rare,172380,157.78,115.02,37.17,1092.53,0.64,high|cheap
+91,10,amulet-spark,"Амулет искры",amulet,,rare,145860,70.16,115.02,-39,2078.96,1.21,low
+91,10,bag-satchel,"Дорожная сумка",bag,,common,66300,49.32,73.57,-32.96,1344.28,0.4,low|cheap
+91,10,bag-herbal,"Сумка травника",bag,,rare,145860,124.44,77.25,61.08,1172.13,0.35,high|cheap
+91,10,bag-courier,"Сумка гонца",bag,,rare,212160,40.68,77.25,-47.34,5215.34,1.57,low|expensive
+91,10,bag-bandolier,"Патронташ охотника",bag,,epic,278460,80.93,80.93,0,3440.75,1.03,
+91,10,leash-rope,"Верёвочный поводок",leash,,common,53040,31.32,99.3,-68.46,1693.49,1.27,low
+91,10,leash-chain,"Цепной поводок",leash,,rare,106080,67.92,104.26,-34.86,1561.84,1.17,low
+91,10,leash-silver,"Серебряный поводок",leash,,epic,198900,179.46,109.22,64.3,1108.32,0.83,high
+91,10,compass-brass,"Латунный компас",compass,,common,92820,17.73,56.78,-68.78,5235.19,1.16,low
+91,10,compass-sea,"Морской компас",compass,,rare,225420,41.58,59.62,-30.26,5421.36,1.2,low
+91,10,compass-star,"Звёздный компас",compass,,epic,424320,111.78,62.46,78.96,3796.03,0.84,high
+91,10,belt-hunter,"Пояс охотника",belt,,rare,159120,53.27,67.1,-20.61,2987.05,1.98,expensive
+91,10,crown-belt,"Перевязь знаменосца",belt,crown,rare,145860,74.52,67.1,11.07,1957.33,1.3,
+91,10,rune-belt,"Кузнечный пояс",belt,rune,common,106080,81.9,63.9,28.17,1295.24,0.86,
+91,10,grove-belt,"Пояс из лиан",belt,grove,common,198900,47.34,63.9,-25.92,4201.52,2.78,expensive
+91,10,scale-belt,"Пояс из чешуи",belt,scale,common,66300,69.6,63.9,8.92,952.59,0.63,cheap
+91,10,guard-belt,"Пояс стража",belt,guard,common,132600,94.14,63.9,47.32,1408.54,0.93,high
+91,10,berserk-belt,"Пояс берсерка",belt,berserk,rare,145860,90.56,67.1,34.97,1610.64,1.07,high
+91,10,mage-belt,"Пояс чародея",belt,mage,rare,159120,175.38,67.1,161.39,907.29,0.6,high|cheap
+91,10,wand-belt,"Пояс странника",belt,wanderer,common,145860,89.58,63.9,40.19,1628.27,1.08,high
+91,10,sea-belt,"Канатный пояс",belt,sea,rare,185640,133.92,67.1,99.6,1386.2,0.92,high
+91,10,swift-head,"Шлем стрижа",head,swift,common,198900,112.2,118.67,-5.45,1772.73,1.07,
+91,10,swift-chest,"Куртка стрижа",chest,swift,rare,278460,175.5,191.7,-8.45,1586.67,1.31,
+91,10,swift-arms,"Наручи стрижа",arms,swift,common,225420,121.5,73.03,66.37,1855.31,1,high
+91,10,swift-legs,"Поножи стрижа",legs,swift,rare,304980,170.46,115.02,48.2,1789.16,1.02,high
+91,10,swift-feather,"Перо стрижа",amulet,swift,rare,331500,169.8,115.02,47.63,1952.3,1.14,high
+91,10,archer-bow,"Короткий лук",weapon1,archer,rare,238680,104.8,191.7,-45.33,2277.48,1.28,low
+91,10,archer-hood,"Капюшон стрелка",head,archer,common,291720,77.49,118.67,-34.7,3764.61,2.27,low|expensive
+91,10,archer-jacket,"Куртка стрелка",chest,archer,rare,251940,219.78,191.7,14.65,1146.33,0.95,
+91,10,archer-gloves,"Перчатки стрелка",gloves,archer,rare,238680,81.44,67.1,21.38,2930.75,1.42,
+91,10,archer-quiver,"Колчан",bag,archer,rare,304980,91.56,77.25,18.52,3330.93,1,
+91,10,ancient-shield,"Щит-панцирь",shield,ancient,rare,318240,228,153.36,48.67,1395.79,0.75,high
+91,10,ancient-head,"Шлем-раковина",head,ancient,common,159120,118.2,118.67,-0.4,1346.19,0.81,
+91,10,ancient-chest,"Панцирь",chest,ancient,rare,251940,208.8,191.7,8.92,1206.61,1,
+91,10,ancient-shoulders,"Наплечники из рога",shoulders,ancient,common,145860,117.9,82.16,43.5,1237.15,0.93,high
+91,10,ancient-legs,"Поножи из панциря",legs,ancient,common,172380,136.2,109.54,24.33,1265.64,0.72,
+91,10,tracker-knife,"Охотничий нож",weapon1,tracker,common,212160,86.68,182.57,-52.52,2447.62,1.38,low
+91,10,tracker-hat,"Шапка следопыта",head,tracker,common,172380,77.85,118.67,-34.4,2214.26,1.34,low
+91,10,tracker-cloak,"Плащ следопыта",chest,tracker,rare,358020,143.91,191.7,-24.93,2487.8,2.06,expensive
+91,10,tracker-leash,"Поводок следопыта",leash,tracker,rare,145860,140.6,104.26,34.86,1037.41,0.78,high
+91,10,tracker-compass,"Компас следопыта",compass,tracker,epic,291720,81.36,62.46,30.26,3585.55,0.79,high
+91,10,moon-head,"Лунный шлем",head,moon,common,225420,112.89,118.67,-4.87,1996.81,1.2,
+91,10,moon-chest,"Лунная кираса",chest,moon,rare,304980,180.51,191.7,-5.84,1689.55,1.4,
+91,10,moon-arms,"Лунные наручи",arms,moon,common,212160,112.65,73.03,54.25,1883.36,1.01,high
+91,10,moon-legs,"Лунные поножи",legs,moon,rare,304980,157.53,115.02,36.96,1936.01,1.11,high
+91,10,moon-amulet,"Слеза селенита",amulet,moon,epic,331500,171,120.5,41.91,1938.6,1.13,high
+91,10,granite-shield,"Гранитный щит",shield,granite,epic,464100,245.52,160.66,52.82,1890.27,1.02,high
+91,10,granite-head,"Гранитный шлем",head,granite,common,198900,104.04,118.67,-12.33,1911.76,1.15,
+91,10,granite-chest,"Гранитная кираса",chest,granite,rare,304980,174.72,191.7,-8.86,1745.54,1.45,
+91,10,granite-shoulders,"Гранитные наплечники",shoulders,granite,common,185640,103.74,82.16,26.27,1789.47,1.34,
+91,10,granite-legs,"Гранитные поножи",legs,granite,rare,265200,149.94,115.02,30.36,1768.71,1.01,high
+91,10,hammer-weapon,"Боевой молот",weapon2,hammer,epic,530400,238.08,361.49,-34.14,2227.82,1.26,low
+91,10,hammer-head,"Шлем Молота",head,hammer,rare,212160,68.85,124.61,-44.75,3081.48,1.86,low|expensive
+91,10,hammer-chest,"Кираса Молота",chest,hammer,rare,291720,250.8,191.7,30.83,1163.16,0.96,high
+91,10,hammer-arms,"Наручи Молота",arms,hammer,rare,198900,82.44,76.68,7.51,2412.66,1.3,
+91,10,hammer-legs,"Сапоги Молота",legs,hammer,rare,265200,92.03,115.02,-19.99,2881.67,1.65,expensive
+91,10,bastion-shield,"Башенный щит: левая створка",shield,bastion,epic,437580,339.48,160.66,111.3,1288.97,0.7,high
+91,10,bastion-head,"Шлем бастиона",head,bastion,rare,198900,163.62,124.61,31.31,1215.62,0.73,high
+91,10,bastion-chest,"Кираса бастиона",chest,bastion,rare,291720,230.4,191.7,20.19,1266.15,1.05,
+91,10,bastion-arms,"Наручи бастиона",arms,bastion,rare,278460,212.28,76.68,176.84,1311.76,0.71,high
+91,10,bastion-legs,"Поножи бастиона",legs,bastion,rare,251940,200.34,115.02,74.18,1257.56,0.72,high
+91,10,legend-blade,"Клинок легенды",weapon1,legend,epic,318240,136.45,200.83,-32.06,2332.28,1.31,low
+91,10,legend-crown,"Венец легенды",head,legend,epic,251940,165.45,130.54,26.74,1522.76,0.92,
+91,10,legend-robe,"Мантия легенды",chest,legend,epic,344760,302.16,200.83,50.46,1140.98,0.95,high
+91,10,legend-gloves,"Перчатки легенды",gloves,legend,epic,198900,67.52,70.29,-3.94,2945.79,1.43,
+91,10,legend-amulet,"Амулет легенды",amulet,legend,epic,318240,251.48,120.5,108.7,1265.47,0.74,high
+91,10,swift-dagger,"Кинжал стрижа",weapon1,swift,rare,304980,170.72,191.7,-10.94,1786.43,1.01,
+91,10,swift-gloves,"Перчатки стрижа",gloves,swift,common,185640,111.9,63.9,75.12,1658.98,0.8,high
+91,10,archer-shoulders,"Наплечники стрелка",shoulders,archer,common,145860,31.59,82.16,-61.55,4617.28,3.47,low|expensive
+91,10,archer-legs,"Поножи стрелка",legs,archer,common,132600,89.28,109.54,-18.5,1485.22,0.85,
+91,10,ancient-mace,"Булава из рога",weapon1,ancient,rare,198900,158.2,191.7,-17.48,1257.27,0.71,
+91,10,ancient-arms,"Наручи-панцирь",arms,ancient,common,145860,108.9,73.03,49.12,1339.39,0.72,high
+91,10,tracker-legs,"Поножи следопыта",legs,tracker,common,159120,100.08,109.54,-8.64,1589.93,0.91,
+91,10,tracker-gloves,"Перчатки следопыта",gloves,tracker,rare,198900,58.04,67.1,-13.5,3426.95,1.66,expensive
+91,10,hammer-gloves,"Рукавицы Молота",gloves,hammer,rare,198900,74.84,67.1,11.54,2657.67,1.29,
+91,10,hammer-shoulders,"Наплечники Молота",shoulders,hammer,rare,225420,168.03,86.27,94.78,1341.55,1.01,high
+91,10,bastion-shield-r,"Башенный щит: правая створка",weapon1,bastion,epic,384540,326.7,200.83,62.67,1177.04,0.66,high|cheap
+91,10,bastion-shoulders,"Наплечники бастиона",shoulders,bastion,rare,318240,290.16,86.27,236.36,1096.77,0.82,high
+91,10,legend-legs,"Поножи легенды",legs,legend,epic,304980,211.5,120.5,75.52,1441.99,0.82,high
+91,10,legend-shoulders,"Наплечники легенды",shoulders,legend,epic,265200,163.05,90.37,80.42,1626.49,1.22,high
+91,10,moon-sickle,"Лунный серп",weapon1,moon,epic,358020,191.11,200.83,-4.84,1873.37,1.06,
+91,10,moon-gloves,"Лунные перчатки",gloves,moon,rare,291720,130.98,67.1,95.21,2227.21,1.08,high
+91,10,granite-mace,"Гранитная булава",weapon1,granite,epic,251940,144.46,200.83,-28.07,1744.01,0.98,
+91,10,granite-gloves,"Гранитные рукавицы",gloves,granite,rare,238680,137.82,67.1,105.41,1731.82,0.84,high
+91,10,crossbow-hunt,"Охотничий арбалет",ranged,,common,66300,30.32,61.65,-50.82,2186.68,0.95,low
+91,10,crossbow-siege,"Осадный арбалет",ranged,,rare,119340,69.44,64.73,7.27,1718.61,0.74,
+91,10,crossbow-repeater,"Скорострельный арбалет",ranged,,epic,291720,102.52,67.82,51.17,2845.49,1.23,high
+91,10,petard-clay,"Глиняная петарда",ranged,,common,79560,30.41,61.65,-50.68,2616.24,1.13,low
+91,10,petard-iron,"Железная петарда",ranged,,rare,145860,60.03,64.73,-7.27,2429.79,1.05,
+91,10,petard-fire,"Огненная петарда",ranged,,epic,278460,175.42,67.82,158.66,1587.39,0.69,high
+91,10,amulet-fox,"Амулет лиса",amulet,,epic,384540,91.8,120.5,-23.82,4188.89,2.45,expensive
+91,10,crossbow-heavy,"Тяжёлый арбалет",weapon2,,rare,251940,126.48,345.06,-63.35,1991.94,1.13,low|perk
+91,10,morningstar,"Утренняя звезда",weapon1,,rare,172380,97.7,191.7,-49.04,1764.38,0.99,low|perk

@@ -932,6 +932,11 @@ const Screens = (() => {
     const next = Gear.equip(gear, probe, slot);
     const before = Profile.totalStats(gear), after = Profile.totalStats(next);
     const check = Gear.canEquip(gear, probe, slot, Profile.data.faction, lv);
+    let estimate = '';
+    if (typeof GearValue !== 'undefined') {
+      const from = GearValue.equipped(gear), to = GearValue.equipped(next);
+      estimate = `<div class="gear-estimate" data-power-change="${to-from}">${_t("Мощь снаряжения")} ≈ ${from} → ${to} (${to>from?'+':''}${to-from})</div>`;
+    }
     const used0 = Gear.totalCost(gear), used1 = Gear.totalCost(next), budget = Profile.budget();
     const rows = TRY_STATS.filter(([k]) => before[k] || after[k])
       .sort(([a],[b]) => Number(before[b] !== after[b]) - Number(before[a] !== after[a])).map(([k, u]) => {
@@ -950,6 +955,7 @@ const Screens = (() => {
     const kind = Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender);
     return `<div class="tryon-back"><div class="tryon" role="dialog" aria-label="${_t("Примерка")}">
       <h3>${opts.receipt ? _t("Получено: {0}", [it.name]) : _t("Примерка: {0}", [it.name])} ${itemChip(it.tier)}</h3>
+      ${estimate}
       <div class="tryon-body"><div class="tryon-fig figure-box">${Figures.figure(kind, next)}</div>
         <div class="tryon-stats"><table><caption>${_t("Изменения показаны первыми")}</caption><thead><tr><th></th><td>${_t("было")}</td><td></td><td>${_t("станет")}</td><td></td></tr></thead><tbody>${rows || `<tr><td colspan="5">${_t("Характеристики не изменятся")}</td></tr>`}</tbody></table>
         ${(setLines || lostSets) ? `<ul class="tryon-sets">${setLines}${lostSets}</ul>` : ''}</div></div>

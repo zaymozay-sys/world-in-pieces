@@ -93,3 +93,6 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
 .heritage-items small {display:block;color:#f2bd74}
 .heritage-items .collected small {color:#add28c}
 @media(max-width:400px){.heritage-page{grid-template-columns:100%}.heritage-hero svg.figure{max-height:165px}}
+
+.gear-estimate {margin:5px 0;padding:5px 8px;border-block:1px solid #92703c66;color:#f2d599;background:#23180f;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.gear-estimate summary {cursor:pointer;padding:9px 0;font-weight:bold}
