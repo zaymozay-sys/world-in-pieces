@@ -1,0 +1,15 @@
+scenario,level,weapon,pairs,wins_off,wins_on,delta,margin95,hp_equivalent
+pairs,10,crossbow-heavy,40,11,13,0.0146,0.06,3.89
+pairs,10,morningstar,40,12,11,-0.0002,0.026,-0.05
+pairs,30,crossbow-heavy,40,5,4,-0.0426,0.083,-19.2
+pairs,30,morningstar,40,6,6,0.0102,0.004,4.57
+pairs,60,crossbow-heavy,40,7,6,0.0052,0.064,5.34
+pairs,60,morningstar,40,6,6,0.0065,0.003,6.62
+pairs,90,crossbow-heavy,40,9,8,-0.0337,0.114,-69.57
+pairs,90,morningstar,40,9,9,0.002,0.002,4.03
+pairs,100,crossbow-heavy,40,4,4,0.0133,0.081,35.4
+pairs,100,morningstar,40,3,3,0.0024,0.001,6.41
+stress,30,crossbow-heavy,80,10,20,0.1236,0.119,55.69
+stress,30,morningstar,80,11,12,0.0095,0.003,4.28
+stress,90,crossbow-heavy,80,24,38,0.1223,0.119,252.55
+stress,90,morningstar,80,23,25,0.0117,0.015,24.08

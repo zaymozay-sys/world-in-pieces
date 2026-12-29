@@ -21,7 +21,7 @@ const assert=require('node:assert/strict');
         select.value=id;
         select.dispatchEvent(new Event('change',{bubbles:true}));
         const page=q('.heritage-page');
-        if(page.textContent.includes('undefined') || !page.querySelector('.figure') ||
+        if(!page.querySelector('.album-tactic')?.textContent || page.textContent.includes('undefined') || !page.querySelector('.figure') ||
           page.querySelectorAll('.heritage-items li').length!==Gear.ITEMS.filter(b=>b.set===id).length ||
           page.scrollWidth>page.clientWidth+2)throw Error(id+' '+page.textContent.slice(0,130));
         if(page.querySelector('.heritage-skin svg'))skins++;

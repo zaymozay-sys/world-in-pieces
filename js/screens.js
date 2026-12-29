@@ -1031,6 +1031,26 @@ const Screens = (() => {
       tracker:'cunning leech',hammer:'power fury',bastion:'block ricochet',legend:'venom leech',
       moon:'initiative cunning',granite:'health block'
     };
+    const tactics = {
+      guard: _t("Собирайте блок и броню, чтобы чаще переживать серию ударов."),
+      swift: _t("Проворство помогает ходить первым, броня смягчает ответ."),
+      archer: _t("Отравляйте соперника и возвращайте ему часть ударов."),
+      wanderer: _t("Запас здоровья даёт время для кражи камней."),
+      ancient: _t("Большой запас здоровья и броня для затяжных боёв."),
+      crown: _t("Сочетайте ранний ход с блоком ответных атак."),
+      grove: _t("Регенерация за нанесённый урон сочетается с отражением ударов."),
+      rune: _t("Броня уменьшает урон ударов, прошедших сквозь блок."),
+      scale: _t("Повышайте силу удара и отражайте атаки соперника."),
+      mage: _t("Усиливайте собственные удары и обращайте чужие против врага."),
+      berserk: _t("Проворство и ярость помогают нанести двойной урон в начале боя."),
+      tracker: _t("Пять вещей усиливают питомца. Хитрость помогает красть камни."),
+      hammer: _t("Сильные удары с шансом удвоить урон за счёт ярости."),
+      bastion: _t("Даже заблокированный удар может отразиться во врага."),
+      legend: _t("Отрава ослабляет врага, регенерация восстанавливает здоровье."),
+      moon: _t("Получайте первый ход чаще и перехватывайте камни соперника."),
+      granite: _t("Блок и запас здоровья страхуют от сильных ударов."),
+      sea: _t("Проворство и хитрость работают с обоими вариантами оружия."),
+    };
     const style = roles[id].split(' ').map(k=>Gear.STAT_NAMES[k]).join(' · ');
     const highlights = Object.entries(stats).filter(([k,v])=>v>0 && Gear.STAT_NAMES[k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
     const owned = items.filter(i=>found.has(i.id)).length;
@@ -1042,6 +1062,7 @@ const Screens = (() => {
       <div class="heritage-hero">${Figures.figure(kind,preview,true)}</div>
       <div><h3>${set.name} · ${owned}/${items.length}</h3>
       <b>${style}</b> ${set.faction ? ' · '+Factions.get(set.faction).name : ''}
+      <p class="album-tactic">${tactics[id]}</p>
       <p>${_t("Полная сила на уровнях {0}–{1}",[Hero.itemLevel(lo),Hero.itemLevel(hi+1)-1])}</p>
       <b>${_t("Примерка · цвет {0} · вещей {1}",[tier,complete.count])}</b>
       <p>${fmtBonus(Object.fromEntries(highlights))}</p>

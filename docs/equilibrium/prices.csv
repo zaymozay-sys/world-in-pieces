@@ -1,0 +1,1651 @@
+id,name,tier,slot,value,target,price,proposal,difference,reason
+crown-sword,Меч знаменосца,1,weapon1,5.68,18.49,150,150,0,keep
+crown-shield,Геральдический щит,1,shield,12.02,14.79,230,230,0,keep
+crown-head,Шлем с плюмажем,1,head,16.78,11.45,110,115,5,raise
+crown-chest,Бригантина,1,chest,22.66,18.49,160,160,0,keep
+crown-amulet,Печать гильдии,1,amulet,2.32,11.62,190,190,0,outside_shop
+rune-hammer,Рунный молот,1,weapon2,19.7,34.87,250,250,0,outside_shop
+rune-head,Рунный шлем,1,head,15.3,11.45,90,94,4,raise
+rune-chest,Рунная кираса,1,chest,19.3,18.49,140,140,0,keep
+rune-arms,Рунные наручи,1,arms,12.02,7.4,130,130,0,keep
+rune-legs,Кованые сапоги,1,legs,17.66,10.57,140,140,0,keep
+grove-bow,Длинный лук,1,weapon2,6.16,34.87,260,260,0,outside_shop
+grove-head,Венец листьев,1,head,7.82,11.45,170,162,-8,lower
+grove-chest,Плащ из листьев,1,chest,13.82,18.49,210,210,0,keep
+grove-legs,Мягкие сапоги,1,legs,10.26,10.57,120,120,0,keep
+grove-amulet,Семя древа,1,amulet,14.54,11.1,220,220,0,keep
+scale-blade,Ядовитый клинок,1,weapon1,8.54,18.49,150,150,0,keep
+scale-shield,Щит из панциря,1,shield,16.02,14.09,200,200,0,keep
+scale-chest,Чешуйчатый доспех,1,chest,23.3,18.49,130,130,0,keep
+scale-arms,Костяные наручи,1,arms,1.36,7.04,100,95,-5,lower
+scale-amulet,Клык змея,1,amulet,9.55,11.62,240,240,0,outside_shop
+guard-head,Шлем стража,1,head,18.66,11.45,130,136,6,raise
+guard-chest,Кираса стража,1,chest,27.64,17.61,200,200,0,keep
+guard-arms,Наручи стража,1,arms,10.66,7.04,130,130,0,keep
+guard-legs,Поножи стража,1,legs,19.78,11.1,150,150,0,keep
+guard-shield,Щит стража,1,shield,18.74,14.79,310,310,0,keep
+berserk-axe,Топор берсерка,1,weapon2,10.88,33.29,260,260,0,keep
+berserk-head,Шлем берсерка,1,head,4.48,11.45,120,114,-6,lower
+berserk-chest,Кираса берсерка,1,chest,13.34,18.49,150,150,0,keep
+berserk-arms,Наручи берсерка,1,arms,5.68,7.4,100,100,0,keep
+berserk-legs,Поножи берсерка,1,legs,6.48,11.1,140,133,-7,lower
+berserk-amulet,Амулет ярости,1,amulet,15.5,11.62,480,480,0,outside_shop
+mage-staff,Посох чародея,1,weapon2,10.88,33.29,280,280,0,keep
+mage-head,Колпак чародея,1,head,5.48,11.45,110,105,-5,lower
+mage-chest,Мантия чародея,1,chest,27.84,18.49,220,220,0,keep
+mage-arms,Наручи чародея,1,arms,6.56,7.75,140,140,0,outside_shop
+mage-legs,Поножи чародея,1,legs,14.98,11.1,150,150,0,keep
+mage-amulet,Кристалл чародея,1,amulet,19.88,11.62,250,250,0,outside_shop
+wand-dagger,Кинжал странника,1,weapon1,5.68,17.61,160,152,-8,lower
+wand-blade,Клинок странника,1,weapon1,15.86,18.49,180,180,0,keep
+wand-head,Капюшон странника,1,head,6.48,11.45,110,110,0,keep
+wand-chest,Плащ странника,1,chest,22.66,17.61,150,150,0,keep
+wand-legs,Сапоги странника,1,legs,17.78,10.57,190,190,0,keep
+wand-amulet,Талисман странника,1,amulet,13.34,11.1,170,170,0,keep
+sea-cutlass,Абордажная сабля,1,weapon1,5.68,18.49,200,200,0,outside_shop
+sea-harpoon,Гарпун,1,weapon2,13.74,34.87,330,330,0,outside_shop
+sea-buckler,Якорный щит,1,shield,13.38,14.79,250,250,0,outside_shop
+sea-head,Шляпа капитана,1,head,17.78,12.02,130,130,0,outside_shop
+sea-chest,Бушлат морехода,1,chest,24.66,18.49,190,190,0,outside_shop
+sea-arms,Перчатки такелажника,1,arms,10.66,7.4,120,120,0,outside_shop
+sea-legs,Сапоги морехода,1,legs,18.78,11.1,160,160,0,outside_shop
+sea-amulet,Компас штурмана,1,amulet,2.02,11.62,290,290,0,outside_shop
+crown-shoulders,Наплечники знаменосца,1,shoulders,15.66,8.32,110,110,0,keep
+crown-gloves,Латные перчатки рыцаря,1,gloves,1.84,6.47,100,95,-5,lower
+rune-shoulders,Рунные наплечники,1,shoulders,15.66,8.32,110,110,0,keep
+rune-gloves,Кузнечные рукавицы,1,gloves,9.3,6.16,70,73,3,raise
+grove-shoulders,Наплечники из коры,1,shoulders,7.82,8.32,130,130,0,keep
+grove-gloves,Перчатки лучника,1,gloves,0.48,6.47,100,95,-5,lower
+scale-shoulders,Наплечники из панциря,1,shoulders,17.66,8.32,110,110,0,keep
+scale-gloves,Когтистые перчатки,1,gloves,3.34,6.47,100,100,0,keep
+sword-novice,Меч новичка,1,weapon1,5.2,17.61,60,60,0,keep
+club,Дубина,1,weapon1,8.2,17.61,90,90,0,keep
+sword-two,Двуручный меч,1,weapon2,6.56,33.29,220,220,0,keep
+hammer,Тяжёлый молот,1,weapon2,16.4,34.87,310,310,0,outside_shop
+shield-wood,Деревянный щит,1,shield,12.02,14.09,180,180,0,keep
+leather-head,Кожаный шлем,1,head,12.3,11.45,50,50,0,keep
+leather-chest,Кожаная куртка,1,chest,17.3,17.61,70,70,0,keep
+leather-arms,Кожаные наручи,1,arms,10.66,7.04,50,52,2,raise
+leather-legs,Кожаные поножи,1,legs,14.78,10.57,60,63,3,raise
+leather-shoulders,Кожаные наплечники,1,shoulders,13.3,7.93,40,42,2,raise
+leather-gloves,Кожаные перчатки,1,gloves,1.36,6.16,40,40,0,keep
+amulet-copper,Медный амулет,1,amulet,7.36,10.57,50,50,0,keep
+amulet-power,Амулет силы,1,amulet,8.54,11.1,130,130,0,keep
+amulet-spark,Амулет искры,1,amulet,5.68,11.1,110,110,0,keep
+bag-satchel,Дорожная сумка,1,bag,5.48,1.89,50,50,0,special
+bag-herbal,Сумка травника,1,bag,10.36,1.98,110,110,0,special
+bag-courier,Сумка гонца,1,bag,1.01,1.98,160,160,0,special
+bag-bandolier,Патронташ охотника,1,bag,0.97,2.07,210,210,0,outside_shop
+leash-rope,Верёвочный поводок,1,leash,3.48,6.98,40,40,0,special
+leash-chain,Цепной поводок,1,leash,1.36,7.33,80,80,0,special
+leash-silver,Серебряный поводок,1,leash,11.82,7.68,150,150,0,outside_shop
+compass-brass,Латунный компас,1,compass,1.01,3.47,70,70,0,special
+compass-sea,Морской компас,1,compass,1.54,3.64,170,170,0,special
+compass-star,Звёздный компас,1,compass,7.27,3.81,320,320,0,outside_shop
+belt-hunter,Пояс охотника,1,belt,1.01,6.47,120,114,-6,lower
+crown-belt,Перевязь знаменосца,1,belt,6.84,6.47,110,110,0,keep
+rune-belt,Кузнечный пояс,1,belt,15.3,6.16,80,84,4,raise
+grove-belt,Пояс из лиан,1,belt,3.82,6.16,150,143,-7,lower
+scale-belt,Пояс из чешуи,1,belt,6,6.16,50,50,0,keep
+guard-belt,Пояс стража,1,belt,16.66,6.16,100,105,5,raise
+berserk-belt,Пояс берсерка,1,belt,4.48,6.47,110,105,-5,lower
+mage-belt,Пояс чародея,1,belt,9.34,6.47,120,120,0,keep
+wand-belt,Пояс странника,1,belt,16.78,6.16,110,115,5,raise
+sea-belt,Канатный пояс,1,belt,9.84,6.47,140,140,0,outside_shop
+swift-head,Шлем стрижа,1,head,17.78,11.45,150,150,0,keep
+swift-chest,Куртка стрижа,1,chest,23.78,18.49,210,210,0,keep
+swift-arms,Наручи стрижа,1,arms,17.78,7.04,170,170,0,keep
+swift-legs,Поножи стрижа,1,legs,22.26,11.1,230,230,0,keep
+swift-feather,Перо стрижа,1,amulet,22.74,11.1,250,262,12,raise
+archer-bow,Короткий лук,1,weapon1,5.68,18.49,180,171,-9,lower
+archer-hood,Капюшон стрелка,1,head,2.02,11.45,220,209,-11,lower
+archer-jacket,Куртка стрелка,1,chest,15.82,18.49,190,190,0,keep
+archer-gloves,Перчатки стрелка,1,gloves,1.54,6.47,180,171,-9,lower
+archer-quiver,Колчан,1,bag,1.98,1.98,230,230,0,special
+ancient-shield,Щит-панцирь,1,shield,24.3,14.79,240,252,12,raise
+ancient-head,Шлем-раковина,1,head,18.3,11.45,120,126,6,raise
+ancient-chest,Панцирь,1,chest,26.3,18.49,190,190,0,keep
+ancient-shoulders,Наплечники из рога,1,shoulders,19.3,7.93,110,115,5,raise
+ancient-legs,Поножи из панциря,1,legs,20.3,10.57,130,136,6,raise
+tracker-knife,Охотничий нож,1,weapon1,5.73,17.61,160,152,-8,lower
+tracker-hat,Шапка следопыта,1,head,6.53,11.45,130,124,-6,lower
+tracker-cloak,Плащ следопыта,1,chest,13.01,18.49,270,270,0,keep
+tracker-leash,Поводок следопыта,1,leash,11,7.33,110,110,0,special
+tracker-compass,Компас следопыта,1,compass,6.01,3.81,220,220,0,outside_shop
+moon-head,Лунный шлем,1,head,18.31,11.45,170,170,0,outside_shop
+moon-chest,Лунная кираса,1,chest,24.31,18.49,230,230,0,outside_shop
+moon-arms,Лунные наручи,1,arms,18.31,7.04,160,160,0,outside_shop
+moon-legs,Лунные поножи,1,legs,22.79,11.1,230,230,0,outside_shop
+moon-amulet,Слеза селенита,1,amulet,15.49,11.62,250,250,0,outside_shop
+granite-shield,Гранитный щит,1,shield,16.02,15.5,350,350,0,outside_shop
+granite-head,Гранитный шлем,1,head,14.66,11.45,150,150,0,outside_shop
+granite-chest,Гранитная кираса,1,chest,15.66,18.49,230,230,0,outside_shop
+granite-shoulders,Гранитные наплечники,1,shoulders,15.66,7.93,140,140,0,outside_shop
+granite-legs,Гранитные поножи,1,legs,16.66,11.1,200,200,0,outside_shop
+hammer-weapon,Боевой молот,1,weapon2,11.38,34.87,400,400,0,outside_shop
+hammer-head,Шлем Молота,1,head,5.69,12.02,160,160,0,outside_shop
+hammer-chest,Кираса Молота,1,chest,19.2,18.49,220,220,0,outside_shop
+hammer-arms,Наручи Молота,1,arms,7.69,7.4,150,150,0,outside_shop
+hammer-legs,Сапоги Молота,1,legs,6.17,11.1,200,200,0,outside_shop
+bastion-shield,Башенный щит: левая створка,1,shield,12.12,15.5,330,330,0,outside_shop
+bastion-head,Шлем бастиона,1,head,6.06,12.02,150,150,0,outside_shop
+bastion-chest,Кираса бастиона,1,chest,6.06,18.49,220,220,0,outside_shop
+bastion-arms,Наручи бастиона,1,arms,15.36,7.4,210,210,0,outside_shop
+bastion-legs,Поножи бастиона,1,legs,6.06,11.1,190,190,0,outside_shop
+legend-blade,Клинок легенды,1,weapon1,5.69,19.37,240,240,0,outside_shop
+legend-crown,Венец легенды,1,head,14.53,12.59,190,190,0,outside_shop
+legend-robe,Мантия легенды,1,chest,34.66,19.37,260,260,0,outside_shop
+legend-gloves,Перчатки легенды,1,gloves,0.96,6.78,150,150,0,outside_shop
+legend-amulet,Амулет легенды,1,amulet,11.83,11.62,240,240,0,outside_shop
+swift-dagger,Кинжал стрижа,1,weapon1,14.16,18.49,230,230,0,keep
+swift-gloves,Перчатки стрижа,1,gloves,18.78,6.16,140,147,7,raise
+archer-shoulders,Наплечники стрелка,1,shoulders,1.01,7.93,110,105,-5,lower
+archer-legs,Поножи стрелка,1,legs,8.48,10.57,100,100,0,keep
+ancient-mace,Булава из рога,1,weapon1,22.5,18.49,150,150,0,keep
+ancient-arms,Наручи-панцирь,1,arms,18.3,7.04,110,115,5,raise
+tracker-legs,Поножи следопыта,1,legs,9.53,10.57,120,120,0,keep
+tracker-gloves,Перчатки следопыта,1,gloves,1.01,6.47,150,143,-7,lower
+hammer-gloves,Рукавицы Молота,1,gloves,5.69,6.47,150,150,0,outside_shop
+hammer-shoulders,Наплечники Молота,1,shoulders,17.69,8.32,170,170,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,1,weapon1,13.42,19.37,290,290,0,outside_shop
+bastion-shoulders,Наплечники бастиона,1,shoulders,14.06,8.32,240,240,0,outside_shop
+legend-legs,Поножи легенды,1,legs,27.78,11.62,230,230,0,outside_shop
+legend-shoulders,Наплечники легенды,1,shoulders,12.53,8.72,200,200,0,outside_shop
+moon-sickle,Лунный серп,1,weapon1,14.21,19.37,270,270,0,outside_shop
+moon-gloves,Лунные перчатки,1,gloves,19.31,6.47,220,220,0,outside_shop
+granite-mace,Гранитная булава,1,weapon1,15.86,19.37,190,190,0,outside_shop
+granite-gloves,Гранитные рукавицы,1,gloves,14.66,6.47,180,180,0,outside_shop
+crossbow-hunt,Охотничий арбалет,1,ranged,0.48,5.51,50,50,0,special
+crossbow-siege,Осадный арбалет,1,ranged,6.56,5.79,90,90,0,special
+crossbow-repeater,Скорострельный арбалет,1,ranged,6.17,6.07,220,220,0,outside_shop
+petard-clay,Глиняная петарда,1,ranged,0.49,5.51,60,60,0,special
+petard-iron,Железная петарда,1,ranged,5.69,5.79,110,110,0,special
+petard-fire,Огненная петарда,1,ranged,9.03,6.07,210,210,0,outside_shop
+amulet-fox,Амулет лиса,1,amulet,2.55,11.62,290,290,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,1,weapon2,5.68,33.29,190,190,0,special
+morningstar,Утренняя звезда,1,weapon1,14.5,18.49,130,130,0,special
+crown-sword,Меч знаменосца,2,weapon1,5.82,23.03,413,393,-20,lower
+crown-shield,Геральдический щит,2,shield,14.6,18.43,633,633,0,keep
+crown-head,Шлем с плюмажем,2,head,18.92,14.26,303,318,15,raise
+crown-chest,Бригантина,2,chest,27.07,23.03,440,440,0,keep
+crown-amulet,Печать гильдии,2,amulet,3.02,14.48,523,523,0,outside_shop
+rune-hammer,Рунный молот,2,weapon2,19.7,43.43,688,688,0,outside_shop
+rune-head,Рунный шлем,2,head,17.3,14.26,248,248,0,keep
+rune-chest,Рунная кираса,2,chest,22.3,23.03,385,385,0,keep
+rune-arms,Рунные наручи,2,arms,12.84,9.21,358,358,0,keep
+rune-legs,Кованые сапоги,2,legs,20.07,13.16,385,385,0,keep
+grove-bow,Длинный лук,2,weapon2,12.27,43.43,715,715,0,outside_shop
+grove-head,Венец листьев,2,head,9.97,14.26,468,445,-23,lower
+grove-chest,Плащ из листьев,2,chest,17.97,23.03,578,578,0,keep
+grove-legs,Мягкие сапоги,2,legs,10.55,13.16,330,330,0,keep
+grove-amulet,Семя древа,2,amulet,17.54,13.82,605,605,0,keep
+scale-blade,Ядовитый клинок,2,weapon1,9.54,23.03,413,413,0,keep
+scale-shield,Щит из панциря,2,shield,17.84,17.55,550,550,0,keep
+scale-chest,Чешуйчатый доспех,2,chest,27.3,23.03,358,358,0,keep
+scale-arms,Костяные наручи,2,arms,1.77,8.77,275,262,-13,lower
+scale-amulet,Клык змея,2,amulet,12.17,14.48,660,660,0,outside_shop
+guard-head,Шлем стража,2,head,21.07,14.26,358,375,17,raise
+guard-chest,Кираса стража,2,chest,33.64,21.94,550,550,0,keep
+guard-arms,Наручи стража,2,arms,11.07,8.77,358,358,0,keep
+guard-legs,Поножи стража,2,legs,22.92,13.82,413,413,0,keep
+guard-shield,Щит стража,2,shield,23.14,18.43,853,853,0,keep
+berserk-axe,Топор берсерка,2,weapon2,11.02,41.46,715,715,0,keep
+berserk-head,Шлем берсерка,2,head,5.62,14.26,330,314,-16,lower
+berserk-chest,Кираса берсерка,2,chest,22.54,23.03,413,413,0,keep
+berserk-arms,Наручи берсерка,2,arms,5.82,9.21,275,262,-13,lower
+berserk-legs,Поножи берсерка,2,legs,9.25,13.82,385,366,-19,lower
+berserk-amulet,Амулет ярости,2,amulet,24.07,14.48,1320,1320,0,outside_shop
+mage-staff,Посох чародея,2,weapon2,11.02,41.46,770,770,0,keep
+mage-head,Колпак чародея,2,head,7.62,14.26,303,288,-15,lower
+mage-chest,Мантия чародея,2,chest,31.84,23.03,605,605,0,keep
+mage-arms,Наручи чародея,2,arms,6.97,9.65,385,385,0,outside_shop
+mage-legs,Поножи чародея,2,legs,15.12,13.82,413,413,0,keep
+mage-amulet,Кристалл чародея,2,amulet,23.88,14.48,688,688,0,outside_shop
+wand-dagger,Кинжал странника,2,weapon1,6.45,21.94,440,418,-22,lower
+wand-blade,Клинок странника,2,weapon1,16.27,23.03,495,495,0,keep
+wand-head,Капюшон странника,2,head,8.62,14.26,303,303,0,keep
+wand-chest,Плащ странника,2,chest,27.07,21.94,413,413,0,keep
+wand-legs,Сапоги странника,2,legs,20.55,13.16,523,523,0,keep
+wand-amulet,Талисман странника,2,amulet,17.34,13.82,468,468,0,keep
+sea-cutlass,Абордажная сабля,2,weapon1,6.45,23.03,550,550,0,outside_shop
+sea-harpoon,Гарпун,2,weapon2,24.28,43.43,908,908,0,outside_shop
+sea-buckler,Якорный щит,2,shield,16.37,18.43,688,688,0,outside_shop
+sea-head,Шляпа капитана,2,head,19.92,14.97,358,358,0,outside_shop
+sea-chest,Бушлат морехода,2,chest,29.07,23.03,523,523,0,outside_shop
+sea-arms,Перчатки такелажника,2,arms,11.07,9.21,330,330,0,outside_shop
+sea-legs,Сапоги морехода,2,legs,22.55,13.82,440,440,0,outside_shop
+sea-amulet,Компас штурмана,2,amulet,3.32,14.48,798,798,0,outside_shop
+crown-shoulders,Наплечники знаменосца,2,shoulders,18.07,10.37,303,303,0,keep
+crown-gloves,Латные перчатки рыцаря,2,gloves,2.39,8.06,275,262,-13,lower
+rune-shoulders,Рунные наплечники,2,shoulders,18.07,10.37,303,303,0,keep
+rune-gloves,Кузнечные рукавицы,2,gloves,9.3,7.68,193,193,0,keep
+grove-shoulders,Наплечники из коры,2,shoulders,9.97,10.37,358,358,0,keep
+grove-gloves,Перчатки лучника,2,gloves,0.62,8.06,275,262,-13,lower
+scale-shoulders,Наплечники из панциря,2,shoulders,20.07,10.37,303,303,0,keep
+scale-gloves,Когтистые перчатки,2,gloves,9.54,8.06,275,275,0,keep
+sword-novice,Меч новичка,2,weapon1,5.2,21.94,165,165,0,keep
+club,Дубина,2,weapon1,9.2,21.94,248,248,0,keep
+sword-two,Двуручный меч,2,weapon2,12.17,41.46,605,605,0,keep
+hammer,Тяжёлый молот,2,weapon2,23.6,43.43,853,853,0,outside_shop
+shield-wood,Деревянный щит,2,shield,12.84,17.55,495,495,0,keep
+leather-head,Кожаный шлем,2,head,13.3,14.26,138,138,0,keep
+leather-chest,Кожаная куртка,2,chest,19.3,21.94,193,193,0,keep
+leather-arms,Кожаные наручи,2,arms,11.07,8.77,138,138,0,keep
+leather-legs,Кожаные поножи,2,legs,16.92,13.16,165,165,0,keep
+leather-shoulders,Кожаные наплечники,2,shoulders,14.3,9.87,110,115,5,raise
+leather-gloves,Кожаные перчатки,2,gloves,1.77,7.68,110,110,0,keep
+amulet-copper,Медный амулет,2,amulet,9.77,13.16,138,138,0,keep
+amulet-power,Амулет силы,2,amulet,9.54,13.82,358,358,0,keep
+amulet-spark,Амулет искры,2,amulet,5.82,13.82,303,303,0,keep
+bag-satchel,Дорожная сумка,2,bag,7.62,6.45,138,138,0,special
+bag-herbal,Сумка травника,2,bag,13.77,6.78,303,303,0,special
+bag-courier,Сумка гонца,2,bag,1.94,6.78,440,440,0,special
+bag-bandolier,Патронташ охотника,2,bag,7.1,7.1,578,578,0,outside_shop
+leash-rope,Верёвочный поводок,2,leash,4.62,9.11,110,110,0,special
+leash-chain,Цепной поводок,2,leash,1.77,9.57,220,220,0,special
+leash-silver,Серебряный поводок,2,leash,14.97,10.03,413,413,0,outside_shop
+compass-brass,Латунный компас,2,compass,1.31,4.73,193,193,0,special
+compass-sea,Морской компас,2,compass,2,4.97,468,468,0,special
+compass-star,Звёздный компас,2,compass,8.58,5.21,880,880,0,outside_shop
+belt-hunter,Пояс охотника,2,belt,1.31,8.06,330,314,-16,lower
+crown-belt,Перевязь знаменосца,2,belt,9.39,8.06,303,303,0,keep
+rune-belt,Кузнечный пояс,2,belt,17.3,7.68,220,231,11,raise
+grove-belt,Пояс из лиан,2,belt,4.97,7.68,413,393,-20,lower
+scale-belt,Пояс из чешуи,2,belt,8,7.68,138,138,0,keep
+guard-belt,Пояс стража,2,belt,19.07,7.68,275,288,13,raise
+berserk-belt,Пояс берсерка,2,belt,10.82,8.06,303,303,0,keep
+mage-belt,Пояс чародея,2,belt,12.34,8.06,330,330,0,keep
+wand-belt,Пояс странника,2,belt,18.92,7.68,303,318,15,raise
+sea-belt,Канатный пояс,2,belt,12.39,8.06,385,385,0,outside_shop
+swift-head,Шлем стрижа,2,head,20.55,14.26,413,413,0,keep
+swift-chest,Куртка стрижа,2,chest,28.55,23.03,578,578,0,keep
+swift-arms,Наручи стрижа,2,arms,20.55,8.77,468,468,0,keep
+swift-legs,Поножи стрижа,2,legs,27.17,13.82,633,633,0,keep
+swift-feather,Перо стрижа,2,amulet,27.8,13.82,688,688,0,keep
+archer-bow,Короткий лук,2,weapon1,6.45,23.03,495,471,-24,lower
+archer-hood,Капюшон стрелка,2,head,3.94,14.26,605,575,-30,lower
+archer-jacket,Куртка стрелка,2,chest,21.59,23.03,523,523,0,keep
+archer-gloves,Перчатки стрелка,2,gloves,2,8.06,495,471,-24,lower
+archer-quiver,Колчан,2,bag,3.89,6.78,633,633,0,special
+ancient-shield,Щит-панцирь,2,shield,29.3,18.43,660,693,33,raise
+ancient-head,Шлем-раковина,2,head,21.3,14.26,330,346,16,raise
+ancient-chest,Панцирь,2,chest,31.3,23.03,523,523,0,keep
+ancient-shoulders,Наплечники из рога,2,shoulders,22.3,9.87,303,318,15,raise
+ancient-legs,Поножи из панциря,2,legs,23.3,13.16,358,375,17,raise
+tracker-knife,Охотничий нож,2,weapon1,5.89,21.94,440,418,-22,lower
+tracker-hat,Шапка следопыта,2,head,9.38,14.26,358,358,0,keep
+tracker-cloak,Плащ следопыта,2,chest,17.94,23.03,743,743,0,keep
+tracker-leash,Поводок следопыта,2,leash,19.2,9.57,303,303,0,special
+tracker-compass,Компас следопыта,2,compass,8.31,5.21,605,605,0,outside_shop
+moon-head,Лунный шлем,2,head,20.61,14.26,468,468,0,outside_shop
+moon-chest,Лунная кираса,2,chest,29.24,23.03,633,633,0,outside_shop
+moon-arms,Лунные наручи,2,arms,20.61,8.77,440,440,0,outside_shop
+moon-legs,Лунные поножи,2,legs,27.24,13.82,633,633,0,outside_shop
+moon-amulet,Слеза селенита,2,amulet,19.94,14.48,688,688,0,outside_shop
+granite-shield,Гранитный щит,2,shield,19.6,19.3,963,963,0,outside_shop
+granite-head,Гранитный шлем,2,head,16.07,14.26,413,413,0,outside_shop
+granite-chest,Гранитная кираса,2,chest,18.07,23.03,633,633,0,outside_shop
+granite-shoulders,Гранитные наплечники,2,shoulders,18.07,9.87,385,385,0,outside_shop
+granite-legs,Гранитные поножи,2,legs,19.07,13.82,550,550,0,outside_shop
+hammer-weapon,Боевой молот,2,weapon2,17.51,43.43,1100,1100,0,outside_shop
+hammer-head,Шлем Молота,2,head,6.47,14.97,440,440,0,outside_shop
+hammer-chest,Кираса Молота,2,chest,28.4,23.03,605,605,0,outside_shop
+hammer-arms,Наручи Молота,2,arms,8.84,9.21,413,413,0,outside_shop
+hammer-legs,Сапоги Молота,2,legs,7.09,13.82,550,550,0,outside_shop
+bastion-shield,Башенный щит: левая створка,2,shield,17.52,19.3,908,908,0,outside_shop
+bastion-head,Шлем бастиона,2,head,7.88,14.97,413,413,0,outside_shop
+bastion-chest,Кираса бастиона,2,chest,9.65,23.03,605,605,0,outside_shop
+bastion-arms,Наручи бастиона,2,arms,17.18,9.21,578,578,0,outside_shop
+bastion-legs,Поножи бастиона,2,legs,9.65,13.82,523,523,0,outside_shop
+legend-blade,Клинок легенды,2,weapon1,11.67,24.13,660,660,0,outside_shop
+legend-crown,Венец легенды,2,head,19.38,15.68,523,523,0,outside_shop
+legend-robe,Мантия легенды,2,chest,42.07,24.13,715,715,0,outside_shop
+legend-gloves,Перчатки легенды,2,gloves,6.45,8.45,413,413,0,outside_shop
+legend-amulet,Амулет легенды,2,amulet,20.18,14.48,660,660,0,outside_shop
+swift-dagger,Кинжал стрижа,2,weapon1,16.45,23.03,633,633,0,keep
+swift-gloves,Перчатки стрижа,2,gloves,22.55,7.68,385,404,19,raise
+archer-shoulders,Наплечники стрелка,2,shoulders,1.31,9.87,303,288,-15,lower
+archer-legs,Поножи стрелка,2,legs,10.62,13.16,275,275,0,keep
+ancient-mace,Булава из рога,2,weapon1,24.5,23.03,413,413,0,keep
+ancient-arms,Наручи-панцирь,2,arms,21.3,8.77,303,318,15,raise
+tracker-legs,Поножи следопыта,2,legs,12.69,13.16,330,330,0,keep
+tracker-gloves,Перчатки следопыта,2,gloves,1.31,8.06,413,393,-20,lower
+hammer-gloves,Рукавицы Молота,2,gloves,5.84,8.06,413,413,0,outside_shop
+hammer-shoulders,Наплечники Молота,2,shoulders,21.84,10.37,468,468,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,2,weapon1,23.76,24.13,798,798,0,outside_shop
+bastion-shoulders,Наплечники бастиона,2,shoulders,19.65,10.37,660,660,0,outside_shop
+legend-legs,Поножи легенды,2,legs,33.55,14.48,633,633,0,outside_shop
+legend-shoulders,Наплечники легенды,2,shoulders,17.38,10.86,550,550,0,outside_shop
+moon-sickle,Лунный серп,2,weapon1,17.14,24.13,743,743,0,outside_shop
+moon-gloves,Лунные перчатки,2,gloves,23.24,8.06,605,605,0,outside_shop
+granite-mace,Гранитная булава,2,weapon1,16.27,24.13,523,523,0,outside_shop
+granite-gloves,Гранитные рукавицы,2,gloves,16.07,8.06,495,495,0,outside_shop
+crossbow-hunt,Охотничий арбалет,2,ranged,0.62,5.72,138,138,0,special
+crossbow-siege,Осадный арбалет,2,ranged,6.97,6,248,248,0,special
+crossbow-repeater,Скорострельный арбалет,2,ranged,6.46,6.29,605,605,0,outside_shop
+petard-clay,Глиняная петарда,2,ranged,0.64,5.72,165,165,0,special
+petard-iron,Железная петарда,2,ranged,5.84,6,303,303,0,special
+petard-fire,Огненная петарда,2,ranged,10.18,6.29,578,578,0,outside_shop
+amulet-fox,Амулет лиса,2,amulet,4,14.48,798,798,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,2,weapon2,5.82,41.46,523,523,0,special
+morningstar,Утренняя звезда,2,weapon1,14.5,23.03,358,358,0,special
+crown-sword,Меч знаменосца,3,weapon1,6.83,29.7,1080,1026,-54,lower
+crown-shield,Геральдический щит,3,shield,18.55,23.76,1656,1656,0,keep
+crown-head,Шлем с плюмажем,3,head,22.12,18.39,792,792,0,keep
+crown-chest,Бригантина,3,chest,31.61,29.7,1152,1152,0,keep
+crown-amulet,Печать гильдии,3,amulet,7.07,18.67,1368,1368,0,outside_shop
+rune-hammer,Рунный молот,3,weapon2,24.9,56.01,1800,1800,0,outside_shop
+rune-head,Рунный шлем,3,head,19.3,18.39,648,648,0,keep
+rune-chest,Рунная кираса,3,chest,26.3,29.7,1008,1008,0,keep
+rune-arms,Рунные наручи,3,arms,16.24,11.88,936,936,0,keep
+rune-legs,Кованые сапоги,3,legs,23.61,16.97,1008,1008,0,keep
+grove-bow,Длинный лук,3,weapon2,12.85,56.01,1872,1872,0,outside_shop
+grove-head,Венец листьев,3,head,14.31,18.39,1224,1224,0,keep
+grove-chest,Плащ из листьев,3,chest,29.17,29.7,1512,1512,0,keep
+grove-legs,Мягкие сапоги,3,legs,11.75,16.97,864,864,0,keep
+grove-amulet,Семя древа,3,amulet,20.88,17.82,1584,1584,0,keep
+scale-blade,Ядовитый клинок,3,weapon1,16.08,29.7,1080,1080,0,keep
+scale-shield,Щит из панциря,3,shield,23.24,22.63,1440,1440,0,keep
+scale-chest,Чешуйчатый доспех,3,chest,33.3,29.7,936,936,0,keep
+scale-arms,Костяные наручи,3,arms,9.82,11.31,720,720,0,keep
+scale-amulet,Клык змея,3,amulet,19.99,18.67,1728,1728,0,outside_shop
+guard-head,Шлем стража,3,head,25.61,18.39,936,936,0,keep
+guard-chest,Кираса стража,3,chest,40.98,28.29,1440,1440,0,keep
+guard-arms,Наручи стража,3,arms,13.92,11.31,936,936,0,keep
+guard-legs,Поножи стража,3,legs,27.12,17.82,1080,1080,0,keep
+guard-shield,Щит стража,3,shield,30.17,23.76,2232,2232,0,keep
+berserk-axe,Топор берсерка,3,weapon2,21.62,53.46,1872,1872,0,keep
+berserk-head,Шлем берсерка,3,head,13.83,18.39,864,864,0,keep
+berserk-chest,Кираса берсерка,3,chest,27.88,29.7,1080,1080,0,keep
+berserk-arms,Наручи берсерка,3,arms,6.02,11.88,720,684,-36,lower
+berserk-legs,Поножи берсерка,3,legs,11.63,17.82,1008,958,-50,lower
+berserk-amulet,Амулет ярости,3,amulet,35.75,18.67,3456,3456,0,outside_shop
+mage-staff,Посох чародея,3,weapon2,22.43,53.46,2016,2016,0,keep
+mage-head,Колпак чародея,3,head,15.02,18.39,792,792,0,keep
+mage-chest,Мантия чародея,3,chest,42.86,29.7,1584,1584,0,keep
+mage-arms,Наручи чародея,3,arms,12.71,12.45,1008,1008,0,outside_shop
+mage-legs,Поножи чародея,3,legs,16.13,17.82,1080,1080,0,keep
+mage-amulet,Кристалл чародея,3,amulet,36.23,18.67,1800,1800,0,outside_shop
+wand-dagger,Кинжал странника,3,weapon1,6.83,28.29,1152,1095,-57,lower
+wand-blade,Клинок странника,3,weapon1,24.32,29.7,1296,1296,0,keep
+wand-head,Капюшон странника,3,head,11.63,18.39,792,792,0,keep
+wand-chest,Плащ странника,3,chest,31.61,28.29,1080,1080,0,keep
+wand-legs,Сапоги странника,3,legs,30.13,16.97,1368,1368,0,keep
+wand-amulet,Талисман странника,3,amulet,33.56,17.82,1224,1285,61,raise
+sea-cutlass,Абордажная сабля,3,weapon1,12.03,29.7,1440,1440,0,outside_shop
+sea-harpoon,Гарпун,3,weapon2,32.16,56.01,2376,2376,0,outside_shop
+sea-buckler,Якорный щит,3,shield,18.55,23.76,1800,1800,0,outside_shop
+sea-head,Шляпа капитана,3,head,24.93,19.31,936,936,0,outside_shop
+sea-chest,Бушлат морехода,3,chest,37.92,29.7,1368,1368,0,outside_shop
+sea-arms,Перчатки такелажника,3,arms,11.61,11.88,864,864,0,outside_shop
+sea-legs,Сапоги морехода,3,legs,25.93,17.82,1152,1152,0,outside_shop
+sea-amulet,Компас штурмана,3,amulet,10.35,18.67,2088,2088,0,outside_shop
+crown-shoulders,Наплечники знаменосца,3,shoulders,20.61,13.37,792,792,0,keep
+crown-gloves,Латные перчатки рыцаря,3,gloves,8.33,10.4,720,720,0,keep
+rune-shoulders,Рунные наплечники,3,shoulders,20.61,13.37,792,792,0,keep
+rune-gloves,Кузнечные рукавицы,3,gloves,14.5,9.9,504,529,25,raise
+grove-shoulders,Наплечники из коры,3,shoulders,14.31,13.37,936,936,0,keep
+grove-gloves,Перчатки лучника,3,gloves,6.83,10.4,720,720,0,keep
+scale-shoulders,Наплечники из панциря,3,shoulders,23.61,13.37,792,792,0,keep
+scale-gloves,Когтистые перчатки,3,gloves,10.88,10.4,720,720,0,keep
+sword-novice,Меч новичка,3,weapon1,5.2,28.29,432,432,0,keep
+club,Дубина,3,weapon1,10.2,28.29,648,648,0,keep
+sword-two,Двуручный меч,3,weapon2,17.91,53.46,1584,1584,0,keep
+hammer,Тяжёлый молот,3,weapon2,36,56.01,2232,2232,0,outside_shop
+shield-wood,Деревянный щит,3,shield,16.24,22.63,1296,1296,0,keep
+leather-head,Кожаный шлем,3,head,14.3,18.39,360,360,0,keep
+leather-chest,Кожаная куртка,3,chest,23.3,28.29,504,504,0,keep
+leather-arms,Кожаные наручи,3,arms,11.61,11.31,360,360,0,keep
+leather-legs,Кожаные поножи,3,legs,19.12,16.97,432,432,0,keep
+leather-shoulders,Кожаные наплечники,3,shoulders,16.3,12.73,288,288,0,keep
+leather-gloves,Кожаные перчатки,3,gloves,2.31,9.9,288,288,0,keep
+amulet-copper,Медный амулет,3,amulet,12.31,16.97,360,360,0,keep
+amulet-power,Амулет силы,3,amulet,10.88,17.82,936,936,0,keep
+amulet-spark,Амулет искры,3,amulet,6.02,17.82,792,753,-39,lower
+bag-satchel,Дорожная сумка,3,bag,9.82,7.73,360,360,0,special
+bag-herbal,Сумка травника,3,bag,22.51,8.11,792,792,0,special
+bag-courier,Сумка гонца,3,bag,3.43,8.11,1152,1152,0,special
+bag-bandolier,Патронташ охотника,3,bag,8.5,8.5,1512,1512,0,outside_shop
+leash-rope,Верёвочный поводок,3,leash,5.82,13.26,288,288,0,special
+leash-chain,Цепной поводок,3,leash,7.51,13.93,576,576,0,special
+leash-silver,Серебряный поводок,3,leash,21.31,14.59,1080,1080,0,outside_shop
+compass-brass,Латунный компас,3,compass,1.72,6.42,504,504,0,special
+compass-sea,Морской компас,3,compass,3.52,6.74,1224,1224,0,special
+compass-star,Звёздный компас,3,compass,10.44,7.06,2304,2304,0,outside_shop
+belt-hunter,Пояс охотника,3,belt,1.72,10.4,864,821,-43,lower
+crown-belt,Перевязь знаменосца,3,belt,12.94,10.4,792,792,0,keep
+rune-belt,Кузнечный пояс,3,belt,19.3,9.9,576,604,28,raise
+grove-belt,Пояс из лиан,3,belt,7.31,9.9,1080,1080,0,keep
+scale-belt,Пояс из чешуи,3,belt,10,9.9,360,360,0,keep
+guard-belt,Пояс стража,3,belt,21.61,9.9,720,720,0,keep
+berserk-belt,Пояс берсерка,3,belt,13.02,10.4,792,792,0,keep
+mage-belt,Пояс чародея,3,belt,20.88,10.4,864,864,0,keep
+wand-belt,Пояс странника,3,belt,22.93,9.9,792,792,0,keep
+sea-belt,Канатный пояс,3,belt,19.44,10.4,1008,1008,0,outside_shop
+swift-head,Шлем стрижа,3,head,24.93,18.39,1080,1080,0,keep
+swift-chest,Куртка стрижа,3,chest,34.93,29.7,1512,1512,0,keep
+swift-arms,Наручи стрижа,3,arms,24.93,11.31,1224,1224,0,keep
+swift-legs,Поножи стрижа,3,legs,31.75,17.82,1656,1656,0,keep
+swift-feather,Перо стрижа,3,amulet,32.56,17.82,1800,1800,0,keep
+archer-bow,Короткий лук,3,weapon1,12.03,29.7,1296,1296,0,keep
+archer-hood,Капюшон стрелка,3,head,6.05,18.39,1584,1505,-79,lower
+archer-jacket,Куртка стрелка,3,chest,27.31,29.7,1368,1368,0,keep
+archer-gloves,Перчатки стрелка,3,gloves,5.24,10.4,1296,1232,-64,lower
+archer-quiver,Колчан,3,bag,5.9,8.11,1656,1656,0,special
+ancient-shield,Щит-панцирь,3,shield,35.3,23.76,1728,1814,86,raise
+ancient-head,Шлем-раковина,3,head,24.3,18.39,864,864,0,keep
+ancient-chest,Панцирь,3,chest,38.3,29.7,1368,1368,0,keep
+ancient-shoulders,Наплечники из рога,3,shoulders,26.3,12.73,792,831,39,raise
+ancient-legs,Поножи из панциря,3,legs,28.3,16.97,936,982,46,raise
+tracker-knife,Охотничий нож,3,weapon1,7,28.29,1152,1095,-57,lower
+tracker-hat,Шапка следопыта,3,head,11.8,18.39,936,936,0,keep
+tracker-cloak,Плащ следопыта,3,chest,22.53,29.7,1944,1944,0,keep
+tracker-leash,Поводок следопыта,3,leash,24.2,13.93,792,792,0,special
+tracker-compass,Компас следопыта,3,compass,12.43,7.06,1584,1584,0,outside_shop
+moon-head,Лунный шлем,3,head,25.83,18.39,1224,1224,0,outside_shop
+moon-chest,Лунная кираса,3,chest,35.83,29.7,1656,1656,0,outside_shop
+moon-arms,Лунные наручи,3,arms,25.83,11.31,1152,1152,0,outside_shop
+moon-legs,Лунные поножи,3,legs,32.65,17.82,1656,1656,0,outside_shop
+moon-amulet,Слеза селенита,3,amulet,28.25,18.67,1800,1800,0,outside_shop
+granite-shield,Гранитный щит,3,shield,23.24,24.89,2520,2520,0,outside_shop
+granite-head,Гранитный шлем,3,head,18.61,18.39,1080,1080,0,outside_shop
+granite-chest,Гранитная кираса,3,chest,20.61,29.7,1656,1656,0,outside_shop
+granite-shoulders,Гранитные наплечники,3,shoulders,20.61,12.73,1008,1008,0,outside_shop
+granite-legs,Гранитные поножи,3,legs,21.61,17.82,1440,1440,0,outside_shop
+hammer-weapon,Боевой молот,3,weapon2,23.3,56.01,2880,2880,0,outside_shop
+hammer-head,Шлем Молота,3,head,6.87,19.31,1152,1152,0,outside_shop
+hammer-chest,Кираса Молота,3,chest,34.4,29.7,1584,1584,0,outside_shop
+hammer-arms,Наручи Молота,3,arms,9.87,11.88,1080,1080,0,outside_shop
+hammer-legs,Сапоги Молота,3,legs,7.67,17.82,1440,1440,0,outside_shop
+bastion-shield,Башенный щит: левая створка,3,shield,30.91,24.89,2376,2376,0,outside_shop
+bastion-head,Шлем бастиона,3,head,12.61,19.31,1080,1080,0,outside_shop
+bastion-chest,Кираса бастиона,3,chest,20.6,29.7,1584,1584,0,outside_shop
+bastion-arms,Наручи бастиона,3,arms,27.59,11.88,1512,1512,0,outside_shop
+bastion-legs,Поножи бастиона,3,legs,14.93,17.82,1368,1368,0,outside_shop
+legend-blade,Клинок легенды,3,weapon1,12.07,31.12,1728,1728,0,outside_shop
+legend-crown,Венец легенды,3,head,25.8,20.23,1368,1368,0,outside_shop
+legend-robe,Мантия легенды,3,chest,54.92,31.12,1872,1872,0,outside_shop
+legend-gloves,Перчатки легенды,3,gloves,7.65,10.89,1080,1080,0,outside_shop
+legend-amulet,Амулет легенды,3,amulet,32.22,18.67,1728,1728,0,outside_shop
+swift-dagger,Кинжал стрижа,3,weapon1,21.65,29.7,1656,1656,0,keep
+swift-gloves,Перчатки стрижа,3,gloves,25.93,9.9,1008,1058,50,raise
+archer-shoulders,Наплечники стрелка,3,shoulders,2.53,12.73,792,753,-39,lower
+archer-legs,Поножи стрелка,3,legs,15.63,16.97,720,720,0,keep
+ancient-mace,Булава из рога,3,weapon1,28.5,29.7,1080,1080,0,keep
+ancient-arms,Наручи-панцирь,3,arms,24.3,11.31,792,831,39,raise
+tracker-legs,Поножи следопыта,3,legs,16.8,16.97,864,864,0,keep
+tracker-gloves,Перчатки следопыта,3,gloves,2.62,10.4,1080,1026,-54,lower
+hammer-gloves,Рукавицы Молота,3,gloves,6.87,10.4,1080,1080,0,outside_shop
+hammer-shoulders,Наплечники Молота,3,shoulders,26.03,13.37,1224,1224,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,3,weapon1,30.6,31.12,2088,2088,0,outside_shop
+bastion-shoulders,Наплечники бастиона,3,shoulders,32.29,13.37,1728,1728,0,outside_shop
+legend-legs,Поножи легенды,3,legs,41.93,18.67,1656,1656,0,outside_shop
+legend-shoulders,Наплечники легенды,3,shoulders,27,14,1440,1440,0,outside_shop
+moon-sickle,Лунный серп,3,weapon1,26.93,31.12,1944,1944,0,outside_shop
+moon-gloves,Лунные перчатки,3,gloves,27.73,10.4,1584,1584,0,outside_shop
+granite-mace,Гранитная булава,3,weapon1,19.12,31.12,1368,1368,0,outside_shop
+granite-gloves,Гранитные рукавицы,3,gloves,18.61,10.4,1296,1296,0,outside_shop
+crossbow-hunt,Охотничий арбалет,3,ranged,0.82,6.45,360,360,0,special
+crossbow-siege,Осадный арбалет,3,ranged,7.51,6.77,648,648,0,special
+crossbow-repeater,Скорострельный арбалет,3,ranged,8.5,7.1,1584,1584,0,outside_shop
+petard-clay,Глиняная петарда,3,ranged,0.83,6.45,432,432,0,special
+petard-iron,Железная петарда,3,ranged,6.03,6.77,792,792,0,special
+petard-fire,Огненная петарда,3,ranged,12.54,7.1,1512,1512,0,outside_shop
+amulet-fox,Амулет лиса,3,amulet,7.77,18.67,2088,2088,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,3,weapon2,12.03,53.46,1368,1368,0,special
+morningstar,Утренняя звезда,3,weapon1,19.7,29.7,936,936,0,special
+crown-sword,Меч знаменосца,4,weapon1,12.51,37.28,2925,2925,0,keep
+crown-shield,Геральдический щит,4,shield,24.26,29.82,4485,4485,0,keep
+crown-head,Шлем с плюмажем,4,head,25.36,23.08,2145,2145,0,keep
+crown-chest,Бригантина,4,chest,38.29,37.28,3120,3120,0,keep
+crown-amulet,Печать гильдии,4,amulet,14.35,23.43,3705,3705,0,outside_shop
+rune-hammer,Рунный молот,4,weapon2,35.3,70.29,4875,4875,0,outside_shop
+rune-head,Рунный шлем,4,head,22.3,23.08,1755,1755,0,keep
+rune-chest,Рунная кираса,4,chest,31.3,37.28,2730,2730,0,keep
+rune-arms,Рунные наручи,4,arms,18.28,14.91,2535,2535,0,keep
+rune-legs,Кованые сапоги,4,legs,27.29,21.3,2730,2730,0,keep
+grove-bow,Длинный лук,4,weapon2,19.82,70.29,5070,5070,0,outside_shop
+grove-head,Венец листьев,4,head,18.46,23.08,3315,3315,0,keep
+grove-chest,Плащ из листьев,4,chest,37.75,37.28,4095,4095,0,keep
+grove-legs,Мягкие сапоги,4,legs,12.47,21.3,2340,2223,-117,lower
+grove-amulet,Семя древа,4,amulet,25.55,22.37,4290,4290,0,keep
+scale-blade,Ядовитый клинок,4,weapon1,17.75,37.28,2925,2925,0,keep
+scale-shield,Щит из панциря,4,shield,27.28,28.4,3900,3900,0,keep
+scale-chest,Чешуйчатый доспех,4,chest,40.3,37.28,2535,2535,0,keep
+scale-arms,Костяные наручи,4,arms,11.18,14.2,1950,1950,0,keep
+scale-amulet,Клык змея,4,amulet,26.56,23.43,4680,4680,0,outside_shop
+guard-head,Шлем стража,4,head,30.29,23.08,2535,2535,0,keep
+guard-chest,Кираса стража,4,chest,49.65,35.5,3900,3900,0,keep
+guard-arms,Наручи стража,4,arms,15.28,14.2,2535,2535,0,keep
+guard-legs,Поножи стража,4,legs,32.36,22.37,2925,2925,0,keep
+guard-shield,Щит стража,4,shield,39.24,29.82,6045,6045,0,keep
+berserk-axe,Топор берсерка,4,weapon2,27.06,67.1,5070,5070,0,keep
+berserk-head,Шлем берсерка,4,head,16.31,23.08,2340,2340,0,keep
+berserk-chest,Кираса берсерка,4,chest,34.55,37.28,2925,2925,0,keep
+berserk-arms,Наручи берсерка,4,arms,6.26,14.91,1950,1853,-97,lower
+berserk-legs,Поножи берсерка,4,legs,21.37,22.37,2730,2730,0,keep
+berserk-amulet,Амулет ярости,4,amulet,50.99,23.43,9360,9360,0,outside_shop
+mage-staff,Посох чародея,4,weapon2,28.11,67.1,5460,5460,0,keep
+mage-head,Колпак чародея,4,head,17.26,23.08,2145,2145,0,keep
+mage-chest,Мантия чародея,4,chest,51.2,37.28,4290,4290,0,keep
+mage-arms,Наручи чародея,4,arms,13.39,15.62,2730,2730,0,outside_shop
+mage-legs,Поножи чародея,4,legs,16.61,22.37,2925,2925,0,keep
+mage-amulet,Кристалл чародея,4,amulet,50.44,23.43,4875,4875,0,outside_shop
+wand-dagger,Кинжал странника,4,weapon1,13.57,35.5,3120,3120,0,keep
+wand-blade,Клинок странника,4,weapon1,25.68,37.28,3510,3510,0,keep
+wand-head,Капюшон странника,4,head,15.11,23.08,2145,2145,0,keep
+wand-chest,Плащ странника,4,chest,38.29,35.5,2925,2925,0,keep
+wand-legs,Сапоги странника,4,legs,35.67,21.3,3705,3705,0,keep
+wand-amulet,Талисман странника,4,amulet,41.9,22.37,3315,3480,165,raise
+sea-cutlass,Абордажная сабля,4,weapon1,18.77,37.28,3900,3900,0,outside_shop
+sea-harpoon,Гарпун,4,weapon2,48.04,70.29,6435,6435,0,outside_shop
+sea-buckler,Якорный щит,4,shield,24.26,29.82,4875,4875,0,outside_shop
+sea-head,Шляпа капитана,4,head,29.41,24.23,2535,2535,0,outside_shop
+sea-chest,Бушлат морехода,4,chest,46.28,37.28,3705,3705,0,outside_shop
+sea-arms,Перчатки такелажника,4,arms,17.49,14.91,2340,2340,0,outside_shop
+sea-legs,Сапоги морехода,4,legs,32.47,22.37,3120,3120,0,outside_shop
+sea-amulet,Компас штурмана,4,amulet,13.03,23.43,5655,5655,0,outside_shop
+crown-shoulders,Наплечники знаменосца,4,shoulders,23.29,16.77,2145,2145,0,keep
+crown-gloves,Латные перчатки рыцаря,4,gloves,9.25,13.05,1950,1950,0,keep
+rune-shoulders,Рунные наплечники,4,shoulders,23.29,16.77,2145,2145,0,keep
+rune-gloves,Кузнечные рукавицы,4,gloves,14.5,12.43,1365,1365,0,keep
+grove-shoulders,Наплечники из коры,4,shoulders,18.46,16.77,2535,2535,0,keep
+grove-gloves,Перчатки лучника,4,gloves,7.31,13.05,1950,1950,0,keep
+scale-shoulders,Наплечники из панциря,4,shoulders,27.29,16.77,2145,2145,0,keep
+scale-gloves,Когтистые перчатки,4,gloves,12.55,13.05,1950,1950,0,keep
+sword-novice,Меч новичка,4,weapon1,5.2,35.5,1170,1170,0,keep
+club,Дубина,4,weapon1,17.4,35.5,1755,1755,0,keep
+sword-two,Двуручный меч,4,weapon2,23.79,67.1,4290,4290,0,keep
+hammer,Тяжёлый молот,4,weapon2,49.4,70.29,6045,6045,0,outside_shop
+shield-wood,Деревянный щит,4,shield,18.28,28.4,3510,3510,0,keep
+leather-head,Кожаный шлем,4,head,16.3,23.08,975,975,0,keep
+leather-chest,Кожаная куртка,4,chest,27.3,35.5,1365,1365,0,keep
+leather-arms,Кожаные наручи,4,arms,12.29,14.2,975,975,0,keep
+leather-legs,Кожаные поножи,4,legs,21.36,21.3,1170,1170,0,keep
+leather-shoulders,Кожаные наплечники,4,shoulders,18.3,15.98,780,780,0,keep
+leather-gloves,Кожаные перчатки,4,gloves,2.99,12.43,780,780,0,keep
+amulet-copper,Медный амулет,4,amulet,15.99,21.3,975,975,0,keep
+amulet-power,Амулет силы,4,amulet,17.75,22.37,2535,2535,0,keep
+amulet-spark,Амулет искры,4,amulet,11.46,22.37,2145,2145,0,keep
+bag-satchel,Дорожная сумка,4,bag,12.06,9.59,975,975,0,special
+bag-herbal,Сумка травника,4,bag,28.19,10.07,2145,2145,0,special
+bag-courier,Сумка гонца,4,bag,5.5,10.07,3120,3120,0,special
+bag-bandolier,Патронташ охотника,4,bag,10.55,10.55,4095,4095,0,outside_shop
+leash-rope,Верёвочный поводок,4,leash,8.06,16.51,780,780,0,special
+leash-chain,Цепной поводок,4,leash,8.19,17.34,1560,1560,0,special
+leash-silver,Серебряный поводок,4,leash,27.46,18.16,2925,2925,0,outside_shop
+compass-brass,Латунный компас,4,compass,2.22,8.14,1365,1365,0,special
+compass-sea,Морской компас,4,compass,4.55,8.55,3315,3315,0,special
+compass-star,Звёздный компас,4,compass,13.14,8.96,6240,6240,0,outside_shop
+belt-hunter,Пояс охотника,4,belt,7.42,13.05,2340,2223,-117,lower
+crown-belt,Перевязь знаменосца,4,belt,16.1,13.05,2145,2145,0,keep
+rune-belt,Кузнечный пояс,4,belt,22.3,12.43,1560,1560,0,keep
+grove-belt,Пояс из лиан,4,belt,9.46,12.43,2925,2925,0,keep
+scale-belt,Пояс из чешуи,4,belt,13,12.43,975,975,0,keep
+guard-belt,Пояс стража,4,belt,25.29,12.43,1950,1950,0,keep
+berserk-belt,Пояс берсерка,4,belt,15.26,13.05,2145,2145,0,keep
+mage-belt,Пояс чародея,4,belt,25.55,13.05,2340,2340,0,keep
+wand-belt,Пояс странника,4,belt,26.41,12.43,2145,2145,0,keep
+sea-belt,Канатный пояс,4,belt,25.04,13.05,2730,2730,0,outside_shop
+swift-head,Шлем стрижа,4,head,30.47,23.08,2925,2925,0,keep
+swift-chest,Куртка стрижа,4,chest,43.47,37.28,4095,4095,0,keep
+swift-arms,Наручи стрижа,4,arms,30.47,14.2,3315,3315,0,keep
+swift-legs,Поножи стрижа,4,legs,39.52,22.37,4485,4485,0,keep
+swift-feather,Перо стрижа,4,amulet,40.58,22.37,4875,4875,0,keep
+archer-bow,Короткий лук,4,weapon1,13.57,37.28,3510,3335,-175,lower
+archer-hood,Капюшон стрелка,4,head,10.05,23.08,4290,4076,-214,lower
+archer-jacket,Куртка стрелка,4,chest,36.52,37.28,3705,3705,0,keep
+archer-gloves,Перчатки стрелка,4,gloves,11.98,13.05,3510,3510,0,keep
+archer-quiver,Колчан,4,bag,9.86,10.07,4485,4485,0,special
+ancient-shield,Щит-панцирь,4,shield,42.3,29.82,4680,4680,0,keep
+ancient-head,Шлем-раковина,4,head,29.3,23.08,2340,2340,0,keep
+ancient-chest,Панцирь,4,chest,46.3,37.28,3705,3705,0,keep
+ancient-shoulders,Наплечники из рога,4,shoulders,31.3,15.98,2145,2145,0,keep
+ancient-legs,Поножи из панциря,4,legs,33.3,21.3,2535,2535,0,keep
+tracker-knife,Охотничий нож,4,weapon1,12.73,35.5,3120,2964,-156,lower
+tracker-hat,Шапка следопыта,4,head,16.5,23.08,2535,2535,0,keep
+tracker-cloak,Плащ следопыта,4,chest,30.33,37.28,5265,5265,0,keep
+tracker-leash,Поводок следопыта,4,leash,29.2,17.34,2145,2145,0,special
+tracker-compass,Компас следопыта,4,compass,15.44,8.96,4290,4290,0,outside_shop
+moon-head,Лунный шлем,4,head,30.58,23.08,3315,3315,0,outside_shop
+moon-chest,Лунная кираса,4,chest,44.63,37.28,4485,4485,0,outside_shop
+moon-arms,Лунные наручи,4,arms,30.58,14.2,3120,3120,0,outside_shop
+moon-legs,Лунные поножи,4,legs,39.63,22.37,4485,4485,0,outside_shop
+moon-amulet,Слеза селенита,4,amulet,36.5,23.43,4875,4875,0,outside_shop
+granite-shield,Гранитный щит,4,shield,39.57,31.24,6825,6825,0,outside_shop
+granite-head,Гранитный шлем,4,head,21.29,23.08,2925,2925,0,outside_shop
+granite-chest,Гранитная кираса,4,chest,23.29,37.28,4485,4485,0,outside_shop
+granite-shoulders,Гранитные наплечники,4,shoulders,23.29,15.98,2730,2730,0,outside_shop
+granite-legs,Гранитные поножи,4,legs,25.29,22.37,3900,3900,0,outside_shop
+hammer-weapon,Боевой молот,4,weapon2,35.51,70.29,7800,7800,0,outside_shop
+hammer-head,Шлем Молота,4,head,8.43,24.23,3120,3120,0,outside_shop
+hammer-chest,Кираса Молота,4,chest,51.8,37.28,4290,4290,0,outside_shop
+hammer-arms,Наручи Молота,4,arms,11.36,14.91,2925,2925,0,outside_shop
+hammer-legs,Сапоги Молота,4,legs,14.65,22.37,3900,3900,0,outside_shop
+bastion-shield,Башенный щит: левая створка,4,shield,42.99,31.24,6435,6435,0,outside_shop
+bastion-head,Шлем бастиона,4,head,16.32,24.23,2925,2925,0,outside_shop
+bastion-chest,Кираса бастиона,4,chest,29.66,37.28,4290,4290,0,outside_shop
+bastion-arms,Наручи бастиона,4,arms,32.97,14.91,4095,4095,0,outside_shop
+bastion-legs,Поножи бастиона,4,legs,22.31,22.37,3705,3705,0,outside_shop
+legend-blade,Клинок легенды,4,weapon1,18.83,39.05,4680,4680,0,outside_shop
+legend-crown,Венец легенды,4,head,34.5,25.38,3705,3705,0,outside_shop
+legend-robe,Мантия легенды,4,chest,68.28,39.05,5070,5070,0,outside_shop
+legend-gloves,Перчатки легенды,4,gloves,8.37,13.67,2925,2925,0,outside_shop
+legend-amulet,Амулет легенды,4,amulet,40.05,23.43,4680,4680,0,outside_shop
+swift-dagger,Кинжал стрижа,4,weapon1,31.57,37.28,4485,4485,0,keep
+swift-gloves,Перчатки стрижа,4,gloves,32.47,12.43,2730,2866,136,raise
+archer-shoulders,Наплечники стрелка,4,shoulders,3.28,15.98,2145,2038,-107,lower
+archer-legs,Поножи стрелка,4,legs,20.11,21.3,1950,1950,0,keep
+ancient-mace,Булава из рога,4,weapon1,37.7,37.28,2925,2925,0,keep
+ancient-arms,Наручи-панцирь,4,arms,29.3,14.2,2145,2252,107,raise
+tracker-legs,Поножи следопыта,4,legs,22.33,21.3,2340,2340,0,keep
+tracker-gloves,Перчатки следопыта,4,gloves,8.59,13.05,2925,2779,-146,lower
+hammer-gloves,Рукавицы Молота,4,gloves,12.56,13.05,2925,2925,0,outside_shop
+hammer-shoulders,Наплечники Молота,4,shoulders,32.28,16.77,3315,3315,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,4,weapon1,50,39.05,5655,5655,0,outside_shop
+bastion-shoulders,Наплечники бастиона,4,shoulders,44.66,16.77,4680,4680,0,outside_shop
+legend-legs,Поножи легенды,4,legs,52.47,23.43,4485,4485,0,outside_shop
+legend-shoulders,Наплечники легенды,4,shoulders,34.7,17.57,3900,3900,0,outside_shop
+moon-sickle,Лунный серп,4,weapon1,32.73,39.05,5265,5265,0,outside_shop
+moon-gloves,Лунные перчатки,4,gloves,34.8,13.05,4290,4290,0,outside_shop
+granite-mace,Гранитная булава,4,weapon1,25.68,39.05,3705,3705,0,outside_shop
+granite-gloves,Гранитные рукавицы,4,gloves,21.29,13.05,3510,3510,0,outside_shop
+crossbow-hunt,Охотничий арбалет,4,ranged,6.26,9.52,975,975,0,special
+crossbow-siege,Осадный арбалет,4,ranged,13.39,9.99,1755,1755,0,special
+crossbow-repeater,Скорострельный арбалет,4,ranged,14.67,10.47,4290,4290,0,outside_shop
+petard-clay,Глиняная петарда,4,ranged,6.28,9.52,1170,1170,0,special
+petard-iron,Железная петарда,4,ranged,6.28,9.99,2145,2145,0,special
+petard-fire,Огненная петарда,4,ranged,19.9,10.47,4095,4095,0,outside_shop
+amulet-fox,Амулет лиса,4,amulet,11.22,23.43,5655,5655,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,4,weapon2,17.71,67.1,3705,3705,0,special
+morningstar,Утренняя звезда,4,weapon1,24.9,37.28,2535,2535,0,special
+crown-sword,Меч знаменосца,5,weapon1,18.29,50.15,7350,7350,0,keep
+crown-shield,Геральдический щит,5,shield,28.34,40.12,11270,11270,0,keep
+crown-head,Шлем с плюмажем,5,head,31.99,31.05,5390,5390,0,keep
+crown-chest,Бригантина,5,chest,50.92,50.15,7840,7840,0,keep
+crown-amulet,Печать гильдии,5,amulet,18.19,31.53,9310,9310,0,outside_shop
+rune-hammer,Рунный молот,5,weapon2,45.7,94.58,12250,12250,0,outside_shop
+rune-head,Рунный шлем,5,head,26.3,31.05,4410,4410,0,keep
+rune-chest,Рунная кираса,5,chest,37.3,50.15,6860,6860,0,keep
+rune-arms,Рунные наручи,5,arms,24.53,20.06,6370,6370,0,keep
+rune-legs,Кованые сапоги,5,legs,36.92,28.66,6860,6860,0,keep
+grove-bow,Длинный лук,5,weapon2,32.72,94.58,12740,12740,0,outside_shop
+grove-head,Венец листьев,5,head,23.04,31.05,8330,8330,0,keep
+grove-chest,Плащ из листьев,5,chest,49.39,50.15,10290,10290,0,keep
+grove-legs,Мягкие сапоги,5,legs,14.68,28.66,5880,5586,-294,lower
+grove-amulet,Семя древа,5,amulet,46.1,30.09,10780,10780,0,keep
+scale-blade,Ядовитый клинок,5,weapon1,34.3,50.15,7350,7350,0,keep
+scale-shield,Щит из панциря,5,shield,35.53,38.21,9800,9800,0,keep
+scale-chest,Чешуйчатый доспех,5,chest,48.3,50.15,6370,6370,0,keep
+scale-arms,Костяные наручи,5,arms,12.82,19.11,4900,4900,0,keep
+scale-amulet,Клык змея,5,amulet,37.59,31.53,11760,11760,0,outside_shop
+guard-head,Шлем стража,5,head,38.92,31.05,6370,6370,0,keep
+guard-chest,Кираса стража,5,chest,70,47.77,9800,9800,0,keep
+guard-arms,Наручи стража,5,arms,22.12,19.11,6370,6370,0,keep
+guard-legs,Поножи стража,5,legs,39.99,30.09,7350,7350,0,keep
+guard-shield,Щит стража,5,shield,50.76,40.12,15190,15190,0,keep
+berserk-axe,Топор берсерка,5,weapon2,39.09,90.28,12740,12740,0,keep
+berserk-head,Шлем берсерка,5,head,18.89,31.05,5880,5880,0,keep
+berserk-chest,Кираса берсерка,5,chest,57.1,50.15,7350,7350,0,keep
+berserk-arms,Наручи берсерка,5,arms,13.09,20.06,4900,4900,0,keep
+berserk-legs,Поножи берсерка,5,legs,26.23,30.09,6860,6860,0,keep
+berserk-amulet,Амулет ярости,5,amulet,68.63,31.53,23520,23520,0,outside_shop
+mage-staff,Посох чародея,5,weapon2,39.09,90.28,13720,13720,0,keep
+mage-head,Колпак чародея,5,head,21.89,31.05,5390,5390,0,keep
+mage-chest,Мантия чародея,5,chest,66.4,50.15,10780,10780,0,keep
+mage-arms,Наручи чародея,5,arms,23.22,21.02,6860,6860,0,outside_shop
+mage-legs,Поножи чародея,5,legs,22.39,30.09,7350,7350,0,keep
+mage-amulet,Кристалл чародея,5,amulet,75.01,31.53,12250,12250,0,outside_shop
+wand-dagger,Кинжал странника,5,weapon1,19.63,47.77,7840,7840,0,keep
+wand-blade,Клинок странника,5,weapon1,32.52,50.15,8820,8820,0,keep
+wand-head,Капюшон странника,5,head,24.89,31.05,5390,5390,0,keep
+wand-chest,Плащ странника,5,chest,50.92,47.77,7350,7350,0,keep
+wand-legs,Сапоги странника,5,legs,40.53,28.66,9310,9310,0,keep
+wand-amulet,Талисман странника,5,amulet,51.9,30.09,8330,8746,416,raise
+sea-cutlass,Абордажная сабля,5,weapon1,24.83,50.15,9800,9800,0,outside_shop
+sea-harpoon,Гарпун,5,weapon2,69.66,94.58,16170,16170,0,outside_shop
+sea-buckler,Якорный щит,5,shield,32.15,40.12,12250,12250,0,outside_shop
+sea-head,Шляпа капитана,5,head,33.99,32.6,6370,6370,0,outside_shop
+sea-chest,Бушлат морехода,5,chest,55.92,50.15,9310,9310,0,outside_shop
+sea-arms,Перчатки такелажника,5,arms,22.12,20.06,5880,5880,0,outside_shop
+sea-legs,Сапоги морехода,5,legs,38.33,30.09,7840,7840,0,outside_shop
+sea-amulet,Компас штурмана,5,amulet,18,31.53,14210,14210,0,outside_shop
+crown-shoulders,Наплечники знаменосца,5,shoulders,30.92,22.57,5390,5390,0,keep
+crown-gloves,Латные перчатки рыцаря,5,gloves,14.16,17.55,4900,4900,0,keep
+rune-shoulders,Рунные наплечники,5,shoulders,27.11,22.57,5390,5390,0,keep
+rune-gloves,Кузнечные рукавицы,5,gloves,14.5,16.72,3430,3430,0,keep
+grove-shoulders,Наплечники из коры,5,shoulders,32.39,22.57,6370,6370,0,keep
+grove-gloves,Перчатки лучника,5,gloves,7.89,17.55,4900,4655,-245,lower
+scale-shoulders,Наплечники из панциря,5,shoulders,36.92,22.57,5390,5390,0,keep
+scale-gloves,Когтистые перчатки,5,gloves,29.1,17.55,4900,5145,245,raise
+sword-novice,Меч новичка,5,weapon1,10.4,47.77,2940,2940,0,keep
+club,Дубина,5,weapon1,18.4,47.77,4410,4410,0,keep
+sword-two,Двуручный меч,5,weapon2,38.82,90.28,10780,10780,0,keep
+hammer,Тяжёлый молот,5,weapon2,63.8,94.58,15190,15190,0,outside_shop
+shield-wood,Деревянный щит,5,shield,24.53,38.21,8820,8820,0,keep
+leather-head,Кожаный шлем,5,head,17.3,31.05,2450,2450,0,keep
+leather-chest,Кожаная куртка,5,chest,31.3,47.77,3430,3430,0,keep
+leather-arms,Кожаные наручи,5,arms,13.11,19.11,2450,2450,0,keep
+leather-legs,Кожаные поножи,5,legs,24.64,28.66,2940,2940,0,keep
+leather-shoulders,Кожаные наплечники,5,shoulders,20.3,21.49,1960,1960,0,keep
+leather-gloves,Кожаные перчатки,5,gloves,9.01,16.72,1960,1960,0,keep
+amulet-copper,Медный амулет,5,amulet,20.81,28.66,2450,2450,0,keep
+amulet-power,Амулет силы,5,amulet,34.3,30.09,6370,6370,0,keep
+amulet-spark,Амулет искры,5,amulet,13.09,30.09,5390,5121,-269,lower
+bag-satchel,Дорожная сумка,5,bag,15.34,15.64,2450,2450,0,special
+bag-herbal,Сумка травника,5,bag,34.01,16.42,5390,5390,0,special
+bag-courier,Сумка гонца,5,bag,7,16.42,7840,7840,0,special
+bag-bandolier,Патронташ охотника,5,bag,17.2,17.2,10290,10290,0,outside_shop
+leash-rope,Верёвочный поводок,5,leash,9.34,25.82,1960,1960,0,special
+leash-chain,Цепной поводок,5,leash,12.82,27.11,3920,3920,0,special
+leash-silver,Серебряный поводок,5,leash,43.39,28.4,7350,7350,0,outside_shop
+compass-brass,Латунный компас,5,compass,4.17,13.04,3430,3430,0,special
+compass-sea,Морской компас,5,compass,8.62,13.69,8330,8330,0,special
+compass-star,Звёздный компас,5,compass,21.99,14.35,15680,15680,0,outside_shop
+belt-hunter,Пояс охотника,5,belt,10.86,17.55,5880,5586,-294,lower
+crown-belt,Перевязь знаменосца,5,belt,20.5,17.55,5390,5390,0,keep
+rune-belt,Кузнечный пояс,5,belt,26.3,16.72,3920,3920,0,keep
+grove-belt,Пояс из лиан,5,belt,12.04,16.72,7350,7350,0,keep
+scale-belt,Пояс из чешуи,5,belt,22.2,16.72,2450,2572,122,raise
+guard-belt,Пояс стража,5,belt,30.11,16.72,4900,4900,0,keep
+berserk-belt,Пояс берсерка,5,belt,24.09,17.55,5390,5390,0,keep
+mage-belt,Пояс чародея,5,belt,40.9,17.55,5880,5880,0,keep
+wand-belt,Пояс странника,5,belt,31.99,16.72,5390,5390,0,keep
+sea-belt,Канатный пояс,5,belt,32.3,17.55,6860,6860,0,outside_shop
+swift-head,Шлем стрижа,5,head,35.33,31.05,7350,7350,0,keep
+swift-chest,Куртка стрижа,5,chest,52.33,50.15,10290,10290,0,keep
+swift-arms,Наручи стрижа,5,arms,35.33,19.11,8330,8330,0,keep
+swift-legs,Поножи стрижа,5,legs,50.02,30.09,11270,11270,0,keep
+swift-feather,Перо стрижа,5,amulet,51.36,30.09,12250,12250,0,keep
+archer-bow,Короткий лук,5,weapon1,19.63,50.15,8820,8379,-441,lower
+archer-hood,Капюшон стрелка,5,head,14.14,31.05,10780,10241,-539,lower
+archer-jacket,Куртка стрелка,5,chest,56.74,50.15,9310,9310,0,keep
+archer-gloves,Перчатки стрелка,5,gloves,13.82,17.55,8820,8820,0,keep
+archer-quiver,Колчан,5,bag,19.12,16.42,11270,11270,0,special
+ancient-shield,Щит-панцирь,5,shield,60.6,40.12,11760,12348,588,raise
+ancient-head,Шлем-раковина,5,head,34.3,31.05,5880,5880,0,keep
+ancient-chest,Панцирь,5,chest,57.3,50.15,9310,9310,0,keep
+ancient-shoulders,Наплечники из рога,5,shoulders,37.3,21.49,5390,5390,0,keep
+ancient-legs,Поножи из панциря,5,legs,40.3,28.66,6370,6370,0,keep
+tracker-knife,Охотничий нож,5,weapon1,18.57,47.77,7840,7840,0,keep
+tracker-hat,Шапка следопыта,5,head,21.45,31.05,6370,6370,0,keep
+tracker-cloak,Плащ следопыта,5,chest,41,50.15,13230,13230,0,keep
+tracker-leash,Поводок следопыта,5,leash,41.4,27.11,5390,5390,0,special
+tracker-compass,Компас следопыта,5,compass,19.66,14.35,10780,10780,0,outside_shop
+moon-head,Лунный шлем,5,head,36.96,31.05,8330,8330,0,outside_shop
+moon-chest,Лунная кираса,5,chest,55.3,50.15,11270,11270,0,outside_shop
+moon-arms,Лунные наручи,5,arms,35.47,19.11,7840,7840,0,outside_shop
+moon-legs,Лунные поножи,5,legs,51.64,30.09,11270,11270,0,outside_shop
+moon-amulet,Слеза селенита,5,amulet,47.34,31.53,12250,12250,0,outside_shop
+granite-shield,Гранитный щит,5,shield,48.64,42.03,17150,17150,0,outside_shop
+granite-head,Гранитный шлем,5,head,24.11,31.05,7350,7350,0,outside_shop
+granite-chest,Гранитная кираса,5,chest,40.22,50.15,11270,11270,0,outside_shop
+granite-shoulders,Гранитные наплечники,5,shoulders,27.11,21.49,6860,6860,0,outside_shop
+granite-legs,Гранитные поножи,5,legs,39.41,30.09,9800,9800,0,outside_shop
+hammer-weapon,Боевой молот,5,weapon2,48.46,94.58,19600,19600,0,outside_shop
+hammer-head,Шлем Молота,5,head,14.52,32.6,7840,7840,0,outside_shop
+hammer-chest,Кираса Молота,5,chest,65,50.15,10780,10780,0,outside_shop
+hammer-arms,Наручи Молота,5,arms,19.14,20.06,7350,7350,0,outside_shop
+hammer-legs,Сапоги Молота,5,legs,17.18,30.09,9800,9800,0,outside_shop
+bastion-shield,Башенный щит: левая створка,5,shield,67.87,42.03,16170,16170,0,outside_shop
+bastion-head,Шлем бастиона,5,head,33.94,32.6,7350,7350,0,outside_shop
+bastion-chest,Кираса бастиона,5,chest,37.74,50.15,10780,10780,0,outside_shop
+bastion-arms,Наручи бастиона,5,arms,43.24,20.06,10290,10290,0,outside_shop
+bastion-legs,Поножи бастиона,5,legs,37.74,30.09,9310,9310,0,outside_shop
+legend-blade,Клинок легенды,5,weapon1,30.12,52.54,11760,11760,0,outside_shop
+legend-crown,Венец легенды,5,head,48.65,34.15,9310,9310,0,outside_shop
+legend-robe,Мантия легенды,5,chest,83.92,52.54,12740,12740,0,outside_shop
+legend-gloves,Перчатки легенды,5,gloves,15.78,18.39,7350,7350,0,outside_shop
+legend-amulet,Амулет легенды,5,amulet,53.85,31.53,11760,11760,0,outside_shop
+swift-dagger,Кинжал стрижа,5,weapon1,42.98,50.15,11270,11270,0,keep
+swift-gloves,Перчатки стрижа,5,gloves,38.33,16.72,6860,7203,343,raise
+archer-shoulders,Наплечники стрелка,5,shoulders,5.66,21.49,5390,5121,-269,lower
+archer-legs,Поножи стрелка,5,legs,24.69,28.66,4900,4900,0,keep
+ancient-mace,Булава из рога,5,weapon1,46.9,50.15,7350,7350,0,keep
+ancient-arms,Наручи-панцирь,5,arms,34.3,19.11,5390,5659,269,raise
+tracker-legs,Поножи следопыта,5,legs,27.97,28.66,5880,5880,0,keep
+tracker-gloves,Перчатки следопыта,5,gloves,10.86,17.55,7350,6983,-367,lower
+hammer-gloves,Рукавицы Молота,5,gloves,13.14,17.55,7350,7350,0,outside_shop
+hammer-shoulders,Наплечники Молота,5,shoulders,47.14,22.57,8330,8330,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,5,weapon1,67.9,52.54,14210,14210,0,outside_shop
+bastion-shoulders,Наплечники бастиона,5,shoulders,59.74,22.57,11760,11760,0,outside_shop
+legend-legs,Поножи легенды,5,legs,63.33,31.53,11270,11270,0,outside_shop
+legend-shoulders,Наплечники легенды,5,shoulders,43.65,23.64,9800,9800,0,outside_shop
+moon-sickle,Лунный серп,5,weapon1,44.6,52.54,13230,13230,0,outside_shop
+moon-gloves,Лунные перчатки,5,gloves,41.3,17.55,10780,10780,0,outside_shop
+granite-mace,Гранитная булава,5,weapon1,32.52,52.54,9310,9310,0,outside_shop
+granite-gloves,Гранитные рукавицы,5,gloves,27.92,17.55,8820,8820,0,outside_shop
+crossbow-hunt,Охотничий арбалет,5,ranged,6.54,13.02,2450,2450,0,special
+crossbow-siege,Осадный арбалет,5,ranged,14.21,13.68,4410,4410,0,special
+crossbow-repeater,Скорострельный арбалет,5,ranged,21.03,14.33,10780,10780,0,outside_shop
+petard-clay,Глиняная петарда,5,ranged,6.57,13.02,2940,2940,0,special
+petard-iron,Железная петарда,5,ranged,13.14,13.68,5390,5390,0,special
+petard-fire,Огненная петарда,5,ranged,37.05,14.33,10290,10290,0,outside_shop
+amulet-fox,Амулет лиса,5,amulet,15.76,31.53,14210,14210,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,5,weapon2,23.49,90.28,9310,9310,0,special
+morningstar,Утренняя звезда,5,weapon1,30.1,50.15,6370,6370,0,special
+crown-sword,Меч знаменосца,6,weapon1,25.84,64.32,18000,18000,0,keep
+crown-shield,Геральдический щит,6,shield,37.86,51.46,27600,27600,0,keep
+crown-head,Шлем с плюмажем,6,head,37.66,39.82,13200,13200,0,keep
+crown-chest,Бригантина,6,chest,60.82,64.32,19200,19200,0,keep
+crown-amulet,Печать гильдии,6,amulet,26.2,40.43,22800,22800,0,outside_shop
+rune-hammer,Рунный молот,6,weapon2,56.1,121.29,30000,30000,0,outside_shop
+rune-head,Рунный шлем,6,head,30.3,39.82,10800,10800,0,keep
+rune-chest,Рунная кираса,6,chest,44.3,64.32,16800,16800,0,keep
+rune-arms,Рунные наручи,6,arms,28.34,25.73,15600,15600,0,keep
+rune-legs,Кованые сапоги,6,legs,43.82,36.76,16800,16800,0,keep
+grove-bow,Длинный лук,6,weapon2,39.6,121.29,31200,31200,0,outside_shop
+grove-head,Венец листьев,6,head,30.73,39.82,20400,20400,0,keep
+grove-chest,Плащ из листьев,6,chest,73.43,64.32,25200,25200,0,keep
+grove-legs,Мягкие сапоги,6,legs,16.02,36.76,14400,13680,-720,lower
+grove-amulet,Семя древа,6,amulet,59.98,38.59,26400,26400,0,keep
+scale-blade,Ядовитый клинок,6,weapon1,49.38,64.32,18000,18000,0,keep
+scale-shield,Щит из панциря,6,shield,42.34,49.01,24000,24000,0,keep
+scale-chest,Чешуйчатый доспех,6,chest,58.3,64.32,15600,15600,0,keep
+scale-arms,Костяные наручи,6,arms,24.68,24.5,12000,12000,0,keep
+scale-amulet,Клык змея,6,amulet,64.81,40.43,28800,28800,0,outside_shop
+guard-head,Шлем стража,6,head,46.82,39.82,15600,15600,0,keep
+guard-chest,Кираса стража,6,chest,85.68,61.26,24000,24000,0,keep
+guard-arms,Наручи стража,6,arms,28.78,24.5,15600,15600,0,keep
+guard-legs,Поножи стража,6,legs,47.66,38.59,18000,18000,0,keep
+guard-shield,Щит стража,6,shield,66.14,51.46,37200,37200,0,keep
+berserk-axe,Топор берсерка,6,weapon2,55.36,115.78,31200,31200,0,keep
+berserk-head,Шлем берсерка,6,head,29.44,39.82,14400,14400,0,keep
+berserk-chest,Кираса берсерка,6,chest,68.78,64.32,18000,18000,0,keep
+berserk-arms,Наручи берсерка,6,arms,18.96,25.73,12000,12000,0,keep
+berserk-legs,Поножи берсерка,6,legs,32.92,38.59,16800,16800,0,keep
+berserk-amulet,Амулет ярости,6,amulet,106.19,40.43,57600,57600,0,outside_shop
+mage-staff,Посох чародея,6,weapon2,57.04,115.78,33600,33600,0,keep
+mage-head,Колпак чародея,6,head,31.76,39.82,13200,13200,0,keep
+mage-chest,Мантия чародея,6,chest,94.97,64.32,26400,26400,0,keep
+mage-arms,Наручи чародея,6,arms,35.52,26.95,16800,16800,0,outside_shop
+mage-legs,Поножи чародея,6,legs,29.94,38.59,18000,18000,0,keep
+mage-amulet,Кристалл чародея,6,amulet,95.56,40.43,30000,30000,0,outside_shop
+wand-dagger,Кинжал странника,6,weapon1,27.52,61.26,19200,19200,0,keep
+wand-blade,Клинок странника,6,weapon1,49.58,64.32,21600,21600,0,keep
+wand-head,Капюшон странника,6,head,31.24,39.82,13200,13200,0,keep
+wand-chest,Плащ странника,6,chest,60.82,61.26,18000,18000,0,keep
+wand-legs,Сапоги странника,6,legs,54.42,36.76,22800,22800,0,keep
+wand-amulet,Талисман странника,6,amulet,80.47,38.59,20400,21420,1020,raise
+sea-cutlass,Абордажная сабля,6,weapon1,32.72,64.32,24000,24000,0,outside_shop
+sea-harpoon,Гарпун,6,weapon2,98.76,121.29,39600,39600,0,outside_shop
+sea-buckler,Якорный щит,6,shield,42.62,51.46,30000,30000,0,outside_shop
+sea-head,Шляпа капитана,6,head,42.34,41.81,15600,15600,0,outside_shop
+sea-chest,Бушлат морехода,6,chest,72.58,64.32,22800,22800,0,outside_shop
+sea-arms,Перчатки такелажника,6,arms,24.02,25.73,14400,14400,0,outside_shop
+sea-legs,Сапоги морехода,6,legs,48.02,38.59,19200,19200,0,outside_shop
+sea-amulet,Компас штурмана,6,amulet,26.4,40.43,34800,34800,0,outside_shop
+crown-shoulders,Наплечники знаменосца,6,shoulders,36.82,28.95,13200,13200,0,keep
+crown-gloves,Латные перчатки рыцаря,6,gloves,21.6,22.51,12000,12000,0,keep
+rune-shoulders,Рунные наплечники,6,shoulders,32.06,28.95,13200,13200,0,keep
+rune-gloves,Кузнечные рукавицы,6,gloves,19.7,21.44,8400,8400,0,keep
+grove-shoulders,Наплечники из коры,6,shoulders,42.42,28.95,15600,15600,0,keep
+grove-gloves,Перчатки лучника,6,gloves,15.44,22.51,12000,12000,0,keep
+scale-shoulders,Наплечники из панциря,6,shoulders,43.82,28.95,13200,13200,0,keep
+scale-gloves,Когтистые перчатки,6,gloves,33.78,22.51,12000,12000,0,keep
+sword-novice,Меч новичка,6,weapon1,15.6,61.26,7200,7200,0,keep
+club,Дубина,6,weapon1,26.6,61.26,10800,10800,0,keep
+sword-two,Двуручный меч,6,weapon2,51.12,115.78,26400,26400,0,keep
+hammer,Тяжёлый молот,6,weapon2,88.6,121.29,37200,37200,0,outside_shop
+shield-wood,Деревянный щит,6,shield,28.34,49.01,21600,21600,0,keep
+leather-head,Кожаный шлем,6,head,20.3,39.82,6000,6000,0,keep
+leather-chest,Кожаная куртка,6,chest,37.3,61.26,8400,8400,0,keep
+leather-arms,Кожаные наручи,6,arms,14.06,24.5,6000,6000,0,keep
+leather-legs,Кожаные поножи,6,legs,28.98,36.76,7200,7200,0,keep
+leather-shoulders,Кожаные наплечники,6,shoulders,23.3,27.57,4800,4800,0,keep
+leather-gloves,Кожаные перчатки,6,gloves,9.96,21.44,4800,4800,0,keep
+amulet-copper,Медный амулет,6,amulet,25.76,36.76,6000,6000,0,keep
+amulet-power,Амулет силы,6,amulet,44.18,38.59,15600,15600,0,keep
+amulet-spark,Амулет искры,6,amulet,18.96,38.59,13200,12540,-660,lower
+bag-satchel,Дорожная сумка,6,bag,19.68,20.27,6000,6000,0,special
+bag-herbal,Сумка травника,6,bag,47.16,21.29,13200,13200,0,special
+bag-courier,Сумка гонца,6,bag,12.29,21.29,19200,19200,0,special
+bag-bandolier,Патронташ охотника,6,bag,22.3,22.3,25200,25200,0,outside_shop
+leash-rope,Верёвочный поводок,6,leash,12.68,33.01,4800,4800,0,special
+leash-chain,Цепной поводок,6,leash,19.92,34.66,9600,9600,0,special
+leash-silver,Серебряный поводок,6,leash,56.42,36.31,18000,18000,0,outside_shop
+compass-brass,Латунный компас,6,compass,5.21,18.14,8400,8400,0,special
+compass-sea,Морской компас,6,compass,10.78,19.04,20400,20400,0,special
+compass-star,Звёздный компас,6,compass,33.63,19.95,38400,38400,0,outside_shop
+belt-hunter,Пояс охотника,6,belt,12.27,22.51,14400,13680,-720,lower
+crown-belt,Перевязь знаменосца,6,belt,27.8,22.51,13200,13200,0,keep
+rune-belt,Кузнечный пояс,6,belt,30.3,21.44,9600,9600,0,keep
+grove-belt,Пояс из лиан,6,belt,16.73,21.44,18000,18000,0,keep
+scale-belt,Пояс из чешуи,6,belt,26.2,21.44,6000,6000,0,keep
+guard-belt,Пояс стража,6,belt,35.06,21.44,12000,12000,0,keep
+berserk-belt,Пояс берсерка,6,belt,27.76,22.51,13200,13200,0,keep
+mage-belt,Пояс чародея,6,belt,54.78,22.51,14400,14400,0,keep
+wand-belt,Пояс странника,6,belt,39.34,21.44,13200,13200,0,keep
+sea-belt,Канатный пояс,6,belt,45.64,22.51,16800,16800,0,outside_shop
+swift-head,Шлем стрижа,6,head,44.02,39.82,18000,18000,0,keep
+swift-chest,Куртка стрижа,6,chest,65.02,64.32,25200,25200,0,keep
+swift-arms,Наручи стрижа,6,arms,44.02,24.5,20400,20400,0,keep
+swift-legs,Поножи стрижа,6,legs,59.7,38.59,27600,27600,0,keep
+swift-feather,Перо стрижа,6,amulet,63.06,38.59,30000,30000,0,keep
+archer-bow,Короткий лук,6,weapon1,32.72,64.32,21600,21600,0,keep
+archer-hood,Капюшон стрелка,6,head,23.07,39.82,26400,25080,-1320,lower
+archer-jacket,Куртка стрелка,6,chest,72.1,64.32,22800,22800,0,keep
+archer-gloves,Перчатки стрелка,6,gloves,21.37,22.51,21600,21600,0,keep
+archer-quiver,Колчан,6,bag,27.81,21.29,27600,27600,0,special
+ancient-shield,Щит-панцирь,6,shield,71.6,51.46,28800,28800,0,keep
+ancient-head,Шлем-раковина,6,head,41.3,39.82,14400,14400,0,keep
+ancient-chest,Панцирь,6,chest,78.6,64.32,22800,22800,0,keep
+ancient-shoulders,Наплечники из рога,6,shoulders,44.3,27.57,13200,13200,0,keep
+ancient-legs,Поножи из панциря,6,legs,48.3,36.76,15600,15600,0,keep
+tracker-knife,Охотничий нож,6,weapon1,26.37,61.26,19200,19200,0,keep
+tracker-hat,Шапка следопыта,6,head,28.42,39.82,15600,15600,0,keep
+tracker-cloak,Плащ следопыта,6,chest,52.43,64.32,32400,32400,0,keep
+tracker-leash,Поводок следопыта,6,leash,49.4,34.66,13200,13200,0,special
+tracker-compass,Компас следопыта,6,compass,28.61,19.95,26400,26400,0,outside_shop
+moon-head,Лунный шлем,6,head,46.05,39.82,20400,20400,0,outside_shop
+moon-chest,Лунная кираса,6,chest,68.73,64.32,27600,27600,0,outside_shop
+moon-arms,Лунные наручи,6,arms,44.19,24.5,19200,19200,0,outside_shop
+moon-legs,Лунные поножи,6,legs,61.73,38.59,27600,27600,0,outside_shop
+moon-amulet,Слеза селенита,6,amulet,61.28,40.43,30000,30000,0,outside_shop
+granite-shield,Гранитный щит,6,shield,65.7,53.91,42000,42000,0,outside_shop
+granite-head,Гранитный шлем,6,head,37.36,39.82,18000,18000,0,outside_shop
+granite-chest,Гранитная кираса,6,chest,46.12,64.32,27600,27600,0,outside_shop
+granite-shoulders,Гранитные наплечники,6,shoulders,32.06,27.57,16800,16800,0,outside_shop
+granite-legs,Гранитные поножи,6,legs,44.36,38.59,24000,24000,0,outside_shop
+hammer-weapon,Боевой молот,6,weapon2,65.78,121.29,48000,48000,0,outside_shop
+hammer-head,Шлем Молота,6,head,22.46,41.81,19200,19200,0,outside_shop
+hammer-chest,Кираса Молота,6,chest,85.4,64.32,26400,26400,0,outside_shop
+hammer-arms,Наручи Молота,6,arms,27.75,25.73,18000,18000,0,outside_shop
+hammer-legs,Сапоги Молота,6,legs,25.75,38.59,24000,24000,0,outside_shop
+bastion-shield,Башенный щит: левая створка,6,shield,89.6,53.91,39600,39600,0,outside_shop
+bastion-head,Шлем бастиона,6,head,42.42,41.81,18000,18000,0,outside_shop
+bastion-chest,Кираса бастиона,6,chest,63.63,64.32,26400,26400,0,outside_shop
+bastion-arms,Наручи бастиона,6,arms,63.41,25.73,25200,25200,0,outside_shop
+bastion-legs,Поножи бастиона,6,legs,51.94,38.59,22800,22800,0,outside_shop
+legend-blade,Клинок легенды,6,weapon1,38.06,67.39,28800,28800,0,outside_shop
+legend-crown,Венец легенды,6,head,61.62,43.8,22800,22800,0,outside_shop
+legend-robe,Мантия легенды,6,chest,107.58,67.39,31200,31200,0,outside_shop
+legend-gloves,Перчатки легенды,6,gloves,17.12,23.59,18000,18000,0,outside_shop
+legend-amulet,Амулет легенды,6,amulet,78.61,40.43,28800,28800,0,outside_shop
+swift-dagger,Кинжал стрижа,6,weapon1,55.52,64.32,27600,27600,0,keep
+swift-gloves,Перчатки стрижа,6,gloves,48.02,21.44,16800,17640,840,raise
+archer-shoulders,Наплечники стрелка,6,shoulders,8.75,27.57,13200,12540,-660,lower
+archer-legs,Поножи стрелка,6,legs,33.04,36.76,12000,12000,0,keep
+ancient-mace,Булава из рога,6,weapon1,58.1,64.32,18000,18000,0,keep
+ancient-arms,Наручи-панцирь,6,arms,41.3,24.5,13200,13200,0,keep
+tracker-legs,Поножи следопыта,6,legs,37.56,36.76,14400,14400,0,keep
+tracker-gloves,Перчатки следопыта,6,gloves,14.13,22.51,18000,17100,-900,lower
+hammer-gloves,Рукавицы Молота,6,gloves,20.75,22.51,18000,18000,0,outside_shop
+hammer-shoulders,Наплечники Молота,6,shoulders,61.03,28.95,20400,20400,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,6,weapon1,101.08,67.39,34800,34800,0,outside_shop
+bastion-shoulders,Наплечники бастиона,6,shoulders,86.87,28.95,28800,28800,0,outside_shop
+legend-legs,Поножи легенды,6,legs,79.02,40.43,27600,27600,0,outside_shop
+legend-shoulders,Наплечники легенды,6,shoulders,59.82,30.32,24000,24000,0,outside_shop
+moon-sickle,Лунный серп,6,weapon1,64.43,67.39,32400,32400,0,outside_shop
+moon-gloves,Лунные перчатки,6,gloves,53.58,22.51,26400,26400,0,outside_shop
+granite-mace,Гранитная булава,6,weapon1,44.38,67.39,22800,22800,0,outside_shop
+granite-gloves,Гранитные рукавицы,6,gloves,42.12,22.51,21600,21600,0,outside_shop
+crossbow-hunt,Охотничий арбалет,6,ranged,6.88,18.76,6000,6000,0,special
+crossbow-siege,Осадный арбалет,6,ranged,20.36,19.7,10800,10800,0,special
+crossbow-repeater,Скорострельный арбалет,6,ranged,30.98,20.63,26400,26400,0,outside_shop
+petard-clay,Глиняная петарда,6,ranged,6.92,18.76,7200,7200,0,special
+petard-iron,Железная петарда,6,ranged,19.03,19.7,13200,13200,0,special
+petard-fire,Огненная петарда,6,ranged,49.33,20.63,25200,25200,0,outside_shop
+amulet-fox,Амулет лиса,6,amulet,24.92,40.43,34800,34800,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,6,weapon2,36.24,115.78,22800,22800,0,special
+morningstar,Утренняя звезда,6,weapon1,35.3,64.32,15600,15600,0,special
+crown-sword,Меч знаменосца,7,weapon1,37.54,82.55,38250,38250,0,keep
+crown-shield,Геральдический щит,7,shield,60.49,66.04,58650,58650,0,keep
+crown-head,Шлем с плюмажем,7,head,44.52,51.1,28050,28050,0,keep
+crown-chest,Бригантина,7,chest,74.27,82.55,40800,40800,0,keep
+crown-amulet,Печать гильдии,7,amulet,38.91,51.89,48450,48450,0,outside_shop
+rune-hammer,Рунный молот,7,weapon2,71.7,155.66,63750,63750,0,outside_shop
+rune-head,Рунный шлем,7,head,35.3,51.1,22950,22950,0,keep
+rune-chest,Рунная кираса,7,chest,62.6,82.55,35700,35700,0,keep
+rune-arms,Рунные наручи,7,arms,39.22,33.02,33150,33150,0,keep
+rune-legs,Кованые сапоги,7,legs,52.27,47.17,35700,35700,0,keep
+grove-bow,Длинный лук,7,weapon2,59.47,155.66,66300,66300,0,outside_shop
+grove-head,Венец листьев,7,head,39.03,51.1,43350,43350,0,keep
+grove-chest,Плащ из листьев,7,chest,92.31,82.55,53550,53550,0,keep
+grove-legs,Мягкие сапоги,7,legs,19.86,47.17,30600,29070,-1530,lower
+grove-amulet,Семя древа,7,amulet,76.19,49.53,56100,56100,0,keep
+scale-blade,Ядовитый клинок,7,weapon1,60.59,82.55,38250,38250,0,keep
+scale-shield,Щит из панциря,7,shield,66.52,62.89,51000,51000,0,keep
+scale-chest,Чешуйчатый доспех,7,chest,71.3,82.55,33150,33150,0,keep
+scale-arms,Костяные наручи,7,arms,28.35,31.45,25500,25500,0,keep
+scale-amulet,Клык змея,7,amulet,82.66,51.89,61200,61200,0,outside_shop
+guard-head,Шлем стража,7,head,56.27,51.1,33150,33150,0,keep
+guard-chest,Кираса стража,7,chest,113.99,78.62,51000,51000,0,keep
+guard-arms,Наручи стража,7,arms,32.45,31.45,33150,33150,0,keep
+guard-legs,Поножи стража,7,legs,57.52,49.53,38250,38250,0,keep
+guard-shield,Щит стража,7,shield,96.44,66.04,79050,79050,0,keep
+berserk-axe,Топор берсерка,7,weapon2,77.02,148.59,66300,66300,0,keep
+berserk-head,Шлем берсерка,7,head,34.74,51.1,30600,30600,0,keep
+berserk-chest,Кираса берсерка,7,chest,88.99,82.55,38250,38250,0,keep
+berserk-arms,Наручи берсерка,7,arms,25.02,33.02,25500,25500,0,keep
+berserk-legs,Поножи берсерка,7,legs,44.85,49.53,35700,35700,0,keep
+berserk-amulet,Амулет ярости,7,amulet,133.54,51.89,122400,122400,0,outside_shop
+mage-staff,Посох чародея,7,weapon2,79.14,148.59,71400,71400,0,keep
+mage-head,Колпак чародея,7,head,36.62,51.1,28050,28050,0,keep
+mage-chest,Мантия чародея,7,chest,118.19,82.55,56100,56100,0,keep
+mage-arms,Наручи чародея,7,arms,43.17,34.59,35700,35700,0,outside_shop
+mage-legs,Поножи чародея,7,legs,36.44,49.53,38250,38250,0,keep
+mage-amulet,Кристалл чародея,7,amulet,134.48,51.89,63750,63750,0,outside_shop
+wand-dagger,Кинжал странника,7,weapon1,34.45,78.62,40800,40800,0,keep
+wand-blade,Клинок странника,7,weapon1,58.45,82.55,45900,45900,0,keep
+wand-head,Капюшон странника,7,head,37.54,51.1,28050,28050,0,keep
+wand-chest,Плащ странника,7,chest,74.27,78.62,38250,38250,0,keep
+wand-legs,Сапоги странника,7,legs,63.15,47.17,48450,48450,0,keep
+wand-amulet,Талисман странника,7,amulet,98.49,49.53,43350,45517,2167,raise
+sea-cutlass,Абордажная сабля,7,weapon1,44.85,82.55,51000,51000,0,outside_shop
+sea-harpoon,Гарпун,7,weapon2,131.58,155.66,84150,84150,0,outside_shop
+sea-buckler,Якорный щит,7,shield,66.47,66.04,63750,63750,0,outside_shop
+sea-head,Шляпа капитана,7,head,50.64,53.66,33150,33150,0,outside_shop
+sea-chest,Бушлат морехода,7,chest,89.25,82.55,48450,48450,0,outside_shop
+sea-arms,Перчатки такелажника,7,arms,31.67,33.02,30600,30600,0,outside_shop
+sea-legs,Сапоги морехода,7,legs,57.75,49.53,40800,40800,0,outside_shop
+sea-amulet,Компас штурмана,7,amulet,34.95,51.89,73950,73950,0,outside_shop
+crown-shoulders,Наплечники знаменосца,7,shoulders,43.27,37.15,28050,28050,0,keep
+crown-gloves,Латные перчатки рыцаря,7,gloves,24.48,28.89,25500,25500,0,keep
+rune-shoulders,Рунные наплечники,7,shoulders,37.28,37.15,28050,28050,0,keep
+rune-gloves,Кузнечные рукавицы,7,gloves,19.7,27.52,17850,17850,0,keep
+grove-shoulders,Наплечники из коры,7,shoulders,53.73,37.15,33150,33150,0,keep
+grove-gloves,Перчатки лучника,7,gloves,16.74,28.89,25500,24225,-1275,lower
+scale-shoulders,Наплечники из панциря,7,shoulders,52.27,37.15,28050,28050,0,keep
+scale-gloves,Когтистые перчатки,7,gloves,44.99,28.89,25500,26775,1275,raise
+sword-novice,Меч новичка,7,weapon1,20.8,78.62,15300,15300,0,keep
+club,Дубина,7,weapon1,33.8,78.62,22950,22950,0,keep
+sword-two,Двуручный меч,7,weapon2,69.17,148.59,56100,56100,0,keep
+hammer,Тяжёлый молот,7,weapon2,114.4,155.66,79050,79050,0,outside_shop
+shield-wood,Деревянный щит,7,shield,48.52,62.89,45900,45900,0,keep
+leather-head,Кожаный шлем,7,head,22.3,51.1,12750,12750,0,keep
+leather-chest,Кожаная куртка,7,chest,44.3,78.62,17850,17850,0,keep
+leather-arms,Кожаные наручи,7,arms,15.28,31.45,12750,12750,0,keep
+leather-legs,Кожаные поножи,7,legs,33.41,47.17,15300,15300,0,keep
+leather-shoulders,Кожаные наплечники,7,shoulders,27.3,35.38,10200,10200,0,keep
+leather-gloves,Кожаные перчатки,7,gloves,11.18,27.52,10200,10200,0,keep
+amulet-copper,Медный амулет,7,amulet,31.98,47.17,12750,12750,0,keep
+amulet-power,Амулет силы,7,amulet,55.39,49.53,33150,33150,0,keep
+amulet-spark,Амулет искры,7,amulet,25.02,49.53,28050,28050,0,keep
+bag-satchel,Дорожная сумка,7,bag,24.11,27.78,12750,12750,0,special
+bag-herbal,Сумка травника,7,bag,56.38,29.17,28050,28050,0,special
+bag-courier,Сумка гонца,7,bag,15.44,29.17,40800,40800,0,special
+bag-bandolier,Патронташ охотника,7,bag,30.56,30.56,53550,53550,0,outside_shop
+leash-rope,Верёвочный поводок,7,leash,15.11,40.94,10200,10200,0,special
+leash-chain,Цепной поводок,7,leash,22.37,42.98,20400,20400,0,special
+leash-silver,Серебряный поводок,7,leash,70.73,45.03,38250,38250,0,outside_shop
+compass-brass,Латунный компас,7,compass,6.56,23.62,17850,17850,0,special
+compass-sea,Морской компас,7,compass,15.88,24.8,43350,43350,0,special
+compass-star,Звёздный компас,7,compass,45.79,25.99,81600,81600,0,outside_shop
+belt-hunter,Пояс охотника,7,belt,19.29,28.89,30600,29070,-1530,lower
+crown-belt,Перевязь знаменосца,7,belt,34.32,28.89,28050,28050,0,keep
+rune-belt,Кузнечный пояс,7,belt,35.3,27.52,20400,20400,0,keep
+grove-belt,Пояс из лиан,7,belt,21.03,27.52,38250,38250,0,keep
+scale-belt,Пояс из чешуи,7,belt,31.2,27.52,12750,12750,0,keep
+guard-belt,Пояс стража,7,belt,41.28,27.52,25500,25500,0,keep
+berserk-belt,Пояс берсерка,7,belt,37.82,28.89,28050,28050,0,keep
+mage-belt,Пояс чародея,7,belt,65.79,28.89,30600,30600,0,keep
+wand-belt,Пояс странника,7,belt,46.64,27.52,28050,28050,0,keep
+sea-belt,Канатный пояс,7,belt,57.18,28.89,35700,35700,0,outside_shop
+swift-head,Шлем стрижа,7,head,52.75,51.1,38250,38250,0,keep
+swift-chest,Куртка стрижа,7,chest,79.75,82.55,53550,53550,0,keep
+swift-arms,Наручи стрижа,7,arms,52.75,31.45,43350,43350,0,keep
+swift-legs,Поножи стрижа,7,legs,74.97,49.53,58650,58650,0,keep
+swift-feather,Перо стрижа,7,amulet,79.2,49.53,63750,63750,0,keep
+archer-bow,Короткий лук,7,weapon1,39.65,82.55,45900,45900,0,keep
+archer-hood,Капюшон стрелка,7,head,29,51.1,56100,53295,-2805,lower
+archer-jacket,Куртка стрелка,7,chest,90.84,82.55,48450,48450,0,keep
+archer-gloves,Перчатки стрелка,7,gloves,30.73,28.89,45900,45900,0,keep
+archer-quiver,Колчан,7,bag,33.62,29.17,58650,58650,0,special
+ancient-shield,Щит-панцирь,7,shield,93.9,66.04,61200,61200,0,keep
+ancient-head,Шлем-раковина,7,head,58.6,51.1,30600,30600,0,keep
+ancient-chest,Панцирь,7,chest,93.6,82.55,48450,48450,0,keep
+ancient-shoulders,Наплечники из рога,7,shoulders,53.3,35.38,28050,28050,0,keep
+ancient-legs,Поножи из панциря,7,legs,66.6,47.17,33150,33150,0,keep
+tracker-knife,Охотничий нож,7,weapon1,33,78.62,40800,40800,0,keep
+tracker-hat,Шапка следопыта,7,head,35.33,51.1,33150,33150,0,keep
+tracker-cloak,Плащ следопыта,7,chest,66.11,82.55,68850,68850,0,keep
+tracker-leash,Поводок следопыта,7,leash,63.6,42.98,28050,28050,0,special
+tracker-compass,Компас следопыта,7,compass,35.33,25.99,56100,56100,0,outside_shop
+moon-head,Лунный шлем,7,head,55.3,51.1,43350,43350,0,outside_shop
+moon-chest,Лунная кираса,7,chest,84.41,82.55,58650,58650,0,outside_shop
+moon-arms,Лунные наручи,7,arms,52.97,31.45,40800,40800,0,outside_shop
+moon-legs,Лунные поножи,7,legs,77.52,49.53,58650,58650,0,outside_shop
+moon-amulet,Слеза селенита,7,amulet,79.56,51.89,63750,63750,0,outside_shop
+granite-shield,Гранитный щит,7,shield,91.1,69.18,89250,89250,0,outside_shop
+granite-head,Гранитный шлем,7,head,42.58,51.1,38250,38250,0,outside_shop
+granite-chest,Гранитная кираса,7,chest,61.87,82.55,58650,58650,0,outside_shop
+granite-shoulders,Гранитные наплечники,7,shoulders,46.58,35.38,35700,35700,0,outside_shop
+granite-legs,Гранитные поножи,7,legs,59.88,49.53,51000,51000,0,outside_shop
+hammer-weapon,Боевой молот,7,weapon2,90.94,155.66,102000,102000,0,outside_shop
+hammer-head,Шлем Молота,7,head,29.42,53.66,40800,40800,0,outside_shop
+hammer-chest,Кираса Молота,7,chest,108.8,82.55,56100,56100,0,outside_shop
+hammer-arms,Наручи Молота,7,arms,36.27,33.02,38250,38250,0,outside_shop
+hammer-legs,Сапоги Молота,7,legs,33.56,49.53,51000,51000,0,outside_shop
+bastion-shield,Башенный щит: левая створка,7,shield,133.32,69.18,84150,84150,0,outside_shop
+bastion-head,Шлем бастиона,7,head,59.31,53.66,38250,38250,0,outside_shop
+bastion-chest,Кираса бастиона,7,chest,85.98,82.55,56100,56100,0,outside_shop
+bastion-arms,Наручи бастиона,7,arms,83.31,33.02,53550,53550,0,outside_shop
+bastion-legs,Поножи бастиона,7,legs,71.28,49.53,48450,48450,0,outside_shop
+legend-blade,Клинок легенды,7,weapon1,55.42,86.48,61200,61200,0,outside_shop
+legend-crown,Венец легенды,7,head,76.53,56.21,48450,48450,0,outside_shop
+legend-robe,Мантия легенды,7,chest,142.55,86.48,66300,66300,0,outside_shop
+legend-gloves,Перчатки легенды,7,gloves,26.16,30.27,38250,38250,0,outside_shop
+legend-amulet,Амулет легенды,7,amulet,101.16,51.89,61200,61200,0,outside_shop
+swift-dagger,Кинжал стрижа,7,weapon1,76.76,82.55,58650,58650,0,keep
+swift-gloves,Перчатки стрижа,7,gloves,57.75,27.52,35700,37485,1785,raise
+archer-shoulders,Наплечники стрелка,7,shoulders,11,35.38,28050,26648,-1402,lower
+archer-legs,Поножи стрелка,7,legs,41.34,47.17,25500,25500,0,keep
+ancient-mace,Булава из рога,7,weapon1,70.3,82.55,38250,38250,0,keep
+ancient-arms,Наручи-панцирь,7,arms,49.3,31.45,28050,28050,0,keep
+tracker-legs,Поножи следопыта,7,legs,47,47.17,30600,30600,0,keep
+tracker-gloves,Перчатки следопыта,7,gloves,21.62,28.89,38250,38250,0,keep
+hammer-gloves,Рукавицы Молота,7,gloves,27.27,28.89,38250,38250,0,outside_shop
+hammer-shoulders,Наплечники Молота,7,shoulders,78.11,37.15,43350,43350,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,7,weapon1,132.66,86.48,73950,73950,0,outside_shop
+bastion-shoulders,Наплечники бастиона,7,shoulders,114.99,37.15,61200,61200,0,outside_shop
+legend-legs,Поножи легенды,7,legs,96.75,51.89,58650,58650,0,outside_shop
+legend-shoulders,Наплечники легенды,7,shoulders,72.73,38.92,51000,51000,0,outside_shop
+moon-sickle,Лунный серп,7,weapon1,79.31,86.48,68850,68850,0,outside_shop
+moon-gloves,Лунные перчатки,7,gloves,64.74,28.89,56100,56100,0,outside_shop
+granite-mace,Гранитная булава,7,weapon1,53.25,86.48,48450,48450,0,outside_shop
+granite-gloves,Гранитные рукавицы,7,gloves,57.87,28.89,45900,45900,0,outside_shop
+crossbow-hunt,Охотничий арбалет,7,ranged,12.51,24.71,12750,12750,0,special
+crossbow-siege,Осадный арбалет,7,ranged,26.78,25.95,22950,22950,0,special
+crossbow-repeater,Скорострельный арбалет,7,ranged,38.8,27.18,56100,56100,0,outside_shop
+petard-clay,Глиняная петарда,7,ranged,12.56,24.71,15300,15300,0,special
+petard-iron,Железная петарда,7,ranged,25.11,25.95,28050,28050,0,special
+petard-fire,Огненная петарда,7,ranged,61.86,27.18,53550,53550,0,outside_shop
+amulet-fox,Амулет лиса,7,amulet,33.66,51.89,73950,73950,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,7,weapon2,47.94,148.59,48450,48450,0,special
+morningstar,Утренняя звезда,7,weapon1,45.7,82.55,33150,33150,0,special
+crown-sword,Меч знаменосца,8,weapon1,49.52,104.66,71400,71400,0,keep
+crown-shield,Геральдический щит,8,shield,87.74,83.73,109480,109480,0,keep
+crown-head,Шлем с плюмажем,8,head,53.58,64.79,52360,52360,0,keep
+crown-chest,Бригантина,8,chest,99.56,104.66,76160,76160,0,keep
+crown-amulet,Печать гильдии,8,amulet,51.24,65.79,90440,90440,0,outside_shop
+rune-hammer,Рунный молот,8,weapon2,97.7,197.36,119000,119000,0,outside_shop
+rune-head,Рунный шлем,8,head,51.6,64.79,42840,42840,0,keep
+rune-chest,Рунная кираса,8,chest,82.9,104.66,66640,66640,0,keep
+rune-arms,Рунные наручи,8,arms,46.7,41.86,61880,61880,0,keep
+rune-legs,Кованые сапоги,8,legs,72.56,59.81,66640,66640,0,keep
+grove-bow,Длинный лук,8,weapon2,80.88,197.36,123760,123760,0,outside_shop
+grove-head,Венец листьев,8,head,48.29,64.79,80920,80920,0,keep
+grove-chest,Плащ из листьев,8,chest,115.39,104.66,99960,99960,0,keep
+grove-legs,Мягкие сапоги,8,legs,22.5,59.81,57120,54264,-2856,lower
+grove-amulet,Семя древа,8,amulet,95.74,62.8,104720,104720,0,keep
+scale-blade,Ядовитый клинок,8,weapon1,78.34,104.66,71400,71400,0,keep
+scale-shield,Щит из панциря,8,shield,78,79.74,95200,95200,0,keep
+scale-chest,Чешуйчатый доспех,8,chest,95.6,104.66,61880,61880,0,keep
+scale-arms,Костяные наручи,8,arms,38.04,39.87,47600,47600,0,keep
+scale-amulet,Клык змея,8,amulet,103.33,65.79,114240,114240,0,outside_shop
+guard-head,Шлем стража,8,head,68.26,64.79,61880,61880,0,keep
+guard-chest,Кираса стража,8,chest,138.34,99.68,95200,95200,0,keep
+guard-arms,Наручи стража,8,arms,42.14,39.87,61880,61880,0,keep
+guard-legs,Поножи стража,8,legs,78.88,62.8,71400,71400,0,keep
+guard-shield,Щит стража,8,shield,132.18,83.73,147560,147560,0,keep
+berserk-axe,Топор берсерка,8,weapon2,98.88,188.39,123760,123760,0,keep
+berserk-head,Шлем берсерка,8,head,45.52,64.79,57120,57120,0,keep
+berserk-chest,Кираса берсерка,8,chest,112.54,104.66,71400,71400,0,keep
+berserk-arms,Наручи берсерка,8,arms,31.28,41.86,47600,47600,0,keep
+berserk-legs,Поножи берсерка,8,legs,59.16,62.8,66640,66640,0,keep
+berserk-amulet,Амулет ярости,8,amulet,172.72,65.79,228480,228480,0,outside_shop
+mage-staff,Посох чародея,8,weapon2,101.52,188.39,133280,133280,0,keep
+mage-head,Колпак чародея,8,head,48.88,64.79,52360,52360,0,keep
+mage-chest,Мантия чародея,8,chest,145.41,104.66,104720,104720,0,keep
+mage-arms,Наручи чародея,8,arms,56.56,43.86,66640,66640,0,outside_shop
+mage-legs,Поножи чародея,8,legs,43.22,62.8,71400,67830,-3570,lower
+mage-amulet,Кристалл чародея,8,amulet,172.25,65.79,119000,119000,0,outside_shop
+wand-dagger,Кинжал странника,8,weapon1,46.96,99.68,76160,76160,0,keep
+wand-blade,Клинок странника,8,weapon1,73.34,104.66,85680,85680,0,keep
+wand-head,Капюшон странника,8,head,51.32,64.79,52360,52360,0,keep
+wand-chest,Плащ странника,8,chest,90.26,99.68,71400,71400,0,keep
+wand-legs,Сапоги странника,8,legs,79.46,59.81,90440,90440,0,keep
+wand-amulet,Талисман странника,8,amulet,125.71,62.8,80920,84966,4046,raise
+sea-cutlass,Абордажная сабля,8,weapon1,62.56,104.66,95200,95200,0,outside_shop
+sea-harpoon,Гарпун,8,weapon2,172.28,197.36,157080,157080,0,outside_shop
+sea-buckler,Якорный щит,8,shield,95.22,83.73,119000,119000,0,outside_shop
+sea-head,Шляпа капитана,8,head,61.22,68.03,61880,61880,0,outside_shop
+sea-chest,Бушлат морехода,8,chest,118.04,104.66,90440,90440,0,outside_shop
+sea-arms,Перчатки такелажника,8,arms,39.86,41.86,57120,57120,0,outside_shop
+sea-legs,Сапоги морехода,8,legs,69.86,62.8,76160,76160,0,outside_shop
+sea-amulet,Компас штурмана,8,amulet,49.2,65.79,138040,138040,0,outside_shop
+crown-shoulders,Наплечники знаменосца,8,shoulders,52.26,47.1,52360,52360,0,keep
+crown-gloves,Латные перчатки рыцаря,8,gloves,33.2,36.63,47600,47600,0,keep
+rune-shoulders,Рунные наплечники,8,shoulders,54.08,47.1,52360,52360,0,keep
+rune-gloves,Кузнечные рукавицы,8,gloves,24.9,34.89,33320,33320,0,keep
+grove-shoulders,Наплечники из коры,8,shoulders,66.66,47.1,61880,61880,0,keep
+grove-gloves,Перчатки лучника,8,gloves,23.52,36.63,47600,47600,0,keep
+scale-shoulders,Наплечники из панциря,8,shoulders,63.26,47.1,52360,52360,0,keep
+scale-gloves,Когтистые перчатки,8,gloves,57.54,36.63,47600,49980,2380,raise
+sword-novice,Меч новичка,8,weapon1,26,99.68,28560,28560,0,keep
+club,Дубина,8,weapon1,48.2,99.68,42840,42840,0,keep
+sword-two,Двуручный меч,8,weapon2,92.96,188.39,104720,104720,0,keep
+hammer,Тяжёлый молот,8,weapon2,152.6,197.36,147560,147560,0,outside_shop
+shield-wood,Деревянный щит,8,shield,56,79.74,85680,85680,0,keep
+leather-head,Кожаный шлем,8,head,26.3,64.79,23800,23800,0,keep
+leather-chest,Кожаная куртка,8,chest,53.3,99.68,33320,33320,0,keep
+leather-arms,Кожаные наручи,8,arms,16.78,39.87,23800,23800,0,keep
+leather-legs,Кожаные поножи,8,legs,39.94,59.81,28560,28560,0,keep
+leather-shoulders,Кожаные наплечники,8,shoulders,31.3,44.85,19040,19040,0,keep
+leather-gloves,Кожаные перчатки,8,gloves,17.88,34.89,19040,19040,0,keep
+amulet-copper,Медный амулет,8,amulet,40.48,59.81,23800,23800,0,keep
+amulet-power,Амулет силы,8,amulet,73.14,62.8,61880,61880,0,keep
+amulet-spark,Амулет искры,8,amulet,36.48,62.8,52360,52360,0,keep
+bag-satchel,Дорожная сумка,8,bag,30.64,35.91,23800,23800,0,special
+bag-herbal,Сумка травника,8,bag,73.08,37.7,52360,52360,0,special
+bag-courier,Сумка гонца,8,bag,19.3,37.7,76160,76160,0,special
+bag-bandolier,Патронташ охотника,8,bag,39.5,39.5,99960,99960,0,outside_shop
+leash-rope,Верёвочный поводок,8,leash,19.64,53.5,19040,19040,0,special
+leash-chain,Цепной поводок,8,leash,30.56,56.18,38080,38080,0,special
+leash-silver,Серебряный поводок,8,leash,88.66,58.86,71400,71400,0,outside_shop
+compass-brass,Латунный компас,8,compass,8.2,29.76,33320,33320,0,special
+compass-sea,Морской компас,8,compass,19.86,31.24,80920,80920,0,special
+compass-star,Звёздный компас,8,compass,60.16,32.73,152320,152320,0,outside_shop
+belt-hunter,Пояс охотника,8,belt,26.71,36.63,57120,57120,0,keep
+crown-belt,Перевязь знаменосца,8,belt,43.4,36.63,52360,52360,0,keep
+rune-belt,Кузнечный пояс,8,belt,42.3,34.89,38080,38080,0,keep
+grove-belt,Пояс из лиан,8,belt,26.29,34.89,71400,71400,0,keep
+scale-belt,Пояс из чешуи,8,belt,43.4,34.89,23800,23800,0,keep
+guard-belt,Пояс стража,8,belt,49.78,34.89,47600,47600,0,keep
+berserk-belt,Пояс берсерка,8,belt,48.08,36.63,52360,52360,0,keep
+mage-belt,Пояс чародея,8,belt,85.34,36.63,57120,57120,0,keep
+wand-belt,Пояс странника,8,belt,56.22,34.89,52360,52360,0,keep
+sea-belt,Канатный пояс,8,belt,71.72,36.63,66640,66640,0,outside_shop
+swift-head,Шлем стрижа,8,head,63.86,64.79,71400,71400,0,keep
+swift-chest,Куртка стрижа,8,chest,106.16,104.66,99960,99960,0,keep
+swift-arms,Наручи стрижа,8,arms,63.86,39.87,80920,80920,0,keep
+swift-legs,Поножи стрижа,8,legs,93.78,62.8,109480,109480,0,keep
+swift-feather,Перо стрижа,8,amulet,99.06,62.8,119000,119000,0,keep
+archer-bow,Короткий лук,8,weapon1,52.16,104.66,85680,85680,0,keep
+archer-hood,Капюшон стрелка,8,head,36.24,64.79,104720,99484,-5236,lower
+archer-jacket,Куртка стрелка,8,chest,113.3,104.66,90440,90440,0,keep
+archer-gloves,Перчатки стрелка,8,gloves,41.01,36.63,85680,85680,0,keep
+archer-quiver,Колчан,8,bag,45.93,37.7,109480,109480,0,special
+ancient-shield,Щит-панцирь,8,shield,129.5,83.73,114240,114240,0,keep
+ancient-head,Шлем-раковина,8,head,68.6,64.79,57120,57120,0,keep
+ancient-chest,Панцирь,8,chest,121.9,104.66,90440,90440,0,keep
+ancient-shoulders,Наплечники из рога,8,shoulders,73.6,44.85,52360,52360,0,keep
+ancient-legs,Поножи из панциря,8,legs,79.6,59.81,61880,61880,0,keep
+tracker-knife,Охотничий нож,8,weapon1,45.14,99.68,76160,76160,0,keep
+tracker-hat,Шапка следопыта,8,head,44.66,64.79,61880,61880,0,keep
+tracker-cloak,Плащ следопыта,8,chest,82.39,104.66,128520,128520,0,keep
+tracker-leash,Поводок следопыта,8,leash,81.8,56.18,52360,52360,0,special
+tracker-compass,Компас следопыта,8,compass,44.67,32.73,104720,104720,0,outside_shop
+moon-head,Лунный шлем,8,head,67.05,64.79,80920,80920,0,outside_shop
+moon-chest,Лунная кираса,8,chest,102.69,104.66,109480,109480,0,outside_shop
+moon-arms,Лунные наручи,8,arms,64.14,39.87,76160,76160,0,outside_shop
+moon-legs,Лунные поножи,8,legs,94.33,62.8,109480,109480,0,outside_shop
+moon-amulet,Слеза селенита,8,amulet,98.95,65.79,119000,119000,0,outside_shop
+granite-shield,Гранитный щит,8,shield,130.16,87.71,166600,166600,0,outside_shop
+granite-head,Гранитный шлем,8,head,57.38,64.79,71400,71400,0,outside_shop
+granite-chest,Гранитная кираса,8,chest,89.46,104.66,109480,109480,0,outside_shop
+granite-shoulders,Гранитные наплечники,8,shoulders,63.38,44.85,66640,66640,0,outside_shop
+granite-legs,Гранитные поножи,8,legs,77.68,62.8,95200,95200,0,outside_shop
+hammer-weapon,Боевой молот,8,weapon2,128.06,197.36,190400,190400,0,outside_shop
+hammer-head,Шлем Молота,8,head,36.78,68.03,76160,76160,0,outside_shop
+hammer-chest,Кираса Молота,8,chest,144.6,104.66,104720,104720,0,outside_shop
+hammer-arms,Наручи Молота,8,arms,45.09,41.86,71400,71400,0,outside_shop
+hammer-legs,Сапоги Молота,8,legs,47.15,62.8,95200,95200,0,outside_shop
+bastion-shield,Башенный щит: левая створка,8,shield,174.13,87.71,157080,157080,0,outside_shop
+bastion-head,Шлем бастиона,8,head,74.14,68.03,71400,71400,0,outside_shop
+bastion-chest,Кираса бастиона,8,chest,114.95,104.66,104720,104720,0,outside_shop
+bastion-arms,Наручи бастиона,8,arms,101.81,41.86,99960,99960,0,outside_shop
+bastion-legs,Поножи бастиона,8,legs,96.58,62.8,90440,90440,0,outside_shop
+legend-blade,Клинок легенды,8,weapon1,73.18,109.64,114240,114240,0,outside_shop
+legend-crown,Венец легенды,8,head,99.06,71.27,90440,90440,0,outside_shop
+legend-robe,Мантия легенды,8,chest,173.04,109.64,123760,123760,0,outside_shop
+legend-gloves,Перчатки легенды,8,gloves,34,38.38,71400,71400,0,outside_shop
+legend-amulet,Амулет легенды,8,amulet,127.99,65.79,114240,114240,0,outside_shop
+swift-dagger,Кинжал стрижа,8,weapon1,98.8,104.66,109480,109480,0,keep
+swift-gloves,Перчатки стрижа,8,gloves,69.86,34.89,66640,66640,0,keep
+archer-shoulders,Наплечники стрелка,8,shoulders,13.75,44.85,52360,49742,-2618,lower
+archer-legs,Поножи стрелка,8,legs,51.92,59.81,47600,47600,0,keep
+ancient-mace,Булава из рога,8,weapon1,89.7,104.66,71400,71400,0,keep
+ancient-arms,Наручи-панцирь,8,arms,68.6,39.87,52360,54978,2618,raise
+tracker-legs,Поножи следопыта,8,legs,58.75,59.81,57120,57120,0,keep
+tracker-gloves,Перчатки следопыта,8,gloves,29.63,36.63,71400,71400,0,keep
+hammer-gloves,Рукавицы Молота,8,gloves,39.29,36.63,71400,71400,0,outside_shop
+hammer-shoulders,Наплечники Молота,8,shoulders,97.39,47.1,80920,80920,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,8,weapon1,173.8,109.64,138040,138040,0,outside_shop
+bastion-shoulders,Наплечники бастиона,8,shoulders,151.47,47.1,114240,114240,0,outside_shop
+legend-legs,Поножи легенды,8,legs,128.16,65.79,109480,109480,0,outside_shop
+legend-shoulders,Наплечники легенды,8,shoulders,93.26,49.34,95200,95200,0,outside_shop
+moon-sickle,Лунный серп,8,weapon1,101.99,109.64,128520,128520,0,outside_shop
+moon-gloves,Лунные перчатки,8,gloves,78.61,36.63,104720,104720,0,outside_shop
+granite-mace,Гранитная булава,8,weapon1,68.14,109.64,90440,90440,0,outside_shop
+granite-gloves,Гранитные рукавицы,8,gloves,74.16,36.63,85680,85680,0,outside_shop
+crossbow-hunt,Охотничий арбалет,8,ranged,18.24,33.37,23800,23800,0,special
+crossbow-siege,Осадный арбалет,8,ranged,38.68,35.04,42840,42840,0,special
+crossbow-repeater,Скорострельный арбалет,8,ranged,52.41,36.7,104720,104720,0,outside_shop
+petard-clay,Глиняная петарда,8,ranged,18.3,33.37,28560,28560,0,special
+petard-iron,Железная петарда,8,ranged,31.39,35.04,52360,52360,0,special
+petard-fire,Огненная петарда,8,ranged,81.22,36.7,99960,99960,0,outside_shop
+amulet-fox,Амулет лиса,8,amulet,44.99,65.79,138040,138040,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,8,weapon2,65.12,188.39,90440,90440,0,special
+morningstar,Утренняя звезда,8,weapon1,56.1,104.66,61880,61880,0,special
+crown-sword,Меч знаменосца,9,weapon1,65.44,140.17,122400,122400,0,keep
+crown-shield,Геральдический щит,9,shield,113.36,112.14,187680,187680,0,keep
+crown-head,Шлем с плюмажем,9,head,65.02,86.77,89760,89760,0,keep
+crown-chest,Бригантина,9,chest,121.64,140.17,130560,130560,0,keep
+crown-amulet,Печать гильдии,9,amulet,73.84,88.11,155040,155040,0,outside_shop
+rune-hammer,Рунный молот,9,weapon2,138.2,264.32,204000,204000,0,outside_shop
+rune-head,Рунный шлем,9,head,60.6,86.77,73440,73440,0,keep
+rune-chest,Рунная кираса,9,chest,107.2,140.17,114240,114240,0,keep
+rune-arms,Рунные наручи,9,arms,66.42,56.07,106080,106080,0,keep
+rune-legs,Кованые сапоги,9,legs,86.64,80.1,114240,114240,0,keep
+grove-bow,Длинный лук,9,weapon2,106.72,264.32,212160,212160,0,outside_shop
+grove-head,Венец листьев,9,head,64.82,86.77,138720,138720,0,keep
+grove-chest,Плащ из листьев,9,chest,170.24,140.17,171360,171360,0,keep
+grove-legs,Мягкие сапоги,9,legs,29.46,80.1,97920,93024,-4896,lower
+grove-amulet,Семя древа,9,amulet,125.16,84.1,179520,179520,0,keep
+scale-blade,Ядовитый клинок,9,weapon1,103.96,140.17,122400,122400,0,keep
+scale-shield,Щит из панциря,9,shield,113.02,106.8,163200,163200,0,keep
+scale-chest,Чешуйчатый доспех,9,chest,116.6,140.17,106080,106080,0,keep
+scale-arms,Костяные наручи,9,arms,64.08,53.4,81600,81600,0,keep
+scale-amulet,Клык змея,9,amulet,165.27,88.11,195840,195840,0,outside_shop
+guard-head,Шлем стража,9,head,93.64,86.77,106080,106080,0,keep
+guard-chest,Кираса стража,9,chest,179.66,133.49,163200,163200,0,keep
+guard-arms,Наручи стража,9,arms,67.08,53.4,106080,106080,0,keep
+guard-legs,Поножи стража,9,legs,95.32,84.1,122400,122400,0,keep
+guard-shield,Щит стража,9,shield,179.44,112.14,252960,252960,0,keep
+berserk-axe,Топор берсерка,9,weapon2,136.72,252.31,212160,212160,0,keep
+berserk-head,Шлем берсерка,9,head,67.44,86.77,97920,97920,0,keep
+berserk-chest,Кираса берсерка,9,chest,147.96,140.17,122400,122400,0,keep
+berserk-arms,Наручи берсерка,9,arms,43.12,56.07,81600,81600,0,keep
+berserk-legs,Поножи берсерка,9,legs,74.4,84.1,114240,114240,0,keep
+berserk-amulet,Амулет ярости,9,amulet,250.26,88.11,391680,391680,0,outside_shop
+mage-staff,Посох чародея,9,weapon2,143.44,252.31,228480,228480,0,keep
+mage-head,Колпак чародея,9,head,67.72,86.77,89760,89760,0,keep
+mage-chest,Мантия чародея,9,chest,209.22,140.17,179520,179520,0,keep
+mage-arms,Наручи чародея,9,arms,76.24,58.74,114240,114240,0,outside_shop
+mage-legs,Поножи чародея,9,legs,59.14,84.1,122400,122400,0,keep
+mage-amulet,Кристалл чародея,9,amulet,243.08,88.11,204000,204000,0,outside_shop
+wand-dagger,Кинжал странника,9,weapon1,63.6,133.49,130560,130560,0,keep
+wand-blade,Клинок странника,9,weapon1,104.58,140.17,146880,146880,0,keep
+wand-head,Капюшон странника,9,head,65.84,86.77,89760,89760,0,keep
+wand-chest,Плащ странника,9,chest,121.64,133.49,122400,122400,0,keep
+wand-legs,Сапоги странника,9,legs,108.1,80.1,155040,155040,0,keep
+wand-amulet,Талисман странника,9,amulet,189.52,84.1,138720,145656,6936,raise
+sea-cutlass,Абордажная сабля,9,weapon1,89.6,140.17,163200,163200,0,outside_shop
+sea-harpoon,Гарпун,9,weapon2,252.1,264.32,269280,269280,0,outside_shop
+sea-buckler,Якорный щит,9,shield,132.4,112.14,204000,204000,0,outside_shop
+sea-head,Шляпа капитана,9,head,78.74,91.11,106080,106080,0,outside_shop
+sea-chest,Бушлат морехода,9,chest,154.68,140.17,155040,155040,0,outside_shop
+sea-arms,Перчатки такелажника,9,arms,53.24,56.07,97920,97920,0,outside_shop
+sea-legs,Сапоги морехода,9,legs,89.1,84.1,130560,130560,0,outside_shop
+sea-amulet,Компас штурмана,9,amulet,72.13,88.11,236640,236640,0,outside_shop
+crown-shoulders,Наплечники знаменосца,9,shoulders,72.64,63.08,89760,89760,0,keep
+crown-gloves,Латные перчатки рыцаря,9,gloves,48.4,49.06,81600,81600,0,keep
+rune-shoulders,Рунные наплечники,9,shoulders,63.12,63.08,89760,89760,0,keep
+rune-gloves,Кузнечные рукавицы,9,gloves,35.3,46.72,57120,57120,0,keep
+grove-shoulders,Наплечники из коры,9,shoulders,88.2,63.08,106080,106080,0,keep
+grove-gloves,Перчатки лучника,9,gloves,39.44,49.06,81600,81600,0,keep
+scale-shoulders,Наплечники из панциря,9,shoulders,77.34,63.08,89760,89760,0,keep
+scale-gloves,Когтистые перчатки,9,gloves,77.96,49.06,81600,85680,4080,raise
+sword-novice,Меч новичка,9,weapon1,36.4,133.49,48960,48960,0,keep
+club,Дубина,9,weapon1,62.6,133.49,73440,73440,0,keep
+sword-two,Двуручный меч,9,weapon2,128.24,252.31,179520,179520,0,keep
+hammer,Тяжёлый молот,9,weapon2,208.4,264.32,252960,252960,0,outside_shop
+shield-wood,Деревянный щит,9,shield,85.02,106.8,146880,146880,0,keep
+leather-head,Кожаный шлем,9,head,30.3,86.77,40800,40800,0,keep
+leather-chest,Кожаная куртка,9,chest,65.3,133.49,57120,57120,0,keep
+leather-arms,Кожаные наручи,9,arms,18.82,53.4,40800,40800,0,keep
+leather-legs,Кожаные поножи,9,legs,47.66,80.1,48960,48960,0,keep
+leather-shoulders,Кожаные наплечники,9,shoulders,37.3,60.07,32640,32640,0,keep
+leather-gloves,Кожаные перчатки,9,gloves,19.92,46.72,32640,32640,0,keep
+amulet-copper,Медный амулет,9,amulet,51.52,80.1,40800,40800,0,keep
+amulet-power,Амулет силы,9,amulet,93.56,84.1,106080,106080,0,keep
+amulet-spark,Амулет искры,9,amulet,48.32,84.1,89760,89760,0,keep
+bag-satchel,Дорожная сумка,9,bag,38.36,56.17,40800,40800,0,special
+bag-herbal,Сумка травника,9,bag,98.52,58.98,89760,89760,0,special
+bag-courier,Сумка гонца,9,bag,31.64,58.98,130560,130560,0,special
+bag-bandolier,Патронташ охотника,9,bag,61.79,61.79,171360,171360,0,outside_shop
+leash-rope,Верёвочный поводок,9,leash,24.36,72.97,32640,32640,0,special
+leash-chain,Цепной поводок,9,leash,45.04,76.62,65280,65280,0,special
+leash-silver,Серебряный поводок,9,leash,116.2,80.27,122400,122400,0,outside_shop
+compass-brass,Латунный компас,9,compass,10.43,42.56,57120,57120,0,special
+compass-sea,Морской компас,9,compass,28.98,44.69,138720,138720,0,special
+compass-star,Звёздный компас,9,compass,86.94,46.82,261120,261120,0,outside_shop
+belt-hunter,Пояс охотника,9,belt,29.74,49.06,97920,93024,-4896,lower
+crown-belt,Перевязь знаменосца,9,belt,57.96,49.06,89760,89760,0,keep
+rune-belt,Кузнечный пояс,9,belt,60.6,46.72,65280,65280,0,keep
+grove-belt,Пояс из лиан,9,belt,36.82,46.72,122400,122400,0,keep
+scale-belt,Пояс из чешуи,9,belt,52.4,46.72,40800,40800,0,keep
+guard-belt,Пояс стража,9,belt,70.12,46.72,81600,81600,0,keep
+berserk-belt,Пояс берсерка,9,belt,65.92,49.06,89760,89760,0,keep
+mage-belt,Пояс чародея,9,belt,114.76,49.06,97920,97920,0,keep
+wand-belt,Пояс странника,9,belt,71.74,46.72,89760,89760,0,keep
+sea-belt,Канатный пояс,9,belt,100.8,49.06,114240,114240,0,outside_shop
+swift-head,Шлем стрижа,9,head,82.1,86.77,122400,122400,0,keep
+swift-chest,Куртка стрижа,9,chest,133.4,140.17,171360,171360,0,keep
+swift-arms,Наручи стрижа,9,arms,91.4,53.4,138720,138720,0,keep
+swift-legs,Поножи стрижа,9,legs,126.12,84.1,187680,187680,0,keep
+swift-feather,Перо стрижа,9,amulet,126.9,84.1,204000,204000,0,keep
+archer-bow,Короткий лук,9,weapon1,74,140.17,146880,146880,0,keep
+archer-hood,Капюшон стрелка,9,head,56.91,86.77,179520,170544,-8976,lower
+archer-jacket,Куртка стрелка,9,chest,147.56,140.17,155040,155040,0,keep
+archer-gloves,Перчатки стрелка,9,gloves,58.72,49.06,146880,146880,0,keep
+archer-quiver,Колчан,9,bag,66.05,58.98,187680,187680,0,special
+ancient-shield,Щит-панцирь,9,shield,170.1,112.14,195840,195840,0,keep
+ancient-head,Шлем-раковина,9,head,90.9,86.77,97920,97920,0,keep
+ancient-chest,Панцирь,9,chest,156.2,140.17,155040,155040,0,keep
+ancient-shoulders,Наплечники из рога,9,shoulders,88.6,60.07,89760,89760,0,keep
+ancient-legs,Поножи из панциря,9,legs,104.9,80.1,106080,106080,0,keep
+tracker-knife,Охотничий нож,9,weapon1,61.64,133.49,130560,130560,0,keep
+tracker-hat,Шапка следопыта,9,head,60.55,86.77,106080,106080,0,keep
+tracker-cloak,Плащ следопыта,9,chest,108.22,140.17,220320,220320,0,keep
+tracker-leash,Поводок следопыта,9,leash,108.2,76.62,89760,89760,0,special
+tracker-compass,Компас следопыта,9,compass,63.28,46.82,179520,179520,0,outside_shop
+moon-head,Лунный шлем,9,head,86.16,86.77,138720,138720,0,outside_shop
+moon-chest,Лунная кираса,9,chest,131.52,140.17,187680,187680,0,outside_shop
+moon-arms,Лунные наручи,9,arms,82.45,53.4,130560,130560,0,outside_shop
+moon-legs,Лунные поножи,9,legs,120.88,84.1,187680,187680,0,outside_shop
+moon-amulet,Слеза селенита,9,amulet,133,88.11,204000,204000,0,outside_shop
+granite-shield,Гранитный щит,9,shield,178.34,117.48,285600,285600,0,outside_shop
+granite-head,Гранитный шлем,9,head,74.72,86.77,122400,122400,0,outside_shop
+granite-chest,Гранитная кираса,9,chest,119.14,140.17,187680,187680,0,outside_shop
+granite-shoulders,Гранитные наплечники,9,shoulders,81.72,60.07,114240,114240,0,outside_shop
+granite-legs,Гранитные поножи,9,legs,107.32,84.1,163200,163200,0,outside_shop
+hammer-weapon,Боевой молот,9,weapon2,174.81,264.32,326400,326400,0,outside_shop
+hammer-head,Шлем Молота,9,head,53.55,91.11,130560,130560,0,outside_shop
+hammer-chest,Кираса Молота,9,chest,186.4,140.17,179520,179520,0,outside_shop
+hammer-arms,Наручи Молота,9,arms,64.12,56.07,122400,122400,0,outside_shop
+hammer-legs,Сапоги Молота,9,legs,65.26,84.1,163200,163200,0,outside_shop
+bastion-shield,Башенный щит: левая створка,9,shield,254.52,117.48,269280,269280,0,outside_shop
+bastion-head,Шлем бастиона,9,head,103.88,91.11,122400,122400,0,outside_shop
+bastion-chest,Кираса бастиона,9,chest,169.68,140.17,179520,179520,0,outside_shop
+bastion-arms,Наручи бастиона,9,arms,159.94,56.07,171360,171360,0,outside_shop
+bastion-legs,Поножи бастиона,9,legs,122.92,84.1,155040,155040,0,outside_shop
+legend-blade,Клинок легенды,9,weapon1,100.35,146.84,195840,195840,0,outside_shop
+legend-crown,Венец легенды,9,head,126.95,95.45,155040,155040,0,outside_shop
+legend-robe,Мантия легенды,9,chest,233.98,146.84,212160,212160,0,outside_shop
+legend-gloves,Перчатки легенды,9,gloves,51.36,51.4,122400,122400,0,outside_shop
+legend-amulet,Амулет легенды,9,amulet,194.44,88.11,195840,195840,0,outside_shop
+swift-dagger,Кинжал стрижа,9,weapon1,128.16,140.17,187680,187680,0,keep
+swift-gloves,Перчатки стрижа,9,gloves,89.1,46.72,114240,114240,0,keep
+archer-shoulders,Наплечники стрелка,9,shoulders,20.86,60.07,89760,85272,-4488,lower
+archer-legs,Поножи стрелка,9,legs,69.44,80.1,81600,81600,0,keep
+ancient-mace,Булава из рога,9,weapon1,112.1,140.17,122400,122400,0,keep
+ancient-arms,Наручи-панцирь,9,arms,81.6,53.4,89760,89760,0,keep
+tracker-legs,Поножи следопыта,9,legs,77.84,80.1,97920,97920,0,keep
+tracker-gloves,Перчатки следопыта,9,gloves,37.16,49.06,122400,122400,0,keep
+hammer-gloves,Рукавицы Молота,9,gloves,55.32,49.06,122400,122400,0,outside_shop
+hammer-shoulders,Наплечники Молота,9,shoulders,127.26,63.08,138720,138720,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,9,weapon1,254.1,146.84,236640,236640,0,outside_shop
+bastion-shoulders,Наплечники бастиона,9,shoulders,216.16,63.08,195840,195840,0,outside_shop
+legend-legs,Поножи легенды,9,legs,161.4,88.11,187680,187680,0,outside_shop
+legend-shoulders,Наплечники легенды,9,shoulders,128.55,66.08,163200,163200,0,outside_shop
+moon-sickle,Лунный серп,9,weapon1,137.42,146.84,220320,220320,0,outside_shop
+moon-gloves,Лунные перчатки,9,gloves,103.94,49.06,179520,179520,0,outside_shop
+granite-mace,Гранитная булава,9,weapon1,103.48,146.84,155040,155040,0,outside_shop
+granite-gloves,Гранитные рукавицы,9,gloves,93.54,49.06,146880,146880,0,outside_shop
+crossbow-hunt,Охотничий арбалет,9,ranged,18.96,44.94,40800,40800,0,special
+crossbow-siege,Осадный арбалет,9,ranged,51.12,47.19,73440,73440,0,special
+crossbow-repeater,Скорострельный арбалет,9,ranged,73.96,49.44,179520,179520,0,outside_shop
+petard-clay,Глиняная петарда,9,ranged,19.03,44.94,48960,48960,0,special
+petard-iron,Железная петарда,9,ranged,43.26,47.19,89760,89760,0,special
+petard-fire,Огненная петарда,9,ranged,107.28,49.44,171360,171360,0,outside_shop
+amulet-fox,Амулет лиса,9,amulet,67.69,88.11,236640,236640,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,9,weapon2,91.44,252.31,155040,155040,0,special
+morningstar,Утренняя звезда,9,weapon1,76.9,140.17,106080,106080,0,special
+crown-sword,Меч знаменосца,10,weapon1,90.08,191.7,198900,198900,0,keep
+crown-shield,Геральдический щит,10,shield,156.66,153.36,304980,304980,0,keep
+crown-head,Шлем с плюмажем,10,head,94.56,118.67,145860,145860,0,keep
+crown-chest,Бригантина,10,chest,172.62,191.7,212160,212160,0,keep
+crown-amulet,Печать гильдии,10,amulet,100.88,120.5,251940,251940,0,outside_shop
+rune-hammer,Рунный молот,10,weapon2,194.3,361.49,331500,331500,0,outside_shop
+rune-head,Рунный шлем,10,head,81.9,118.67,119340,119340,0,keep
+rune-chest,Рунная кираса,10,chest,136.5,191.7,185640,185640,0,keep
+rune-arms,Рунные наручи,10,arms,92.04,76.68,172380,172380,0,keep
+rune-legs,Кованые сапоги,10,legs,127.62,109.54,185640,185640,0,keep
+grove-bow,Длинный лук,10,weapon2,148.96,361.49,344760,344760,0,outside_shop
+grove-head,Венец листьев,10,head,83.34,118.67,225420,225420,0,keep
+grove-chest,Плащ из листьев,10,chest,223.2,191.7,278460,278460,0,keep
+grove-legs,Мягкие сапоги,10,legs,35.22,109.54,159120,151164,-7956,lower
+grove-amulet,Семя древа,10,amulet,190.98,115.02,291720,291720,0,keep
+scale-blade,Ядовитый клинок,10,weapon1,173.38,191.7,198900,198900,0,keep
+scale-shield,Щит из панциря,10,shield,146.64,146.06,265200,265200,0,keep
+scale-chest,Чешуйчатый доспех,10,chest,153.9,191.7,172380,172380,0,keep
+scale-arms,Костяные наручи,10,arms,80.16,73.03,132600,132600,0,keep
+scale-amulet,Клык змея,10,amulet,212.49,120.5,318240,318240,0,outside_shop
+guard-head,Шлем стража,10,head,136.62,118.67,172380,172380,0,keep
+guard-chest,Кираса стража,10,chest,262.38,182.57,265200,265200,0,keep
+guard-arms,Наручи стража,10,arms,92.46,73.03,172380,172380,0,keep
+guard-legs,Поножи стража,10,legs,130.86,115.02,198900,198900,0,keep
+guard-shield,Щит стража,10,shield,241.62,153.36,411060,411060,0,keep
+berserk-axe,Топор берсерка,10,weapon2,194.96,345.06,344760,344760,0,keep
+berserk-head,Шлем берсерка,10,head,84.48,118.67,159120,159120,0,keep
+berserk-chest,Кираса берсерка,10,chest,221.78,191.7,198900,198900,0,keep
+berserk-arms,Наручи берсерка,10,arms,59.76,76.68,132600,132600,0,keep
+berserk-legs,Поножи берсерка,10,legs,101.6,115.02,185640,185640,0,keep
+berserk-amulet,Амулет ярости,10,amulet,335.83,120.5,636480,636480,0,outside_shop
+mage-staff,Посох чародея,10,weapon2,199.28,345.06,371280,371280,0,keep
+mage-head,Колпак чародея,10,head,89.16,118.67,145860,145860,0,keep
+mage-chest,Мантия чародея,10,chest,275.64,191.7,291720,291720,0,keep
+mage-arms,Наручи чародея,10,arms,119.92,80.33,185640,185640,0,outside_shop
+mage-legs,Поножи чародея,10,legs,82.68,115.02,198900,198900,0,keep
+mage-amulet,Кристалл чародея,10,amulet,319.96,120.5,331500,331500,0,outside_shop
+wand-dagger,Кинжал странника,10,weapon1,89.2,182.57,212160,212160,0,keep
+wand-blade,Клинок странника,10,weapon1,141.46,191.7,238680,238680,0,keep
+wand-head,Капюшон странника,10,head,86.88,118.67,145860,145860,0,keep
+wand-chest,Плащ странника,10,chest,172.62,182.57,198900,198900,0,keep
+wand-legs,Сапоги странника,10,legs,143.4,109.54,251940,251940,0,keep
+wand-amulet,Талисман странника,10,amulet,241.44,115.02,225420,236691,11271,raise
+sea-cutlass,Абордажная сабля,10,weapon1,120.4,191.7,265200,265200,0,outside_shop
+sea-harpoon,Гарпун,10,weapon2,337.5,361.49,437580,437580,0,outside_shop
+sea-buckler,Якорный щит,10,shield,168.9,153.36,331500,331500,0,outside_shop
+sea-head,Шляпа капитана,10,head,107.88,124.61,172380,172380,0,outside_shop
+sea-chest,Бушлат морехода,10,chest,202.86,191.7,251940,251940,0,outside_shop
+sea-arms,Перчатки такелажника,10,arms,90.62,76.68,159120,159120,0,outside_shop
+sea-legs,Сапоги морехода,10,legs,121.2,115.02,212160,212160,0,outside_shop
+sea-amulet,Компас штурмана,10,amulet,95.28,120.5,384540,384540,0,outside_shop
+crown-shoulders,Наплечники знаменосца,10,shoulders,109.62,86.27,145860,145860,0,keep
+crown-gloves,Латные перчатки рыцаря,10,gloves,72.24,67.1,132600,132600,0,keep
+rune-shoulders,Рунные наплечники,10,shoulders,85.14,86.27,145860,145860,0,keep
+rune-gloves,Кузнечные рукавицы,10,gloves,49.8,63.9,92820,92820,0,keep
+grove-shoulders,Наплечники из коры,10,shoulders,143.46,86.27,172380,172380,0,keep
+grove-gloves,Перчатки лучника,10,gloves,48.48,67.1,132600,132600,0,keep
+scale-shoulders,Наплечники из панциря,10,shoulders,118.32,86.27,145860,145860,0,keep
+scale-gloves,Когтистые перчатки,10,gloves,131.78,67.1,132600,139230,6630,raise
+sword-novice,Меч новичка,10,weapon1,46.8,182.57,79560,79560,0,keep
+club,Дубина,10,weapon1,84.2,182.57,119340,119340,0,keep
+sword-two,Двуручный меч,10,weapon2,182.32,345.06,291720,291720,0,keep
+hammer,Тяжёлый молот,10,weapon2,282.8,361.49,411060,411060,0,outside_shop
+shield-wood,Деревянный щит,10,shield,110.64,146.06,238680,238680,0,keep
+leather-head,Кожаный шлем,10,head,45.6,118.67,66300,66300,0,keep
+leather-chest,Кожаная куртка,10,chest,90.6,182.57,92820,92820,0,keep
+leather-arms,Кожаные наручи,10,arms,30.84,73.03,66300,66300,0,keep
+leather-legs,Кожаные поножи,10,legs,58.62,109.54,79560,79560,0,keep
+leather-shoulders,Кожаные наплечники,10,shoulders,45.3,82.16,53040,53040,0,keep
+leather-gloves,Кожаные перчатки,10,gloves,27.84,63.9,53040,53040,0,keep
+amulet-copper,Медный амулет,10,amulet,66.24,109.54,66300,66300,0,keep
+amulet-power,Амулет силы,10,amulet,157.78,115.02,172380,180999,8619,raise
+amulet-spark,Амулет искры,10,amulet,70.16,115.02,145860,145860,0,keep
+bag-satchel,Дорожная сумка,10,bag,49.32,73.57,66300,66300,0,special
+bag-herbal,Сумка травника,10,bag,124.44,77.25,145860,145860,0,special
+bag-courier,Сумка гонца,10,bag,40.68,77.25,212160,212160,0,special
+bag-bandolier,Патронташ охотника,10,bag,80.93,80.93,278460,278460,0,outside_shop
+leash-rope,Верёвочный поводок,10,leash,31.32,99.3,53040,53040,0,special
+leash-chain,Цепной поводок,10,leash,67.92,104.26,106080,106080,0,special
+leash-silver,Серебряный поводок,10,leash,179.46,109.22,198900,198900,0,outside_shop
+compass-brass,Латунный компас,10,compass,17.73,56.78,92820,92820,0,special
+compass-sea,Морской компас,10,compass,41.58,59.62,225420,225420,0,special
+compass-star,Звёздный компас,10,compass,111.78,62.46,424320,424320,0,outside_shop
+belt-hunter,Пояс охотника,10,belt,53.27,67.1,159120,159120,0,keep
+crown-belt,Перевязь знаменосца,10,belt,74.52,67.1,145860,145860,0,keep
+rune-belt,Кузнечный пояс,10,belt,81.9,63.9,106080,106080,0,keep
+grove-belt,Пояс из лиан,10,belt,47.34,63.9,198900,198900,0,keep
+scale-belt,Пояс из чешуи,10,belt,69.6,63.9,66300,66300,0,keep
+guard-belt,Пояс стража,10,belt,94.14,63.9,132600,132600,0,keep
+berserk-belt,Пояс берсерка,10,belt,90.56,67.1,145860,145860,0,keep
+mage-belt,Пояс чародея,10,belt,175.38,67.1,159120,167076,7956,raise
+wand-belt,Пояс странника,10,belt,89.58,63.9,145860,145860,0,keep
+sea-belt,Канатный пояс,10,belt,133.92,67.1,185640,185640,0,outside_shop
+swift-head,Шлем стрижа,10,head,112.2,118.67,198900,198900,0,keep
+swift-chest,Куртка стрижа,10,chest,175.5,191.7,278460,278460,0,keep
+swift-arms,Наручи стрижа,10,arms,121.5,73.03,225420,225420,0,keep
+swift-legs,Поножи стрижа,10,legs,170.46,115.02,304980,304980,0,keep
+swift-feather,Перо стрижа,10,amulet,169.8,115.02,331500,331500,0,keep
+archer-bow,Короткий лук,10,weapon1,104.8,191.7,238680,238680,0,keep
+archer-hood,Капюшон стрелка,10,head,77.49,118.67,291720,277134,-14586,lower
+archer-jacket,Куртка стрелка,10,chest,219.78,191.7,251940,251940,0,keep
+archer-gloves,Перчатки стрелка,10,gloves,81.44,67.1,238680,238680,0,keep
+archer-quiver,Колчан,10,bag,91.56,77.25,304980,304980,0,special
+ancient-shield,Щит-панцирь,10,shield,228,153.36,318240,318240,0,keep
+ancient-head,Шлем-раковина,10,head,118.2,118.67,159120,159120,0,keep
+ancient-chest,Панцирь,10,chest,208.8,191.7,251940,251940,0,keep
+ancient-shoulders,Наплечники из рога,10,shoulders,117.9,82.16,145860,145860,0,keep
+ancient-legs,Поножи из панциря,10,legs,136.2,109.54,172380,172380,0,keep
+tracker-knife,Охотничий нож,10,weapon1,86.68,182.57,212160,212160,0,keep
+tracker-hat,Шапка следопыта,10,head,77.85,118.67,172380,172380,0,keep
+tracker-cloak,Плащ следопыта,10,chest,143.91,191.7,358020,358020,0,keep
+tracker-leash,Поводок следопыта,10,leash,140.6,104.26,145860,145860,0,special
+tracker-compass,Компас следопыта,10,compass,81.36,62.46,291720,291720,0,outside_shop
+moon-head,Лунный шлем,10,head,112.89,118.67,225420,225420,0,outside_shop
+moon-chest,Лунная кираса,10,chest,180.51,191.7,304980,304980,0,outside_shop
+moon-arms,Лунные наручи,10,arms,112.65,73.03,212160,212160,0,outside_shop
+moon-legs,Лунные поножи,10,legs,157.53,115.02,304980,304980,0,outside_shop
+moon-amulet,Слеза селенита,10,amulet,171,120.5,331500,331500,0,outside_shop
+granite-shield,Гранитный щит,10,shield,245.52,160.66,464100,464100,0,outside_shop
+granite-head,Гранитный шлем,10,head,104.04,118.67,198900,198900,0,outside_shop
+granite-chest,Гранитная кираса,10,chest,174.72,191.7,304980,304980,0,outside_shop
+granite-shoulders,Гранитные наплечники,10,shoulders,103.74,82.16,185640,185640,0,outside_shop
+granite-legs,Гранитные поножи,10,legs,149.94,115.02,265200,265200,0,outside_shop
+hammer-weapon,Боевой молот,10,weapon2,238.08,361.49,530400,530400,0,outside_shop
+hammer-head,Шлем Молота,10,head,68.85,124.61,212160,212160,0,outside_shop
+hammer-chest,Кираса Молота,10,chest,250.8,191.7,291720,291720,0,outside_shop
+hammer-arms,Наручи Молота,10,arms,82.44,76.68,198900,198900,0,outside_shop
+hammer-legs,Сапоги Молота,10,legs,92.03,115.02,265200,265200,0,outside_shop
+bastion-shield,Башенный щит: левая створка,10,shield,339.48,160.66,437580,437580,0,outside_shop
+bastion-head,Шлем бастиона,10,head,163.62,124.61,198900,198900,0,outside_shop
+bastion-chest,Кираса бастиона,10,chest,230.4,191.7,291720,291720,0,outside_shop
+bastion-arms,Наручи бастиона,10,arms,212.28,76.68,278460,278460,0,outside_shop
+bastion-legs,Поножи бастиона,10,legs,200.34,115.02,251940,251940,0,outside_shop
+legend-blade,Клинок легенды,10,weapon1,136.45,200.83,318240,318240,0,outside_shop
+legend-crown,Венец легенды,10,head,165.45,130.54,251940,251940,0,outside_shop
+legend-robe,Мантия легенды,10,chest,302.16,200.83,344760,344760,0,outside_shop
+legend-gloves,Перчатки легенды,10,gloves,67.52,70.29,198900,198900,0,outside_shop
+legend-amulet,Амулет легенды,10,amulet,251.48,120.5,318240,318240,0,outside_shop
+swift-dagger,Кинжал стрижа,10,weapon1,170.72,191.7,304980,304980,0,keep
+swift-gloves,Перчатки стрижа,10,gloves,111.9,63.9,185640,185640,0,keep
+archer-shoulders,Наплечники стрелка,10,shoulders,31.59,82.16,145860,138567,-7293,lower
+archer-legs,Поножи стрелка,10,legs,89.28,109.54,132600,132600,0,keep
+ancient-mace,Булава из рога,10,weapon1,158.2,191.7,198900,198900,0,keep
+ancient-arms,Наручи-панцирь,10,arms,108.9,73.03,145860,145860,0,keep
+tracker-legs,Поножи следопыта,10,legs,100.08,109.54,159120,159120,0,keep
+tracker-gloves,Перчатки следопыта,10,gloves,58.04,67.1,198900,198900,0,keep
+hammer-gloves,Рукавицы Молота,10,gloves,74.84,67.1,198900,198900,0,outside_shop
+hammer-shoulders,Наплечники Молота,10,shoulders,168.03,86.27,225420,225420,0,outside_shop
+bastion-shield-r,Башенный щит: правая створка,10,weapon1,326.7,200.83,384540,384540,0,outside_shop
+bastion-shoulders,Наплечники бастиона,10,shoulders,290.16,86.27,318240,318240,0,outside_shop
+legend-legs,Поножи легенды,10,legs,211.5,120.5,304980,304980,0,outside_shop
+legend-shoulders,Наплечники легенды,10,shoulders,163.05,90.37,265200,265200,0,outside_shop
+moon-sickle,Лунный серп,10,weapon1,191.11,200.83,358020,358020,0,outside_shop
+moon-gloves,Лунные перчатки,10,gloves,130.98,67.1,291720,291720,0,outside_shop
+granite-mace,Гранитная булава,10,weapon1,144.46,200.83,251940,251940,0,outside_shop
+granite-gloves,Гранитные рукавицы,10,gloves,137.82,67.1,238680,238680,0,outside_shop
+crossbow-hunt,Охотничий арбалет,10,ranged,30.32,61.65,66300,66300,0,special
+crossbow-siege,Осадный арбалет,10,ranged,69.44,64.73,119340,119340,0,special
+crossbow-repeater,Скорострельный арбалет,10,ranged,102.52,67.82,291720,291720,0,outside_shop
+petard-clay,Глиняная петарда,10,ranged,30.41,61.65,79560,79560,0,special
+petard-iron,Железная петарда,10,ranged,60.03,64.73,145860,145860,0,special
+petard-fire,Огненная петарда,10,ranged,175.42,67.82,278460,278460,0,outside_shop
+amulet-fox,Амулет лиса,10,amulet,91.8,120.5,384540,384540,0,outside_shop
+crossbow-heavy,Тяжёлый арбалет,10,weapon2,126.48,345.06,251940,251940,0,special
+morningstar,Утренняя звезда,10,weapon1,97.7,191.7,172380,172380,0,special

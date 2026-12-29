@@ -1,0 +1,16 @@
+level,set,points,battles,wins,mean_hp_difference
+10,guard,85,40,14,-0.137
+10,swift,100,40,17,-0.09
+10,guard+swift,97,40,14,-0.215
+30,guard,162,40,8,-0.339
+30,swift,190,40,9,-0.34
+30,guard+swift,184,40,9,-0.356
+60,mage,508,40,18,-0.091
+60,berserk,544,40,17,-0.166
+60,mage+berserk,588,40,12,-0.274
+90,bastion,1078,40,35,0.428
+90,granite,957,40,9,-0.421
+90,bastion+granite,941,40,20,0.035
+100,bastion,1307,40,36,0.361
+100,granite,1160,40,9,-0.426
+100,bastion+granite,1141,40,20,0.004
