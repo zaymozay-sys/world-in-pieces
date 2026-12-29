@@ -65,6 +65,7 @@ function createHandler({pool,identify,verifyWrite,services}){
   WHERE ($1::uuid IS NULL OR p.public_id>$1) ORDER BY p.public_id LIMIT 51`,[after||null]);
   return reply(200,{players:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
  }
+ if(u.pathname==='/api/analytics/treasury')return reply(200,await treasury(pool,days(),staff()));
  if(u.pathname==='/api/analytics/trends')return reply(200,await svc.trends(pool,{days:days(),includeStaff:staff()}));
  if(u.pathname==='/api/analytics/summary')return reply(200,await svc.summary(pool,{days:days(),includeStaff:staff()}));
  if(u.pathname==='/api/analytics/balance')return reply(200,await svc.balance(pool,{days:days(),includeStaff:staff(),mode:q.get('mode')||'pvp',source:q.get('source')||'server'}));
@@ -95,5 +96,99 @@ function createHandler({pool,identify,verifyWrite,services}){
  }
  };
 }
-module.exports={createHandler};
+// Generated lookup data from js/items.js and js/hero.js, checked by treasury.test.js.
+const treasuryCatalog={"crown-sword":"Корона","crown-shield":"Корона","crown-head":"Корона","crown-chest":"Корона","crown-amulet":"Корона","rune-hammer":"Руна","rune-head":"Руна","rune-chest":"Руна","rune-arms":"Руна","rune-legs":"Руна","grove-bow":"Роща","grove-head":"Роща","grove-chest":"Роща","grove-legs":"Роща","grove-amulet":"Роща","scale-blade":"Чешуя","scale-shield":"Чешуя","scale-chest":"Чешуя","scale-arms":"Чешуя","scale-amulet":"Чешуя","guard-head":"Страж","guard-chest":"Страж","guard-arms":"Страж","guard-legs":"Страж","guard-shield":"Страж","berserk-axe":"Берсерк","berserk-head":"Берсерк","berserk-chest":"Берсерк","berserk-arms":"Берсерк","berserk-legs":"Берсерк","berserk-amulet":"Берсерк","mage-staff":"Чародей","mage-head":"Чародей","mage-chest":"Чародей","mage-arms":"Чародей","mage-legs":"Чародей","mage-amulet":"Чародей","wand-dagger":"Странник","wand-blade":"Странник","wand-head":"Странник","wand-chest":"Странник","wand-legs":"Странник","wand-amulet":"Странник","sea-cutlass":"Морской волк","sea-harpoon":"Морской волк","sea-buckler":"Морской волк","sea-head":"Морской волк","sea-chest":"Морской волк","sea-arms":"Морской волк","sea-legs":"Морской волк","sea-amulet":"Морской волк","crown-shoulders":"Корона","crown-gloves":"Корона","rune-shoulders":"Руна","rune-gloves":"Руна","grove-shoulders":"Роща","grove-gloves":"Роща","scale-shoulders":"Чешуя","scale-gloves":"Чешуя","crown-belt":"Корона","rune-belt":"Руна","grove-belt":"Роща","scale-belt":"Чешуя","guard-belt":"Страж","berserk-belt":"Берсерк","mage-belt":"Чародей","wand-belt":"Странник","sea-belt":"Морской волк","swift-head":"Стриж","swift-chest":"Стриж","swift-arms":"Стриж","swift-legs":"Стриж","swift-feather":"Стриж","archer-bow":"Стрелок","archer-hood":"Стрелок","archer-jacket":"Стрелок","archer-gloves":"Стрелок","archer-quiver":"Стрелок","ancient-shield":"Древний панцирь","ancient-head":"Древний панцирь","ancient-chest":"Древний панцирь","ancient-shoulders":"Древний панцирь","ancient-legs":"Древний панцирь","tracker-knife":"Следопыт","tracker-hat":"Следопыт","tracker-cloak":"Следопыт","tracker-leash":"Следопыт","tracker-compass":"Следопыт","moon-head":"Лунный","moon-chest":"Лунный","moon-arms":"Лунный","moon-legs":"Лунный","moon-amulet":"Лунный","granite-shield":"Гранитный","granite-head":"Гранитный","granite-chest":"Гранитный","granite-shoulders":"Гранитный","granite-legs":"Гранитный","hammer-weapon":"Молот","hammer-head":"Молот","hammer-chest":"Молот","hammer-arms":"Молот","hammer-legs":"Молот","bastion-shield":"Бастион","bastion-head":"Бастион","bastion-chest":"Бастион","bastion-arms":"Бастион","bastion-legs":"Бастион","legend-blade":"Легенда Подземелий","legend-crown":"Легенда Подземелий","legend-robe":"Легенда Подземелий","legend-gloves":"Легенда Подземелий","legend-amulet":"Легенда Подземелий","swift-dagger":"Стриж","swift-gloves":"Стриж","archer-shoulders":"Стрелок","archer-legs":"Стрелок","ancient-mace":"Древний панцирь","ancient-arms":"Древний панцирь","tracker-legs":"Следопыт","tracker-gloves":"Следопыт","hammer-gloves":"Молот","hammer-shoulders":"Молот","bastion-shield-r":"Бастион","bastion-shoulders":"Бастион","legend-legs":"Легенда Подземелий","legend-shoulders":"Легенда Подземелий","moon-sickle":"Лунный","moon-gloves":"Лунный","granite-mace":"Гранитный","granite-gloves":"Гранитный"};
+const treasuryLevels=[0,50,130,260,430,650,910,1210,1550,1920,2320,2740,3180,3640,4130,4640,5170,5730,6310,6920,7560,8230,8930,9660,10420,11220,12050,12920,13830,14780,15780,16830,17930,19080,20280,21530,22830,24180,25580,27030,28580,30180,31830,33580,35380,37280,39230,41280,43430,45680,47980,50380,52880,55530,58280,61130,64130,67230,70480,73830,77330,80980,84780,88780,92930,97230,101730,106430,111330,116430,121730,127280,133030,139030,145330,151880,158730,165880,173330,181130,189280,197780,206630,215880,225580,235680,246280,257280,268780,280880,293480,306680,320480,334880,349880,365580,381980,399080,416980,435680];
+const channels=['shop','forge','market','alchemist','stable','tavern','lighthouse','home','battle','other'];
+const barriers=['prices','difficulty','controls','connection','time','other'];
+const valid=n=>Number.isSafeInteger(n)&&n>=0;
+function summarizeTreasury(rows,days,now){
+ const day=Math.floor((now+10800000)/86400000),first=day-days+1;
+ const levels=new Map(),sets=new Map(),flows=new Map(),daily=new Map(),causes=new Map();
+ const balances=[];
+ let observed=0,invalid=0,beginners=0,inactive=0,early=0,poor=0,answered=0,unranked=0;
+ function bucket(map,key){
+   if(!map.has(key))map.set(key,{key,income:0,expense:0,profiles:0});
+   return map.get(key);
+ }
+ for(const r of rows){
+   const balance=r.coins,level=valid(r.xp)?treasuryLevels.filter(x=>x<=r.xp).length:0;
+   if(valid(balance))balances.push(balance);
+   if(level){
+     const group=bucket(levels,level);
+     group.current=(group.current||0)+1;
+     if(valid(balance)){group.wallet=(group.wallet||0)+balance;group.known=(group.known||0)+1;}
+   }else unranked++;
+   const equipped=new Map();
+   for(const id of new Set(r.gear||[])){
+     if(!Object.hasOwn(treasuryCatalog,id))continue;
+     const name=treasuryCatalog[id];
+     equipped.set(name,(equipped.get(name)||0)+1);
+   }
+   for(const [name,n] of equipped){
+     if(!sets.has(name))sets.set(name,{name,wearers:0,parts:0,two:0});
+     const set=sets.get(name);set.wearers++;set.parts+=n;if(n>=2)set.two++;
+   }
+   const seen=new Set();
+   for(const row of Array.isArray(r.journal)?r.journal:[]){
+     if(!Array.isArray(row)||row.length!==5){invalid++;continue;}
+     const [date,l,tag,plus,minus]=row;
+     if(!Number.isInteger(date)||date>day||!Number.isInteger(l)||l<1||l>100||
+        !channels.includes(tag)||!valid(plus)||!valid(minus)||plus>1e12||minus>1e12){invalid++;continue;}
+     if(date<first)continue;
+     for(const b of [bucket(levels,l),bucket(flows,tag),bucket(daily,date)]){
+       b.income+=plus;b.expense+=minus;
+       if(!seen.has(b)){b.profiles++;seen.add(b);}
+     }
+   }
+   if(seen.size)observed++;
+   const last=new Date(r.last_seen).getTime();
+   const idle=!!r.last_seen&&Number.isFinite(last)&&now-last>=7*86400000;
+   const beginner=level>=1&&level<=10;
+   if(beginner){
+     beginners++;
+     if(idle){inactive++;if(r.wins===0)early++;if(balance===0)poor++;}
+   }
+   if(Array.isArray(r.barrier)&&Number.isInteger(r.barrier[0])&&r.barrier[0]>=first&&r.barrier[0]<=day&&barriers.includes(r.barrier[1])){
+     const key=r.barrier[1];answered++;
+     if(!causes.has(key))causes.set(key,{key,all:0,newbies:0,idle:0});
+     const b=causes.get(key);b.all++;if(beginner){b.newbies++;if(idle)b.idle++;}
+   }
+ }
+ balances.sort((a,b)=>a-b);
+ const pct=q=>balances.length?balances[Math.ceil(q*balances.length)-1]:null;
+ const ordered=m=>[...m.values()].sort((a,b)=>a.key-b.key);
+ return {days,total:rows.length,known:balances.length,unranked,observed,invalid,
+   totalCoins:balances.reduce((a,b)=>a+b,0),median:pct(.5),p90:pct(.9),
+   beginners,inactive,early,poor,answered,levels:ordered(levels),daily:ordered(daily),
+   sets:[...sets.values()].sort((a,b)=>b.wearers-a.wearers),flows:[...flows.values()],causes:[...causes.values()]};
+}
+async function treasury(pool,days,staff){
+ if(![1,7,30,90].includes(days))throw Error('invalid-filter');
+ const now=Date.now(),start=(Math.floor((now+10800000)/86400000)-days+1)*86400000-10800000;
+ const {rows}=await pool.query(`
+ WITH recent AS (
+   SELECT character_id,max(occurred_at) AS seen FROM hm_analytics.events
+   WHERE source='server' AND kind IN ('session_start','session_end','battle_end')
+   AND occurred_at BETWEEN now()-interval '7 days' AND now() GROUP BY character_id
+ )
+ SELECT h.campaign->'xp' AS xp,h.campaign->'coins' AS coins,h.campaign->'wins' AS wins,
+ greatest(h.saved_at,r.seen) AS last_seen,
+ CASE WHEN pg_column_size(h.campaign->'treasury')<=65536 THEN h.campaign->'treasury' END AS journal,
+ CASE WHEN pg_column_size(h.campaign->'playBarrier')<128 THEN h.campaign->'playBarrier' END AS barrier,
+ ARRAY(SELECT i->>'id' FROM jsonb_array_elements(CASE WHEN jsonb_typeof(h.campaign->'items')='array'
+ THEN h.campaign->'items' ELSE '[]'::jsonb END) i WHERE i->>'uid' IN
+ (SELECT value FROM jsonb_each_text(CASE WHEN jsonb_typeof(h.campaign->'loadout')='object'
+ THEN h.campaign->'loadout' ELSE '{}'::jsonb END)) LIMIT 14) AS gear
+ FROM hm_analytics.latest h JOIN hm_analytics.characters c ON c.account_id=h.account_id::text
+ LEFT JOIN recent r USING(character_id) WHERE ($1::boolean OR c.role='player')`,[staff]);
+ const {rows:confirmed}=await pool.query(`
+ SELECT e.data->>'direction' AS direction,count(*)::int AS count,sum((e.data->>'amount')::numeric)::text AS amount
+ FROM hm_analytics.events e JOIN hm_analytics.characters c USING(character_id)
+ WHERE e.source='server' AND e.kind='economy' AND ($1::boolean OR c.role='player')
+ AND e.occurred_at BETWEEN to_timestamp($2::double precision/1000) AND now()
+ AND e.data->>'direction' IN ('income','expense') AND e.data->>'amount' ~ '^[0-9]{1,15}$' GROUP BY 1`,[staff,start]);
+ return {...summarizeTreasury(rows,days,now),confirmed};
+}
+module.exports={createHandler,summarizeTreasury,treasuryCatalog,treasuryLevels};
 

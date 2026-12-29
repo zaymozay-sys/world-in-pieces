@@ -74,7 +74,29 @@ async function pollOnline(){
  }catch(e){if(g===generation&&e.status===403)showLogin()}
  finally{polling=false}
 }
-async function refresh(){const g=++generation;opening=true;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='online'){
+function treasuryView(d){
+ const root=el('div');
+ const names={shop:'Лавка',forge:'Кузница',market:'Рынок',stable:'Конюшня',alchemist:'Алхимик',battle:'Бой',tavern:'Таверна',home:'Дом',lighthouse:'Маяк',other:'Другое',prices:'Цены',difficulty:'Сложность',controls:'Управление',connection:'Связь',time:'Нехватка времени'};
+ function section(title,headers,rows){
+   root.append(el('h3',title),rows.length?table(headers,rows):el('p','Нет данных'));
+ }
+ const income=d.daily.reduce((s,r)=>s+r.income,0),expense=d.daily.reduce((s,r)=>s+r.expense,0);
+ root.append(el('p',`За ${d.days} дн. по Москве изменения есть у ${d.observed} из ${d.total} профилей. Пропущено некорректных строк — ${d.invalid}. Учёт начался с 3.3.5. Между сохранениями операции могут взаимно погашаться.`));
+ function movements(title,key,rows,label){
+   section(title,[key,'Профили','Приход','Расход','Итог'],rows.map(r=>[label(r.key),r.profiles,money(r.income),money(r.expense),money(r.income-r.expense)]));
+ }
+ movements('По сохранениям','Период',d.observed?[{profiles:d.observed,income,expense}]:[],()=> 'Всего');
+ movements('По экрану в момент сохранения','Экран',d.flows,k=>names[k]);
+ movements('По дням','Дата',d.daily.slice().reverse(),k=>new Date(k*86400000).toISOString().slice(0,10));
+ section('Серверные события за период · отдельно от сохранений',['Тип','События','Сумма'],d.confirmed.map(r=>[r.direction==='income'?'Приход':'Расход',r.count,money(Number(r.amount))]));
+ section('Накопления сейчас',['С балансом','Всего','Медиана','90-й процентиль'],d.known?[[d.known,money(d.totalCoins),money(d.median),money(d.p90)]]:[]);
+ section('Развитие по уровням',['Ур.','Сейчас','Средний запас','С движением за период','Приход','Расход','Расход на профиль с движением'],d.levels.map(r=>[r.key,r.current||0,r.known?money(Math.round(r.wallet/r.known)):'—',r.profiles,money(r.income),money(r.expense),r.profiles?money(Math.round(r.expense/r.profiles)):'—']));
+ section('Надетые комплекты сейчас',['Комплект','Игроки','С двумя и более','Предметы'],d.sets.map(r=>[r.name,r.wearers,r.two,r.parts]));
+ root.append(el('h3','Новички · уровни 1–10'),el('p',`Из ${d.beginners} без активности 7 дней и более — ${d.inactive}. Среди них без побед — ${d.early}, без монет — ${d.poor}. Группы могут пересекаться. Пауза не доказывает уход игрока.`));
+ section('Что мешает играть · последние добровольные ответы за период',['Ответ','Все','Новички','Из них без активности'],d.causes.map(r=>[names[r.key],r.all,r.newbies,r.idle]));
+ return root;
+}
+async function refresh(){const g=++generation;opening=true;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='treasury'){title='Казначейство';node=treasuryView(await api('treasury?'+q))}else if(tab==='online'){
  title='Онлайн · последние 60 секунд';
  const d=await api('online');
  node=table(['Игрок','Экран','В сети с','Активность'],d.items.map(x=>{
@@ -135,7 +157,7 @@ function playersView(d){
 }
 const playersTab=el('button','Игроки');playersTab.dataset.tab='players';
 document.querySelector('[data-tab="overview"]').after(playersTab);
-for(const [id,title] of [['matches','Сетевые бои'],['online','Онлайн']]){
+for(const [id,title] of [['matches','Сетевые бои'],['online','Онлайн'],['treasury','Казначейство']]){
  const b=el('button',title);b.dataset.tab=id;playersTab.after(b)
 }
 setInterval(pollOnline,15000);

@@ -110,3 +110,6 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
 .forge-comparison summary {padding:12px 0;cursor:pointer;color:#ffda86}
 .forge-comparison>div {padding:5px 0;border-bottom:1px solid #795833;display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between}
 .forge-comparison small {display:block;margin-top:8px}
+.play-barrier {grid-column:1/-1;min-width:0;color:#f5dfb1;overflow-wrap:anywhere}
+.play-barrier summary {cursor:pointer;padding:12px 0}
+.play-barrier select {width:100%;min-height:44px;font-size:16px}

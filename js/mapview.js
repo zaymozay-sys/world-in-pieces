@@ -2565,6 +2565,35 @@ const MapView = (() => {
         }
       };
       helpMenu.append(about, invite);
+      if (typeof Treasury !== 'undefined') {
+        const feedback=document.createElement('details'), title=document.createElement('summary');
+        title.textContent=ru?'Что мешает играть?':'What makes playing difficult?';
+        const select=document.createElement('select'), save=document.createElement('button');
+        select.setAttribute('aria-label',title.textContent);
+        const labels=ru?['Без ответа','Высокие цены','Сложные бои','Управление','Связь с сервером','Нет времени','Другое']:
+          ['No answer','High prices','Hard fights','Controls','Connection','Lack of time','Other'];
+        ['',...Treasury.reasons].forEach((v,i)=>select.add(new Option(labels[i],v)));
+        select.value=Profile.data.playBarrier?.[1]||'';
+        save.type='button';
+        save.textContent=ru?'Сохранить ответ':'Save answer';
+        save.onclick=()=>{
+          const previous=Profile.data.playBarrier;
+          if(!Treasury.feedback(Profile.data,select.value))return;
+          const ok=Profile.save();
+          if(!ok){
+            if(previous)Profile.data.playBarrier=previous;
+            else delete Profile.data.playBarrier;
+            select.value=previous?.[1]||'';
+          }
+          toast(ok?(ru?'Ответ сохранён':'Answer saved'):(ru?'Не удалось сохранить':'Could not save'));
+        };
+        const note=document.createElement('p');
+        note.textContent=ru?'По желанию. Ответ хранится в профиле для статистики. «Без ответа» удаляет его.':
+          'Optional. Stored in your profile for statistics. Select No answer to remove it.';
+        feedback.className='play-barrier';
+        feedback.append(title,note,select,save);
+        helpMenu.append(feedback);
+      }
     }
     document.getElementById('mm-lang').textContent = I18N.lang === 'ru' ? 'English' : 'Русский';
     document.getElementById('mm-anim').textContent = AnimSpeed.label();

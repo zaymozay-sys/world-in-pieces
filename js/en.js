@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Казначейство. Ведётся сводная статистика игровой экономики.": "Treasury. Aggregate game economy statistics are now collected.",
+  "В разделе помощи можно сообщить, что мешает играть.": "Use Help to tell us what gets in the way of playing.",
   "Работа кузнеца": "Forge fee",
   "Недостающие материалы нельзя купить сейчас.": "Missing materials cannot be purchased now.",
   "Докупить материалы": "Buy missing materials",

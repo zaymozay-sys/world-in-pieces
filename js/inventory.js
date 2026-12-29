@@ -188,6 +188,7 @@ const Profile = (() => {
     if (data.faction && !data.ammoStart && typeof Ammo !== 'undefined') { data.ammoStart = true; data.ammo = { ...(data.ammo || {}), [Ammo.forFaction(data.faction)]: ((data.ammo || {})[Ammo.forFaction(data.faction)] || 0) + Ammo.PACK }; }
     // 1.6.5: битые записи внутри списков (вещь с неизвестным id, null, лот без вещи…) убираются, а не роняют окна и запуск
     lastFixes = (typeof SaveGuard !== 'undefined') ? SaveGuard.normalize(data).notes : [];
+    if (typeof Treasury !== "undefined") Treasury.start(data);
     // 1.6.6: вкладку закрыли посреди боя (после первого хода) — это поражение со штрафом 2; до первого хода — просто отметка снимается
     interrupted = null;
     if (data.battle) {
@@ -289,6 +290,9 @@ const Profile = (() => {
     if (typeof Market !== 'undefined' && Market.syncStockBasis) Market.syncStockBasis(data);
     syncTitles();
     if (sandboxed || stale) return false;
+    try {
+      if (typeof Treasury !== 'undefined') Treasury.sample(data,typeof Screens==='undefined'?null:Screens.screen,Hero.levelOf);
+    } catch { /* Analytics must never block a save. */ }
     try { if (typeof Net !== 'undefined') { if (!Net.validPid(data.pid)) data.pid = Net.newPid(); } } catch (e) { /* 1.9.0: внутренний номер игрока — не критично */ }
     try {
       const json = JSON.stringify(data);
