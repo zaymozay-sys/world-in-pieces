@@ -76,7 +76,7 @@ chmod -R u=rwX,g=rX,o= /opt/hm005
 systemctl stop wip-hm-network hm-analytics
 install -d -m755 "$C"
 install -m644 service.conf "$C/005.conf"
-install -m644 hm-analytics-*.cjs hm-spark-vault.cjs spark-model.json "$A/server/accounts/"
+install -m644 hm-analytics-*.cjs hm-spark-vault.cjs spark-model.json hm-heart.cjs heart-model.json "$A/server/accounts/"
 install -m644 admin.js "$A/admin-analytics/admin.js"
 systemctl daemon-reload
 systemctl start wip-hm-network hm-analytics

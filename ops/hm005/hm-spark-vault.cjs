@@ -88,7 +88,13 @@ async function transact(pool,id,cmd){
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
 }
 async function handle(pool,id,cmd,enabled=process.env.HM_SPARK_LAB==='1'){
- if(cmd?.forecast&&Object.keys(cmd).length===1)return {forecast:forecast(cmd.forecast)};
+ if(cmd?.forecast&&Object.keys(cmd).length===1){
+   const base=forecast(cmd.forecast),n=cmd.forecast.users;
+   const audience=[...new Set([Math.floor(n/2),n,Math.min(1e7,n*2)])].map(users=>({
+     users,...forecast({...cmd.forecast,users})
+   }));
+   return {forecast:base,audience};
+ }
  if(cmd){
    if(!enabled)throw Error('forbidden');
    if(typeof cmd!=='object'||Object.keys(cmd).sort().join()!=='ref,sku'||!offers.some(o=>o.sku===cmd.sku)||typeof cmd.ref!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(cmd.ref))throw Error('invalid-command');

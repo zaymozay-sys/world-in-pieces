@@ -17,7 +17,7 @@ save = json.loads(subprocess.check_output([
     'node', '-e', '''
     const model=require(process.argv[1]);
     const d=model.createHero({name:'Лесная лучница',gender:'f',faction:'elf'});
-    Object.assign(d,{xp:300,wins:25,seenVersion:'3.4.1',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
+    Object.assign(d,{xp:300,wins:25,seenVersion:'3.4.2',tutorial:{done:true},spells:['heal','fire','lightning','temper']});
     console.log(JSON.stringify(d));
     ''', str(model)
 ]))
@@ -197,6 +197,13 @@ with sync_playwright() as pw:
     page.add_locator_handler(startup_close, lambda button: button.click(), times=1)
     page.locator('#m-more').click()
     expect(page.locator('#arena-notice')).to_be_visible()
+    page.locator('.mm-head.g-character').click()
+    page.locator('[data-mdo=heart]').click(timeout=5000)
+    expect(page.locator('#hm-heart')).to_be_visible()
+    page.locator('#hm-heart').get_by_text('Примерочная',exact=True).click()
+    page.evaluate("Promise.all([...document.querySelectorAll('#hm-heart img')].map(x=>x.decode()))")
+    page.locator('#hm-heart header button').click()
+    page.locator('#m-more').click()
     page.locator('#mm-online').click()
     page.locator('[data-mdo=find-arena]').click()
     expect(page.locator('.coach-ring')).to_have_count(1)

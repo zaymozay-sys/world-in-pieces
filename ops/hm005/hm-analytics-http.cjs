@@ -7,6 +7,10 @@ function createHandler({pool,identify,verifyWrite,services}){
  const principal=await identify(req);
  if(!principal||principal.canReadAnalytics!==true)return reply(403,{error:'forbidden'});
  const u=new URL(req.path,'https://analytics.invalid'),q=u.searchParams;
+ if(u.pathname==='/api/analytics/heart'&&req.method==='GET'){
+   if(principal.canManageAnalytics!==true)return reply(403,{error:'forbidden'});
+   return reply(200,await require('./hm-heart.cjs').report(pool));
+ }
  if(u.pathname==='/api/analytics/vault'){
    if(principal.canManageAnalytics!==true||!principal.id)return reply(403,{error:'forbidden'});
    if(q.size||!['GET','POST'].includes(req.method))throw Error('invalid-command');

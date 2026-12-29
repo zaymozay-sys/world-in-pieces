@@ -2435,6 +2435,7 @@ const MapView = (() => {
   { const tmr = setInterval(updateTodayDot, 4000); if (tmr && tmr.unref) tmr.unref(); }
   function renderHud() {
     if (!map || !el['map-me']) return;
+    if(typeof HeartWorld!=='undefined')HeartWorld.visit(Profile.data);
     refreshLocks();
     updateTodayDot();
     const me = myView(), F = fac(), lv = Profile.levelInfo();
@@ -2719,6 +2720,7 @@ const MapView = (() => {
       }
       if (b.dataset.mdo === 'gear-tab') { closeMenu(); return Inventory.open('left',{field:true,armory:Inventory.fieldAllowed(),section:'gear'}); }
       if (b.dataset.mdo === 'achievements') { closeMenu(); return Screens.openValor(); }
+      if (b.dataset.mdo === 'heart') { closeMenu(); return HeartWorld.open(Profile.data); }
       if (b.dataset.mdo === 'reset-ui') {
         if (window.hmCanLeave && !window.hmCanLeave()) return toast(_t("Дождитесь сохранения героя."));
         if (!confirm(_t("Сбросить вид карты, размер текста, звук и раскладку боя? Герой и прогресс сохранятся."))) return;
