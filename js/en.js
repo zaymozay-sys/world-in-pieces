@@ -1,6 +1,7 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "Тени · бой против ИИ": "Shadows · fight against AI",
   "В меню персонажа появились календарь и испытания.": "The character menu now includes a calendar and challenges.",
   "В примерочной можно выбрать облик и спутника.": "Preview a look and a companion in the dressing room.",
   "Сердце мира": "Heart of the World",

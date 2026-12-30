@@ -71,3 +71,13 @@
   .modal[data-scene="market"] .market-detail {padding:9px;}
   .modal[data-scene="market"] .card-list > .card:not(.trader-offer) > :is(.item-icon,.res-icon,svg,img) {width:48px;height:48px;}
 }
+.modal[data-scene=arena] .shadow-help {background:#211717eb;border:1px solid #886441;border-radius:8px;color:#f9daa2;margin-bottom:7px}
+.modal[data-scene=arena] .shadow-help summary {cursor:pointer;padding:11px 12px;line-height:22px;min-height:44px;box-sizing:border-box}
+.modal[data-scene=arena] .shadow-help p {padding:0 12px 10px;margin:0}
+.modal[data-scene=arena] .arena-metric {min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px),(max-height:480px){
+ .modal[data-scene=arena] .arena-rank-panel {padding:7px;margin:5px 0}
+ .modal[data-scene=arena] .arena-metric {padding:5px 3px}
+ .modal[data-scene=arena] .arena-versus {padding:7px;gap:5px}
+ .modal[data-scene=arena] .arena-fighter .arena-fig {width:min(104px,100%);margin:auto}
+}

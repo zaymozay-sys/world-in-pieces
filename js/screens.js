@@ -4140,7 +4140,7 @@ const credits = {
         const a = arenaState(), nx = a.next, rule = World.arenaRule(Daily.today());
         const rv = a.revenge, revLeft = World.REVENGE_DAILY - (a.revs || 0);
         const titles = Object.entries(World.RANK_TITLES).map(([r, id]) => `<li class="${a.best >= Number(r) ? 'ok' : ''}">${rankEmblem(Number(r))}${World.RANKS[r]} — «${Village.TITLES.find((t) => t.id === id).name}»</li>`).join('');
-        body = `<p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p>
+        body = `<details class="shadow-help"><summary>${_t("Тени · бой против ИИ")}</summary><p class="hint">${_t("Тени — копии героев других народов под управлением ИИ. Победа — звезда, три звезды — новый ранг. Поражение снимает звезду, но ранг не отнимает. Питомцы на арену не ходят.")}</p></details>
           ${earlyGame() ? '' : arenaRankPanel(a)}
           ${arenaVersus(nx)}
           <div class="arena-rule"><span class="arena-rule-art">${MonsterArt.coinIcon('gold')}</span><div><b>${rule.name}</b><small>${rule.desc}</small><strong class="arena-rule-reward">${_t("Победа при условии дня: монет на {0}% больше.", [Math.round(World.RULE_BONUS * 100)])}</strong></div></div>

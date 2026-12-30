@@ -2601,6 +2601,14 @@ function showOverlay(text, sub = '') {
     itemsBeforeReward = null;
     if (ids.length) LootCompare.mount(o.querySelector('.result-panel'), ids);
   }
+  const resultSheet = o.querySelector(".result-panel");
+  const resultScroll = document.createElement("div");
+  resultScroll.className = "result-scroll";
+  resultScroll.tabIndex = 0;
+  for (const entry of [...resultSheet.children]) {
+    if (!entry.matches(".to-map")) resultScroll.append(entry);
+  }
+  resultSheet.prepend(resultScroll);
   countUpMoney(o);
   o.addEventListener('click', (e) => {                       // 1.5.0: добыча — картинки, по нажатию подробности
     const c = e.target.closest('.loot-chip') || e.target.closest('.result-loot-entry')?.querySelector('.loot-chip'); if (!c) return;
