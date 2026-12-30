@@ -22,6 +22,7 @@ async function world(pool,id,d,level){
  )
  SELECT CASE WHEN s.sent>now()-interval '3 minutes' THEN s.phrase END AS phrase,
  CASE WHEN s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
+ w.actor::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) AS searching,
  w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
  coalesce(r.played,0) AS played,
  CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link

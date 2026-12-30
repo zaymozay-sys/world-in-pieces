@@ -282,10 +282,24 @@ function startHMArena(){
    back.style.cssText='display:block;pointer-events:auto;margin:10px auto 0;padding:8px 16px;font:600 16px Georgia,serif;color:#fff3c4;border:1px solid #cda65e;border-radius:6px;background:#553514;cursor:pointer';
    const detail=document.createElement('small');
    detail.textContent='Итоги — в истории боёв';
-   outcome.append(detail,back);
+   outcome.dataset.verdict=v.result.winner==='draw'?'draw':v.result.winner===v.you?'win':'loss';
+   const actions=document.createElement('div');
+   actions.className='duel-actions';actions.append(back);
+   if(api.rematch){
+    const again=document.createElement('button');
+    again.id='arena-rematch';again.type='button';again.textContent='Реванш';
+    actions.append(again);
+   }
+   outcome.append(actions,detail);
    if(api.history&&v.matchId)api.history().then(({items})=>{
     const item=items.find(i=>i.matchId===v.matchId);
     if(!item)return;
+    const {stats,series}=item;
+    const report=document.createElement('small');
+    report.textContent=[Number.isInteger(item.moves)&&'Ходов '+item.moves,
+     stats&&'Магия '+stats.casts,stats&&'Потери ХП врага '+stats.damage,
+     stats&&'Восстановлено ХП '+stats.heal,series&&'Встречи В–П–Н · '+series.win+'–'+series.loss+'–'+series.draw].filter(Boolean).join(' · ');
+    outcome.append(report);
     const rating=item.rating;
     const points=rating&&Number.isFinite(rating.elo)&&Number.isFinite(rating.delta)
      ?'Рейтинг '+rating.elo+' ('+(rating.delta>0?'+':'')+rating.delta+')'
@@ -300,7 +314,26 @@ function startHMArena(){
   queued=first=aim=down=null;noticeRevision=null;connectionLost();
   highlight(null);if(view)spells();message('Нет сети · ждём');
  }
+ let introduced=false;
+ function introduce(v,honor){
+  if(introduced||!honor||v.result||v.moves>1)return;
+  introduced=true;
+  const banner=document.createElement('div');
+  banner.id='duel-intro';
+  for(const k of [v.you,v.you==='left'?'right':'left']){
+   const f=v.fighters[k],card=document.createElement('div'),name=document.createElement('strong');
+   const portrait=el('fighter-'+side(k)).querySelector('.avatar').cloneNode(true);
+   name.textContent=f.name;
+   card.append(portrait,name,'Ур. '+f.level+' · ✦ '+honor[k]);
+   banner.append(card);
+  }
+  board.append(banner);
+  const dismiss=()=>{banner.remove();window.removeEventListener('pointerdown',dismiss,true)};
+  window.addEventListener('pointerdown',dismiss,true);
+  setTimeout(dismiss,1800);
+ }
  async function sync(cmd){
+  if(!cmd&&document.hidden)return;
   if(disconnected||globalThis.navigator?.onLine===false){
    if(!status.dataset.offline)markOffline();
    return;
@@ -335,6 +368,8 @@ function startHMArena(){
    // A response already in flight when the browser went offline may still arrive.
    if(startedOn!==connection&&!view.result){markOffline();return;}
    failures=retryAt=0;
+   if(v.result||v.moves>1)el('duel-intro')?.remove();
+   introduce(v,data.honor);
    if(status.dataset.offline){
     delete status.dataset.offline;
     status.setAttribute('title','');
@@ -389,7 +424,31 @@ function startHMArena(){
  let activePointer=null;
  function resetGesture(){activePointer=null;down=first=aim=null;highlight(null);}
  window.addEventListener('blur',resetGesture);
- window.addEventListener('orientationchange',resetGesture);
+ // Keep the visible part of each tool strip when its scroll axis changes.
+ const positions=new Map();
+ for(const id of ['spellbar','bagbar']){
+  const strip=el(id);
+  strip?.addEventListener?.('scroll',()=>{
+   const w=strip.scrollWidth-strip.clientWidth,h=strip.scrollHeight-strip.clientHeight;
+   if(w>1||h>1)positions.set(id,w>=h?strip.scrollLeft/w:strip.scrollTop/h);
+  },{passive:true});
+ }
+ window.addEventListener('orientationchange',()=>{
+  resetGesture();
+  const saved=new Map(positions);
+  setTimeout(()=>saved.forEach((ratio,id)=>{
+   const strip=el(id);
+   if(strip){
+    strip.scrollLeft=ratio*(strip.scrollWidth-strip.clientWidth);
+    strip.scrollTop=ratio*(strip.scrollHeight-strip.clientHeight);
+   }
+  }),180);
+ });
+ if(window.visualViewport){
+  const fit=()=>board.style.setProperty('--duel-height',window.visualViewport.height+'px');
+  window.visualViewport.addEventListener('resize',fit);
+  fit();
+ }
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])window.addEventListener(type,e=>{
   if(e.isPrimary===false||activePointer!==null&&e.pointerId!==activePointer)return;
   if(view?.result||!board.contains(e.target)&&down===null)return;
@@ -413,6 +472,16 @@ function startHMArena(){
   if(!e.target.closest('main.game'))return;
   if(e.target.closest('#mute,#fullscreen,#log-wrap,#dock-menu,.bag-arrow'))return;
   e.stopImmediatePropagation();e.preventDefault();
+  const again=e.target.closest('#arena-rematch');
+  if(again){
+   if(!again.disabled&&view?.result){
+    again.disabled=true;
+    api.rematch(view.matchId).then(d=>d.state==='matched'?location.reload():lobby()).catch(()=>{
+     again.textContent='Недоступен';
+    });
+   }
+   return;
+  }
   if(e.target.closest('#restart,#arena-return'))return lobby();
   const item=e.target.closest('#bagbar [data-elx],#bagbar [data-item]');
   if(item){

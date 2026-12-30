@@ -170,6 +170,14 @@ async function overview(){
   const d=await api.social('overview');
   if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
   area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
+  if(area.replaceChildren){
+   const strip=document.createElement('div');strip.className='arena-counts';
+   for(const [label,n] of [['В сети',d.online],['В поиске',d.waiting],['Боёв',d.battles]]){
+    const cell=document.createElement('span'),value=document.createElement('b');
+    value.textContent=n;cell.append(value,label);strip.append(cell);
+   }
+   area.replaceChildren(strip,'Мои победы: '+d.wins+' из '+d.played);
+  }
   fighter(area,d);
   area.hidden=false;showHall(d.hall||[]);
  }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
@@ -337,7 +345,7 @@ function render(data){
   panel.hidden=state!=='queued'||!!data.maintenance;
   el('ready').hidden=!offer||!!data.accepted;
   el('map-search').hidden=!!offer;
-  el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Бой начнётся после подтверждения обоих игроков.';
+  el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Разница до 5 уровней · старт после согласия обоих.';
   offerEnd=offer?data.expiresAt:0;
   if(offer&&!data.accepted)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-serverClock())/1000))+' с';
  }
@@ -486,7 +494,7 @@ if(friends){
    if(f.state==='friend'){
     const card=document.createElement('details'),summary=document.createElement('summary'),info=document.createElement('p');
     summary.textContent='Карточка игрока';
-    const zone=({game:'На карте',lobby:'На Арене',battle:'В бою'})[f.zone];
+    const zone=({queue:'В поиске',game:'На карте',lobby:'На Арене',battle:'В бою'})[f.zone];
     const race=({human:'Люди',elf:'Эльфы',dwarf:'Гномы',dwarf:'Гномы',lizard:'Ящеры'})[f.faction];
     title.textContent=(f.name||'Герой')+' · '+(f.online?(zone||'В сети'):'Не в сети');
     const message=window.HMBrotherhood?.describe(f);

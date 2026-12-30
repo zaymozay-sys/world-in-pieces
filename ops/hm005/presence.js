@@ -35,7 +35,8 @@ function livingWorld(refresh){
   for(const {node} of nodes.values())node.remove();
   nodes.clear();labels();
  }
- function show(p){
+ window.addEventListener('resize',()=>{if(panel.open)panel.style.margin='auto'});
+ function show(p,anchor){
   panel.replaceChildren();
   panel.scrollTop=0;
   const close=button(panel,'Закрыть',()=>panel.close());
@@ -53,7 +54,11 @@ function livingWorld(refresh){
    const pic=add(panel,'img');pic.src=portrait(f);pic.alt='';
    add(panel,'h3',f.name);
    add(panel,'p',({human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'})[f.faction]+' · Уровень '+f.level);
-   add(panel,'p','Рейтинг '+p.elo+' · Побед '+p.wins+' из '+p.played);
+   function league(elo){
+ const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
+ return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
+}
+   add(panel,'p',(p.searching?'В поиске':'На карте')+' · '+league(p.elo)+' · Рейтинг '+p.elo+' · Побед '+p.wins+' из '+p.played);
    const note=add(panel,'p');note.setAttribute('role','status');
    let busy=false;
    async function act(action,b){
@@ -85,6 +90,11 @@ function livingWorld(refresh){
    button(panel,'Все игроки рядом',()=>show());
   }
   if(!panel.open)panel.showModal();
+  panel.style.margin='auto';
+  if(anchor&&innerWidth>panel.offsetWidth+anchor.width+32){
+   const x=anchor.right+10+panel.offsetWidth<innerWidth?anchor.right+10:anchor.left-panel.offsetWidth-10;
+   if(x>=8)panel.style.margin=Math.max(8,Math.min(innerHeight-panel.offsetHeight-8,anchor.top-panel.offsetHeight/2))+'px 0 0 '+x+'px';
+  }
  }
  function portrait(f){return '/art/map/hero-'+Factions.heroKind(f.faction,f.gender)+'.webp'}
  function render(data){
@@ -114,7 +124,8 @@ function livingWorld(refresh){
    if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
    item.base.setAttribute('stroke',p.link==='friend'?'#f6ba39':'#42d5c3');
    const dx=(p.pos===MapView.state.pos?27:0)+(n===1?-20:n===2?20:0);
-   node.style.transform='translate('+(point.x-22+dx)+'px,'+(point.y-(MapView.map.cells[p.pos].building?17:33))+'px)';
+   const target='translate('+(point.x-22+dx)+'px,'+(point.y-(MapView.map.cells[p.pos].building?17:33))+'px)';
+   if(item.target!==target)node.style.transform=item.target=target;
    node.style.display=n>=3?'none':'';
    node.classList.toggle('world-friend',p.link==='friend');
    keep.add(p.token);item.player=p;
@@ -130,7 +141,7 @@ function livingWorld(refresh){
    const r=node.getBoundingClientRect();
    if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
    if(!hit?.closest('#l-village,.bldg')||Math.abs(x-r.left-r.width/2)<r.width*.24){
-    show(player);return true;
+    show(player,r);return true;
    }
   }
   return false;

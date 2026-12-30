@@ -67,7 +67,7 @@ async function social(pool,actor,{action,code},paused=false){
   return {status:200,body:gift};
  }
  if(action==='signal'||action==='mood'){
-  if(!Number.isInteger(code)||code<0||code>(action==='signal'?60:4))return error('invalid-signal',400);
+  if(!Number.isInteger(code)||code<0||code>(action==='signal'?78:4))return error('invalid-signal',400);
   if(paused)return error('maintenance');
   const [field,stamp]=action==='signal'?['phrase','sent']:['mood','changed'];
   await pool.query('INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards WHERE account_id=$1 ON CONFLICT DO NOTHING',[actor]);
@@ -153,7 +153,7 @@ async function perform(c,actor,action,code){
  const {rows:friends}=await c.query(`SELECT t.code, left(h.campaign->>'name',40) AS name,
    CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' ELSE 'received' END AS state,
    f.accepted AND o.account_id IS NOT NULL AS online,
-   o.zone,
+   CASE WHEN f.accepted AND t.account_id::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) THEN 'queue' ELSE o.zone END AS zone,
    CASE WHEN s.sent>now()-interval '3 minutes' THEN s.phrase END AS phrase,
    CASE WHEN o.account_id IS NOT NULL AND s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
    CASE WHEN f.accepted THEN h.campaign->>'faction' END AS faction

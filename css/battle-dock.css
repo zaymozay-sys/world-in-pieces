@@ -704,3 +704,9 @@ body.hm-arena #more[hidden] { display: none !important; }
    width:100%;max-width:100%;padding-inline:0;box-sizing:border-box;
  }
 }
+@media (orientation:portrait) and (min-height:540px) {
+ body.hm-arena.bt-gold.ui-columns.phone.mode-battle {
+  --dock-spell-h:clamp(34px,5.8dvh,46px);
+  --dock-bag-h:clamp(36px,10.2vw,44px);
+ }
+}

@@ -69,8 +69,12 @@ async function openArenaStore(pool){
   for(const [id,record] of newRooms){
    if(record.state?.result&&!originalRows.get(id)?.record?.state?.result)finished.push(copy(record));
    if(originalRows.has(id))await updateRoom(c,originalRows.get(id),record);
-   else await c.query(`WITH room AS (INSERT INTO hm_arena.rooms(id,record) VALUES($1,$2::jsonb))
+   else {
+    const {rows}=await c.query('SELECT actor,elo FROM hm_arena.ratings WHERE actor=ANY($1::uuid[])',[Object.values(record.players)]);
+    record.honor=Object.fromEntries(['left','right'].map(k=>[k,rows.find(x=>x.actor===record.players[k])?.elo??1000]));
+    await c.query(`WITH room AS (INSERT INTO hm_arena.rooms(id,record) VALUES($1,$2::jsonb))
     INSERT INTO hm_arena.steps(match_id,rev,detail) VALUES($1,0,$3::jsonb)`,[id,JSON.stringify(record),JSON.stringify(frame(record))]);
+   }
   }
   for(const [actor,room] of newMembers)if(oldMembers.get(actor)!==room)await c.query('INSERT INTO hm_arena.members(actor,room) VALUES($1,$2)',[actor,room]);
   const waiting={queue:next.queue,invites:next.invites,history:next.history||[]};

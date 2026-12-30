@@ -1,6 +1,8 @@
 /* Английский словарь: ключ — русская строка из кода/страницы, значение — перевод. Правьте значения здесь.
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
+  "В повторах можно перейти на пять шагов вперёд или назад.": "Replays can skip five steps forward or back.",
+  "Арена героев. Добавлены итоги дуэлей и новые сигналы для друзей.": "Arena of Heroes. Duel summaries and new signals for friends.",
   "Тени · бой против ИИ": "Shadows · fight against AI",
   "В меню персонажа появились календарь и испытания.": "The character menu now includes a calendar and challenges.",
   "В примерочной можно выбрать облик и спутника.": "Preview a look and a companion in the dressing room.",

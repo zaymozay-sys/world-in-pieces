@@ -44,6 +44,9 @@ function player(host,data){
  const controls=add(root,'div',null,'controls');
  const prev=button(controls,'◀',()=>seek(pos-1)),play=button(controls,'Пуск',toggle),next=button(controls,'▶',()=>seek(pos+1));
  prev.setAttribute('aria-label','Предыдущий шаг');next.setAttribute('aria-label','Следующий шаг');
+ button(controls,'−5',()=>seek(pos-5));
+ button(controls,'+5',()=>seek(pos+5));
+ button(controls,'К последнему шагу',()=>seek(frames.length-1));
  const speed=add(controls,'select');speed.setAttribute('aria-label','Скорость');
  for(const k of [1,2,4])add(speed,'option','×'+k).value=k;
  const info=add(root,'details');add(info,'summary','Статистика и журнал');

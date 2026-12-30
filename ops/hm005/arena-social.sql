@@ -112,3 +112,10 @@ CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.signals(
  sent timestamptz, mood smallint NOT NULL DEFAULT 0 CHECK(mood BETWEEN 0 AND 4), changed timestamptz
 );
 GRANT SELECT,INSERT,UPDATE ON hm_arena.signals TO hm_arena;
+
+-- Preserve existing codes and support the extended fixed phrase list.
+ALTER TABLE hm_arena.signals DROP CONSTRAINT IF EXISTS signals_phrase_check;
+ALTER TABLE hm_arena.signals ADD CONSTRAINT signals_phrase_check CHECK(phrase BETWEEN 0 AND 78);
+ALTER TABLE hm_arena.health ADD COLUMN IF NOT EXISTS aborted bigint DEFAULT 0,
+ ADD COLUMN IF NOT EXISTS p95 integer DEFAULT 0,
+ ADD COLUMN IF NOT EXISTS active integer DEFAULT 0;

@@ -119,17 +119,20 @@ async function main(){
   return reply(200,heroResponse(await load(id)));
  }
  const guarded=withMaintenance(match),started=new Date();
+ const samples=[];let aborted=0;
  let requests=0,failures=0,tickErrors=0,latency=0;
  const server=createHTTP({...guarded,async tick(){
   try{await guarded.tick();}catch(e){tickErrors++;throw e;}
  }},{origin,heroHandler});
  server.on('request',(_req,res)=>{
   const t=Date.now();
-  res.once('finish',()=>{requests++;if(res.statusCode>=500)failures++;latency=Date.now()-t;});
+  res.once('close',()=>{if(!res.writableFinished)aborted++});
+  res.once('finish',()=>{requests++;if(res.statusCode>=500)failures++;latency=Date.now()-t;samples.push(latency);if(samples.length>256)samples.shift();});
  });
- const monitor=setInterval(()=>reads.query(`INSERT INTO hm_arena.health VALUES(true,now(),$1,$2,$3,$4,$5,$6)
-  ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6`,
-  [started,requests,failures,tickErrors,pool.waitingCount+reads.waitingCount,latency]).catch(()=>console.error('HM health write failed')),15000);
+ const monitor=setInterval(()=>reads.query(`INSERT INTO hm_arena.health(singleton,seen,started,requests,failures,tick_errors,waiting,latency,aborted,p95,active)
+  VALUES(true,now(),$1,$2,$3,$4,$5,$6,$7,$8,(SELECT count(*) FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL))
+  ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6,aborted=$7,p95=$8,active=excluded.active`,
+  [started,requests,failures,tickErrors,pool.waitingCount+reads.waitingCount,latency,aborted,[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1]??0]).catch(()=>console.error('HM health write failed')),15000);
  monitor.unref();
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');

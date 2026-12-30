@@ -196,6 +196,15 @@ main header .arena-full{position:static!important;z-index:auto!important;max-wid
  main #status{margin-block:4px;padding-block:4px}
  #queue-clock{margin:2px}
 }
+
+.arena-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px;text-align:center}
+.arena-counts span{padding:5px 0;border:1px solid #926432;border-radius:8px;background:linear-gradient(#432b17,#211308);font-size:13px}
+.arena-counts b{display:block;color:#ffda82;font:700 21px Georgia}
+@media(pointer:coarse){
+ body :is(button,select,summary){min-height:44px;touch-action:manipulation}
+ body{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .controls{flex-wrap:wrap}
+}
 </style></head>
 <body>
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">

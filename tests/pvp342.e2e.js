@@ -18,17 +18,19 @@ const path=require('node:path');
  await p.route('**/api/v1/**',r=>r.fulfill({json:{}}));
  await p.route('**/qa/**',r=>{
   const api=new URL(r.request().url()).pathname.split('/').pop();
-  const json=api==='hero'?{character:{profile:{name:'Герой',level:6,faction:'human'}}}:api==='history'?{items:[{matchId:'test1',number:'000000000123',rating:{delta:12,elo:1012}}]}:api==='status'?{state,view:state==='matched'?{...view,deadlineMs:Date.now()+9000}:undefined,code:'a'.repeat(32),since:Date.now()-3000}:{};
+  const json=api==='hero'?{character:{profile:{name:'Герой',level:6,faction:'human'}}}:api==='history'?{items:[{matchId:'test1',moves:34,stats:{damage:48,heal:8,casts:3},series:{win:2,draw:0,loss:1},number:'000000000123',rating:{delta:12,elo:1012}}]}:api==='status'?{state,honor:{left:1000,right:1250},view:state==='matched'?{...view,deadlineMs:Date.now()+9000}:undefined,code:'a'.repeat(32),since:Date.now()-3000}:{};
   return r.fulfill({json});
  });
  const snap=async name=>{
   for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(350);
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+width+'.jpg'});
-   if(name==='result')assert.ok(await p.locator('#arena-return').evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e}));
+   if(name==='result')for(const id of ['#arena-return','#arena-rematch'])assert.ok(await p.locator(id).evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e}));
   }
  };
  await p.goto(base+'/online/battle.html#hm-arena',{waitUntil:'domcontentloaded',timeout:90000});
+ await p.waitForSelector('#duel-intro');
+ if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/intro.jpg'});
  await p.waitForSelector('#turn-timer[data-urgent=yes]',{timeout:45000});
  await snap('turn');
  await p.evaluate(()=>dispatchEvent(new Event('offline')));
@@ -38,6 +40,8 @@ const path=require('node:path');
  await p.evaluate(()=>dispatchEvent(new Event('online')));
  await p.waitForSelector('#arena-result small',{timeout:10000});
  assert.match(await p.locator('#arena-result').textContent(),/1012.*\+12/);
+ await p.waitForSelector('#arena-rematch');
+ assert.match(await p.locator('#arena-result').textContent(),/врага 48/);
  await snap('result');
  for(state of ['queued','invited']){
   await p.goto(base+'/online/arena.html?'+state,{waitUntil:'domcontentloaded'});

@@ -57,7 +57,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  // Retain only compact completed summaries. No raw combat state, tokens or rating.
  function summary(record){
   const s=record.state;if(!s.result)return null;
-  return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,moves:s.moves??s.revision,waitMs:record.waitMs,friendly:!!record.friendly,
+  return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,moves:s.moves??s.revision,waitMs:record.waitMs,friendly:!!record.friendly,stats:record.stats,
    fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction,name:s.fighters[side].name}]))};
  }
  function archive(record){
@@ -79,7 +79,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    const key=e.players[other];
    if(!rivals.has(key))rivals.set(key,{win:0,loss:0,draw:0});
    const series=rivals.get(key);series[result]++;
-   return {series,matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,...(Number.isInteger(e.moves)?{moves:e.moves,friendly:e.friendly,waitMs:e.waitMs}:{}),hero:e.fighters[side],opponent:e.fighters[other]};
+   return {series,stats:e.stats?.[side],matchId:e.id,result,reason:e.reason,endedAt:e.endedAt,...(Number.isInteger(e.moves)?{moves:e.moves,friendly:e.friendly,waitMs:e.waitMs}:{}),hero:e.fighters[side],opponent:e.fighters[other]};
   });
   return {mode:'qa-unrated',totals,items:items.slice(0,50),archiveLimit:1000,displayLimit:50};
  }
@@ -97,7 +97,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const offer=room.record.rematch;
   const available=!!view.result&&isMember(other);
   const rematch=available&&offer&&offer.expires>now?{mine:offer.actor===actor,opponent:offer.actor===other,expiresAt:offer.expires}:null;
-  return {state:view.result?'finished':'matched',mode:'qa-unrated',view,...(view.result?{rematchAvailable:available,rematch}:{})};
+  return {state:view.result?'finished':'matched',mode:'qa-unrated',view,honor:room.record.honor,...(view.result?{rematchAvailable:available,rematch}:{})};
  }
  async function profile(actor,friendly=false){
   const p=await loadTrustedProfile(actor,friendly);
@@ -133,10 +133,19 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     f.saveRevision=String(revision);
    }
    if(out.ok){
+    const prev=room.record.state;
     room.record=out.record;
     if(!out.duplicate){
      const {kind,a,b,key,spell,cell,dir,from,to,cells}=input;
      const side=room.record.players.left===actor?'left':'right';
+     for(const k of ['left','right']){
+      const rival=k==='left'?'right':'left';
+      const delta=id=>room.record.state.fighters[id].hp-prev.fighters[id].hp;
+      const stats=(room.record.stats??={})[k]??={damage:0,heal:0,casts:0};
+      stats.damage+=Math.max(0,-delta(rival));
+      stats.heal+=Math.max(0,delta(k));
+      if(k===side&&kind==='cast')stats.casts++;
+     }
      if(room.record.rankedAt&&!(kind==='swap'&&room.record.state.streaks[side].invalid))
       room.record.played={...room.record.played,[side]:true};
      room.record.lastAction={rev:out.record.state.revision,kind,a,b,key,spell,cell,dir,from,to,cells};

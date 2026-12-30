@@ -329,3 +329,8 @@ body .modal-back[data-keyboard-panel] > .modal {max-height:100%;overflow-y:auto}
  }
  body.mode-map #map-card .mcv>.mc-act button.mc-more {flex:0 0 80px;box-sizing:border-box}
 }
+body #world-profile{max-height:calc(96dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain}
+@media(prefers-reduced-motion:no-preference){
+ #arena-notice{animation:duel-invite 1s ease-in-out 2}
+ @keyframes duel-invite{50%{box-shadow:0 0 18px #f6bd55}}
+}
