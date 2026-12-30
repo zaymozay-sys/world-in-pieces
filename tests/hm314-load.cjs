@@ -48,7 +48,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal((await readWorld(y,bVillage)).people[0].pos,1395);
  assert.equal((await readWorld(x,aVillage)).people[0].pos,1396);
  assert.equal((await readWorld(x,{...aVillage,map:{...aVillage.map,revealed:[1395]}})).people.length,0);
- assert.equal((await readWorld(x,villageHero(1,1,42))).people.length,0);
+ assert.equal((await readWorld(x,villageHero(1,1,42))).people.length,1);
  const home=saved(1,1);
  home.map.revealed.push(1395,1396);
  await db.query('SELECT cloud_v1.save($1,0,$2)',[x,home]);
@@ -62,9 +62,21 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  await readWorld(y,saved(2,3));assert.equal((await readWorld(x,saved(1,1))).people[0].pos,3);
  await readWorld(y,saved(2,4));assert.equal((await readWorld(x,saved(1,1))).people.length,0);
  assert.equal((await contact(x,'world-duel',t)).status,409);
- await readWorld(y,saved(2,2,55));assert.equal((await readWorld(x,saved(1,1))).people.length,0);
- await readWorld(x,aVillage);
- await readWorld(y,bVillage);
+ for(const loc of ['map','castle','island','tower']){
+  const hero=(i,seed,floor)=>({...saved(i,i,seed),loc,[loc]:{seed,ver:8,pos:i,revealed:[1,2,3],floor}});
+  const one=hero(1,42,2),two=hero(2,55,2),before=JSON.stringify([one,two]);
+  await readWorld(x,one);
+  assert.equal((await readWorld(y,two)).people[0].pos,1);
+  assert.equal((await readWorld(x,one)).people[0].pos,2);
+  assert.equal(JSON.stringify([one,two]),before);
+  if(loc==='tower')assert.equal((await readWorld(y,hero(2,55,3))).people.length,0);
+  two[loc].ver=7;
+  assert.equal((await readWorld(y,two)).people.length,0);
+ }
+ await readWorld(x,saved(1,1));
+ assert.equal((await readWorld(y,{...bVillage,loc:'castle',castle:bVillage.map})).people.length,0);
+ await readWorld(y,saved(2,2,55));
+ assert.equal((await readWorld(x,saved(1,1))).people.length,1);
  assert.equal((await contact(x,'world-duel',t)).status,200);
  await readWorld(x,saved(1,1));
  await readWorld(y,saved(2,2));
@@ -117,16 +129,18 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  await readWorld(y,null);assert.equal((await readWorld(x,saved(1,1))).people.length,0);
  console.log('PASS world movement, fog, different maps, privacy, hidden players, duel, decline, cooldown and friendship');
  if(process.env.HM_TEST_WORLD){
+  await readWorld(x,null);
   const crowd=Array.from({length:Number(process.env.HM_TEST_WORLD)},()=>randomUUID());
   for(let step=0;step<2;step++){
    const start=performance.now();
    const batches=await Promise.all(crowd.map((id,i)=>readWorld(id,saved(i,(i+step)%3+1,900))));
    for(const {people} of batches){
-    assert.ok(people.length<=20);
-    if(step)assert.equal(people.length,Math.min(20,crowd.length-1));
+    assert.ok(people.length<crowd.length);
+    if(step)assert.equal(people.length,crowd.length-1);
    }
    console.log('PASS map wave',step+1,'players',crowd.length,'ms',Math.round(performance.now()-start));
   }
+  await Promise.all(crowd.map(id=>readWorld(id,null)));
  }
  const ref=(await act(0,'list')).body.code;
  assert.equal((await act(1,'list')).body.gift,10000);

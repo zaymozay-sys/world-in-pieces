@@ -150,3 +150,9 @@ console.log('world 1.6.9: достопримечательности — тес�
   assert.strictEqual(s.log.length, 10);
   assert.ok(require('../js/village.js').TITLES.find((t) => t.id === 'seasonChamp' && t.season && t.price === 0));
 }
+
+// Shared visibility relies on the exact same cell numbering for old and new maps.
+for (const loc of [undefined,'castle','island','tower']) {
+  const coords = seed => HexMap.generate(seed,loc,2).cells.map(c=>[c.idx,c.q,c.r]);
+  assert.deepStrictEqual(coords(42),coords(HexMap.sharedSeed(loc)));
+}

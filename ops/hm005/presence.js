@@ -13,7 +13,7 @@ function livingWorld(refresh){
   const b=add(parent,'button',text);b.type='button';b.onclick=e=>{e.stopPropagation();click(b)};return b;
  };
  const panel=add(document.body,'dialog');panel.id='world-profile';
- const list=button(menu,'Игроки рядом',()=>show());
+ const list=button(menu,'Игроки на карте',()=>show());
  const toggle=button(menu,'',()=>{
   hidden=!hidden;
   try{localStorage.setItem('hm-world-hidden',hidden?'1':'0')}catch{}
@@ -27,7 +27,7 @@ function livingWorld(refresh){
   return [loc,s.seed,s.ver,loc==='tower'?s.floor||1:0].join(':');
  }
  function labels(){
-  list.hidden=hidden;list.textContent='Игроки рядом · '+(syncMessage?'…':nodes.size);
+  list.hidden=hidden;list.textContent='Игроки на карте · '+(syncMessage?'…':nodes.size);
   toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
  }
  function clear(){
@@ -36,16 +36,17 @@ function livingWorld(refresh){
   nodes.clear();labels();
  }
  window.addEventListener('resize',()=>{if(panel.open)panel.style.margin='auto'});
- function show(p,anchor){
+ function show(p,anchor,cell){
   panel.replaceChildren();
   panel.scrollTop=0;
   const close=button(panel,'Закрыть',()=>panel.close());
   close.className='world-close';close.setAttribute('aria-label','Закрыть');
   if(!p){
-   add(panel,'h3','Игроки рядом');
+   add(panel,'h3',cell==null?'Игроки на карте':'Игроки на этой клетке');
    window.HMCall?.settings(panel);
-   if(!nodes.size)add(panel,'p',syncMessage||'На открытой части карты пока никого нет. Для встречи зайдите в одну деревню к Арене и оставьте карту открытой.');
+   if(!nodes.size)add(panel,'p',syncMessage||'На открытой части карты пока никого нет. Для встречи откройте одну локацию и проверьте, что оба героя видимы.');
    for(const {player:q} of nodes.values()){
+    if(cell!=null&&q.pos!==cell)continue;
     const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
     const entry=button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
     const icon=document.createElement('img');icon.src=portrait(q.profile);icon.alt='';icon.width=36;icon.height=36;
@@ -100,7 +101,7 @@ function livingWorld(refresh){
     if(!current||area()!==lastArea||!MapView.focusPlayer(current.pos)){note.textContent='Игрок ушёл с карты.';return}
     panel.close();
    });
-   button(panel,'Все игроки рядом',()=>show());
+   button(panel,'Все игроки на карте',()=>show());
   }
   if(!panel.open)panel.showModal();
   panel.style.margin='auto';
@@ -122,8 +123,9 @@ function livingWorld(refresh){
   if(key!==lastArea)clear();
   lastArea=key;
   clearTimeout(expiry);expiry=setTimeout(clear,20000);
-  const keep=new Set(),counts=new Map();
-  for(const p of data.people.slice(0,20)){
+  const keep=new Set(),counts=new Map(),totals=new Map();
+  for(const p of data.people)totals.set(p.pos,(totals.get(p.pos)||0)+1);
+  for(const p of data.people){
    const point=MapView.worldPoint(p.pos);if(!point)continue;
    const n=counts.get(p.pos)||0;counts.set(p.pos,n+1);
    let item=nodes.get(p.token);
@@ -143,6 +145,11 @@ function livingWorld(refresh){
     item={node,figure,base,mark,emblem};nodes.set(p.token,item);
    }
    const {node}=item;item.emblem.style.display=p.link==='friend'?'':'none';item.mark.style.display=p.searching?'':'none';
+   item.group=n===2&&totals.get(p.pos)>3;
+   if(item.group){
+    item.mark.textContent='+'+(totals.get(p.pos)-3);
+    item.mark.style.display='';
+   }else if(item.mark.textContent!=='⚔')item.mark.textContent='⚔';
    if(!node.isConnected)anchor.before(node);
    const src=portrait(p.profile);
    if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
@@ -169,11 +176,11 @@ function livingWorld(refresh){
   if(!nodes.size||area()!==lastArea||window.hmMapSearch)return false;
   const hit=document.elementFromPoint(x,y);
   if(hit?.closest('#l-mon,#l-player,#l-ev'))return false;
-  for(const {node,player} of nodes.values()){
+  for(const {node,player,group} of nodes.values()){
    const r=node.getBoundingClientRect();
    if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
    if(!hit?.closest('#l-village,.bldg')||Math.abs(x-r.left-r.width/2)<r.width*.24){
-    openingTap=true;show(player,r);return true;
+    openingTap=true;if(group)show(null,r,player.pos);else show(player,r);return true;
    }
   }
   return false;

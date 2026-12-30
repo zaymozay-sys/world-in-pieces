@@ -160,13 +160,12 @@ async function social(pool,actor,{action,code},paused=false){
 async function perform(c,actor,action,code){
  const fromMap=action.startsWith('world-');
  if(fromMap){
-  const {sameWorld,village}=require('./hm-authoritative-world.cjs');
   const {rows:[peer]}=await c.query(`SELECT them.actor FROM hm_arena.world_people me
-   JOIN hm_arena.world_people them ON ${sameWorld('me','them','$3')} AND me.actor<>them.actor
+   JOIN hm_arena.world_people them ON me.area=them.area AND me.actor<>them.actor
    JOIN hm_arena.cards card ON card.account_id=me.actor
    WHERE me.actor=$1 AND them.token=$2 AND least(me.seen,them.seen)>now()-interval '20 seconds'
    AND (card.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(them.pos)
-   AND NOT EXISTS(SELECT FROM hm_arena.members WHERE actor=them.actor::text)`,[actor,code,village]);
+   AND NOT EXISTS(SELECT FROM hm_arena.members WHERE actor=them.actor::text)`,[actor,code]);
   if(!peer)return error('player-gone');
   if(action==='world-duel'){
    const gate=await c.query("UPDATE hm_arena.world_people SET challenged=now() WHERE actor=$1 AND (challenged IS NULL OR challenged<now()-interval '30 seconds')",[actor]);
