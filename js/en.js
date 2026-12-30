@@ -1376,6 +1376,7 @@
  "пусто": "empty",
  "собрано {0}": "collected {0}",
  "удар сильнее": "stronger strike",
+ "каскад {0}": "cascade {0}",
  "урон {0}": "damage {0}",
  "урон выше": "higher damage",
  "урон слабее": "weaker damage",

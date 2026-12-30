@@ -2193,7 +2193,10 @@ function logTurn(side) {
   if (!t.stones) return;
   const parts = [_t("собрано {0}", [t.stones])];
   if (t.bonus > 1) parts.push(_t("линия x{0}", [t.bonus]));
-  if (t.dmg) parts.push(_t("урон {0}", [t.dmg]));
+  if (t.dmg) {
+    parts.push(_t("урон {0}", [t.dmg]));
+    if (t.hits) parts.push(t.hits.join(' + '));
+  }
   logEvent(side, `${fighters[side].name}: ${parts.join(', ')}`);
 }
 
@@ -4766,7 +4769,13 @@ async function resolveBoard(side, cascadeMult = 1, collectTide = null, qaWind = 
     if(qaEnabled()){const r=TacticalQA.runeWave(qaBoard(),bon,side,(t,i)=>wispBlocks(side,grid[Math.floor(i/N)][i%N]));qaSaveRunes(r.board);f.qaRuneBonus=r.bonus;if(r.resonated){spellFeedback(side,'qaRune');showFloat(side,_t('Резонанс! +{0}',[r.bonus]),'buff');logEvent(side,_t('Резонанс! +{0}',[r.bonus]));}}
     const hitAt = dmg > 0 ? Math.round(RULES.timing.clear * 0.5) : 0;
     if (hitAt) await sleep(hitAt);
-    turnStats.dmg += dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
+    const waveDamage = dealDamage(target, dmg, false, true, Engine.cascadeMultiplier(typOf(), ONYX, cascadeMult) * (f.magic ? (f.stormMult || Balance.magic.lightning.mult) * Sky.spellMul(selNow(), 'lightning') : 1));   // (камни + Сила) × Молния × бонус каскадов этого заклинания
+    turnStats.dmg += waveDamage;
+    if (waveDamage > 0) {
+      const source = f.magic ? _t("Шаровая молния") : _t("Обсидиан");
+      const wave = step > 1 ? _t("каскад {0}", [step]) + ' · ' : '';
+      (turnStats.hits ||= []).push(wave + source + ' −' + waveDamage);
+    }
     if(qaEnabled())delete f.qaRuneBonus;
     flushTurnDamage();                               // 2.4.5: крупная цифра — в момент удара, а не после всего хода
     await sleep(RULES.timing.clear - hitAt);

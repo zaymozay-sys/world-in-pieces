@@ -526,7 +526,8 @@ body.phone.mode-battle .pq-row .pq-take { display: none; }
   body.bt-gold.ui-columns:not(.phone) .log-wrap { align-self: end; }
   body.bt-gold.ui-columns:not(.phone) .log-wrap[open] { align-self: stretch; }
   body.bt-gold.ui-columns:not(.phone) .log-wrap > summary { flex: 0 0 auto; padding: 6px 10px; cursor: pointer; color: #f1d98a; font-weight: 700; }
-  body.bt-gold.ui-columns:not(.phone) .log-wrap > .log { flex: 1 1 0; min-height: 0; margin: 0; padding: 0 10px 8px; overflow-y: auto; font-size: 12px; line-height: 1.35; overscroll-behavior: contain; touch-action: pan-y; }
+  body.bt-gold.ui-columns:not(.phone) .log-wrap[open]::details-content { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  body.bt-gold.ui-columns:not(.phone) .log-wrap > .log { max-height: none; overflow-wrap: anywhere; flex: 1 1 0; min-height: 0; margin: 0; padding: 0 10px 8px; overflow-y: auto; font-size: 12px; line-height: 1.35; overscroll-behavior: contain; touch-action: pan-y; }
   body.bt-gold.ui-columns:not(.phone) .fighter .tier-chip .tc-name, body.bt-gold.ui-columns:not(.phone) .fighter .mob-lvl { display: none; }
   body.bt-gold.ui-columns:not(.phone) :is(:is(#spellbar, #pet-spellbar), [data-bid="spellbar"]) button.magic[data-key]::before { left: 6px; top: 4px; font-size: 15px; line-height: 17px; }
 }
