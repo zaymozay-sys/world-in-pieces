@@ -113,3 +113,32 @@ body :is(.battlelog-card,#map-card) button:focus-visible{outline:2px solid #ffe2
 .play-barrier {grid-column:1/-1;min-width:0;color:#f5dfb1;overflow-wrap:anywhere}
 .play-barrier summary {cursor:pointer;padding:12px 0}
 .play-barrier select {width:100%;min-height:44px;font-size:16px}
+
+/* Map journal, travellers and touch controls */
+body #map-menu #mm-feed p {display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;margin:0;padding:10px 5px;border-bottom:1px solid #9e764b55;line-height:1.4;overflow-wrap:anywhere}
+body #mm-feed .notice-time {color:#eec47e;font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
+body #map-menu #mm-feed p:first-child {background:linear-gradient(90deg,#b3833928,transparent)}
+body.mode-map #map-toast {box-sizing:border-box;max-width:min(440px,92vw);overflow-wrap:anywhere;pointer-events:none}
+body.mode-map #map-mini {border:2px solid #d6ad6c;border-radius:12px;box-shadow:0 0 0 2px #261c10,0 4px 12px #000b}
+body.mode-map #map-mini.dragging {border-color:#fff1b7}
+body.mode-map .map-ctrl button:focus-visible,body #world-profile button:focus-visible {outline:2px solid #ffdf95;outline-offset:-3px}
+body #world-profile {width:min(390px,96vw);padding:10px 14px 16px;scrollbar-width:thin;scrollbar-color:#bc985e #28190f}
+body #world-profile button.world-close {display:block;width:44px;height:44px;margin:0 0 0 auto;border:0;background:transparent url('../art/ui/btn-close.webp') center/contain no-repeat;color:transparent;font-size:0;box-shadow:none}
+body #world-profile>img {width:76px;aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px double #e6bd73;box-shadow:0 3px 10px #0008;margin:-32px auto 6px}
+body #world-profile h3 {margin:5px auto 8px;overflow-wrap:anywhere;line-height:1.2}
+body #world-profile p {margin:6px 0;line-height:1.35}
+body #world-profile>button:not(.world-close,.world-duel) {background:linear-gradient(#45301f,#281d17);color:#ffe6b6;border-color:#956e41;text-shadow:none}
+body #world-profile>button.world-duel {border:1px solid #ffde87;box-shadow:inset 0 0 0 2px #815622}
+body #world-profile select {box-sizing:border-box;width:100%;max-width:100%;min-height:44px;font-size:16px}
+body #world-profile summary {padding:11px 4px;cursor:pointer;color:#efca88}
+@media(pointer:coarse),(max-width:700px){
+ body.mode-map .map-ctrl {gap:5px}
+ body.mode-map .map-ctrl button {min-height:44px;min-width:44px;touch-action:manipulation}
+ body #map-menu [data-mdo="clear-notices"] {min-height:44px}
+}
+@media(max-height:440px) and (min-width:560px){
+ body #world-profile {width:min(510px,95vw);padding:7px 12px}
+ body #world-profile>img {float:left;width:54px;margin:-39px 8px 5px 0}
+ body #world-profile>img+h3 {margin:-40px 52px 6px 65px;font-size:18px}
+ body #world-profile>button:not(.world-close) {clear:both}
+}

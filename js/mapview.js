@@ -1859,6 +1859,19 @@ const MapView = (() => {
     const w = c.offsetWidth, h = c.offsetHeight, y0 = Math.max(MINI_GAP, tb);
     return { x0: MINI_GAP, y0, x1: Math.max(MINI_GAP, v.clientWidth - w - MINI_GAP), y1: Math.max(y0, Math.min(v.clientHeight, bb) - h - MINI_GAP) };
   }
+  function avoidMapTools(c, bounds) {
+    const tools = document.getElementById('map-tools');
+    if (!tools?.offsetWidth) return;
+    const a = c.getBoundingClientRect(), t = tools.getBoundingClientRect();
+    if (a.right <= t.left || a.left >= t.right || a.bottom <= t.top || a.top >= t.bottom) return;
+    const below = c.offsetTop + t.bottom - a.top + MINI_GAP;
+    const beside = c.offsetLeft + t.left - a.right - MINI_GAP;
+    if (below <= bounds.y1) c.style.top = below + 'px';
+    else if (beside >= bounds.x0) {
+      c.style.left = beside + 'px';
+      c.style.right = 'auto';
+    }
+  }
   function miniPlace() {
     const c = mini.canvas;
     if (!c || c.hidden) return;
@@ -1869,11 +1882,13 @@ const MapView = (() => {
       c.style.left = c.style.top = c.style.right = '';
       // Штатная позиция из CSS тоже ограничена свободной частью карты.
       c.style.top = miniClamp(c.offsetTop, b.y0, b.y1) + 'px';
+      avoidMapTools(c, b);
       return;
     }
     c.style.left = (b.x0 + miniClamp(pos.x, 0, 1) * (b.x1 - b.x0)).toFixed(0) + 'px';
     c.style.top = (b.y0 + miniClamp(pos.y, 0, 1) * (b.y1 - b.y0)).toFixed(0) + 'px';
     c.style.right = 'auto';
+    avoidMapTools(c, b);
   }
   function miniSavePos() {
     const c = mini.canvas, b = miniBounds();
@@ -1911,7 +1926,7 @@ const MapView = (() => {
       if (!drag || e.pointerId !== drag.id) return;
       const d = drag; drag = null; c.classList.remove('dragging');
       try { c.releasePointerCapture(e.pointerId); } catch (err) { /* не страшно */ }
-      if (d.moved) { miniSavePos(); return; }
+      if (d.moved) { miniSavePos(); miniPlace(); return; }
       if (cancelled) return;
       const now = Date.now();
       if (now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { lastTap.t = 0; miniReset(); return; }   // двойное нажатие
@@ -2466,7 +2481,12 @@ const MapView = (() => {
     feed.replaceChildren();
     for (const entry of messages) {
       const line = document.createElement('p');
-      line.textContent = entry.time + ' · ' + entry.text;
+      const stamp = document.createElement('span');
+      stamp.className = 'notice-time';
+      stamp.textContent = entry.time;
+      const message = document.createElement('span');
+      message.textContent = entry.text;
+      line.append(stamp, message);
       feed.append(line);
     }
     if (!messages.length) feed.textContent = _t("Пока нет сообщений за эту сессию.");
@@ -2774,7 +2794,7 @@ const MapView = (() => {
     on('m-zin', () => { const v = view(); zoomAt(v.width / 2, v.height / 2, 1.25); });
     on('m-zout', () => { const v = view(); zoomAt(v.width / 2, v.height / 2, 1 / 1.25); });
     on('m-me', () => centerOn(st.pos));
-    on('m-tools', () => { const box = document.getElementById('map-tools'), closed = box.classList.toggle('closed'); document.getElementById('m-tools').setAttribute('aria-expanded', String(!closed)); });
+    on('m-tools', () => { const box = document.getElementById('map-tools'), closed = box.classList.toggle('closed'); document.getElementById('m-tools').setAttribute('aria-expanded', String(!closed)); miniPlace(); });
     on('m-pin', () => setPinMode(!pinMode));
     { const fb = document.getElementById('m-fit'); const sync = () => { if (fb) { fb.classList.toggle('on', fitOn); fb.setAttribute('aria-pressed', String(fitOn)); } };
       sync(); on('m-fit', () => { fitOn = !fitOn; try { localStorage.setItem('wip-map-fit', fitOn ? '1' : '0'); } catch (e) {} sync(); renderMonsters(); }); }

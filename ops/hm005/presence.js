@@ -37,7 +37,9 @@ function livingWorld(refresh){
  }
  function show(p){
   panel.replaceChildren();
-  button(panel,'Закрыть',()=>panel.close()).className='world-close';
+  panel.scrollTop=0;
+  const close=button(panel,'Закрыть',()=>panel.close());
+  close.className='world-close';close.setAttribute('aria-label','Закрыть');
   if(!p){
    add(panel,'h3','Игроки рядом');
    if(!nodes.size)add(panel,'p','На открытой части карты пока никого нет.');
@@ -79,7 +81,7 @@ function livingWorld(refresh){
     if(signal)add(panel,'p',signal);
     window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
    }
-   button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b));
+   button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b)).classList.add('world-duel');
    button(panel,'Все игроки рядом',()=>show());
   }
   if(!panel.open)panel.showModal();
