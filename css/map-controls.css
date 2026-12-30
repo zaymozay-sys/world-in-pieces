@@ -142,3 +142,54 @@ body #world-profile summary {padding:11px 4px;cursor:pointer;color:#efca88}
  body #world-profile>img+h3 {margin:-40px 52px 6px 65px;font-size:18px}
  body #world-profile>button:not(.world-close) {clear:both}
 }
+
+/* First visit: keep the action after the portraits on small screens. */
+@media (max-width: 760px), (max-height: 520px) {
+  body .modal .reset:has(> button[data-act="start"]) {
+    position: static;
+    background: none;
+    padding-top: 10px;
+  }
+  body .modal .fac-crest-grid { gap: 8px; }
+  body .modal .fac-crest { padding: 10px 6px; gap: 5px; line-height: 1.3; }
+  body .modal .fac-crest-img { width: 48px; height: 48px; }
+  body .modal .fac-crest small { color: #e1c599; }
+  body .modal .reg-row [data-random-name] { min-height: 44px; }
+}
+body .modal :is([data-nick], [data-wq]), #hm-account-dialog input:not([type=checkbox]) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  min-height: 44px;
+}
+#hm-account-dialog { box-sizing: border-box; border-radius: 12px; overflow-wrap: anywhere; }
+#hm-account-dialog [hidden] { display: none !important; }
+#hm-account-dialog button { min-height: 44px; }
+#map-menu .mm-head[aria-expanded=true] {
+  border-color: #e8b45d;
+  background: linear-gradient(#64411e,#392412);
+  color: #fff0bf;
+}
+body .modal .wiki-search-row button[data-wclear] {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  color: transparent;
+  font-size: 0;
+  border: none;
+  box-shadow: none;
+}
+body .modal .wiki-search-row button[data-wclear]::after {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 36px;
+  background: url('../art/ui/btn-close.webp') center/contain no-repeat;
+}
+body .modal .wiki-search-row button[data-wclear] {
+  display: grid;
+  place-content: center;
+  padding: 0 !important;
+  background: none !important;
+}
