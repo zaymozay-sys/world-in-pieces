@@ -723,3 +723,24 @@ body.hm-arena #more[hidden] { display: none !important; }
  html[data-call-hand=left] body.hm-arena .tools #spellbar{direction:rtl}
  html[data-call-hand=left] body.hm-arena .tools #spellbar>*{direction:ltr}
 }
+
+.log li.log-pet, .battle-log .log-pet, .pet-totals { color: #a8ebd2; }
+.pet-totals { text-align:center; font-size:clamp(12px,1.5vw,15px); }
+.pet-impact {
+  position:absolute; z-index:18; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  box-sizing:border-box; width:max-content; max-width:100%; padding:4px 7px;
+  border:1px solid #cc9746; border-radius:9px; background:#22170ef5;
+  color:#ffe8a9; font:bold clamp(12px,1.2vw,18px)/1.15 Georgia,serif;
+  pointer-events:none; overflow-wrap:anywhere;
+}
+.pet-impact :is(img,svg) { width:1.6em; height:1.6em; object-fit:contain; }
+.pet-scratches {
+  position:absolute; inset:8%; z-index:10; pointer-events:none;
+  background:linear-gradient(140deg,#fff3bf 35%,#ed6841); filter:drop-shadow(0 1px 2px #541104);
+  clip-path:polygon(0 66%,64% 0,13% 64%,76% 4%,21% 76%,99% 11%,24% 91%,28% 79%,6% 85%,15% 68%);
+}
+@media(prefers-reduced-motion:no-preference){
+  .pet-scratches { animation:pet-rake 520ms ease-out forwards; }
+}
+@keyframes pet-rake { from{transform:translate(12%,-12%) scale(.5)} 45%{opacity:1} to{transform:translate(-6%,6%);opacity:0} }

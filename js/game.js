@@ -946,7 +946,7 @@ const petAlive = () => !!pet && pet.hp > 0 && !petFell;
 
 // Готовит питомца к новому бою (вызывается из startGame, после того как панель игрока построена).
 function setupPet() {
-  pet = Profile.hasUsablePet() && !isArena() && !isChallenge() ? Pets.petFighter(Profile.pet()) : null;
+  pet = Profile.petInBattle() && !isArena() && !isChallenge() ? Pets.petFighter(Profile.pet()) : null;
   if (pet) {
     const tr = Pets.useTreats(Profile.pet());                        // 1.3.8: угощения Питомника
     const lk = Profile.slotStats('leash');                          // 1.3.9: поводок усиливает питомца
@@ -977,25 +977,52 @@ function renderPetPanel() {
 
 // Автоатака питомца по тому же монстру, которого бьёт игрок — настоящий второй боец (Combat.hit целиком,
 // с блоком/бронёй/рикошетом — см. pets.js: petAttackAmount), а не множитель урона героя. Не требует ввода игрока.
+let petImpactUntil = 0;
+function petImpact(amount) {
+  const box=fEl('right'), source=PET?fEl('left'):petEl();
+  if (!box || !box.getClientRects().length || !amount) return;
+  const model=PET?fighters.left:Profile.pet();
+  const tag=document.createElement('div');
+  tag.className='pet-impact';
+  if(model)tag.innerHTML=petPortrait(model);
+  tag.append((PET?fighters.left.name:petName())+' −'+amount);
+  box.appendChild(tag);
+  const avatar=box.querySelector('.avatar')||box;
+  const marks=document.createElement('span');
+  marks.className='pet-scratches';marks.setAttribute('aria-hidden','true');
+  avatar.appendChild(marks);
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const from=source?.querySelector('.avatar')||source;
+    from?.animate?.([{transform:'translateX(0)'},{transform:'translateX(14px) rotate(4deg)'},{transform:'translateX(0)'}],{duration:290});
+  }
+  SND.claw?.();
+  petImpactUntil=performance.now()+680;
+  setTimeout(()=>{marks.remove();tag.remove()},680);
+}
 async function petTurn() {
   if (!petAlive() || over) return;
   await sleep(450);
+  if (over || !petAlive()) return;
   const r = Combat.hit(pet, Combat.enemyTarget(fighters.right), Pets.petAttackAmount(pet));   // живой двойник гриба прикрывает оригинал
   if (r.kind === 'blockreflect') {
-    logEvent('left', _t("{0}: удар заблокирован и отражён, питомец получает {1}", [petName(), r.amount]));
+    logEvent('left', _t("{0}: удар заблокирован и отражён, питомец получает {1}", [petName(), r.amount]), 'pet');
   } else if (r.kind === 'block') {
-    logEvent('left', _t("{0}: удар заблокирован", [petName()]));
+    logEvent('left', _t("{0}: удар заблокирован", [petName()]), 'pet');
   } else if (r.kind === 'reflect') {
-    logEvent('left', _t("{0}: удар отлетел рикошетом, питомец получает {1}", [petName(), r.amount]));
+    logEvent('left', _t("{0}: удар отлетел рикошетом, питомец получает {1}", [petName(), r.amount]), 'pet');
   } else {
-    showDamage('right', r.amount);
-    logEvent('left', _t("{0}: атакует — урон {1}", [petName(), r.amount]));
+    rec.petDamage = (rec.petDamage || 0) + r.amount;
+    logEvent('left', _t("{0}: атакует — урон {1}", [petName(), r.amount]), 'pet');
   }
   renderFighters();
+  if (r.amount > 0 && !['block','blockreflect','reflect'].includes(r.kind)) {
+    petImpact(r.amount);
+    if (Combat.enemyDefeated(fighters.right)) await sleep(700);
+  }
   if (checkEnd()) { renderPetPanel(); return; }
   if (pet.hp <= 0) {
     petFell = true;
-    logEvent('left', _t("{0} пал в бою — дальше вы сражаетесь одни", [petName()]));
+    logEvent('left', _t("{0} пал в бою — дальше вы сражаетесь одни", [petName()]), 'pet');
   }
   renderPetPanel();
 }
@@ -2113,7 +2140,7 @@ function dealDamage(target, amount, raw = false, cover = true, mult = 1) {
     if (hardHit(r.amount, attacker.max)) shake();
     return 0;
   }
-  showDamage(target, r.amount);
+  if (!PET || target !== 'right') showDamage(target, r.amount);
   if (target === 'right') { rec.dealt += r.amount; rec.maxHit = Math.max(rec.maxHit || 0, r.amount); }
   else if (tag === 'pen') rec.pen += r.amount;
   else if (tag === 'poison') rec.poison += r.amount;
@@ -2124,7 +2151,7 @@ function dealDamage(target, amount, raw = false, cover = true, mult = 1) {
   turnDamage.amount += r.amount;
   if (r.heal > 0) showFloat(attackerSide, '+' + r.heal, 'heal');
   renderFighters();
-  SND.hit(r.amount);
+  if (PET && target === 'right') petImpact(r.amount); else SND.hit(r.amount);
   if (hardHit(r.amount, victim.max)) shake();   // экран трясётся только от сильных ударов
   return r.amount;
 }
@@ -2177,6 +2204,7 @@ let battleLog = [], battleNo = 0;
 function logEvent(side, text, kind = '') {
   // 2.5.1: в журнале герой назван именем игрока, а не званием народа («Ящер-следопыт»)
   try { const hn = Profile.data && Profile.data.name && Profile.heroName(); const ft = fighters.left && fighters.left.name; if (hn && ft && !LIVE && fighters.left.name !== hn) text = String(text).split(ft).join(hn); } catch (e) { /* журнал не должен падать */ }
+  if (PET && side === 'left' && !kind) kind='pet';
   battleLog.push({ side, text, kind }); if (battleLog.length > 600) battleLog.shift();
   const list = $('log');
   if (!list) return;
@@ -2536,6 +2564,13 @@ function showOverlay(text, sub = '') {
     <button type="button" class="primary to-map">${_t("На карту")}</button></div>`;
   o.querySelector('.rw-title').textContent = text;
   o.querySelector('.result-foe').textContent = E.name || '';
+  const duoBoard=host.main && typeof Duo!=='undefined' && Duo.on() && Duo.pet;
+  if (pet || duoBoard || rec.petDamage) {
+    const damage=document.createElement('div');
+    damage.className='pet-totals';
+    damage.textContent=_t('Урон героя: {0} · Питомца: {1}',[rec.dealt,duoBoard?duoBoard.rec.dealt:rec.petDamage||0]);
+    o.querySelector('.result-foe').after(damage);
+  }
   if (host.main && battleNo) {                                   // 2.0.7: номер боя на экране итога + сохранение журнала
     BattleLog.save({ n: battleNo, foe: fighters.right.name, tier: fighters.right.tier, result, hero: fighters.left.name, lines: battleLog, loot: result === 'win' ? String(sub || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '' });
     try {                                                         // 2.0.9: отчёт тестировщиков (js/telemetry.js)
@@ -2912,7 +2947,7 @@ function restore304(s){
   moves=s.moves;rec=s.rec;battleStartXp=s.battleStartXp;
   battleStyle={...s.battleStyle,kinds:new Set(s.battleStyle.kinds)};
   turnDamage=s.turnDamage;turnEvents=s.turnEvents;turnStats=s.turnStats;skipStreak=s.skipStreak;
-  invalidStreak=s.invalidStreak;invalidStreakR=s.invalidStreakR;pet=s.pet;petFell=s.petFell;
+  invalidStreak=s.invalidStreak;invalidStreakR=s.invalidStreakR;pet=s.pet && Profile.petInBattle() ? s.pet : null;petFell=!!pet && s.petFell;
   petPrank=s.petPrank;huntBonus=s.huntBonus;specialDone=s.specialDone;
   shotKilledMonster=s.shotKilledMonster;strikeKilledMonster=s.strikeKilledMonster;
   for(const side of ['left','right']){
@@ -3020,7 +3055,7 @@ function startGame() {
   }
   if (host.main && sel0.lairHp != null) fighters.left.hp = Math.max(1, Math.min(fighters.left.max, Math.round(sel0.lairHp)));   // 1.5.4: логово — ХП между боями не восстанавливается
   if (bl) logEvent('left', _t("Благословение алтаря: {0} (ещё боёв: {1})", [World.BLESSINGS[bl].desc, Profile.data.blessing.fights]));
-  setupPet();   // приручённый и годный питомец (если есть) выходит в бой вместе с героем — см. pets.js
+  setupPet();
   if (!PET && typeof Duo !== 'undefined') Duo.end();
   const duoPet = (!PET && pet && typeof Duo !== 'undefined' && Duo.wanted()) ? pet : null;
   if (duoPet) { pet = null; renderPetPanel(); }       // питомец играет на втором поле (см. Duo)
@@ -5478,6 +5513,7 @@ if (host.main) {
   petName: { get: () => petName, enumerable: true, configurable: true },
   petPortrait: { get: () => petPortrait, enumerable: true, configurable: true },
   petPrank: { get: () => petPrank, set: (v) => { petPrank = v; }, enumerable: true, configurable: true },
+  petImpactUntil: { get: () => petImpactUntil },
   petTurn: { get: () => petTurn, enumerable: true, configurable: true },
   placeTile: { get: () => placeTile, enumerable: true, configurable: true },
   playerCast: { get: () => playerCast, enumerable: true, configurable: true },

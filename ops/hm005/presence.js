@@ -4,7 +4,7 @@
 function livingWorld(refresh){
  const menu=document.getElementById('mm-sub-online');
  const nodes=new Map();
- let hidden=false,lastArea,expiry,moveTimer;
+ let syncMessage="",hidden=false,lastArea,expiry,moveTimer;
  try{hidden=localStorage.getItem('hm-world-hidden')==='1'}catch{}
  const add=(parent,tag,text)=>{
   const n=document.createElement(tag);n.textContent=text||'';parent.append(n);return n;
@@ -27,7 +27,7 @@ function livingWorld(refresh){
   return [loc,s.seed,s.ver,loc==='tower'?s.floor||1:0].join(':');
  }
  function labels(){
-  list.hidden=hidden;list.textContent='Игроки рядом · '+nodes.size;
+  list.hidden=hidden;list.textContent='Игроки рядом · '+(syncMessage?'…':nodes.size);
   toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
  }
  function clear(){
@@ -44,7 +44,7 @@ function livingWorld(refresh){
   if(!p){
    add(panel,'h3','Игроки рядом');
    window.HMCall?.settings(panel);
-   if(!nodes.size)add(panel,'p','На открытой части карты пока никого нет.');
+   if(!nodes.size)add(panel,'p',syncMessage||'На открытой части карты пока никого нет. Для встречи зайдите в одну деревню к Арене и оставьте карту открытой.');
    for(const {player:q} of nodes.values()){
     const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
     const entry=button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
@@ -95,6 +95,11 @@ function livingWorld(refresh){
     window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
    }
    button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b)).classList.add('world-duel');
+   button(panel,'Показать на карте',()=>{
+    const current=nodes.get(p.token)?.player;
+    if(!current||area()!==lastArea||!MapView.focusPlayer(current.pos)){note.textContent='Игрок ушёл с карты.';return}
+    panel.close();
+   });
    button(panel,'Все игроки рядом',()=>show());
   }
   if(!panel.open)panel.showModal();
@@ -105,9 +110,15 @@ function livingWorld(refresh){
   }
  }
  function portrait(f){return '/art/map/hero-'+Factions.heroKind(f.faction,f.gender)+'.webp'}
+ function unavailable(message){
+  syncMessage=message;clear();
+ }
  function render(data){
   const key=area(),anchor=document.getElementById('l-player');
-  if(!key||key!==data.area||!anchor||!Array.isArray(data.people)){clear();return}
+  if(!key||key!==data.area||!anchor||!Array.isArray(data.people)){
+   unavailable(data.active?'Сначала завершите бой на Арене.':'Ждём сохранения позиции на карте…');return;
+  }
+  syncMessage='';
   if(key!==lastArea)clear();
   lastArea=key;
   clearTimeout(expiry);expiry=setTimeout(clear,20000);
@@ -136,8 +147,8 @@ function livingWorld(refresh){
    const src=portrait(p.profile);
    if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
    item.base.setAttribute('stroke',p.link==='friend'?'#f6ba39':'#42d5c3');
-   const dx=(p.pos===MapView.state.pos?27:0)+(n===1?-20:n===2?20:0);
-   const target='translate('+(point.x-22+dx)+'px,'+(point.y-(MapView.map.cells[p.pos].building?17:33))+'px)';
+   const dx=p.pos===MapView.state.pos?[45,-45,0][n]||0:(n===1?-24:n===2?24:0);
+   const target='translate('+(point.x-22+dx)+'px,'+(point.y-(p.pos===MapView.state.pos&&n===2?80:MapView.map.cells[p.pos].building?17:33))+'px)';
    if(item.target!==target)node.style.transform=item.target=target;
    node.style.display=n>=3?'none':'';
    node.classList.toggle('world-friend',p.link==='friend');
@@ -146,6 +157,14 @@ function livingWorld(refresh){
   for(const [id,item] of nodes)if(!keep.has(id)){item.node.remove();nodes.delete(id)}
   labels();
  }
+ // The touch that opens a profile on pointerup can also click a newly mounted
+ // button. Only a fresh pointerdown or keyboard activation may use the dialog.
+ let openingTap=false;
+ panel.addEventListener('pointerdown',()=>{openingTap=false},true);
+ panel.addEventListener('click',e=>{
+  if(openingTap && e.detail>0){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+ panel.addEventListener('close',()=>{openingTap=false});
  window.hmWorldTap=(x,y)=>{
   if(!nodes.size||area()!==lastArea||window.hmMapSearch)return false;
   const hit=document.elementFromPoint(x,y);
@@ -154,14 +173,15 @@ function livingWorld(refresh){
    const r=node.getBoundingClientRect();
    if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
    if(!hit?.closest('#l-village,.bldg')||Math.abs(x-r.left-r.width/2)<r.width*.24){
-    show(player,r);return true;
+    openingTap=true;show(player,r);return true;
    }
   }
   return false;
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
  window.addEventListener('hm-map-change',()=>{if(area()!==lastArea)clear();clearTimeout(moveTimer);moveTimer=setTimeout(refresh,900)});
- labels();return {area,render};
+ window.addEventListener('wip-game-ready',refresh);
+ labels();return {area,render,unavailable};
 }
 
  const world=zone==='game'&&document.getElementById('mm-sub-online')?livingWorld(()=>{lastRead=0;pulse()}):null;
@@ -176,6 +196,7 @@ function livingWorld(refresh){
   inFlight=true;
   const started=performance.now();
   try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
+   if(!response.ok)world?.unavailable(response.status===401?'Войдите в игру повторно.':'Связь с картой прервана. Повторяем запрос…');
    if(response.ok&&!peek)lastTouch=Date.now();
    const data=response.ok?await response.json():{};
    if(response.ok){
@@ -230,7 +251,7 @@ function livingWorld(refresh){
     }
     notice.textContent='Вызовы на Арене · '+data.pending;
    }
-  }catch{}finally{inFlight=false}
+  }catch{world?.unavailable('Связь с картой прервана. Повторяем запрос…')}finally{inFlight=false}
  }
  let heartbeat;
  function stop(){clearInterval(heartbeat);heartbeat=undefined}

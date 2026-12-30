@@ -3524,6 +3524,12 @@ const MapView = (() => {
     devEnterTower(f) { const t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 }; if (typeof t.seed !== 'number') t.seed = HexMap.sharedSeed('tower'); t.floor = Math.max(1, f | 0); t.best = Math.max(t.best || 1, t.floor); t.pos = null; t.revealed = []; t.defeated = {}; swapMap(true, 'tower'); },
     devTeleport, devBuilding, devFindTerrain, devRevealAll, enterIsland, devShowMonster: showMonster, get oakCell() { return oakSpot(); },
     // для тестов
+    focusPlayer(i) {
+      if(!map?.cells[i] || !known(i))return false;
+      if(!document.getElementById('map-menu').hidden)document.getElementById('m-more').click();
+      centerOn(i,!matchMedia('(prefers-reduced-motion: reduce)').matches);
+      flashCell(i);return true;
+    },
     worldPoint: i=>map?.cells[i]&&known(i)?px(i):null, get state() { return st; }, get map() { return map; }, known, alive, walkTo, tap, attack, fightLord,
     // 1.5.4
     startSpecial, withLoot, quickFight, devSiege, devSky, skyRefresh, skyLabel, get guests() { return guestList; }, get siege() { return st && st.siege; }, get world() { return world; }, showEvent, showLair, eliteOf,

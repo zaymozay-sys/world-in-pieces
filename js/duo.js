@@ -407,9 +407,15 @@ const Duo = (() => {
     // 2.0.8: поражение героя не даёт ничего, как в обычном бою (раньше за убитого питомцем врага платили и при поражении)
     let txt = result === 'win' ? m.grantDuoRewards(st.kills, true) : (m.defeatAdvice ? m.defeatAdvice() : '');
     txt += petGrowth();
-    setTab('hero');
-    m.showOverlay(result === 'win' ? _t("Победа!") : _t("Поражение"), txt);
-    renderBar();
+    const battle=st;
+    const show=()=>{
+      if(st!==battle)return;
+      setTab('hero');
+      m.showOverlay(result === 'win' ? _t("Победа!") : _t("Поражение"), txt);
+      renderBar();
+    };
+    const wait=st.tab==='pet' && petB?.petImpactUntil ? petB.petImpactUntil-performance.now() : 0;
+    if(wait>0)setTimeout(show,wait);else show();
   }
   // Питомец копит опыт: растут ум и цвет.
   function petGrowth() {

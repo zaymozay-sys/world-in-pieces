@@ -251,6 +251,7 @@ const Sound = (() => {
         burst(c, master, c.currentTime + 0.055, 0.055 + weight * 0.012, 310, 0.55, 0.011 + weight * 0.004);
       }
     },
+    claw() { noise(0.09, 0.045, 0); noise(0.12, 0.03, 0.065); hang(128, 0.14, 0.065, 0.05); },
     hit(amount = 1) { const v = Math.min(0.12, 0.06 + amount / 400); hang(110, 0.18, v); hang(82, 0.18, v * 0.9, 0.015); },
     lightning() { electric(0.12, 0.7); },
     heal() { [523, 659, 784, 1046].forEach((f, i) => celesta(f, 0.8, 0.05, i * 0.1)); },

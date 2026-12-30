@@ -1377,6 +1377,7 @@
  "собрано {0}": "collected {0}",
  "удар сильнее": "stronger strike",
  "каскад {0}": "cascade {0}",
+ "Урон героя: {0} · Питомца: {1}": "Hero damage: {0} · Pet: {1}",
  "урон {0}": "damage {0}",
  "урон выше": "higher damage",
  "урон слабее": "weaker damage",

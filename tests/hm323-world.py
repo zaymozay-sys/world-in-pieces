@@ -14,6 +14,7 @@ threading.Thread(target=srv.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(srv.server_port)+'/online/'
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu'])
+    desktop=os.getenv('WORLD_DESKTOP')=='1'
     peers,requests={},[]
     def client(i):
         name=['Северный волк','Лесная лучница'][i]
@@ -37,7 +38,7 @@ with sync_playwright() as pw:
                 else:peers.pop(i,None)
                 return route.fulfill(json={'area':key,'people':[p for k,p in peers.items() if k!=i]})
             return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
-        p=browser.new_page(viewport={'width':360,'height':740},has_touch=True,service_workers='block')
+        p=browser.new_page(viewport=({'width':1440,'height':900} if desktop else {'width':360,'height':740}),has_touch=not desktop,service_workers='block')
         p.on('pageerror',lambda e:print('Page error',e))
         for mask in ['**/qa/**','**/api/**']:p.route(mask,mock)
         p.goto(url,wait_until='domcontentloaded')
@@ -57,9 +58,15 @@ with sync_playwright() as pw:
     a.wait_for_timeout(1000)
     a.evaluate("Screens.close()")
     rect=a.locator('.world-traveller').bounding_box()
-    a.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
+    tap=a.mouse.click if desktop else a.touchscreen.tap
+    tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
     expect(a.locator('#world-profile')).to_be_visible()
-    a.locator('.world-close').click()
+    a.wait_for_timeout(400)
+    assert not any(r['action'].startswith('world-') for r in requests),requests
+    before=a.evaluate("MapView.state.pos")
+    a.get_by_text('Показать на карте',exact=True).click()
+    expect(a.locator('#world-profile')).not_to_be_visible()
+    assert a.evaluate("MapView.state.pos")==before
     a.locator('#m-more').click()
     a.locator('#mm-online').click()
     a.locator('#world-switch').click()
@@ -68,11 +75,12 @@ with sync_playwright() as pw:
     expect(a.locator('.world-traveller')).to_have_count(1,timeout=12000)
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
-    panel.locator('summary').click()
-    expect(panel.locator('[aria-label="Сигнал друзьям"] option')).to_have_count(61)
+    panel.get_by_text('Мой статус и сигналы',exact=True).click()
+    expect(panel.locator('[aria-label="Сигнал друзьям"] option')).to_have_count(91)
+    expect(panel.locator('[aria-label="Сигнал друзьям"] option[value="79"]')).to_have_text('Приветствую')
     panel.locator('[aria-label="Сигнал друзьям"]').select_option('60')
     panel.get_by_text('Обновить сигнал').click()
-    expect(panel.locator('[role=status]')).to_contain_text('Отличная команда!')
+    expect(panel.locator('details').filter(has_text='Мой статус и сигналы').locator('[role=status]')).to_contain_text('Отличная команда!')
     assert {'action':'signal','code':60} in requests
     panel.get_by_text('Лесная лучница',exact=False).click()
     expect(panel).to_contain_text('1090')
@@ -81,6 +89,6 @@ with sync_playwright() as pw:
     expect(panel).to_contain_text('Заявка отправлена')
     panel.get_by_text('Вызвать на Арену',exact=False).click()
     a.wait_for_url('**/online/arena.html*',timeout=15000)
-    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel']
-    print('PASS two mobile contexts, movement, visibility, profile, request, challenge, Arena')
+    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel'],requests
+    print('PASS two', 'desktop' if desktop else 'mobile', 'contexts, movement, visibility, profile, request, challenge, Arena')
     browser.close()
