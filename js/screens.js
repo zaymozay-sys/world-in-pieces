@@ -1197,6 +1197,7 @@ const Screens = (() => {
     if (!quote) clearSale(s);
     const confirming = s.saleConfirm && quote;
     summary.innerHTML = `<div class="sale-totals" aria-live="polite"><b>${_t("Выбрано вещей: {0}",[count])}</b><span>${_t("Вы получите: {0}",[money(quote?quote.total:0)])}</span></div><div class="sale-actions">${confirming ? `<strong class="sale-warning">${_t("Продать выбранные вещи? Отменить продажу нельзя.")}</strong><button type="button" class="primary" data-sale-act="confirm">${_t("Подтвердить продажу")}</button><button type="button" data-sale-act="cancel">${_t("Отмена")}</button>` : `<button type="button" data-sale-act="all" ${saleVisible().length?'':'disabled'}>${_t("Выбрать найденные")}</button><button type="button" data-sale-act="clear" ${count?'':'disabled'}>${_t("Снять выбор")}</button><button type="button" class="primary" data-sale-act="review" ${count?'':'disabled'}>${_t("Продать выбранные")}</button>`}</div>`;
+    if (confirming) summary.scrollIntoView({block:"center", behavior:"instant"});
     for (const b of root.querySelectorAll('[data-sale-pick]')) {
       const on=s.saleSelected.has(b.dataset.salePick);
       b.setAttribute('aria-pressed',String(on)); b.textContent=(on?'✓ ':'')+_t("Выбрать");
@@ -4936,3 +4937,33 @@ const credits = {
   document.addEventListener('scroll', hide, true);
   document.addEventListener('click', hide, true);
 })();
+
+// On mobile the keyboard can shrink the visual viewport without resizing the layout.
+if (typeof window !== 'undefined' && window.visualViewport && typeof document !== 'undefined') {
+  const viewport = window.visualViewport;
+  let frame;
+  function fitKeyboard() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const input = document.activeElement;
+      const panel = input?.matches('input, textarea') && input.closest('.modal-back, #hm-account-dialog');
+      const previous = document.querySelector('[data-keyboard-panel]');
+      if (previous && previous !== panel) previous.removeAttribute('data-keyboard-panel');
+      if (!panel) return;
+      if (viewport.scale !== 1 || viewport.height >= window.innerHeight - 60) {
+        panel.removeAttribute('data-keyboard-panel');
+        return;
+      }
+      panel.dataset.keyboardPanel = '';
+      panel.style.setProperty('--visible-height', viewport.height + 'px');
+      panel.style.setProperty('--visible-top', viewport.offsetTop + 'px');
+      const rect = input.getBoundingClientRect();
+      if (rect.bottom > viewport.offsetTop + viewport.height || rect.top < viewport.offsetTop)
+        input.scrollIntoView({block:'center',behavior:'instant'});
+    });
+  }
+  viewport.addEventListener('resize', fitKeyboard);
+  viewport.addEventListener('scroll', fitKeyboard);
+  document.addEventListener('focusin', fitKeyboard);
+  document.addEventListener('focusout', fitKeyboard);
+}

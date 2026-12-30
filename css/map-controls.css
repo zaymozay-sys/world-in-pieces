@@ -193,3 +193,85 @@ body .modal .wiki-search-row button[data-wclear] {
   padding: 0 !important;
   background: none !important;
 }
+
+/* Journal, collections and companion controls */
+body .modal.quest-journal .tabs,
+body .modal .tabs.kennel-companions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr));
+  gap: 6px;
+  white-space: normal;
+}
+body .modal.quest-journal .tabs button,
+body .modal .tabs.kennel-companions button,
+body .modal :is([data-quest-locate],.pet-item-card button,.sp-chip,[data-login-claim]),
+body .modal.beast-modal :is(input,select,button:not(.close)) {
+  min-height: 44px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body .modal .journal-quest-progress progress,
+body .modal .medal-near progress { width:100%; accent-color:#d9ac52; }
+body .modal .journal-quest .quest-reward {color:#ffe2a0;line-height:1.45}
+body .modal .valor-wall .vfav { min-width:0; }
+body .modal .valor-wall .vfav-row .niche.big {
+  max-width:calc((100% - 16px)/3);
+  height:auto;
+  aspect-ratio:1;
+}
+body .modal .medal-near li, body .modal .spell-guide p {
+  margin:0;
+  padding:10px 4px;
+  line-height:1.5;
+  border-bottom:1px solid #b693574d;
+}
+body .modal .spell-guide {
+  margin:8px 0;
+  padding:0 12px;
+  background:#20170fdb;
+  border:1px solid #946f40;
+  border-radius:9px;
+  font-size:14px;
+  text-align:left;
+}
+body .modal .spell-guide summary {color:#ffe2a0;cursor:pointer;padding:13px 0}
+body .modal .sp-chips {gap:6px;flex-wrap:wrap}
+body .modal .sp-chip[aria-pressed=true] {border-color:#efc66b;background:#513718;color:#fff2ce}
+body .modal .login-ribbon {grid-template-columns:repeat(auto-fit,minmax(min(100%,102px),1fr));gap:8px}
+body .modal .login-cell {padding:9px 5px;font-size:13px;overflow-wrap:anywhere;justify-content:center}
+body .modal .login-cell.cur {background:linear-gradient(#57401e,#302012);color:#ffe5a6}
+body .modal .login-cell.done {opacity:.85}
+body .modal .login-cell.done b {padding-inline:10px}
+body .modal :is(.sale-actions,.ic-act):not(:empty) {
+  display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;
+}
+body .modal :is(.sale-actions,.ic-act) button {
+  flex:1 1 130px;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;
+}
+body .modal .sale-warning {flex-basis:100%;line-height:1.45;color:#ffd393}
+@media (max-width:560px), (max-height:480px) {
+  body .modal.icard-modal .ic-act {position:static}
+  body .modal [data-login-claim] {width:100%}
+  body .modal :is(input,textarea,select) {font-size:16px;max-width:100%;box-sizing:border-box}
+  body .modal .beast-stat-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+  body .modal .beast-loot {overflow-wrap:anywhere;line-height:1.45}
+  body .modal .pet-name-input {width:100%;min-height:44px}
+  body.mode-map #map-toast {
+    top:50%; bottom:auto; transform:translate(-50%,-50%); width:max-content;
+    max-width:min(360px,86vw);padding:8px 12px;
+  }
+  body.mode-map:has(.modal-back) #map-toast:not(.save-warning) {visibility:hidden}
+}
+body .modal-back[data-keyboard-panel], body #hm-account-dialog[data-keyboard-panel] {
+  box-sizing:border-box;top:var(--visible-top);bottom:auto;
+  max-height:var(--visible-height);overflow-y:auto;
+}
+body .modal-back[data-keyboard-panel] {height:var(--visible-height);padding-block:0}
+body .modal-back[data-keyboard-panel] > .modal {max-height:100%;overflow-y:auto}
+@media (max-width:560px), (max-height:480px) {
+  body .modal.beast-modal .beast-catalog-banner h3 {font-size:clamp(20px,6.4vw,28px)!important}
+  body .modal.shop-workshop .sale-summary {position:static}
+  body .tryon-act {display:flex;flex-wrap:wrap;gap:8px}
+  body .tryon-act button {min-height:44px;flex:1 1 128px;white-space:normal;max-width:100%}
+}

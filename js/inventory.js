@@ -1443,8 +1443,14 @@ const Inventory = (() => {
   function spellPicker(lv) {
     if (typeof MAGICS === 'undefined') return '';
     const pool = Profile.spellPool(), cur = Profile.spellLoadout(), slots = Hero.spellSlots(lv.level);
-    const chips = pool.filter((k) => MAGICS[k]).map((k) => { const ico = typeof spellIconHtml === 'function' ? spellIconHtml(k) : (MAGICS[k].icon ? MAGICS[k].icon() : ''); return `<button type="button" class="sp-chip${cur.includes(k) ? ' on' : ''}" data-spell="${k}" title="${String(MAGICS[k].tip || '').replace(/"/g, '&quot;')}">${ico}<span>${MAGICS[k].name}</span></button>`; }).join('');
-    return _t("<div class=\"spell-pick\"><b>Магии в бою: {0} / {1}</b><div class=\"sp-chips\">{2}</div><small>Нажмите, чтобы взять магию в бой или убрать её. Менять можно вне боя. Новые магии открываются с новым цветом.</small></div>", [cur.length, slots, chips]);
+    const chips = pool.filter((k) => MAGICS[k]).map((k) => { const ico = typeof spellIconHtml === 'function' ? spellIconHtml(k) : (MAGICS[k].icon ? MAGICS[k].icon() : ''); return `<button type="button" class="sp-chip${cur.includes(k) ? ' on' : ''}" data-spell="${k}" aria-pressed="${cur.includes(k)}" title="${String(MAGICS[k].tip || '').replace(/"/g, '&quot;')}">${ico}<span>${MAGICS[k].name}</span></button>`; }).join('');
+    const guide = pool.filter(k => MAGICS[k]).map(k => {
+      const cost = Combat.spellCost({buffs: []}, k);
+      const info = _t("{0}: {1} (по {2} каждого вида)", [MAGICS[k].name, MAGICS[k].tip, _nn(cost, 'камень', 'камня', 'камней')]);
+      return `<p>${info}</p>`;
+    }).join('');
+    const help = guide ? `<details class="spell-guide"><summary>${_t("Характеристики и магия")}</summary>${guide}</details>` : '';
+    return _t("<div class=\"spell-pick\"><b>Магии в бою: {0} / {1}</b><div class=\"sp-chips\">{2}</div><small>Нажмите, чтобы взять магию в бой или убрать её. Менять можно вне боя. Новые магии открываются с новым цветом.</small></div>", [cur.length, slots, chips]) + help;
   }
   function talentPicker(lv) {
     const t = Profile.data.talents || {}, left = Talents.left(t, lv.level), cost = Talents.respecCost(lv.level);
