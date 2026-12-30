@@ -125,3 +125,14 @@ body.mode-battle .elx-menu .bag-row {line-height:1.35;overflow-wrap:anywhere}
  .overlay.battle-result>.result-panel:has(.result-scroll) {max-height:calc(100dvh - 30px)}
  body.mode-battle .fi-pop.at-card {padding-block:0 6px}
 }
+body.hm-arena #turn-timer {font-variant-numeric:tabular-nums;color:#ffe1a1}
+body.hm-arena #turn-timer[data-urgent=yes] .tt-n {color:#fff6e5;background:#8c3026;border-radius:5px;padding-inline:5px}
+body.hm-arena #status[data-offline] {color:#ffdd99!important;background:#482519!important}
+body.hm-arena #board #arena-result {
+ box-sizing:border-box;width:min(94%,340px);max-height:94%;overflow:auto;
+ text-align:center;white-space:normal!important;pointer-events:auto!important;
+ font-size:clamp(17px,4vmin,28px)!important;
+}
+body.hm-arena #arena-result small {display:block;margin-top:5px;font:600 13px/1.35 system-ui;color:#f8e2ba}
+body.hm-arena #arena-return {min-height:44px;max-width:100%}
+body.hm-arena #hint[hidden] {display:none!important}

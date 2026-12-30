@@ -196,12 +196,18 @@ function startHMArena(){
   }
   barState=state;
  }
+ function connectionLost(){
+  status.dataset.offline='1';
+  el('turn-timer').hidden=true;
+  status.setAttribute('title','Связь прервана. Бой восстановится автоматически.');
+ }
  function timer(){
-  if(!view||view.result)return;
+  if(!view||view.result||status.dataset.offline)return;
   const seconds=Math.max(0,Math.ceil((view.deadlineMs-now())/1000));
   if(seconds===b.turnTimerLeft&&!el('turn-timer').hidden&&el('turn-timer').textContent)return;
   b.turnTimerLeft=seconds;
   b.renderTurnTimer();
+  el('turn-timer').dataset.urgent=seconds<=10?'yes':'no';
   if(!seconds){spells();if(!status.dataset.offline)message("Время вышло");}
  }
  function paint(v,animate){
@@ -274,14 +280,25 @@ function startHMArena(){
    const back=document.createElement('button');
    back.id='arena-return';back.type='button';back.textContent='В лобби';
    back.style.cssText='display:block;pointer-events:auto;margin:10px auto 0;padding:8px 16px;font:600 16px Georgia,serif;color:#fff3c4;border:1px solid #cda65e;border-radius:6px;background:#553514;cursor:pointer';
-   outcome.append(back);
+   const detail=document.createElement('small');
+   detail.textContent='Итоги — в истории боёв';
+   outcome.append(detail,back);
+   if(api.history&&v.matchId)api.history().then(({items})=>{
+    const item=items.find(i=>i.matchId===v.matchId);
+    if(!item)return;
+    const rating=item.rating;
+    const points=rating&&Number.isFinite(rating.elo)&&Number.isFinite(rating.delta)
+     ?'Рейтинг '+rating.elo+' ('+(rating.delta>0?'+':'')+rating.delta+')'
+     :rating===null?'Вне зачёта':'';
+    detail.textContent=[item.number&&'№ '+item.number,points].filter(Boolean).join(' · ')||detail.textContent;
+   }).catch(()=>{});
    board.append(outcome);
   }
  }
  let failures=0,retryAt=0,disconnected=globalThis.navigator?.onLine===false,connection=0;
  function markOffline(){
-  queued=first=aim=down=null;noticeRevision=null;status.dataset.offline='1';
-  highlight(null);if(view)spells();message('Нет сети. Восстановим бой при подключении.');
+  queued=first=aim=down=null;noticeRevision=null;connectionLost();
+  highlight(null);if(view)spells();message('Нет сети · ждём');
  }
  async function sync(cmd){
   if(disconnected||globalThis.navigator?.onLine===false){
@@ -318,7 +335,11 @@ function startHMArena(){
    // A response already in flight when the browser went offline may still arrive.
    if(startedOn!==connection&&!view.result){markOffline();return;}
    failures=retryAt=0;
-   delete status.dataset.offline;
+   if(status.dataset.offline){
+    delete status.dataset.offline;
+    status.setAttribute('title','');
+    timer();
+   }
    if(!aim&&first===null&&noticeRevision!==view.revision)label();
    spells();
    if(data.reason==='inventory-changed')notice('Сохранение изменилось. Расходник не списан. Обновите инвентарь после боя.');
@@ -330,9 +351,9 @@ function startHMArena(){
    // Keep the session's pending command and its original request ID.
    failures++;
    if(failures>1)retryAt=performance.now()+Math.min(9000,1200*2**Math.min(3,failures-1))+Math.random()*350;
-   status.dataset.offline='1';first=aim=down=null;
+   connectionLost();first=aim=down=null;
    highlight(null);if(view)spells();
-   message('Не удалось обновить бой. Повторяем подключение…');
+   message('Идёт подключение…');
    }finally{
    sending=polling=false;
    if(startedOn!==connection&&!disconnected&&!document.hidden&&!view?.result)sync();

@@ -178,9 +178,9 @@ setInterval(overview,30000);
 function showElapsed(){
  if(!queueSince){if(elapsed)elapsed.hidden=true;return;}
  if(offer){if(elapsed)elapsed.hidden=true;return;}
- if(!elapsed){elapsed=document.createElement("p");el("status").after(elapsed);}
+ if(!elapsed){elapsed=document.createElement("p");elapsed.id="queue-clock";el("status").after(elapsed);}
  elapsed.hidden=false;
- const s=Math.floor((serverClock()-queueSince)/1000);
+ const s=Math.max(0,Math.floor((serverClock()-queueSince)/1000));
  elapsed.textContent="Время поиска "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 }
 setInterval(()=>{if(queueSince&&!document.hidden){showElapsed();if(offer&&panel&&!el('ready').hidden)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-serverClock())/1000))+' с'}},1000);
@@ -373,7 +373,15 @@ function render(data){
   el('status').textContent='Нажмите «Пригласить друга», чтобы создать ссылку для друга.';
  }
  if(state==='invited'&&data.direct)set(el('status'),'textContent','Вызов отправлен другу. Ждём ответа…');
- if(state==='invited'&&!data.direct)set(el('link'),'value',api.invitationURL(data.code));
+ if(state==='invited'&&!data.direct){
+  set(el('link'),'value',api.invitationURL(data.code));
+  if(was!=='invited')el('linkbox').scrollIntoView?.({block:'nearest'});
+ }else set(el('link'),'value','');
+ if(panel&&offer&&!data.accepted&&panel.dataset&&panel.dataset.offer!==String(offer)){
+  panel.dataset.offer=String(offer);
+  panel.scrollIntoView?.({block:'nearest'});
+ }
+ if(panel?.dataset&&!offer)delete panel.dataset.offer;
  if(['matched','finished','invited'].includes(state))search=false;
 }
 async function run(fn,background=false){
@@ -565,7 +573,7 @@ el('invite').onclick=()=>{search=false;run(api.invite);};
 el('accept').onclick=()=>{search=false;run(async()=>{const result=await api.accept(code);try{sessionStorage.removeItem(inviteKey)}catch{}return result;});};
 again.onclick=()=>run(()=>api.rematch(currentMatch));
 el('leave').onclick=()=>{search=false;run(async()=>{const data=await api.leave();state='';history.replaceState(null,'',location.pathname);return data;});};
-el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
+el('copy').onclick=async()=>{if(!el('link').value)return;try{await navigator.clipboard.writeText(el('link').value);el('status').textContent='Ссылка скопирована.';}catch{el('link').select();el('status').textContent='Скопируйте выделенную ссылку вручную.';}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&form.hidden&&login.hidden)run(api.status,true);});
 const sync=()=>{if(!busy&&!document.hidden&&login.hidden)run(api.status,true)};
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
@@ -587,3 +595,13 @@ setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidd
  return data;
  },true);},2000);
 })();
+
+// The shared fullscreen button is inserted by screen.js after the lobby script.
+document.addEventListener('DOMContentLoaded',()=>{
+ const header=document.querySelector('main > header');
+ const full=document.querySelector('body > button[aria-label="Во весь экран"], body > button[aria-label="Выйти из полноэкранного режима"]');
+ if(header&&full){
+  full.classList.add('arena-full');
+  header.insertBefore(full,header.querySelector('.close'));
+ }
+},{once:true});

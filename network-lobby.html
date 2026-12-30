@@ -8,6 +8,18 @@
 #contacts section {border-top:1px solid #907247;padding:8px 0}
 #contacts strong {display:block;overflow-wrap:anywhere}
 #friends button {white-space:normal;min-height:44px;max-width:100%}
+#ready-panel:not([hidden]),#linkbox:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+ padding:12px;margin:8px 0;border:3px double #a9834d;
+ border-radius:12px;background:linear-gradient(125deg,#392918,#1c140e);
+}
+#linkbox input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+#linkbox button,#accept,#ready-panel button{min-height:44px;white-space:normal}
+#queue-clock{font-variant-numeric:tabular-nums;color:#ffdf96;text-align:center}
+@media(orientation:landscape) and (max-height:520px){
+ #ready-panel:not([hidden]),#linkbox:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(140px,40%);align-items:center}
+ #linkbox label{grid-column:1/-1}
+}
 </style><link rel="manifest" href="/online/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><style>
 #overview,#ready-panel{padding:10px 0;line-height:1.45;overflow-wrap:anywhere}
 #ready-panel:not([hidden]){display:grid;gap:8px}
@@ -176,6 +188,14 @@ details details>summary{color:#f5dcad;font:600 .96rem system-ui}
  .fighter{padding:5px 0}
 }
 
+main header:has(.arena-full){grid-template-columns:minmax(0,1fr) auto auto}
+main header h1{padding-top:0}
+main header .arena-full{position:static!important;z-index:auto!important;max-width:110px;font-size:13px!important;padding:4px!important}
+@media(max-height:520px){
+ main:has(#ready-panel:not([hidden]),#linkbox:not([hidden])) #overview+p{display:none}
+ main #status{margin-block:4px;padding-block:4px}
+ #queue-clock{margin:2px}
+}
 </style></head>
 <body>
 <aside id="hm-break" role="status" hidden style="max-width:34rem;margin:1rem auto;padding:1rem;background:#271d16;color:#ffe5aa;border:1px solid #b59254;border-radius:12px;text-align:center">

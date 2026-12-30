@@ -951,9 +951,9 @@ const MapView = (() => {
     cam.y = Math.min(v.height / 2 + h, Math.max(v.height / 2 - h, cam.y));
   }
   let camAnim = 0;
-  function centerOn(i, smooth = true) {
+  function centerOn(i, smooth = true, anchor = null) {
     const v = view(), p = typeof i === 'object' ? i : px(i);   // номер соты или точка карты {x, y}
-    const tx = v.width / 2 - p.x * cam.s, ty = v.height / 2 - p.y * cam.s;
+    const tx = (anchor?.x ?? v.width / 2) - p.x * cam.s, ty = (anchor?.y ?? v.height / 2) - p.y * cam.s;
     cancelAnimationFrame(camAnim);
     if (!smooth) { cam.x = tx; cam.y = ty; clampCam(); applyCam(); return; }
     const x0 = cam.x, y0 = cam.y, t0 = performance.now();
@@ -1082,7 +1082,11 @@ const MapView = (() => {
       const v = view();
       zoomAt(e.clientX - v.left, e.clientY - v.top, Math.pow(1.0015, -e.deltaY));
     }, { passive: false });
-    window.addEventListener('resize', () => { if (document.body.classList.contains('mode-map')) { clampCam(); applyCam(); } });
+    window.addEventListener('resize', () => { if (document.body.classList.contains('mode-map')) {
+      viewOk = false;
+      clampCam(); applyCam();
+      frameEncounter(document.querySelector('#map-card .mcv'));
+    } });
     /* 1.6.4 (WIP-09): карта с клавиатуры. Tab выводит на карту; стрелки двигают курсор по сотам, Ввод или Пробел — то же,
        что касание соты (войти в здание, начать бой, идти), Escape закрывает карточку. Что под курсором — читает скринридер (aria-live). */
     svg.setAttribute('tabindex', '0');
@@ -1509,7 +1513,23 @@ const MapView = (() => {
   // Вид карточки существа: «Компакт» (по умолчанию), «Сбоку», «Портрет». Выбор — кнопка в углу карточки, хранится в браузере.
   const MC_SKINS = ['c', 'a', 'b'];
   const mcName = (v) => (v === 'a' ? _t("Сбоку") : v === 'b' ? _t("Портрет") : _t("Компакт"));
-  const mcSkin = () => { try { const v = localStorage.getItem('gm-mob-card'); return MC_SKINS.includes(v) ? v : 'b'; } catch (e) { return 'b'; } };
+  const mcSkin = () => { try { const v = localStorage.getItem('gm-mob-card'); if (MC_SKINS.includes(v)) return v; } catch {} return smallCard.matches ? 'c' : 'b'; };
+  // Keep commands outside the scrolling description on short screens.
+  const smallCard = typeof matchMedia === 'function' && matchMedia('(max-width: 760px), (max-height: 520px)');
+  function fitMonsterCard(card) {
+    if (!card || !smallCard) return;
+    const body = card.querySelector('.mc-body'), actions = card.querySelector('.mc-act');
+    const more = card.querySelector('.mc-more');
+    if (!actions || !more) return;
+    if (smallCard.matches) {
+      card.append(actions);
+      actions.insertBefore(more, actions.lastElementChild);
+    } else {
+      body.querySelector('.mc-drops').after(more);
+      body.append(actions);
+    }
+  }
+  if (smallCard) smallCard.addEventListener?.('change', () => fitMonsterCard(document.querySelector('#map-card .mcv')));
   function decorateMobCard(sp) {
     const card = el['map-card'].querySelector('.map-card'); if (!card) return;
     const v = mcSkin();
@@ -1536,18 +1556,34 @@ const MapView = (() => {
     const ttl = card.querySelector('.mc-title');
     if (ttl && sp && sp.zone) ttl.insertAdjacentHTML('beforebegin', Art.zoneIcon(sp.zone));
     const body = card.querySelector('.mc-body'), drops = card.querySelector('.mc-drops');
-    if (body && drops) drops.insertAdjacentHTML('afterend', `<button type="button" class="mc-more" data-mc-more>${_t("Подробнее")} ▾</button>`);
+    if (body && drops) drops.insertAdjacentHTML('afterend', `<button type="button" class="mc-more" data-mc-more aria-expanded="false">${_t("Подробнее")} ▾</button>`);
+    fitMonsterCard(card);
+    card.dataset.targetCell = sp.idx;
+    frameEncounter(card);
+  }
+  function frameEncounter(card) {
+    if (!smallCard.matches || !card || !map.cells[card.dataset.targetCell]) return;
+    const box = card.getBoundingClientRect(), v = view();
+    const side = box.left > v.left + v.width * .35;
+    const top = Math.min(90, v.height / 4);
+    centerOn(Number(card.dataset.targetCell), true, {
+      x: (side ? box.left - v.left : v.width) / 2,
+      y: (top + (side ? v.height - 50 : box.top - v.top)) / 2
+    });
   }
   function mcCycle(btn) {
     const card = btn.closest('.map-card'); if (!card) return;
     const cur = MC_SKINS.find((k) => card.classList.contains('mcv-' + k)) || 'c', nx = MC_SKINS[(MC_SKINS.indexOf(cur) + 1) % MC_SKINS.length];
     card.classList.remove('mcv-' + cur); card.classList.add('mcv-' + nx);
     btn.textContent = mcName(nx);
+    frameEncounter(card);
     try { localStorage.setItem('gm-mob-card', nx); } catch (e) { /* без хранилища выбор не запомнится */ }
   }
   function mcMore(btn) {
     const card = btn.closest('.map-card'); if (!card) return;
     const on = card.classList.toggle('mc-open');
+    frameEncounter(card);
+    btn.setAttribute('aria-expanded',String(on));
     btn.textContent = (on ? _t("Свернуть") : _t("Подробнее")) + (on ? ' ▴' : ' ▾');
   }
 
