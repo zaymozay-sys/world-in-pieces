@@ -92,3 +92,36 @@ body.mode-battle .fighter.active .fname {color:#ffdf8f;text-shadow:0 1px 3px #16
  .overlay.battle-result .result-heading {padding:2px 6px;margin:0 0 4px;grid-template-columns:46px minmax(0,1fr)}
  .overlay.battle-result .result-emblem {width:46px;height:46px}
 }
+
+/* The compact fighter panels hide the full effect strip. */
+body.phone.mode-battle .fighter > .avatar[data-fx-count]::after {
+ content:attr(data-fx-count); position:absolute; right:0; bottom:0; z-index:4;
+ min-width:15px; padding-inline:1px; border:1px solid #e5bb74;
+ border-radius:12px; background:#183e38; color:#fff3ca;
+ font:700 11px/15px system-ui; text-align:center; pointer-events:none;
+}
+body.phone.mode-battle .fighter > .avatar.has-debuff::after {background:#842e29}
+body.mode-battle .fi-pop.at-card, body.mode-battle .elx-menu-box {
+ box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain;
+ border:3px double #be9559; border-radius:12px;
+ background:linear-gradient(145deg,#372619,#19140f 70%);
+ scrollbar-color:#bb945d #23170f;
+}
+body.mode-battle .fi-pop.at-card .fi-heading, body.mode-battle .elx-menu-head {
+ position:sticky; top:0; z-index:2; padding:0 4px 0 8px;
+ background:#312215; color:#ffe2ac; border-bottom:1px solid #aa834e;
+}
+body.mode-battle .fi-pop .fi-effect {display:flex;justify-content:space-between;gap:8px;padding-block:5px}
+body.mode-battle .fi-effect span {min-width:0;overflow-wrap:anywhere}
+body.mode-battle .fi-effect b {flex:none;color:#ffe1a4}
+body.mode-battle .fi-pop.at-card .fi-more, body.mode-battle .elx-menu button {min-height:44px}
+body.mode-battle .elx-menu-box {max-height:calc(100dvh - 36px);padding:0 10px 10px}
+body.mode-battle .elx-menu .bag-row {line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:420px){
+ body.mode-battle .elx-menu .bag-row {display:grid;grid-template-columns:36px minmax(0,1fr)}
+ body.mode-battle .elx-menu .bag-row button {grid-column:1/-1}
+}
+@media(orientation:landscape) and (max-height:430px){
+ .overlay.battle-result>.result-panel:has(.result-scroll) {max-height:calc(100dvh - 30px)}
+ body.mode-battle .fi-pop.at-card {padding-block:0 6px}
+}

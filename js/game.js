@@ -1177,7 +1177,7 @@ function toggleFighterInfo(side) {
     }
   });
   document.body.appendChild(pop);
-  { // 2.4.7: сведения раскрываются на месте карточки бойца (под ней, а если снизу тесно — над ней)
+  pop.placeNearFighter = () => { // 2.4.7: сведения раскрываются на месте карточки бойца (под ней, а если снизу тесно — над ней)
     const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
     const w = Math.min(Math.max(r.width, 250), 360, vw - 8);
     pop.style.width = w + 'px'; pop.style.left = Math.max(4, Math.min(r.left, vw - w - 4)) + 'px';
@@ -1186,7 +1186,8 @@ function toggleFighterInfo(side) {
     const h = pop.getBoundingClientRect().height, below = r.bottom + 4, above = r.top - h - 4;
     const y = below + h <= vh - 4 ? below : above >= 4 ? above : r.top;
     pop.style.top = Math.max(4, Math.min(y, vh - h - 4)) + 'px';
-  }
+  };
+  pop.placeNearFighter();
   setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 0);
   pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();pop.remove();el.querySelector('.avatar')?.focus();}});
   pop.querySelector('.fi-close')?.focus({preventScroll:true});
@@ -1215,6 +1216,12 @@ function renderBadge(side) {
   const badge = fEl(side).querySelector('.badge');
   if (!badge) return;
   const parts = battleEffects(f, side);
+  const avatar = fEl(side).querySelector('.avatar');
+  if (avatar) {
+    if (parts.length) avatar.dataset.fxCount = String(parts.length);
+    else delete avatar.dataset.fxCount;
+    avatar.classList.toggle('has-debuff', parts.some(e => e.tone === 'bad'));
+  }
   const html = parts.map(e => `<span class="st-chip fx-${e.tone}" title="${effectEscape(e.label + (e.duration ? ': ' + e.duration : ''))}">${effectEscape(e.label)}${e.duration ? ` <b class="fx-duration">${effectEscape(e.duration)}</b>` : ''}</span>`).join('');
   if (badge.innerHTML !== html) badge.innerHTML = html;
   renderGear(side);
@@ -4946,7 +4953,10 @@ function fitFighterNames() {
   }
 }
 // Вызывается после построения карточки и при смене размера окна; во время боя ничего не измеряет, чтобы не тормозить его.
-try { window.addEventListener('resize', () => { requestAnimationFrame(fitFighterNames); }); } catch (e) { /* нет */ }
+try { window.addEventListener('resize', () => { requestAnimationFrame(() => {
+  fitFighterNames();
+  document.querySelector('.fi-pop.at-card')?.placeNearFighter?.();
+}); }); } catch (e) { /* нет */ }
 let fitBusy = false;
 let boardScale = 100;
 if (host.main) { try { const saved=Number(localStorage.getItem('wip-board-scale')); if([60,70,80,90,100].includes(saved)) boardScale=saved; } catch(e){} }
