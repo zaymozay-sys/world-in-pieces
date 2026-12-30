@@ -22,6 +22,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       if (await tabs.isVisible()) await tabs.click();
       const panel = page.locator('.stash-controls');
       await panel.waitFor({ state: 'visible' });
+      const fold=panel.locator("details.catalog-options:not([open]) > summary");
+      if(await fold.count())await fold.click();
       for(const key of ['grid','list']){
         const btn=panel.locator('[data-stash-view="'+key+'"]');
         assert.ok(await btn.getAttribute('aria-label'));

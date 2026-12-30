@@ -234,6 +234,8 @@ const ok = (name, cond, extra) => { if (cond) console.log('  ok   ' + name); els
     await openShop(p);
     const info = p.locator('.shop-catalog .icon-wrap[data-info-item]').first();
     for (const view of ['grid', 'list']) {
+      const filters=p.locator(".shop-gear details.catalog-options:not([open]) > summary");
+      if(view==="list" && await filters.count()) await filters.click();
       if (view === 'list') await p.locator('[data-shop-view="list"]').click();
       await info.click({trial:true}); // Wait for the opening animation and layout to settle.
       const fits = await info.evaluate(el => {

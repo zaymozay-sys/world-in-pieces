@@ -1,0 +1,78 @@
+/* Compact catalog controls and village windows */
+.modal .catalog-options {grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box;border:1px solid #926638;border-radius:9px;background:#251912ef;color:#f4d89e}
+.modal .catalog-options>summary {padding:0 12px;min-height:44px;line-height:44px;cursor:pointer;font-weight:600}
+.modal .catalog-options[open] {padding:0 8px 8px}
+.modal .catalog-options[open]>summary {border-bottom:1px solid #9c713e;margin-bottom:8px}
+.modal .catalog-options :is(select,input){min-width:0;max-width:100%}
+.modal .shop-catalog .card-body {min-width:0;overflow-wrap:anywhere}
+.modal .shop-catalog .card-act {align-items:center}
+.modal .shop-catalog .card-act button {min-height:44px}
+.modal .shop-catalog .icon-wrap[data-info-item] {cursor:zoom-in}
+.modal .stash-controls .stash-filter-row {grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+.modal .gear-presets .preset-actions {display:flex;flex-wrap:wrap;gap:5px}
+.modal .gear-presets .preset-row {min-width:0}
+.modal[data-scene=bank] :is(.bank-operations,.bank-buttons,.bank-funds)>* {box-sizing:border-box;min-width:0;max-width:100%}
+.modal[data-scene=bank] .bank-buttons {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:6px}
+.modal[data-scene=bank] .bank-buttons button {min-height:46px;padding:6px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px),(max-height:480px){
+ body .modal:is(.scene-theme,.shop-workshop,.forge-workshop,.lh-house)>.tabs:not(.sub,.forge-stations) {
+  display:flex;flex-flow:row nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;padding:4px 6px;max-width:100%;box-sizing:border-box;justify-content:flex-start;flex:none
+ }
+ body .modal:is(.scene-theme,.shop-workshop,.forge-workshop,.lh-house)>.tabs:not(.sub,.forge-stations)>button {
+  flex:1 0 auto;min-height:44px;white-space:nowrap;margin:0;padding:5px 12px;border-radius:8px
+ }
+ body .modal:is(.scene-theme,.shop-workshop,.forge-workshop,.lh-house)>.tabs:not(.sub)::after {display:none}
+ body .modal:is(.scene-theme,.shop-workshop,.forge-workshop) .screen-body {padding:8px;scroll-padding-bottom:16px}
+ body .modal.scene-theme .screen-body>.npc-row {min-height:0;gap:9px;padding:8px;grid-template-columns:minmax(56px,23%) minmax(0,1fr)}
+ body .modal.scene-theme .screen-body>.npc-row::before {display:none}
+ body .modal.scene-theme .npc-row .npc-portrait {max-width:100%;height:auto;align-self:center}
+ body .modal.scene-theme .npc-row p {line-height:1.35;margin:3px 0}
+ body .modal.scene-theme .screen-body>.hint {margin:5px 0;line-height:1.4}
+ body .modal.scene-theme .screen-body>h3 {margin:9px 0}
+ body .modal.scene-theme .screen-body :is(.card,.quest-card,.card-body,.mc-act,.card-act) {min-width:0;overflow-wrap:anywhere}
+ body .modal.shop-workshop .shop-counter-scene {display:none}
+ body .modal.shop-workshop .shop-sections {margin:0 0 6px}
+ body .modal.shop-workshop .shop-gear>.heritage {margin:4px 0;padding:0 10px}
+ body .modal.shop-workshop .shop-gear>.heritage summary {padding:10px 0}
+ body .modal.shop-workshop .shop-gear>.cat-search {margin:5px 0}
+ body .modal.shop-workshop .shop-gear>.shop-count {margin:5px 0}
+ body .home-modal .home-layout .home-stats {min-width:0;padding:6px}
+ body .home-modal .stash-controls {gap:5px;padding:6px}
+ body .home-modal .stash-controls .stash-search {min-height:44px;width:100%;box-sizing:border-box}
+ body #map-card .map-card .mc-act {display:flex;flex-wrap:wrap;gap:6px}
+ body #map-card .map-card .mc-act button {flex:1 1 115px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:560px){
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)){
+  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 7px;padding:6px 9px
+ }
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link))::before {display:none}
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)) h2 {grid-area:1/1;text-align:left;font-size:17px;line-height:1.16}
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)) .window-head-left {grid-area:2/1;justify-content:start}
+ body .modal:not(.icard-modal,.lh-house)>header.window-head:has(.wallet-head):not(:has(.valor-link)) .window-head-right {grid-area:1/2/3/3}
+ body .modal[data-scene=bank] .bank-funds {display:grid;grid-template-columns:1fr;gap:5px}
+ body .modal[data-scene=bank] .bank-funds>div span {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+}
+@media(max-width:600px){
+ body .modal.shop-workshop .shop-catalog.shop-grid-view>.card>.icon-wrap[data-info-item] {height:108px;width:108px;max-width:100%;margin-inline:auto;display:grid;place-items:center}
+ body .modal.shop-workshop .shop-catalog.shop-grid-view>.card>.icon-wrap[data-info-item]>:first-child {height:100%;width:100%;object-fit:contain}
+ body .modal[data-scene=mill] .screen-body>.npc-row,body .modal[data-scene=lighthouse] .screen-body>.npc-row {background-position:center;background-size:cover}
+}
+/* Keep the town hall below the map toolbar and above navigation. */
+body.mode-map #map-card .map-card:has([data-act="village"]) {
+ max-height:min(68dvh,calc(100dvh - 212px));overflow-y:auto;overscroll-behavior:contain;align-items:flex-start
+}
+@media(max-height:480px){
+ body.mode-map #map-card .map-card:has([data-act="village"]) {max-height:calc(100dvh - 146px)}
+}
+@media(min-width:761px){
+ body .modal.scene-theme .screen-body>.npc-row::before,
+ body .modal[data-scene=mill] .screen-body.mill-body::before,
+ body .modal[data-scene=lighthouse] .screen-body:has(>.npc-row)::before {
+  box-sizing:border-box;aspect-ratio:auto;width:100%;height:clamp(110px,17vh,185px);min-height:0;background-position:center 45%;background-size:cover
+ }
+}
+@media(max-height:480px){
+ body .modal[data-scene=mill] .screen-body.mill-body::before,
+ body .modal[data-scene=lighthouse] .screen-body:has(>.npc-row)::before {display:none}
+}

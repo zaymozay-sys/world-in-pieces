@@ -21,6 +21,8 @@ const assert=require('node:assert/strict');
       if(level===31)assert.ok(ids.includes('mage'));
       if(level>=51)assert.ok(ids.includes('tracker'));
     }
+    const filters=p.locator(".shop-gear details.catalog-options:not([open]) > summary");
+    if(await filters.count()) await filters.tap();
     await p.locator('.gear-guide summary').tap();
     await p.locator('[data-guide-set=tracker]').tap();
     assert.equal(await p.locator('[data-catsel=set]').inputValue(),'tracker');

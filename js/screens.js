@@ -518,6 +518,7 @@ const Screens = (() => {
       select.value = st.shop.sort || 'order'; sort.append(select); bar.append(sort);
       const reset = document.createElement('button'); reset.type = 'button'; reset.dataset.shopView = 'reset'; uiIconButton(reset,'reset',_t("Сбросить фильтры")); bar.append(reset);
       list.after(bar); applyShopQuery();
+      if (typeof ShopRevision !== "undefined") ShopRevision.enhance(modal, st.shop);
     }
   }
   // 1.8.1: у окон без своего фона (деревня, справка, стена доблести) он подхватывается, как только картинка ui/bg-<имя> есть в игре

@@ -1737,7 +1737,7 @@ const Inventory = (() => {
       const add=button(_t("Сохранить комплект"),'save',()=>{if(Profile.savePreset(name.value))say(_t("Комплект сохранён"));else{name.setCustomValidity(_t("Введите уникальное название комплекта"));name.reportValidity();}});
       name.addEventListener('input',()=>name.setCustomValidity('')); form.append(name,add); panel.append(form);
     }
-    grid.before(panel);
+    grid.after(panel);
   }
   function bestBtn() {
     if (!armory || !canEditGear()) return;
@@ -1807,6 +1807,7 @@ const Inventory = (() => {
       cell.append(info);
     }
     panel.append(filters);
+    if (typeof ShopRevision !== "undefined") ShopRevision.fold("stash", [views, filters]);
     const summary = document.createElement('div'); summary.className = 'stash-summary'; summary.setAttribute('role', 'status');
     const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'stash-reset'; uiIconButton(reset,'reset',_t("Сбросить фильтры"));
     const statusRow=document.createElement('div'); statusRow.className='stash-status-row'; statusRow.append(summary,reset); panel.append(statusRow);

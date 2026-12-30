@@ -54,6 +54,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
           assert.ok(await art.count()>0);
           await art.first().evaluate(e=>e.decode());
         }
+        page.once("dialog", dialog => dialog.accept());
         await room.locator('[data-lhquit]').click();
       }
       await page.evaluate(() => Screens.close());
@@ -62,7 +63,13 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.ok(await stations.count()>=2);
       assert.equal(await page.locator('.forge-stations [data-tab] img').count(),await stations.count());
       assert.equal(await page.locator('.forge-stations [aria-pressed="true"]').count(),1);
-      assert.ok(await stations.evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44;})));
+      for(const station of await stations.all()){
+        await station.scrollIntoViewIfNeeded();
+        assert.ok(await station.evaluate(b=>{
+          const r=b.getBoundingClientRect();
+          return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 && b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }));
+      }
       assert.equal(await page.locator('.forge-scene-banner').count(),1);
       assert.ok(await page.locator('.forge-master-portrait').evaluate(async i=>{await i.decode();return i.naturalWidth>0;}));
       const pick=page.locator('.forge-workshop [data-pick]').first();
@@ -107,6 +114,8 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       assert.ok(await page.evaluate(async()=>{const keys=['ui/shop-counter','ui/shop-display'];return (await Promise.all(keys.map(async k=>{const i=new Image();i.src=Art.url(k);await i.decode();return i.naturalWidth>0;}))).every(Boolean);}));
       assert.match(await page.locator('.shop-counter-scene').evaluate(e=>getComputedStyle(e).backgroundImage),/shop-counter\.webp/);
       assert.equal(await page.locator('.shop-catalog.shop-grid-view').count(), 1);
+      const fold = page.locator(".shop-gear details.catalog-options:not([open]) > summary");
+      if(await fold.count()) await fold.click();
       for(const key of ['grid','list','reset']){
         const b=page.locator('[data-shop-view="'+key+'"]');
         assert.ok(await b.getAttribute('aria-label'),'пиктограмма имеет доступное название');
@@ -197,6 +206,7 @@ const URL = process.env.WIP_URL || 'file://' + path.join(__dirname, '..', 'index
       const spec = await flashed.getAttribute('data-buy-cat');
       await page.waitForFunction(() => !document.querySelector('.bought-flash'));
       assert.equal(await page.locator('.shop-catalog [data-buy-cat="'+spec+'"]').first().innerHTML(), content, 'Кнопка сохраняет цену и пиктограммы после отклика');
+      await page.locator('[data-act="tryon-close"]').click();
       const sample = await page.evaluate(() => {
         const id=Gear.itemsFor(Profile.data.faction).find(x=>x.rarity!=='epic').id;
         const entries=Array.from({length:4},()=>Gear.makeEntry(id,1));
