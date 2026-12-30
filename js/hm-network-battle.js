@@ -314,7 +314,7 @@ function startHMArena(){
   queued=first=aim=down=null;noticeRevision=null;connectionLost();
   highlight(null);if(view)spells();message('Нет сети · ждём');
  }
- let introduced=false;
+ let introduced=false,fullAt=0;
  function introduce(v,honor){
   if(introduced||!honor||v.result||v.moves>1)return;
   introduced=true;
@@ -345,7 +345,14 @@ function startHMArena(){
   polling=!cmd&&!session?.retry();
   try{
    const pending=cmd||session?.retry();
-   const data=pending?await api.command(pending):await api.status();
+   const known=!pending&&view&&!status.dataset.offline&&fullAt&&performance.now()-fullAt<12000?
+    [view.matchId,view.revision,view.you].join(':'):undefined;
+   const data=pending?await api.command(pending):await api.status(known);
+   if(data.unchanged&&known){
+    if(startedOn!==connection)return;
+    if(Number.isFinite(data.serverTimeMs))serverClock={time:data.serverTimeMs,at:performance.now()};
+    failures=retryAt=0;timer();return;
+   }
    if(!data.view)return lobby();
    const v=data.view;
    if(Number.isFinite(data.serverTimeMs))serverClock={time:data.serverTimeMs,at:performance.now()};
@@ -355,6 +362,12 @@ function startHMArena(){
    const result=session.receive(v);
    if(result.reason==='stale-view')return;
    if(!result.ok)throw Error(result.reason);
+   if(!known&&!pending)fullAt=performance.now();
+   const drift=view&&v.revision===view.revision&&(
+    v.turn!==view.turn||
+    JSON.stringify([v.board,v.fighters])!==JSON.stringify([view.board,view.fighters]));
+   if(view&&v.revision===view.revision&&Number.isFinite(v.deadlineMs))view.deadlineMs=v.deadlineMs;
+   if(drift){view=null;queued=null;first=aim=down=null;}
    if(!view||view.revision!==v.revision){
     if(!v.result&&v.turn===v.you&&view?.turn!==v.you){
      try{if(window.localStorage.getItem('hm-vibration')==='1')navigator.vibrate?.(60);}catch{}
@@ -470,6 +483,7 @@ function startHMArena(){
  },true);
  window.addEventListener('click',e=>{
   if(!e.target.closest('main.game'))return;
+  if(window.HMCall?.blocked?.(e)){e.stopImmediatePropagation();e.preventDefault();return;}
   if(e.target.closest('#mute,#fullscreen,#log-wrap,#dock-menu,.bag-arrow'))return;
   e.stopImmediatePropagation();e.preventDefault();
   const again=e.target.closest('#arena-rematch');
@@ -526,7 +540,7 @@ function startHMArena(){
  }
  function resume(){
   if(document.hidden||view?.result||pollId!==undefined)return;
-  retryAt=0;
+  retryAt=fullAt=0;
   let skip=false;
   pollId=setInterval(()=>{
    const waiting=view&&!turn()&&!status.dataset.offline&&!session?.retry()&&view.deadlineMs-now()>5000;
@@ -543,10 +557,10 @@ function startHMArena(){
   if(view?.result)return;
   resetGesture();disconnected=true;connection++;markOffline();
  });
- window.addEventListener('online',()=>{disconnected=false;retryAt=0;if(!document.hidden)sync()});
+ window.addEventListener('online',()=>{disconnected=false;retryAt=fullAt=0;if(!document.hidden)sync()});
  globalThis.navigator?.connection?.addEventListener?.('change',()=>{
   if(document.hidden||view?.result||navigator.onLine===false)return;
-  disconnected=false;retryAt=0;
+  disconnected=false;retryAt=fullAt=0;
   if(!sending)sync();
  });
  window.addEventListener('pageshow',e=>{

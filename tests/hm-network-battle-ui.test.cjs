@@ -14,15 +14,15 @@ function harness(){
  Object.defineProperty(el('status'),'textContent',{get:()=>text,set:v=>{writes++;text=v}});
  const f={faction:'human',level:1,hp:10,max:10,counts:{},spells:[]};
  const view=(revision=1)=>({revision,matchId:'m',you:'left',turn:'left',deadlineMs:Date.now()+60000,board:{typ:Array(36).fill(-1),val:[]},fighters:{left:f,right:f}});
- let pending=[];const api={status:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),command:c=>{commands.push(c);return new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
+ let pending=[];const api={status:known=>new Promise((resolve,reject)=>pending.push({resolve,reject,known})),command:c=>{commands.push(c);return new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
  const b={fighters:{left:{},right:{}},paintHealth(){},paintCounters(){},buildSpellbar(){},buildBoard(){},buildFighter(){},renderTurnTimer(){},fitBattleHeight(){},enterBattle(){},stopTurnTimer(){},spellIconHtml(){return ''},cellFromEvent:e=>({r:0,c:e.cell})};
- const ctx={navigator:{connection:{addEventListener:(k,v)=>listeners[k]=v}},HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>0},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
+ const ctx={navigator:{connection:{addEventListener:(k,v)=>listeners[k]=v}},HMNetworkLobby:{create:()=>api},MAIN_BATTLE:b,document:{getElementById:el,body:node(),querySelectorAll:()=>[],createElement:node,addEventListener(){}},window:{addEventListener:(k,v)=>listeners[k]=v,dispatchEvent(){}},location:{replace(){},reload(){}},performance:{now:()=>1},crypto:{randomUUID:()=> 'id'},AuthoritativeLiveQA:{create:()=>({retry:()=>null,receive:()=>({ok:true}),receipt:()=>true,command:(kind,payload)=>({kind,payload})})},Factions:{LIST:{human:{}},heroKind(){},abilityFor:()=>({name:'ability',id:'human'})},Gear:{emptyLoadout:()=>({})},Figures:{avatar:()=>''},Art:{has:()=>false},Event:class{},setInterval:f=>intervals.push(f),console};
  vm.runInNewContext(source+'\nstartHMArena();',ctx);
  const flush=()=>new Promise(r=>setImmediate(r));
  const reply=async(revision=1,extra={})=>{pending.shift().resolve({view:view(revision),...extra});await flush()};
  const click=cell=>{for(const k of ['pointerdown','pointerup'])listeners[k]({target:el('board'),cell,pointerId:1,stopImmediatePropagation(){}})};
  const key=(key,extra={})=>listeners.keydown({key,target:cells[focused],preventDefault(){},stopImmediatePropagation(){},...extra});
- return {key,focused:()=>focused,cells,fire:key=>listeners[key](),pending:()=>pending.length,reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
+ return {known:()=>pending[0]?.known,key,focused:()=>focused,cells,fire:key=>listeners[key](),pending:()=>pending.length,reply,view,moves:()=>el('moves').textContent,flush,click,commands,poll:()=>intervals[0](),reject:async()=>{pending.shift().reject(Error('offline'));await flush()},text:()=>text,writes:()=>writes};
 }
 test('unchanged poll does not rewrite status; queued swap is sent once',async()=>{const h=harness();await h.reply();const n=h.writes();h.poll();await h.reply();assert.equal(h.writes(),n);h.poll();h.click(0);h.click(1);assert.equal(h.commands.length,0);await h.reply();assert.equal(h.commands.length,1);assert.equal(h.commands[0].kind,'swap');await h.reply(2)});
 test('changed revision discards stale swap with explicit notice',async()=>{const h=harness();await h.reply();h.poll();h.click(0);h.click(1);await h.reply(2);assert.equal(h.commands.length,0);assert.match(h.text(),/изменилось/);h.poll();await h.reply(2);assert.match(h.text(),/изменилось/)});
@@ -150,4 +150,18 @@ test('opponent wait skips alternate polls, network change refreshes immediately'
  await h.reply(1,{view:waiting});
  h.fire('change');assert.equal(h.pending(),1);
  await h.reply(2);h.poll();assert.equal(h.pending(),1);
+});
+
+test('compact replies preserve a pending move and reconnect requests full state',async()=>{
+ const h=harness();
+ await h.reply();
+ h.poll();
+ assert.equal(h.known(),'m:1:left');
+ h.click(0);h.click(1);
+ await h.reply(1,{unchanged:true,view:undefined});
+ assert.equal(h.commands.length,1);
+ await h.reply(2);
+ h.fire('offline');h.fire('online');
+ assert.equal(h.known(),undefined);
+ await h.reply(2);
 });

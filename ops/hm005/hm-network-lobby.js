@@ -23,11 +23,11 @@
   }
   function create(fetcher=root.fetch.bind(root)){
     let offset=0,latency=null;
-    async function request(action,body){
+    async function request(action,body,known){
       const start=Date.now();
       await direct();
       const get=action==='status'||action==='history'||(action==='hero'&&body===undefined);
-      const response=await fetcher('/qa/hm/'+action,{method:get?'GET':'POST',credentials:'same-origin',signal:AbortSignal.timeout(12000),cache:'no-store',...(get?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})});
+      const response=await fetcher('/qa/hm/'+action,{method:get?'GET':'POST',credentials:'same-origin',signal:AbortSignal.timeout(12000),cache:'no-store',...(get?(known?{headers:{'X-HM-View':known}}:{}):{headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})});
       const data=await response.json();
       const end=Date.now();
       latency=Math.max(0,end-start);
@@ -39,7 +39,7 @@
     }
     return Object.freeze({
       now:()=>Date.now()+offset,latency:()=>latency,
-      status:()=>request('status'),
+      status:known=>request('status',undefined,known),
       hero:()=>request('hero'),
       social:(action,code)=>request('hero',{social:{action,code}}),
       queue:options=>request('queue',options),

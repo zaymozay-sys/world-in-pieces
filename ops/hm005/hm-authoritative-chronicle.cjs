@@ -21,6 +21,7 @@ const delay="clock_timestamp()-interval '60 seconds'";
 async function chronicle(pool,actor,action,code){
  if(action==='broadcasts'){
   const {rows}=await pool.query(`SELECT s.detail->>'watch' AS token,
+   (SELECT count(*)::int FROM hm_arena.viewers WHERE token=s.detail->>'watch' AND seen>now()-interval '25 seconds') AS viewers,
    s.detail#>>'{fighters,left,name}' AS first,s.detail#>>'{fighters,right,name}' AS second
    FROM hm_arena.rooms m JOIN hm_arena.steps s ON m.id=s.match_id AND s.rev=0
    WHERE s.detail ? 'watch' AND s.at<=${delay} AND m.record#>>'{state,result}' IS NULL
@@ -35,6 +36,9 @@ async function chronicle(pool,actor,action,code){
     WHERE initial.rev=0 AND initial.detail->>'watch'=$1 AND initial.at<=${delay}
     AND s.at<=${delay} AND s.rev>$2 ORDER BY s.rev LIMIT 100`,[m[1],Number(m[2])]);
   if(!rows.length&&m[2]==='-1')return miss();
+  await pool.query(`INSERT INTO hm_arena.viewers SELECT $1,$2,now() WHERE EXISTS(
+   SELECT FROM hm_arena.steps s JOIN hm_arena.rooms m ON s.match_id=m.id WHERE s.rev=0 AND s.detail->>'watch'=$2 AND s.at<=${delay})
+   ON CONFLICT(actor) DO UPDATE SET seen=now(),token=$2`,[actor,m[1]]);
   return {status:200,body:{steps:rows}};
  }
  if(typeof code!=='string'||!/^\d{12}$/.test(code))return miss();

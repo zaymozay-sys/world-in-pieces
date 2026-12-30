@@ -144,7 +144,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
       const stats=(room.record.stats??={})[k]??={damage:0,heal:0,casts:0};
       stats.damage+=Math.max(0,-delta(rival));
       stats.heal+=Math.max(0,delta(k));
-      if(k===side&&kind==='cast')stats.casts++;
+      if(k===side&&kind==='cast'){
+       stats.casts++;
+       if(typeof spell==='string'&&/^[a-zA-Z0-9_-]{1,50}$/.test(spell)){
+        const magic=stats.magic??={};
+        magic[spell]=(Number(magic[spell])||0)+1;
+       }
+      }
      }
      if(room.record.rankedAt&&!(kind==='swap'&&room.record.state.streaks[side].invalid))
       room.record.played={...room.record.played,[side]:true};
@@ -300,6 +306,9 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
     const {record,participants,status}=await storage.readStatus(actor,clock());
     if(status)return ok(status);
     const now=clock();
+    if(!record.state.result&&now<record.state.clock.deadlineMs&&headers['x-hm-view']===
+      [record.matchId,record.state.revision,record.players.left===actor?'left':'right'].join(':'))
+     return ok({unchanged:true,serverTimeMs:now});
     if(record.state.result||now<record.state.clock.deadlineMs)
      return ok(describeRoom({...restored,record},actor,now,id=>participants.includes(id)));
     // Expired turns still require the authoritative transaction.

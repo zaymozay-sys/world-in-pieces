@@ -710,3 +710,15 @@ body.hm-arena #more[hidden] { display: none !important; }
   --dock-bag-h:clamp(36px,10.2vw,44px);
  }
 }
+@media (orientation:landscape) {
+ html[data-call-hand=left] body.hm-arena.bt-gold.ui-columns.phone.mode-battle .game:not(.duo-hidden) .arena{
+  grid-template-areas:"r b l" "sk b mm" "sk b st" "sk b tm" "sk b bag" "sk b act";
+ }
+ html[data-call-hand=left] body.hm-arena.bt-gold.ui-columns.phone.mode-battle.duo-battle.solo-battle .game:not(.duo-pet):not(.duo-hidden) .arena{
+  grid-template-areas:"r b l" "mm b st" "sk b tm" "sk b bag" "sk b act";
+ }
+}
+@media (orientation:portrait) {
+ html[data-call-hand=left] body.hm-arena .tools #spellbar{direction:rtl}
+ html[data-call-hand=left] body.hm-arena .tools #spellbar>*{direction:ltr}
+}

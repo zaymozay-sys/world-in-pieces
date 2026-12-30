@@ -5,6 +5,7 @@ const path=require('node:path');
  const browser=await launch();
  try{
  const p=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
+ if(process.env.LEFT)await p.addInitScript(()=>localStorage.setItem('call-hand','left'));
  const base=new URL(process.env.WIP_URL).origin;
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))});
@@ -25,6 +26,10 @@ const path=require('node:path');
   for(const [width,height] of [[320,568],[568,320],[390,844],[844,390]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(350);
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+width+'.jpg'});
+   if(process.env.LEFT&&name==='turn'&&width>height){
+    const magic=await p.locator('#spellbar').boundingBox(),field=await p.locator('#board').boundingBox();
+    assert.ok(magic.x+magic.width<=field.x+1,JSON.stringify({magic,field}));
+   }
    if(name==='result')for(const id of ['#arena-return','#arena-rematch'])assert.ok(await p.locator(id).evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e}));
   }
  };

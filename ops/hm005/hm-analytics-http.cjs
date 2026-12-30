@@ -69,7 +69,9 @@ function createHandler({pool,identify,verifyWrite,services}){
     (SELECT count(*)::int FROM participants p WHERE p.day=d.day) AS players
    FROM days d LEFT JOIN recent r ON r.day=d.day GROUP BY d.day ORDER BY d.day DESC`);
   const {rows:[health]}=await pool.query("SELECT *,seen>now()-interval '45 seconds' AS fresh FROM hm_arena.health");
-  return reply(200,{items:rows,daily,health});
+  const {rows:devices}=await pool.query(`SELECT kind,count(*) AS n,round(avg(load_ms)) AS load,round(avg(lag)) AS lag,
+   sum(drops) AS drops,sum(errors) AS errors FROM hm_arena.devices WHERE seen>now()-interval '1 hour' GROUP BY kind`);
+  return reply(200,{items:rows,daily,health,devices});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

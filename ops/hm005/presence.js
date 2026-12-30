@@ -43,10 +43,15 @@ function livingWorld(refresh){
   close.className='world-close';close.setAttribute('aria-label','Закрыть');
   if(!p){
    add(panel,'h3','Игроки рядом');
+   window.HMCall?.settings(panel);
    if(!nodes.size)add(panel,'p','На открытой части карты пока никого нет.');
    for(const {player:q} of nodes.values()){
     const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
-    button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
+    const entry=button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
+    const icon=document.createElement('img');icon.src=portrait(q.profile);icon.alt='';icon.width=36;icon.height=36;
+    icon.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
+    entry.prepend(icon);
+    if(window.HMCall)entry.append(window.HMCall.jewel(q.searching?24:q.mood===5?27:q.mood===4?26:q.mood===3?25:friend?23:22));
    }
    window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
   }else{
@@ -75,7 +80,7 @@ function livingWorld(refresh){
       note.textContent='Список друзей доступен на Арене.';
      }
     }catch(e){
-     note.textContent=({'player-gone':'Игрок ушёл с карты.',cooldown:'Между вызовами нужно подождать 30 секунд.',maintenance:'Арена обновляется.','already-waiting':'Очередь или приглашения заняты.'})[e.message]||'Не удалось отправить. Проверьте связь.';
+     note.textContent=({quiet:'Игрок включил «Не беспокоить».','player-gone':'Игрок ушёл с карты.',cooldown:'Между вызовами нужно подождать 30 секунд.',maintenance:'Арена обновляется.','already-waiting':'Очередь или приглашения заняты.'})[e.message]||'Не удалось отправить. Проверьте связь.';
      b.disabled=false;
     }finally{busy=false}
    }
@@ -84,6 +89,9 @@ function livingWorld(refresh){
    if(p.link==='friend'){
     const signal=window.HMBrotherhood?.describe(p);
     if(signal)add(panel,'p',signal);
+    if(p.phrase>=79&&p.phrase<=90&&window.HMCall){
+     const emotion=window.HMCall.jewel(p.phrase-69);emotion.classList.add('call-emote');panel.append(emotion);
+    }
     window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
    }
    button(panel,'Вызвать на Арену · без рейтинга',b=>act('world-duel',b)).classList.add('world-duel');
@@ -113,12 +121,14 @@ function livingWorld(refresh){
     const node=svg('g'),base=svg('ellipse'),figure=svg('image');
     for(const [key,value] of Object.entries({cx:22,cy:39,rx:18,ry:6,fill:'#143537',stroke:'#42d5c3','stroke-width':2}))base.setAttribute(key,value);
     figure.setAttribute('width',44);figure.setAttribute('height',44);
-    node.append(base,figure);
+    const mark=svg('text');mark.textContent='⚔';mark.setAttribute('x',28);mark.setAttribute('y',9);
+    mark.setAttribute('style','font:bold 19px serif;fill:#ffe198;stroke:#341908;stroke-width:3;paint-order:stroke');
+    node.append(base,figure,mark);
     node.setAttribute('class','world-traveller');
     node.setAttribute('pointer-events','none');
-    item={node,figure,base};nodes.set(p.token,item);
+    item={node,figure,base,mark};nodes.set(p.token,item);
    }
-   const {node}=item;
+   const {node}=item;item.mark.style.display=p.searching?'':'none';
    if(!node.isConnected)anchor.before(node);
    const src=portrait(p.profile);
    if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
@@ -152,16 +162,33 @@ function livingWorld(refresh){
 }
 
  const world=zone==='game'&&document.getElementById('mm-sub-online')?livingWorld(()=>{lastRead=0;pulse()}):null;
+ let seenFriends,disconnects=0,errors=0,lastReport=0;
+ window.addEventListener('offline',()=>disconnects++);
+ window.addEventListener('error',()=>errors++);
  let inFlight=false,lastTouch=0,lastRead=0;
  async function pulse(){
   if(document.hidden||inFlight||Date.now()-lastRead<1000)return;
   lastRead=Date.now();
   const peek=zone==='game'&&lastRead-lastTouch<18000;
   inFlight=true;
+  const started=performance.now();
   try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
    if(response.ok&&!peek)lastTouch=Date.now();
    const data=response.ok?await response.json():{};
    if(response.ok){
+    if(Array.isArray(data.friends)){
+     const arrivals=data.friends.filter(f=>seenFriends&&!seenFriends.has(f.code));
+     seenFriends=new Set(data.friends.map(f=>f.code));
+     if(arrivals.length&&window.HMCall?.read('notify')!=='off'&&typeof MapView!=='undefined')
+      MapView.toast('В сети друзей: +'+arrivals.length,4000);
+    }
+    if(Date.now()-lastReport>60000&&window.HMNetworkLobby&&document.readyState==='complete'){
+     lastReport=Date.now();
+     const edge=Math.min(screen.width,screen.height);
+     const type=navigator.maxTouchPoints?(edge<600?'phone':'tablet'):'desktop';
+     const load=performance.getEntriesByType('navigation')[0]?.loadEventEnd||0;
+     window.HMNetworkLobby.create().social('device',[type,Math.round(load),Math.round(performance.now()-started),disconnects,errors]).catch(()=>{});
+    }
     let notice=document.getElementById('hm-maintenance-plan');
     if(data.planned){
      if(!notice){

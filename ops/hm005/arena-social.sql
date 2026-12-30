@@ -115,7 +115,21 @@ GRANT SELECT,INSERT,UPDATE ON hm_arena.signals TO hm_arena;
 
 -- Preserve existing codes and support the extended fixed phrase list.
 ALTER TABLE hm_arena.signals DROP CONSTRAINT IF EXISTS signals_phrase_check;
-ALTER TABLE hm_arena.signals ADD CONSTRAINT signals_phrase_check CHECK(phrase BETWEEN 0 AND 78);
+ALTER TABLE hm_arena.signals ADD CONSTRAINT signals_phrase_check CHECK(phrase BETWEEN 0 AND 90);
 ALTER TABLE hm_arena.health ADD COLUMN IF NOT EXISTS aborted bigint DEFAULT 0,
  ADD COLUMN IF NOT EXISTS p95 integer DEFAULT 0,
  ADD COLUMN IF NOT EXISTS active integer DEFAULT 0;
+ALTER TABLE hm_arena.signals DROP CONSTRAINT IF EXISTS signals_mood_check;
+ALTER TABLE hm_arena.signals ADD CONSTRAINT signals_mood_check CHECK(mood BETWEEN 0 AND 5);
+CREATE TABLE IF NOT EXISTS hm_arena.salutes(
+ battle bigint REFERENCES hm_arena.results(battle_no) ON DELETE CASCADE,
+ sender uuid NOT NULL,recipient uuid NOT NULL,seal smallint NOT NULL CHECK(seal BETWEEN 1 AND 3),
+ PRIMARY KEY(battle,sender));
+CREATE INDEX IF NOT EXISTS salute_inbox ON hm_arena.salutes(recipient,battle DESC);
+CREATE TABLE IF NOT EXISTS hm_arena.favorites(owner uuid,peer uuid,PRIMARY KEY(owner,peer));
+CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.viewers(actor uuid PRIMARY KEY,token text NOT NULL,seen timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS viewers_recent ON hm_arena.viewers(token,seen);
+CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.devices(actor uuid PRIMARY KEY,kind text NOT NULL,load_ms int,lag int,drops int,errors int,seen timestamptz);
+GRANT SELECT,INSERT,UPDATE,DELETE ON hm_arena.viewers,hm_arena.devices,hm_arena.favorites TO hm_arena;
+GRANT SELECT,INSERT ON hm_arena.salutes TO hm_arena;
+GRANT SELECT ON hm_arena.devices TO hm_analytics_app;

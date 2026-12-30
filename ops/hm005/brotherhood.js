@@ -1,7 +1,7 @@
 // Shared by the map and Arena. Numeric IDs are stable across client versions.
 (function(){
  if(window.HMBrotherhood)return;
- const moods=['Обычный статус','Готов к поединку','Исследую мир','Скоро вернусь','Занят'];
+ const moods=['Обычный статус','Готов к поединку','Исследую мир','Скоро вернусь','Занят','Не беспокоить · 30 минут'];
  const groups={
   'Встреча':['Привет!','Рад встрече!','Как дела?','Всё отлично!','Добро пожаловать!','Давно не виделись!','Я здесь','С возвращением!','Хорошего дня!','До встречи!'],
   'Карта':['Встретимся у Арены','Я у Маяка','Иду к замку','Жду у башни','Я на острове','Загляну в лавку','Иду к кузнецу','Осматриваю окрестности','Вернусь на карту','Увидимся у входа'],
@@ -13,6 +13,7 @@
   'Эмоции':['Ура!','Невероятно!','Как неожиданно!','Вот это удача!','Чуть-чуть не хватило!','Я в восторге!'],
   'Вызовы':['Сыграем без рейтинга?','Предлагаю реванш','Жду твоего вызова','Приму бой через минуту','Позови после боя','На сегодня закончу']
  };
+ groups['Эмоции']=['Приветствую','Уважение','Спасибо','Бросаю вызов','Удачи','Отличный ход','До встречи','Восхищаюсь','Вперёд','Мир','Браво','Салют'];
  const phrases=['',...Object.values(groups).flat()];
  function describe(p){
   return [moods[p.mood]&&p.mood?moods[p.mood]:'',phrases[p.phrase]?'«'+phrases[p.phrase]+'»':''].filter(Boolean).join(' · ');
@@ -38,6 +39,15 @@
      const group=element(select,'optgroup','');group.label=name;
      items.forEach(text=>option(group,text));
     }
+   }
+   if(!status&&window.HMCall){
+    const tray=element(box,'details','');tray.className='call-box';element(tray,'summary','Эмоции · выбрать');
+    groups['Эмоции'].forEach((name,n)=>{
+     const b=element(tray,'button','');b.type='button';b.title=name;b.setAttribute('aria-label',name);
+     b.style.cssText='display:inline-flex;width:52px;padding:2px;justify-content:center';
+     b.append(window.HMCall.jewel(n+10));
+     b.onclick=()=>{select.value=String(79+n);tray.open=false;select.focus()};
+    });
    }
    const send=element(box,'button',status?'Обновить статус':'Обновить сигнал');send.type='button';
    send.onclick=async()=>{

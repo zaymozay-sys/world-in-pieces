@@ -111,7 +111,15 @@ async function main(){
      jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
     const d=body.visible===true&&!r.active?(await load(id))?.campaign:null;
     const nearby=await world(reads,id,d,Number.isSafeInteger(d?.xp)&&d.xp>=0?H.levelOf(d.xp).level:null);
-    return reply(200,{...r,...nearby,planned:planned()});
+    let friends;
+    if(!body.peek){
+     const live=await reads.query(`SELECT t.code,left(c.campaign->>'name',40) AS name
+      FROM hm_arena.friendships f JOIN hm_arena.online o ON o.account_id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END
+      JOIN hm_arena.contacts t ON t.account_id=o.account_id JOIN hm_arena.cards c ON c.account_id=o.account_id
+      WHERE f.accepted AND (f.sender=$1 OR f.recipient=$1)`,[id]);
+     friends=live.rows;
+    }
+    return reply(200,{...r,...nearby,friends,planned:planned()});
    }
    if(!body.peek)await world(reads,id,null,null);
    return reply(200,{ok:true,planned:planned()});

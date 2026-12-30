@@ -5,6 +5,36 @@ const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
+ if(action==='device'){
+  if(!Array.isArray(code)||code.length!==5||!['phone','tablet','desktop'].includes(code[0])||
+     !code.slice(1).every(v=>Number.isInteger(v)&&v>=0&&v<=600000))return error('invalid-device',400);
+  await pool.query(`INSERT INTO hm_arena.devices VALUES($1,$2,$3,$4,$5,$6,now())
+   ON CONFLICT(actor) DO UPDATE SET kind=$2,load_ms=$3,lag=$4,drops=$5,errors=$6,seen=now()
+   WHERE hm_arena.devices.seen<now()-interval '30 seconds'`,[actor,...code]);
+  return {status:200,body:{ok:true}};
+ }
+ if(['salute','star','unstar'].includes(action)){
+  const m=typeof code==='string'&&/^(\d{12})(?::([123]))?$/.exec(code);
+  if(!m||!!m[2]!== (action==='salute'))return error('invalid-code',400);
+  const {rows:[r]}=await pool.query('SELECT CASE WHEN a=$1 THEN b ELSE a END AS peer FROM hm_arena.results WHERE battle_no=$2 AND (a=$1 OR b=$1)',[actor,m[1]]);
+  if(!r)return error('unavailable',404);
+  if(m[2]){
+   const saved=await pool.query('INSERT INTO hm_arena.salutes VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[m[1],actor,r.peer,m[2]]);
+   if(!saved.rowCount)return error('already-sent');
+  }else await pool.query(action==='star'?'INSERT INTO hm_arena.favorites VALUES($1,$2) ON CONFLICT DO NOTHING':'DELETE FROM hm_arena.favorites WHERE owner=$1 AND peer=$2',[actor,r.peer]);
+  return {status:200,body:{ok:true}};
+ }
+ if(action==='career'){
+  const {rows:curve}=await pool.query(`SELECT CASE WHEN a=$1 THEN after_a ELSE after_b END AS elo FROM hm_arena.rating_log WHERE a=$1 OR b=$1 ORDER BY at_time DESC,match_id DESC LIMIT 100`,[actor]);
+  const {rows:rivals}=await pool.query(`WITH duels AS (
+   SELECT CASE WHEN a=$1 THEN b ELSE a END AS peer,count(*)::int AS games,max(battle_no) AS num
+   FROM hm_arena.results WHERE (a=$1 OR b=$1) AND battle_no IS NOT NULL GROUP BY 1)
+   SELECT games,lpad(num::text,12,'0') AS number,left(c.campaign->>'name',40) AS name,f.peer IS NOT NULL AS star
+   FROM duels d LEFT JOIN hm_arena.cards c ON c.account_id=d.peer LEFT JOIN hm_arena.favorites f ON f.peer=d.peer AND f.owner=$1
+   ORDER BY star DESC,games DESC,num DESC LIMIT 50`,[actor]);
+  const {rows:thanks}=await pool.query("SELECT lpad(battle::text,12,'0') AS number,seal FROM hm_arena.salutes WHERE recipient=$1 ORDER BY battle DESC LIMIT 10",[actor]);
+  return {status:200,body:{curve:curve.map(r=>r.elo),rivals,thanks}};
+ }
  if(action==='overview'){
   const {rows:[stats]}=await pool.query(`SELECT
    (SELECT count(*)::int FROM hm_arena.online) AS online,
@@ -14,7 +44,7 @@ async function social(pool,actor,{action,code},paused=false){
    count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
    FROM hm_arena.results WHERE a=$2 OR b=$2`,[Date.now(),actor]);
   const {rows:hall}=await pool.query(`SELECT q#>>'{1,ticket}' AS ticket,left(c.campaign->>'name',40) AS name,
-    c.campaign->>'faction' AS faction,(q#>>'{1,profile,level}')::int AS level,
+    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=c.account_id),1000) AS elo, c.campaign->>'faction' AS faction,c.campaign->>'gender' AS gender,(q#>>'{1,profile,level}')::int AS level,
     (SELECT count(*)::int FROM hm_arena.results r WHERE (r.a=$2 AND r.b=c.account_id) OR (r.b=$2 AND r.a=c.account_id)) AS meetings
     FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'queue') q
     JOIN hm_arena.cards c ON c.account_id::text=q->>0
@@ -67,7 +97,7 @@ async function social(pool,actor,{action,code},paused=false){
   return {status:200,body:gift};
  }
  if(action==='signal'||action==='mood'){
-  if(!Number.isInteger(code)||code<0||code>(action==='signal'?78:4))return error('invalid-signal',400);
+  if(!Number.isInteger(code)||code<0||code>(action==='signal'?90:5))return error('invalid-signal',400);
   if(paused)return error('maintenance');
   const [field,stamp]=action==='signal'?['phrase','sent']:['mood','changed'];
   await pool.query('INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards WHERE account_id=$1 ON CONFLICT DO NOTHING',[actor]);
@@ -136,6 +166,7 @@ async function perform(c,actor,action,code){
     const now=Date.now();
     const invites=waiting.invites.filter(([,v])=>v.expires>now);
     if(action==='challenge'){
+     if((await c.query("SELECT 1 FROM hm_arena.signals WHERE actor=$1 AND mood=5 AND changed>now()-interval '30 minutes'",[other])).rowCount)return error('quiet');
      if(fromMap&&invites.filter(([,v])=>v.target===other).length>=3)return error('already-waiting');
      if(invites.length>=256||invites.some(([,v])=>v.actor===actor)||
         waiting.queue.some(([a,q])=>a===actor&&q.expires>now)||
