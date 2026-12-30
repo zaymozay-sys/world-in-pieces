@@ -1,4 +1,5 @@
 [
+  "tests/bracket345.test.cjs",
   "tests/tide.test.js",
   "tests/hm305.test.cjs",
   "tests/loot-compare.test.js",

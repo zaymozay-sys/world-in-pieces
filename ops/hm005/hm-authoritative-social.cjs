@@ -5,6 +5,30 @@ const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
+ if(action==='banner'){
+  if(!Number.isInteger(code)||code<0||code>=1920)return error('invalid-banner',400);
+  await pool.query('INSERT INTO hm_arena.banners VALUES($1,$2) ON CONFLICT(actor) DO UPDATE SET style=$2',[actor,code]);
+  return {status:200,body:{ok:true}};
+ }
+ if(action==='highlights'){
+  const {rows:[day]}=await pool.query(`SELECT lpad(battle_no::text,12,'0') AS number,moves,
+    s.detail#>>'{fighters,left,name}' AS first,s.detail#>>'{fighters,right,name}' AS second
+    FROM hm_arena.results r JOIN hm_arena.steps s ON r.match_id=s.match_id AND s.rev=0
+    WHERE NOT friendly AND s.detail ? 'watch' AND battle_no IS NOT NULL
+    AND ended>=now()-interval '24 hours' AND reason='hp' ORDER BY moves DESC NULLS LAST,ended DESC LIMIT 1`);
+  const {rows:[card]}=await pool.query(`SELECT coalesce((SELECT style FROM hm_arena.banners WHERE actor=$1),0) AS style,
+    count(*) FILTER(WHERE (a=$1 AND winner='right') OR (b=$1 AND winner='left'))::int AS losses,count(*)::int AS played,count(*) FILTER(WHERE (a=$1 AND winner='left') OR (b=$1 AND winner='right'))::int AS wins
+    FROM hm_arena.results WHERE a=$1 OR b=$1`,[actor]);
+  return {status:200,body:{day,card}};
+ }
+ if(action==='rival'){
+  if(typeof code!=='string'||!/^\d{12}$/.test(code))return error('invalid-battle',400);
+  const {rows}=await pool.query(`SELECT lpad(r.battle_no::text,12,'0') AS number,r.ended,r.friendly,
+   CASE WHEN r.winner='draw' THEN 'draw' WHEN (r.a=$1 AND r.winner='left') OR (r.b=$1 AND r.winner='right') THEN 'win' ELSE 'loss' END AS outcome
+   FROM hm_arena.results t JOIN hm_arena.results r ON (r.a=t.a AND r.b=t.b) OR (r.a=t.b AND r.b=t.a)
+   WHERE t.battle_no=$2 AND (t.a=$1 OR t.b=$1) AND r.battle_no IS NOT NULL ORDER BY r.ended DESC LIMIT 50`,[actor,code]);
+  return {status:200,body:{items:rows}};
+ }
  if(action==='device'){
   if(!Array.isArray(code)||code.length!==5||!['phone','tablet','desktop'].includes(code[0])||
      !code.slice(1).every(v=>Number.isInteger(v)&&v>=0&&v<=600000))return error('invalid-device',400);
@@ -44,7 +68,7 @@ async function social(pool,actor,{action,code},paused=false){
    count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
    FROM hm_arena.results WHERE a=$2 OR b=$2`,[Date.now(),actor]);
   const {rows:hall}=await pool.query(`SELECT q#>>'{1,ticket}' AS ticket,left(c.campaign->>'name',40) AS name,
-    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=c.account_id),1000) AS elo, c.campaign->>'faction' AS faction,c.campaign->>'gender' AS gender,(q#>>'{1,profile,level}')::int AS level,
+    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=c.account_id),1000) AS elo,(SELECT style FROM hm_arena.banners WHERE actor=c.account_id) AS banner, c.campaign->>'faction' AS faction,c.campaign->>'gender' AS gender,(q#>>'{1,profile,level}')::int AS level,
     (SELECT count(*)::int FROM hm_arena.results r WHERE (r.a=$2 AND r.b=c.account_id) OR (r.b=$2 AND r.a=c.account_id)) AS meetings
     FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'queue') q
     JOIN hm_arena.cards c ON c.account_id::text=q->>0
@@ -60,11 +84,18 @@ async function social(pool,actor,{action,code},paused=false){
     SELECT *,count(*) FILTER(WHERE NOT won) OVER (ORDER BY at_time,match_id) AS streak_group FROM games
    ), streaks AS (
     SELECT streak_group,count(*) FILTER(WHERE won)::int AS n FROM runs GROUP BY streak_group
-   ) SELECT greatest(1000,max(elo)) AS peak,greatest(0,max(gain)) AS best,
+   ) SELECT count(*) FILTER(WHERE won AND date_trunc('month',at_time AT TIME ZONE 'Europe/Moscow')=date_trunc('month',now() AT TIME ZONE 'Europe/Moscow'))::int AS "seasonWins",greatest(1000,max(elo)) AS peak,greatest(0,max(gain)) AS best,
+    coalesce((SELECT n FROM streaks ORDER BY streak_group DESC LIMIT 1),0) AS current,
     coalesce((SELECT max(n) FROM streaks),0) AS streak,
     (SELECT json_build_object('id',match_id,'elo',elo,'gain',gain) FROM games ORDER BY at_time DESC,match_id DESC LIMIT 1) AS latest
     FROM games`,[actor]);
-  return {status:200,body:{...stats,hall,records}};
+  const {rows:[forecast]}=await pool.query(`SELECT
+   (SELECT percentile_disc(0.5) WITHIN GROUP(ORDER BY queue_ms) FROM (SELECT queue_ms FROM hm_arena.results WHERE NOT friendly AND queue_ms>0 ORDER BY ended DESC LIMIT 100) s) AS median,
+   (SELECT count(*)::int FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q
+    WHERE q->>0<>$1 AND q#>>'{1,offer}' IS NULL AND q#>>'{1,ticket}' IS NULL AND q#>>'{1,confirm}'='true'
+     AND (q#>>'{1,expires}')::bigint>$2 AND abs((q#>>'{1,profile,level}')::int-$3::int)<=5) AS candidates`,
+    [actor,Date.now(),Number.isInteger(code)&&code>0&&code<=10000?code:null]);
+  return {status:200,body:{...stats,hall,records,forecast}};
  }
  if(action==='leaders'){
   const {rows}=await pool.query(`SELECT left(c.campaign->>'name',40) AS name,
@@ -83,9 +114,16 @@ async function social(pool,actor,{action,code},paused=false){
     SELECT *,row_number() OVER(PARTITION BY season ORDER BY gain DESC,wins DESC,played,actor)::int AS place,
      to_char(now() AT TIME ZONE 'Europe/Moscow','YYYY-MM') AS current_month FROM months
    )
-   SELECT season,place,gain,played,wins,actor=$1 AS me,left(c.campaign->>'name',40) AS name,
+   , yesterday AS (
+    SELECT v.actor,row_number() OVER(ORDER BY sum(v.gain) DESC,count(*) FILTER(WHERE v.side=r.winner) DESC,count(*),v.actor)::int AS old
+    FROM hm_arena.rating_log l JOIN hm_arena.results r USING(match_id)
+    CROSS JOIN LATERAL (VALUES(l.a,l.delta,'left'),(l.b,-l.delta,'right')) v(actor,gain,side)
+    WHERE (at_time AT TIME ZONE 'Europe/Moscow')>=date_trunc('month',now() AT TIME ZONE 'Europe/Moscow')
+      AND (at_time AT TIME ZONE 'Europe/Moscow')<date_trunc('day',now() AT TIME ZONE 'Europe/Moscow') GROUP BY v.actor
+   ), ranked AS (SELECT *,lag(gain) OVER(PARTITION BY season ORDER BY place)-gain AS gap FROM board)
+   SELECT season,place,gain,played,wins,gap,old-place AS movement,actor=$1 AS me,left(c.campaign->>'name',40) AS name,
     season=current_month AS active
-   FROM board LEFT JOIN hm_arena.cards c ON c.account_id=actor
+   FROM ranked LEFT JOIN yesterday USING(actor) LEFT JOIN hm_arena.cards c ON c.account_id=actor
    WHERE (season=current_month AND place<=50) OR (season<current_month AND place<=3)
    ORDER BY season DESC,place`,[actor]);
   return {status:200,body:{leaders:rows,season:places.filter(x=>x.active),archive:places.filter(x=>!x.active)}};
@@ -108,7 +146,7 @@ async function social(pool,actor,{action,code},paused=false){
   if(!saved.rowCount)return error('signal-wait');
   return {status:200,body:{ok:true}};
  }
- if(!['list','request','accept','remove','challenge','decline','world-duel','world-request','world-accept'].includes(action))return error('invalid-action',400);
+ if(!['list','block','unblock','request','accept','remove','challenge','decline','world-duel','world-request','world-accept'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
  if((action==='challenge'||action==='world-duel')&&paused)return error('maintenance',503);
  const c=await pool.connect();
@@ -150,7 +188,20 @@ async function perform(c,actor,action,code){
   const other=rows.find(x=>x.account_id!==actor)?.account_id;
   if(!other)return error('invalid-contact');
   const ids=[actor,other];
+  if(action==='block'||action==='unblock'){
+   const allowed=await c.query(`SELECT 1 FROM hm_arena.friendships WHERE ${pair}
+    UNION ALL SELECT 1 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'invites') i
+    WHERE i#>>'{1,actor}'=$2::uuid::text AND i#>>'{1,target}'=$1::uuid::text`,ids);
+   if(!allowed.rowCount&&action==='block')return error('invalid-contact');
+   if(action==='block'){
+    await c.query("INSERT INTO hm_arena.silence(owner,peer,blocked) VALUES($1,$2,true) ON CONFLICT(owner,peer) DO UPDATE SET blocked=true",ids);
+    const {rows:[{waiting}]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
+    waiting.invites=waiting.invites.filter(([,v])=>!(v.actor===other&&v.target===actor));
+    await c.query('UPDATE hm_arena.lobby SET waiting=$1 WHERE id=1',[waiting]);
+   }else await c.query('UPDATE hm_arena.silence SET blocked=false WHERE owner=$1 AND peer=$2',ids);
+  }else
   if(action==='request'){
+   if((await c.query('SELECT 1 FROM hm_arena.silence WHERE owner=$2 AND peer=$1 AND blocked',ids)).rowCount)return error('quiet');
    const full=await c.query('SELECT sender,recipient FROM hm_arena.friendships WHERE sender=ANY($1::uuid[]) OR recipient=ANY($1::uuid[])',[ids]);
    if(ids.some(id=>full.rows.filter(x=>x.sender===id||x.recipient===id).length>=100))return error('contact-limit');
    await c.query('INSERT INTO hm_arena.friendships(sender,recipient) VALUES($1,$2) ON CONFLICT DO NOTHING',ids);
@@ -165,7 +216,13 @@ async function perform(c,actor,action,code){
     const {rows:[{waiting}]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
     const now=Date.now();
     const invites=waiting.invites.filter(([,v])=>v.expires>now);
+    if(action==='decline'&&invites.some(([,v])=>v.actor===other&&v.target===actor)){
+     await c.query(`INSERT INTO hm_arena.silence AS s(owner,peer,refusals,until_time) VALUES($1,$2,1,now()+interval '30 seconds')
+      ON CONFLICT(owner,peer) DO UPDATE SET refusals=CASE WHEN s.until_time<now()-interval '1 day' THEN 1 ELSE least(s.refusals+1,6) END,
+      until_time=now()+interval '30 seconds'*power(2,CASE WHEN s.until_time<now()-interval '1 day' THEN 0 ELSE least(s.refusals,5) END)`,ids);
+    }
     if(action==='challenge'){
+     if((await c.query('SELECT 1 FROM hm_arena.silence WHERE owner=$2 AND peer=$1 AND (blocked OR until_time>now())',ids)).rowCount)return error('quiet');
      if((await c.query("SELECT 1 FROM hm_arena.signals WHERE actor=$1 AND mood=5 AND changed>now()-interval '30 minutes'",[other])).rowCount)return error('quiet');
      if(fromMap&&invites.filter(([,v])=>v.target===other).length>=3)return error('already-waiting');
      if(invites.length>=256||invites.some(([,v])=>v.actor===actor)||
@@ -181,7 +238,7 @@ async function perform(c,actor,action,code){
    }
   }
  }
- const {rows:friends}=await c.query(`SELECT t.code, left(h.campaign->>'name',40) AS name,
+ const {rows:friends}=await c.query(`SELECT t.code,h.campaign->>'gender' AS gender, left(h.campaign->>'name',40) AS name,
    CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' ELSE 'received' END AS state,
    f.accepted AND o.account_id IS NOT NULL AS online,
    CASE WHEN f.accepted AND t.account_id::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) THEN 'queue' ELSE o.zone END AS zone,
@@ -191,18 +248,19 @@ async function perform(c,actor,action,code){
    FROM hm_arena.friendships f JOIN hm_arena.contacts t
    ON t.account_id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END
    LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id
-   LEFT JOIN hm_arena.signals s ON s.actor=t.account_id AND f.accepted
+   LEFT JOIN hm_arena.signals s ON s.actor=t.account_id AND f.accepted AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=t.account_id AND z.blocked)
    LEFT JOIN hm_arena.online o ON o.account_id=t.account_id AND f.accepted
    WHERE f.sender=$1 OR f.recipient=$1 ORDER BY (NOT f.accepted AND f.recipient=$1) DESC,
     (o.account_id IS NOT NULL) DESC, t.code`,[actor]);
- const {rows:inbox}=await c.query(`SELECT t.code,left(h.campaign->>'name',40) AS name, entry->>0 AS invitation
+ const {rows:inbox}=await c.query(`SELECT t.code,h.campaign->>'faction' AS faction,h.campaign->>'gender' AS gender,left(h.campaign->>'name',40) AS name, entry->>0 AS invitation
   FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'invites') entry
   JOIN hm_arena.contacts t ON t.account_id::text=entry#>>'{1,actor}'
   LEFT JOIN hm_arena.cards h ON h.account_id=t.account_id
   WHERE l.id=1 AND entry#>>'{1,target}'=$1 AND (entry#>>'{1,expires}')::bigint>$2`,[actor,Date.now()]);
  for(const f of friends)if(f.state==='friend')f.invitation=inbox.find(i=>i.code===f.code)?.invitation;
  for(const i of inbox)if(!friends.some(f=>f.code===i.code))friends.push({...i,state:'guest'});
+ const {rows:blocked}=await c.query(`SELECT t.code,left(h.campaign->>'name',40) AS name FROM hm_arena.silence z JOIN hm_arena.contacts t ON t.account_id=z.peer LEFT JOIN hm_arena.cards h ON h.account_id=z.peer WHERE z.owner=$1 AND z.blocked`,[actor]);
  const {rows:[gift]}=await c.query('SELECT coins FROM hm_arena.gift WHERE singleton');
- return {status:200,body:{code:me.code,friends,gift:gift.coins}};
+ return {status:200,body:{code:me.code,friends,blocked,gift:gift.coins}};
 }
 module.exports={social};

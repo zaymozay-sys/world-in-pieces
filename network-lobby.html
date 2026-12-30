@@ -219,12 +219,12 @@ main header .arena-full{position:static!important;z-index:auto!important;max-wid
 
 <button id="leave"  hidden>Отменить ожидание</button><section id="ready-panel" hidden><strong id="offer-label" role="status"></strong><button hidden id="ready" type="button">Принять бой</button><button type="button" id="map-search">Продолжить поиск на карте</button></section>
 <a href="/online/battle.html#hm-arena" id="resume" hidden>Вернуться в бой</a><button id="rematch" hidden>Предложить реванш</button>
-<form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Рейтинговый бой</button><details id="hall"><summary>Зал ожидания</summary><p>В открытом вызове видны имя, уровень и фракция. Для боя нужны два подтверждения. Разница уровней — до пяти.</p><button id="publish">Открыть вызов</button><button id="reload-hall">Обновить</button><div id="hall-list" aria-live="polite"></div></details><button id="invite">Пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
+<form id="hero-create" hidden><p>Создайте нового сетевого героя. Старые сохранения не переносятся.</p><label>Имя<input name="name" required maxlength="24"></label><label>Народ<select name="faction"><option value="human">Люди</option><option value="dwarf">Гномы</option><option value="elf">Эльфы</option><option value="lizard">Ящеры</option></select></label><label>Пол<select name="gender"><option value="m">Мужской</option><option value="f">Женский</option></select></label><button>Создать героя</button></form><p id="hero-summary" hidden></p><div id="actions" hidden><button id="queue">Рейтинговый бой</button><details id="hall"><summary>Доска вызовов</summary><p>В открытом вызове видны имя, уровень и фракция. Для боя нужны два подтверждения. Разница уровней — до пяти.</p><button id="publish">Ищу поединок · открыть вызов</button><button id="reload-hall">Обновить</button><div id="hall-list" aria-live="polite"></div></details><button id="invite">Тренировка · пригласить друга</button><button id="accept" hidden>Принять приглашение</button></div>
 <div id="linkbox" hidden><label for="link">Ссылка для друга</label><input id="link" readonly><button id="copy">Копировать ссылку</button></div>
 <label hidden><input id="arena-vibrate" type="checkbox"> Вибрация при подборе и начале хода</label>
 <p id="availability" hidden></p>
 <details id="leaders" hidden><summary>Зал славы · Рейтинг Арены</summary>
-<details id="season"><summary>Сезон месяца</summary>
+<details id="season"><summary>Сезон · изменения с начала дня</summary>
 <p>Прирост рейтинга за календарный месяц по Москве. При равенстве выше тот, у кого больше побед, затем меньше боёв. Общий рейтинг сохраняется.</p><ol id="monthly"></ol></details>
 <details id="past-seasons"><summary>Победители прошлых сезонов</summary><div id="podiums"></div></details>
 <h3>Общий рейтинг</h3>
@@ -241,8 +241,8 @@ main header .arena-full{position:static!important;z-index:auto!important;max-wid
 <button type="submit">Добавить в друзья</button></form>
 <button type="button" id="friend-refresh">Обновить список</button>
 <p role="status" id="friend-note"></p><div id="contacts"></div></details>
-<details id="chronicle" hidden><summary>Летопись сражений</summary>
-<form id="film-search"><label>Номер боя<input id="film-number" inputmode="numeric" placeholder="000000012847" maxlength="12" pattern="[0-9]{12}" required></label>
+<details id="chronicle" hidden><summary>Трибуны и записи</summary>
+<form id="film-search"><label>Номер боя<input id="film-number" inputmode="numeric" placeholder="12847" maxlength="12" pattern="[0-9]{1,12}" required></label>
 <button type="submit">Смотреть запись</button></form>
 <button id="film-live" type="button">Открытые бои · задержка 60 с</button>
 <div id="film-note" role="status"></div><div id="film-list"></div><div id="film-host"></div></details>

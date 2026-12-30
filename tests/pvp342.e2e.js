@@ -47,6 +47,7 @@ const path=require('node:path');
  assert.match(await p.locator('#arena-result').textContent(),/1012.*\+12/);
  await p.waitForSelector('#arena-rematch');
  assert.match(await p.locator('#arena-result').textContent(),/врага 48/);
+ assert.match(await p.locator('#arena-result').textContent(),/№ 123\b/);
  await snap('result');
  for(state of ['queued','invited']){
   await p.goto(base+'/online/arena.html?'+state,{waitUntil:'domcontentloaded'});

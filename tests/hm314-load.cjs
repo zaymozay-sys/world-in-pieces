@@ -81,6 +81,22 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal(buddy.mood,1);assert.equal(buddy.phrase,60);
  assert.equal((await contact(y,'list')).body.friends[0].phrase,60);
  await db.query("UPDATE hm_arena.signals SET sent=now()-interval '4 minutes',changed=now()-interval '31 minutes' WHERE actor=$1",[x]);
+ assert.equal((await contact(x,'banner',1919)).status,200);
+ assert.equal((await contact(x,'banner',1920)).status,400);
+ assert.equal((await contact(x,'highlights')).body.card.style,1919);
+ assert.equal((await contact(x,'block',target.code)).status,200);
+ const otherCode=(await contact(y,'list')).body.friends[0].code;
+ assert.equal((await contact(y,'challenge',otherCode)).body.reason,'quiet');
+ assert.equal((await contact(x,'list')).body.friends[0].phrase,null);
+ assert.equal((await contact(x,'unblock',target.code)).status,200);
+ assert.equal((await contact(y,'challenge',otherCode)).status,200);
+ assert.equal((await contact(x,'decline',target.code)).status,200);
+ assert.equal((await contact(y,'challenge',otherCode)).body.reason,'quiet');
+ await db.query("UPDATE hm_arena.silence SET until_time=now()-interval '1 second' WHERE owner=$1",[x]);
+ assert.equal((await contact(y,'challenge',otherCode)).status,200);
+ assert.equal((await contact(x,'decline',target.code)).status,200);
+ assert.ok((await db.query('SELECT refusals FROM hm_arena.silence WHERE owner=$1 AND peer=$2',[x,y])).rows[0].refusals===2);
+ await db.query("UPDATE hm_arena.silence SET until_time=now()-interval '1 second' WHERE owner=$1",[x]);
  const expired=(await readWorld(y,saved(2,2))).people[0];
  assert.equal(expired.phrase,null);assert.equal(expired.mood,null);
  assert.equal((await contact(x,'signal',78)).status,200);
@@ -208,6 +224,26 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.ok((await act(0,'broadcasts')).body.rooms.some(r=>r.token===token&&r.viewers===1));
  await ageStep(1);
  assert.deepEqual((await act(0,'watch',token+':0')).body.steps.map(s=>s.rev),[1]);
+ if(process.env.HM_LONG){
+  const since=performance.now(),heap=process.memoryUsage().heapUsed;
+  let swaps=0,saves=0,rounds=0;
+  const user=randomUUID();await db.query('SELECT cloud_v1.save($1,0,$2)',[user,saved(3,1)]);
+  for(let k=0;k<Number(process.env.HM_LONG);k++){
+   const {rows:active}=await db.query("SELECT record FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL");
+   if(!active.length)break;
+   const jobs=active.map(async({record:r})=>{
+    const move=moves.legalMoves(r.state.board.typ.slice())[0];if(!move)return;
+    const {a,b}=move;
+    const res=await req(ids.indexOf(r.players[r.state.turn]),'command',{v:2,kind:'swap',matchId:r.matchId,requestId:'round'+k,a,b,revision:r.state.revision});
+    assert.ok(res.receipt.ok);swaps++;
+   });
+   jobs.push(readWorld(x,saved(1,1+k%3)),act(0,'watch',token+':0').then(r=>assert.equal(r.status,200)),
+    db.query('SELECT cloud_v1.save($1,$2,$3)',[user,k+1,saved(3,1+k%3)]).then(()=>saves++));
+   await Promise.all(jobs);rounds++;
+  }
+  console.log('MIXED', {rounds,swaps,saves,ms:Math.round(performance.now()-since),heapDelta:process.memoryUsage().heapUsed-heap});
+  assert.ok(swaps>n*3);
+ }
  for(let j=0;j<12;j++){now+=120000;await Promise.all(workers.map(w=>w.tick()));}
  const {rows}=await db.query('SELECT * FROM hm_arena.results');
  assert.equal(rows.length,n);assert.equal(new Set(rows.map(x=>x.battle_no)).size,n);
@@ -241,6 +277,10 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  assert.equal((await contact(ids[0],'unstar',number)).status,200);
  assert.equal((await contact(ids[0],'device',['phone',100,30,1,0])).status,200);
  assert.equal((await contact(ids[0],'device',['phone',-1,30,1,0])).status,400);
+ assert.equal((await contact(x,'rival',number)).body.items.length,0);
+ assert.equal((await contact(ids[0],'rival',number)).body.items[0].number,number);
+ const monitor=read('ops/hm005/hm-live.cjs').match(/`(INSERT INTO hm_arena.health[^`]+)`/)[1];
+ await pool.query(monitor,[new Date(),1,0,0,0,5,0,5]);
  const analytics=new Pool({database:'wip_hm',user:'hm_analytics_app'});
  const api=createHandler({pool:analytics,identify:async()=>({canReadAnalytics:true}),services:{}});
  if(process.env.HM_TEST_READY){
@@ -254,7 +294,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  // Only the opening side played. A bonus turn can leave that player
  // first to time out, so the inactive winner is ineligible for Elo.
  const starters=new Map(rooms.rows.map(({id,record})=>[id,record.state.turn]));
- const rated=rows.filter(r=>r.reason==='timeout-limit'&&r.winner===starters.get(r.match_id));
+ const rated=process.env.HM_LONG?(await db.query('SELECT match_id FROM hm_arena.rating_log')).rows:rows.filter(r=>r.reason==='timeout-limit'&&r.winner===starters.get(r.match_id));
  assert.equal((await act(0,'leaders')).body.leaders.length,Math.min(50,rated.length*2));
  // Trusted result insert and rating must succeed or roll back together.
  const {finish}=require(root+'/core/server/accounts/hm-live.cjs');

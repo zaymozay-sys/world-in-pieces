@@ -133,3 +133,13 @@ CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.devices(actor uuid PRIMARY KEY,kind
 GRANT SELECT,INSERT,UPDATE,DELETE ON hm_arena.viewers,hm_arena.devices,hm_arena.favorites TO hm_arena;
 GRANT SELECT,INSERT ON hm_arena.salutes TO hm_arena;
 GRANT SELECT ON hm_arena.devices TO hm_analytics_app;
+CREATE TABLE IF NOT EXISTS hm_arena.banners(
+ actor uuid PRIMARY KEY,style int NOT NULL CHECK(style BETWEEN 0 AND 1919));
+CREATE TABLE IF NOT EXISTS hm_arena.silence(
+ owner uuid,peer uuid,blocked boolean NOT NULL DEFAULT false,
+ refusals int NOT NULL DEFAULT 0,until_time timestamptz,PRIMARY KEY(owner,peer),CHECK(owner<>peer));
+GRANT SELECT,INSERT,UPDATE ON hm_arena.banners,hm_arena.silence TO hm_arena;
+CREATE INDEX IF NOT EXISTS recent_public ON hm_arena.results(ended DESC) WHERE NOT friendly;
+ALTER TABLE hm_arena.health ADD COLUMN IF NOT EXISTS online_count integer,
+ ADD COLUMN IF NOT EXISTS searching integer, ADD COLUMN IF NOT EXISTS watching integer,
+ ADD COLUMN IF NOT EXISTS slow_sql integer, ADD COLUMN IF NOT EXISTS longest_sql integer;

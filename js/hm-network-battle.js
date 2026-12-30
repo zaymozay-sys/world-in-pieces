@@ -304,7 +304,7 @@ function startHMArena(){
     const points=rating&&Number.isFinite(rating.elo)&&Number.isFinite(rating.delta)
      ?'Рейтинг '+rating.elo+' ('+(rating.delta>0?'+':'')+rating.delta+')'
      :rating===null?'Вне зачёта':'';
-    detail.textContent=[item.number&&'№ '+item.number,points].filter(Boolean).join(' · ')||detail.textContent;
+    detail.textContent=[item.number&&'№ '+Number(item.number),points].filter(Boolean).join(' · ')||detail.textContent;
    }).catch(()=>{});
    board.append(outcome);
   }

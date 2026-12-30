@@ -2,6 +2,9 @@
    Новые строки: node tools/i18n-extract.js покажет русские строки, которых тут ещё нет. */
 (typeof globalThis !== 'undefined' ? globalThis : window).EN_DICT = {
   "В повторах можно перейти на пять шагов вперёд или назад.": "Replays can skip five steps forward or back.",
+  "Во время поиска можно только перемещаться по карте.": "Only map movement is available while searching.",
+  "Под знамёнами Арены. Выберите личное знамя и рамку.": "Arena Banners. Choose a banner and a frame.",
+  "Добавлены вкладки, бой дня и чёрный список.": "New tabs, match of the day and block list.",
   "Зов соперника. Доска вызовов и личная статистика Арены.": "Rival’s Call. Challenges and personal Arena statistics.",
   "Добавлены эмоции и настройки управления на телефоне.": "Emotes and mobile control settings added.",
   "Арена героев. Добавлены итоги дуэлей и новые сигналы для друзей.": "Arena of Heroes. Duel summaries and new signals for friends.",

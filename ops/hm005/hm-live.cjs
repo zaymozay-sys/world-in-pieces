@@ -137,9 +137,14 @@ async function main(){
   res.once('close',()=>{if(!res.writableFinished)aborted++});
   res.once('finish',()=>{requests++;if(res.statusCode>=500)failures++;latency=Date.now()-t;samples.push(latency);if(samples.length>256)samples.shift();});
  });
- const monitor=setInterval(()=>reads.query(`INSERT INTO hm_arena.health(singleton,seen,started,requests,failures,tick_errors,waiting,latency,aborted,p95,active)
-  VALUES(true,now(),$1,$2,$3,$4,$5,$6,$7,$8,(SELECT count(*) FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL))
-  ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6,aborted=$7,p95=$8,active=excluded.active`,
+ const monitor=setInterval(()=>reads.query(`INSERT INTO hm_arena.health(singleton,seen,started,requests,failures,tick_errors,waiting,latency,aborted,p95,active,online_count,searching,watching,slow_sql,longest_sql)
+  VALUES(true,now(),$1,$2,$3,$4,$5,$6,$7,$8,(SELECT count(*) FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL),
+   (SELECT count(*) FROM hm_arena.online),
+   (SELECT count(*) FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE (q#>>'{1,expires}')::bigint>extract(epoch FROM now())*1000 AND q#>>'{1,offer}' IS NULL),
+   (SELECT count(*) FROM hm_arena.viewers WHERE seen>now()-interval '25 seconds'),
+   (SELECT count(*) FROM pg_stat_activity WHERE usename=current_user AND state='active' AND pid<>pg_backend_pid() AND query_start<now()-interval '250 milliseconds'),
+   (SELECT coalesce(max(extract(epoch FROM now()-query_start)*1000),0)::int FROM pg_stat_activity WHERE usename=current_user AND state='active' AND pid<>pg_backend_pid()))
+  ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6,aborted=$7,p95=$8,active=excluded.active,online_count=excluded.online_count,searching=excluded.searching,watching=excluded.watching,slow_sql=excluded.slow_sql,longest_sql=excluded.longest_sql`,
   [started,requests,failures,tickErrors,pool.waitingCount+reads.waitingCount,latency,aborted,[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1]??0]).catch(()=>console.error('HM health write failed')),15000);
  monitor.unref();
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);

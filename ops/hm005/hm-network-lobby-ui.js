@@ -10,11 +10,14 @@ function clearFilm(){
  return generation;
 }
 async function openReplay(number){
+ if(!/^\d{1,12}$/.test(String(number))||!Number(number))return;
+ number=String(Number(number));
+ window.HMBanners?.switchPage('chronicle');
  const seq=clearFilm(),note=el('film-note');
  film.open=true;el('film-number').value=number;film.scrollIntoView({block:'start'});
  note.textContent='Загрузка…';
  try{
-  const data=await api.social('replay',number);
+  const data=await api.social('replay',number.padStart(12,'0'));
   if(seq!==generation)return;
   playingFilm=window.HMChronicle.player(el('film-host'),data);
   note.textContent=data.public?'':'Закрытая запись для участников.';
@@ -75,6 +78,7 @@ function league(elo){
 const serverClock=()=>api.now?.()??Date.now();
 function crest(elo){
  const n=Math.min(9,Math.max(0,Math.floor(elo/200)-3));
+ if(window.HMBanners)return window.HMBanners.art(n,50);
  const icon=document.createElement('i');
  icon.className='crest';icon.style.backgroundPosition=(n%5*25)+'% '+(n>=5?100:0)+'%';
  icon.setAttribute('aria-hidden','true');return icon;
@@ -125,6 +129,10 @@ function standings(list,players,monthly){
   if(!monthly)row.append(crest(p.elo));
   const text=document.createElement('span'),name=document.createElement('b');
   name.textContent=place+'. '+(p.name||'Герой')+(p.me?' (вы)':'');
+  if(monthly&&p.active){
+   if(p.movement!=null)name.textContent+=' · '+(p.movement>0?'↑':p.movement<0?'↓':'—')+(Math.abs(p.movement)||'');
+   if(p.gap!=null)name.textContent+=p.gap?' · отрыв '+p.gap:' · поровну';
+  }
   const score=monthly?(p.gain>0?'+':'')+p.gain+' за месяц':p.elo+' · '+league(p.elo);
   text.append(name,score+' · побед '+p.wins+' из '+p.played);row.append(text);list.append(row);
  }
@@ -145,6 +153,7 @@ function showHall(rows,me){
   button.onclick=()=>{if(state==='idle')run(()=>api.queue({pick:r.ticket}))};
   if(window.HMCall){
    const {add,jewel}=window.HMCall;
+   if(Number.isInteger(r.banner))card.prepend(window.HMBanners.flag(r.banner));
    const compare=add(card,'details',null,'call-box');
    add(compare,'summary','Сравнить · '+league(r.elo)+' · '+r.elo);
    const pair=add(compare,'div',null,'call-pair');
@@ -185,7 +194,7 @@ async function overview(){
  if(readingHall||!area||document.hidden||!login.hidden||!heroReady||state!=='idle')return;
  try{
   readingHall=true;
-  const d=await api.social('overview');
+  const d=await api.social('overview',ownPortrait?.level);
   if(!login.hidden||state!=='idle'||!Number.isInteger(d.online))return;
   area.textContent='В сети: '+d.online+' · В поиске: '+d.waiting+' · Боёв: '+d.battles+' · Мои победы: '+d.wins+' из '+d.played;
   if(area.replaceChildren){
@@ -197,6 +206,7 @@ async function overview(){
    area.replaceChildren(strip,'Мои победы: '+d.wins+' из '+d.played);
   }
   fighter(area,d);
+  window.HMBanners?.update(d);
   area.hidden=false;showHall(d.hall||[],d);
  }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
 }
@@ -330,6 +340,7 @@ async function refreshHero(){
  }else{set(returnLink,'textContent','Вернуться в игру');missingMessage=blocked==='campaign-busy'?'Завершите бой в кампании.':'Серверный профиль персонажа пока недоступен.';}
  set(el('hero-summary'),'hidden',!name);
  set(el('hero-summary'),'textContent',name);
+ if(heroReady)window.HMBanners?.mount(api,profile,openReplay);
  return heroReady;
 }
 let deferred=[],busy=false,state='',search=false,lastQueue=0,lastStatusMessage=null;
@@ -337,9 +348,10 @@ const messages={idle:'Выберите способ подключения.',que
 const errors={maintenance:'Обновляем игру. Новые бои временно недоступны.','invalid-invite':'Приглашение недействительно или истекло.','level-gap':'Разница уровней слишком велика.','no-trusted-profile':'Серверный профиль персонажа пока недоступен.','active-match':'У вас уже есть активный бой.'};
 function set(node,key,value){if(node&&node[key]!==value)node[key]=value;}
 function render(data){
+ if(state!==data.state&&(data.state==='queued'||data.state==='invited'))window.HMBanners?.switchPage('duel',false);
  if(film){
   film.hidden=!heroReady;
-  const link=/^#replay=(\d{12})$/.exec(location.hash);
+  const link=/^#replay=(\d{1,12})$/.exec(location.hash);
   if(heroReady&&link){history.replaceState(null,'',location.pathname);openReplay(link[1]);}
   if(!heroReady&&film.open)film.open=false;
  }
@@ -362,6 +374,7 @@ function render(data){
  set(el('resume'),'hidden',data.state!=='matched');
  if(data.state==='matched'&&(location.hash!=='#return'||state==='finished'||state==='queued'||state==='invited'||state==='idle'))location.replace('/online/battle.html#hm-arena');
  if(data.state==='queued' && state!=='queued') queueSince=data.since||Date.now();
+ if(data.offer&&data.offer!==offer)window.HMBanners?.switchPage('duel',false);
  if(data.offer&&data.offer!==offer&&vibrate?.checked)navigator.vibrate?.([70,50,70]);
  const was=state;
  state=data.state;
@@ -444,7 +457,7 @@ async function run(fn,background=false){
   historyRead++;
   if(el('past')){el('past').hidden=true;el('past').open=false;el('results').replaceChildren();el('availability').hidden=true;}
   if(!challenge)restore();state='';currentMatch=null;expired=false;
-  el('call-hub')?.remove();
+  window.HMBanners?.reset();el('call-hub')?.remove();
   search=false;login.hidden=false;signout.hidden=true;form.hidden=true;heroReady=false;el('hero-summary').hidden=true;el('hero-summary').textContent='';
   for(const id of ['actions','linkbox','leave','rematch','resume'])el(id).hidden=true;
   el('link').value='';
@@ -481,7 +494,7 @@ if(friends){
  let loading=false,epoch=0,signature='',claiming=false,attempted=false;
  const note=el('friend-note'),list=el('contacts');
  const captions={request:'Заявка отправлена',accept:'Теперь вы друзья',remove:'Список обновлён',decline:'Вызов отклонён',challenge:'Вызов действует пять минут'};
- const failures={quiet:'Соперник включил «Не беспокоить».','invalid-contact':'Проверьте код друга и обновите список.','contact-limit':'Достигнут лимит друзей и заявок.','already-waiting':'Сначала завершите поиск или отмените приглашение.'};
+ const failures={quiet:'Сейчас соперник не принимает приглашения.','invalid-contact':'Проверьте код друга и обновите список.','contact-limit':'Достигнут лимит друзей и заявок.','already-waiting':'Сначала завершите поиск или отмените приглашение.'};
  function draw(data){
   el('my-code').textContent=data.code;
   el('ref-link').value=location.origin+location.pathname+'#ref='+data.code;
@@ -505,10 +518,15 @@ if(friends){
    }finally{claiming=false;}
   };
   if(!attempted&&!gift.hidden&&!gift.disabled)gift.onclick();
-  const next=JSON.stringify([data.friends,state,el('hm-break')?.hidden]);
+  const next=JSON.stringify([data.friends,data.blocked,state,el('hm-break')?.hidden]);
   if(signature===next)return;
   signature=next;list.replaceChildren();
   if(!data.friends.length)list.textContent='Список пока пуст. Обменяйтесь кодами с другом.';
+  if(data.blocked?.length&&window.HMCall){
+   const box=window.HMCall.add(list,'details',null,'call-box');
+   window.HMCall.add(box,'summary','Чёрный список · '+data.blocked.length);
+   for(const f of data.blocked)window.HMCall.btn(box,'Разблокировать · '+(f.name||'Герой'),()=>refresh('unblock',f.code));
+  }
   const confirmed=data.friends.filter(f=>f.state==='friend');
   if(controls){
    el('friend-summary').textContent='Друзья в сети · '+confirmed.filter(f=>f.online).length+' из '+confirmed.length;
@@ -537,7 +555,9 @@ if(friends){
    }
    const unavailable=state!=='idle'||!el('hm-break').hidden;
    if(f.state==='received')button('Принять заявку',()=>refresh('accept',f.code));
+   if(!data.blocked?.some(b=>b.code===f.code))button('Заблокировать',()=>refresh('block',f.code));
    if(f.invitation){
+    if(window.HMBanners){row.classList.add('sealed');row.prepend(window.HMBanners.face(f),window.HMBanners.art(32))}
     button('Принять вызов',()=>run(()=>api.accept(f.invitation)),unavailable);
     button('Отклонить вызов',()=>refresh('decline',f.code));
    }else if(f.state==='friend')button('Вызвать на бой',()=>refresh('challenge',f.code),unavailable);
@@ -555,7 +575,7 @@ if(friends){
    if(current!==epoch||friends.hidden)return;
    draw(data);
    if(action!=='list'){
-    note.textContent=captions[action];
+    note.textContent=({block:'Игрок заблокирован',unblock:'Блокировка снята'})[action]||captions[action]||'';
     if(action==='request')el('friend-code').value='';
     if(action==='challenge'||action==='remove')run(api.status,true);
    }
@@ -589,13 +609,13 @@ if(past)past.ontoggle=async()=>{
    const level=Number.isSafeInteger(opponent?.level)?' (ур. '+opponent.level+')':'';
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
-   row.textContent=[item.number&&'№ '+item.number,new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,item.rating?'Рейтинг: '+item.rating.elo+' ('+(item.rating.delta>0?'+':'')+item.rating.delta+')':item.rating===null?'Вне зачёта':null,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
+   row.textContent=[item.number&&'№ '+Number(item.number),new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,item.rating?'Рейтинг: '+item.rating.elo+' ('+(item.rating.delta>0?'+':'')+item.rating.delta+')':item.rating===null?'Вне зачёта':null,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
    if(/^\d{12}$/.test(item.number)){
     const copy=document.createElement('button');
     copy.type='button';copy.textContent='Копировать номер';
     copy.onclick=async()=>{
-     try{await navigator.clipboard.writeText(String(item.number));copy.textContent='Скопировано';}
-     catch{copy.textContent='Номер для копирования: '+item.number;copy.style.userSelect='text';}
+     try{await navigator.clipboard.writeText(String(Number(item.number)));copy.textContent='Скопировано';}
+     catch{copy.textContent='Номер для копирования: '+Number(item.number);copy.style.userSelect='text';}
     };
     row.append(' ',copy);window.HMCall?.gratitude(row,String(item.number),api);
     if(film)window.HMChronicle.button(row,'Повтор',()=>openReplay(String(item.number)));
@@ -619,6 +639,16 @@ window.addEventListener('online',sync);
 window.addEventListener('focus',sync);
 run(api.status,true);
 let idleChecks=0;
+let retryDelay=2000;
+async function recover(){
+ if(document.hidden||busy||!login.hidden||!form.hidden||heroReady)return;
+ await run(api.status,true);
+ retryDelay=heroReady?2000:Math.min(30000,retryDelay*2);
+}
+function scheduleRecovery(){
+ setTimeout(async()=>{try{await recover()}finally{scheduleRecovery()}},heroReady?15000:retryDelay);
+}
+if(window.HMBanners)scheduleRecovery();
 setInterval(()=>{if(document.hidden||busy||!login.hidden||!heroReady&&!form.hidden)return;
  if(panel&&state==='idle'&&!search&&heroReady&&!blocked&&el('hm-break')?.hidden&&++idleChecks%3)return;
  run(async()=>{

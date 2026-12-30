@@ -12,6 +12,7 @@
  const gems=['#896343','#476551','#31678b','#763e38','#545790','#854a86','#96344c','#26665e','#57388c','#9c641c'];
  const marks=['✧','◆','⚔','♜','✦','☽','♞','♛','☀','♚','✋','♜','♥','⚔','☘','✦','☽','✧','➤','☮','★','☀','◆','◇','⚔','⌛','☾','×','♛','♥','✦'];
  function jewel(i){
+  if(window.HMBanners&&(i<22||i>=28))return window.HMBanners.art(i<10?i:i<22?i+23:i+2);
   const img=document.createElement('img');
   img.alt='';img.className='call-gem';img.width=44;img.height=48;
   const shape=i<10?'M4 9L24 2L44 9V26Q43 41 24 50Q5 41 4 26Z':'M24 3A23 23 0 1 1 23.99 3Z';
@@ -105,6 +106,17 @@
     }
     add(content,'h3','Постоянные соперники');
     for(const r of data.rivals){
+     const group=add(content,'details',null,'call-box');
+     add(group,'summary',(r.name||'Герой')+' · история встреч');
+     const log=add(group,'div');
+     group.ontoggle=async()=>{
+      if(!group.open)return;
+      log.textContent='Загрузка…';
+      try{
+       const {items}=await api.social('rival',r.number);log.replaceChildren();
+       for(const m of items)btn(log,new Date(m.ended).toLocaleDateString('ru-RU')+' · '+({win:'Победа',draw:'Ничья',loss:'Поражение'})[m.outcome]+' · № '+Number(m.number),()=>window.HMBanners.replay(m.number));
+      }catch{log.textContent='Архив недоступен'}
+     };
      const b=btn(content,'',async()=>{
       b.disabled=true;
       try{await api.social(r.star?'unstar':'star',r.number);r.star=!r.star;label()}
@@ -112,7 +124,7 @@
      });
      const label=()=>{b.textContent=(r.star?'★ ':'☆ ')+(r.name||'Соперник')+' · боёв '+r.games;b.setAttribute('aria-pressed',String(r.star))};label();
     }
-    for(const t of data.thanks)add(content,'p',seals[t.seal]+' · № '+t.number).prepend(jewel(27+t.seal));
+    for(const t of data.thanks)add(content,'p',seals[t.seal]+' · № '+Number(t.number)).prepend(jewel(27+t.seal));
    }catch{if(id===seq)content.textContent='Не удалось открыть архив. Откройте раздел ещё раз.'}
   };
  }

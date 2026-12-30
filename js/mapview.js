@@ -418,7 +418,7 @@ const MapView = (() => {
   function syncDeco() {
     decoQueued = false;
     // Revealed cells only grow within a map. renderStatic resets both indices.
-    if (!map || !el['l-deco'] || lite || decoSeen.size === revealed.size) return;
+    if (!map || !ckLists['l-deco'] || !el['l-deco'] || lite || decoSeen.size === revealed.size) return;
     const add = [];
     for (const i of revealed) {
       if (decoSeen.has(i)) continue;
@@ -1185,8 +1185,18 @@ const MapView = (() => {
   }
 
   function tap(i) {
-    if (window.hmMapSearch) return;
     if (i < 0) return;
+    // Queue permits ordinary pathfinding and fog discovery only.
+    if (window.hmMapSearch) {
+      if (window.hmOfferPending || i === st.pos || !map.cells[i]) return;
+      if (known(i) && (map.cells[i].building || monsterAt(i) || siegeAt(i) ||
+          evAt.has(i) || lairAt.has(i) || lmAt.has(i))) {
+        toast(_t("Во время поиска можно только перемещаться по карте."));
+        return;
+      }
+      walkTo(i);
+      return;
+    }
     closeCard();
     if (pinMode) { setPinMode(false); el['map-tip'].innerHTML = describe(i); return togglePin(i); }
     el['map-tip'].innerHTML = describe(i);
@@ -1217,11 +1227,13 @@ const MapView = (() => {
   let monstersDirty = false;
   function flushMonsters() { if (monstersDirty) { monstersDirty = false; renderMonsters(); } }
 
+  if (typeof window !== 'undefined') window.hmMapWalking = () => stepping;
   async function stepLoop() {
     stepping = true;
     walkView = view();
     setMoving(true);
     while (walking) {
+      if (window.hmOfferPending) { walking = null; drawPath(null); break; }
       const w = walking;
       const arrived = w.adjacent ? HexMap.dist(map.cells[st.pos], map.cells[w.goal]) <= 1 : st.pos === w.goal;
       if (arrived) {

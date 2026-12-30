@@ -28,7 +28,7 @@ async function world(pool,id,d,level){
  CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link
  FROM hm_arena.world_people w LEFT JOIN hm_arena.ratings r ON r.actor=w.actor
  LEFT JOIN hm_arena.friendships f ON (f.sender=$1 AND f.recipient=w.actor) OR (f.sender=w.actor AND f.recipient=$1)
- LEFT JOIN hm_arena.signals s ON s.actor=w.actor AND f.accepted
+ LEFT JOIN hm_arena.signals s ON s.actor=w.actor AND f.accepted AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked)
  WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds' AND w.pos=ANY($5::int[])
  AND NOT EXISTS(SELECT FROM hm_arena.members m WHERE m.actor=w.actor::text)
  ORDER BY f.accepted DESC NULLS LAST,w.actor LIMIT 20`,[id,loc.area,loc.pos,profile,loc.revealed]);

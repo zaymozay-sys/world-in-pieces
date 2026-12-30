@@ -123,12 +123,15 @@ function livingWorld(refresh){
     figure.setAttribute('width',44);figure.setAttribute('height',44);
     const mark=svg('text');mark.textContent='⚔';mark.setAttribute('x',28);mark.setAttribute('y',9);
     mark.setAttribute('style','font:bold 19px serif;fill:#ffe198;stroke:#341908;stroke-width:3;paint-order:stroke');
-    node.append(base,figure,mark);
+    const emblem=svg('svg');
+    for(const [k,v] of Object.entries({x:-4,y:-5,width:21,height:21,viewBox:'0 0 144 144',overflow:'hidden'}))emblem.setAttribute(k,v);
+    const shield=svg('image');shield.setAttribute('href','/online/hall/heraldry.webp');shield.setAttribute('width',1152);shield.setAttribute('height',1008);
+    emblem.append(shield);node.append(base,figure,mark,emblem);
     node.setAttribute('class','world-traveller');
     node.setAttribute('pointer-events','none');
-    item={node,figure,base,mark};nodes.set(p.token,item);
+    item={node,figure,base,mark,emblem};nodes.set(p.token,item);
    }
-   const {node}=item;item.mark.style.display=p.searching?'':'none';
+   const {node}=item;item.emblem.style.display=p.link==='friend'?'':'none';item.mark.style.display=p.searching?'':'none';
    if(!node.isConnected)anchor.before(node);
    const src=portrait(p.profile);
    if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
@@ -252,7 +255,12 @@ function livingWorld(refresh){
  const button=(text,action)=>{
   const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;bar.append(b);return b;
  };
- const lobby=()=>location.replace('/online/arena.html');
+ const lobby=()=>{
+  if(window.hmMapWalking?.()||!window.hmCanLeave?.()){
+   status.textContent='Дождитесь завершения шага и сохранения';return;
+  }
+  location.replace('/online/arena.html');
+ };
  const back=button('На Арену',lobby);
  let busy=false,active=true,api,renewed=0;
  let cancelRequested=false;
@@ -268,7 +276,7 @@ function livingWorld(refresh){
  const events=['pointerdown','click','keydown'];
  for(const name of events)window.addEventListener(name,guard,true);
  function done(text){
-  active=false;window.hmMapSearch=false;
+  active=false;window.hmMapSearch=false;window.hmOfferPending=false;
   for(const name of events)window.removeEventListener(name,guard,true);
   clearInterval(timer);bar.remove();history.replaceState(null,'',location.pathname);
   if(typeof MapView!=='undefined')MapView.toast(text);
@@ -288,6 +296,7 @@ function livingWorld(refresh){
     if(d.state!=='queued')return done('Поиск завершён.');
    }
    if(cancelRequested)return;
+   window.hmOfferPending=!!d.offer;
    if(d.offer){
     status.textContent=d.accepted?'Ожидание соперника':'Соперник найден!';
     back.textContent='Подтвердить на Арене';

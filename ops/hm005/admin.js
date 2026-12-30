@@ -404,15 +404,16 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  const h=d.health;
  node.append(el('h3','Состояние сервера Арены'),el('p',!h?'Нет данных':(h.fresh?'На связи':'Данные устарели')+' · обновлено '+dateMSK(h.seen)+' · с запуска '+dateMSK(h.started)),
   ...(h?[table(['Запросы','Ошибки 5xx','Ошибки таймера','Ожидают БД','Последний ответ, мс'],[[h.requests,h.failures,h.tick_errors,h.waiting,h.latency]]),table(["Незавершённые бои","Обрывы HTTP с запуска","p95 последних 256 ответов, мс"],[[h.active,h.aborted,h.p95]])]:[]));
+ if(h)node.append(table(['Онлайн','Поиск','Зрители','Бои','Запросы Арены >250 мс','Самый долгий, мс'],[[h.online_count,h.searching,h.watching,h.active,h.slow_sql,h.longest_sql]]));
  if(d.devices?.length)node.append(el('h3','Устройства за час · последний отчёт аккаунта'),
   table(['Тип','Аккаунты','Загрузка, мс','Ответ, мс','Обрывы на странице','Ошибки JS'],d.devices.map(r=>[({phone:'Телефон',tablet:'Планшет',desktop:'ПК'})[r.kind],r.n,r.load,r.lag,r.drops,r.errors])));
  const search=el('form'),number=el('input'),log=el('div');
- number.required=true;number.pattern='[0-9]{12}';number.inputMode='numeric';number.placeholder='12 цифр номера боя';
+ number.required=true;number.pattern='[0-9]{1,12}';number.inputMode='numeric';number.placeholder='Номер боя';
  search.append(number,el('button','Найти бой'));node.append(search,log);
  search.onsubmit=async e=>{
   e.preventDefault();log.textContent='Поиск…';
   try{
-   const {battle:b}=await api('battle?number='+encodeURIComponent(number.value));
+   const {battle:b}=await api('battle?number='+encodeURIComponent(number.value.padStart(12,'0')));
    if(!b){log.textContent='Бой не найден.';return;}
    log.replaceChildren(el('p',dateMSK(b.ended)+' · '+b.first+' / '+b.second+' · '+b.winner+' · '+b.reason),
     table(['Шаг','Время','Сторона','Действие','Здоровье'],(b.steps||[]).map(s=>[s.rev,dateMSK(s.at),s.detail.side,JSON.stringify(s.detail.action),s.detail.left+' / '+s.detail.right])));
