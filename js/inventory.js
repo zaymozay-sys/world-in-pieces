@@ -1702,6 +1702,21 @@ const Inventory = (() => {
     // Декоративная плашка заголовка свободна: переход к медалям в отдельной строке.
     const head=root.querySelector('.home-modal > header'), valor=head?.querySelector('.valor-link');
     if(valor){const actions=document.createElement('div');actions.className='inventory-actions';actions.append(valor);head.after(actions);}
+    const nav = root.querySelector('.inventory-actions');
+    const statsPanel = root.querySelector('.home-stats .fighter-info-grid');
+    if (nav && statsPanel) {
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = _t("Характеристики");
+      jump.className = 'stats-jump';
+      jump.onclick = event => {
+        event.stopPropagation();
+        statsPanel.tabIndex = -1;
+        statsPanel.focus({preventScroll:true});
+        statsPanel.scrollIntoView({block:'start'});
+      };
+      nav.prepend(jump);
+    }
     stashSearch(stash); bestBtn(); presetPanel();
     // Rebuilding the inventory resets the horizontal scroll of both tab strips.
     for (const strip of root.querySelectorAll('.inv-tabs,.bag-tabs')) {

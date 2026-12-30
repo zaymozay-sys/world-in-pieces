@@ -76,3 +76,42 @@ body.mode-map #map-card .map-card:has([data-act="village"]) {
  body .modal[data-scene=mill] .screen-body.mill-body::before,
  body .modal[data-scene=lighthouse] .screen-body:has(>.npc-row)::before {display:none}
 }
+
+/* Hero sheet and village commissions */
+body .home-modal .inventory-actions {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:4px}
+body .home-modal .inventory-actions>button {margin:0;min-height:44px;flex:1 1 118px;max-width:240px}
+body .home-modal .home-stats {scroll-margin-block-start:8px}
+body .home-modal .home-stats .fighter-info-grid {grid-template-columns:repeat(auto-fit,minmax(min(147px,100%),1fr));gap:6px}
+body .home-modal .home-stats .fighter-stat {grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto 1fr;padding:8px;gap:3px 7px;background:linear-gradient(125deg,#402d1f,#201919);border:1px solid #96744573}
+body .home-modal .home-stats .fighter-stat-icon {width:32px;height:32px;align-self:center}
+body .home-modal .home-stats .fighter-stat-value {font-size:21px}
+body .home-modal .home-stats .fighter-stat small {font-size:12px;line-height:1.35}
+body .modal.scene-theme .cards>.quest-card:has(.quest-reward) {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,26%);align-items:center;gap:10px;
+ border:1px solid #ac875780;border-radius:10px;padding:12px;background:linear-gradient(115deg,#38291ef5,#1d1815ef)
+}
+body .modal.scene-theme .quest-card:has(.quest-reward) .card-body {display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:left}
+body .modal.scene-theme .quest-card .item-foot {line-height:1.4;color:#eadcc5}
+body .modal.scene-theme .quest-card .quest-reward {display:flex;align-items:center;gap:7px;padding:7px;background:#110e0b66;border-radius:6px;color:#ffda89}
+body .modal.scene-theme .quest-card .card-act button {min-height:44px;width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:699px),(max-height:520px) and (pointer:coarse){
+ body .home-modal:has(.home-layout:not([data-itab=hero])) .stats-jump {display:none}
+}
+@media(max-width:540px){
+ body .modal.scene-theme .cards>.quest-card:has(.quest-reward) {grid-template-columns:minmax(0,1fr);gap:7px;padding:9px}
+ body .modal.scene-theme .quest-card:has(.quest-reward) .card-act {width:100%}
+ body .home-modal .inventory-actions>button {font-size:13px;padding-inline:4px}
+}
+@media(max-height:480px) and (min-width:560px){
+ body .home-modal .home-layout[data-itab=hero] {display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-areas:"hero stats";align-items:start;gap:8px}
+ body .home-modal .home-layout[data-itab=hero] .home-bag {display:none}
+ body .home-modal .home-stats .fighter-info-grid {margin:4px 0}
+ body .modal.scene-theme .screen-body>.npc-row {grid-template-columns:64px minmax(0,1fr);padding:5px 8px}
+ body .modal.scene-theme .npc-row .npc-say {padding:5px 8px}
+ body .modal.scene-theme .screen-body>.cards {gap:6px;padding:5px}
+}
+body .home-modal .home-stats .fighter-info-grid {scroll-margin-block-start:8px}
+body .home-modal .home-stats .fighter-info-grid:focus {outline:1px solid #bb9456;outline-offset:2px}
+@media(max-height:480px) and (min-width:560px){
+ body .home-modal .home-layout[data-itab=hero]>.home-hero {position:sticky;top:0;align-self:start;max-height:calc(100dvh - 60px);overflow-y:auto}
+}
