@@ -36,7 +36,7 @@ function inspectCard(d){
  let checked,level;
  try{checked=identity({name:d.name,gender:d.gender,faction:d.faction});}catch{return {card:null,blocked:'profile-invalid',detail:'identity'};}
  if(Number.isSafeInteger(d.xp)&&d.xp>=0)level=H.levelOf(d.xp).level;
- const profile={name:checked.name,faction:checked.faction,level};
+ const profile={name:checked.name,faction:checked.faction,gender:checked.gender,level};
  // Online PvE clears the local battle flag when serializing a resumable checkpoint.
  if(d.hm304||d.battle||d.activeBattle||d.pve||d.ticket)return {card:null,blocked:'campaign-busy',detail:'campaign-marker',profile};
  if(level===undefined)return {card:null,blocked:'profile-invalid',detail:'experience',profile};
@@ -85,8 +85,8 @@ async function main(){
  const storage=await openArenaStore(pool);
  const load=async id=>(await reads.query('SELECT campaign,revision FROM hm_arena.cards WHERE account_id=$1',[id])).rows[0];
  const match=createMatchmakingQA({identify,origin,storage,tacticalProfile:'progress',restrictedStage:true,loadTrustedProfile:async id=>{
-  const row=await load(id),profile=card(row?.campaign);
-  return profile&&{...profile,inventory:arenaInventory(row.campaign,row.revision)};
+  const {rows:[row]}=await reads.query('SELECT campaign,revision,hm_arena.face(account_id,campaign) AS face FROM hm_arena.cards WHERE account_id=$1',[id]),profile=card(row?.campaign);
+  return profile&&{...profile,face:row.face,inventory:arenaInventory(row.campaign,row.revision)};
  }});
  async function heroHandler({method,path,headers,raw}){
   const reply=(status,body)=>({status,body});

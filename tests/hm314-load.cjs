@@ -37,6 +37,7 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  const clients=ids.concat(idle);
  const payload={coins:100,backpack:{},elixirs:{bag:{}}};
  await Promise.all(ids.map((id,i)=>db.query('SELECT cloud_v1.save($1,0,$2)',[id,{...payload,name:'Player '+i}])));
+ await require('./faces349.cjs')({db,pool,root,Pool,ids});
  const act=(i,action,code)=>social(pool,ids[i],{action,code});
  const {world}=require(root+'/core/tools/hm-authoritative-world.cjs');
  const saved=(i,pos,seed=42)=>({name:'Hero '+i,xp:10,gender:'f',faction:'elf',map:{seed,ver:8,pos,revealed:[1,2,3]}});

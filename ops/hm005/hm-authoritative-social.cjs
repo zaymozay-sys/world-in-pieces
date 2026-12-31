@@ -17,6 +17,11 @@ function publicStats(d){
  }catch{return null}
 }
 async function social(pool,actor,{action,code},paused=false){
+ if(action==='faces'){
+  if(paused)return error('maintenance',503);
+  try{return {status:200,body:await require('./hm-authoritative-faces.cjs').handle(pool,actor,code)}}
+  catch(e){if(e.message==='invalid-command')return error('face-unavailable');throw e}
+ }
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
  if(action==='reaction'){
   if(!Number.isInteger(code)||code<1||code>24)return error('invalid-reaction',400);
@@ -82,6 +87,7 @@ async function social(pool,actor,{action,code},paused=false){
  if(action==='overview'){
   const {rows:[stats]}=await pool.query(`SELECT
    (SELECT count(*)::int FROM hm_arena.online) AS online,
+   (SELECT hm_arena.face(account_id,campaign) FROM hm_arena.cards WHERE account_id=$2) AS face,
    (SELECT hm_arena.winter_figure(account_id,campaign) FROM hm_arena.cards WHERE account_id=$2) AS winter,
    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=$2),1000) AS elo,
    (SELECT count(*)::int FROM hm_arena.rooms WHERE record#>>'{state,result}' IS NULL) AS battles,
@@ -89,7 +95,7 @@ async function social(pool,actor,{action,code},paused=false){
    count(*)::int AS played,count(*) FILTER(WHERE (a=$2 AND winner='left') OR (b=$2 AND winner='right'))::int AS wins
    FROM hm_arena.results WHERE a=$2 OR b=$2`,[Date.now(),actor]);
   const {rows:hall}=await pool.query(`SELECT q#>>'{1,ticket}' AS ticket,left(c.campaign->>'name',40) AS name,
-    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=c.account_id),1000) AS elo,(SELECT style FROM hm_arena.banners WHERE actor=c.account_id) AS banner, c.campaign->>'faction' AS faction,c.campaign->>'gender' AS gender,hm_arena.winter_figure(c.account_id,c.campaign) AS winter,(q#>>'{1,profile,level}')::int AS level,
+    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=c.account_id),1000) AS elo,(SELECT style FROM hm_arena.banners WHERE actor=c.account_id) AS banner, c.campaign->>'faction' AS faction,c.campaign->>'gender' AS gender,hm_arena.face(c.account_id,c.campaign) AS face,hm_arena.winter_figure(c.account_id,c.campaign) AS winter,(q#>>'{1,profile,level}')::int AS level,
     (SELECT count(*)::int FROM hm_arena.results r WHERE (r.a=$2 AND r.b=c.account_id) OR (r.b=$2 AND r.a=c.account_id)) AS meetings
     FROM hm_arena.lobby l CROSS JOIN LATERAL jsonb_array_elements(l.waiting->'queue') q
     JOIN hm_arena.cards c ON c.account_id::text=q->>0
@@ -120,7 +126,7 @@ async function social(pool,actor,{action,code},paused=false){
  }
  if(action==='leaders'){
   const {rows}=await pool.query(`SELECT left(c.campaign->>'name',40) AS name,
-    r.elo,r.played,r.wins,r.actor=$1 AS me
+    hm_arena.face(c.account_id,c.campaign) AS face,r.elo,r.played,r.wins,r.actor=$1 AS me
     FROM hm_arena.ratings r JOIN hm_arena.cards c ON c.account_id=r.actor
     WHERE r.played>0 ORDER BY r.elo DESC,r.wins DESC,r.played,r.actor LIMIT 50`,[actor]);
   // Monthly net Elo change, with no reset or modification of player ratings.
@@ -143,7 +149,7 @@ async function social(pool,actor,{action,code},paused=false){
       AND (at_time AT TIME ZONE 'Europe/Moscow')<date_trunc('day',now() AT TIME ZONE 'Europe/Moscow') GROUP BY v.actor
    ), ranked AS (SELECT *,lag(gain) OVER(PARTITION BY season ORDER BY place)-gain AS gap FROM board)
    SELECT season,place,gain,played,wins,gap,old-place AS movement,actor=$1 AS me,left(c.campaign->>'name',40) AS name,
-    season=current_month AS active
+    hm_arena.face(c.account_id,c.campaign) AS face,season=current_month AS active
    FROM ranked LEFT JOIN yesterday USING(actor) LEFT JOIN hm_arena.cards c ON c.account_id=actor
    WHERE (season=current_month AND place<=50) OR (season<current_month AND place<=3)
    ORDER BY season DESC,place`,[actor]);

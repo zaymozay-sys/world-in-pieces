@@ -24,7 +24,9 @@ async function world(pool,id,d,level){
  if(d.cosmetics?.portrait==='classic')profile.cosmetics={portrait:'classic'};
  const {rows}=await pool.query(`WITH touch AS (
   INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,
-   CASE WHEN hm_arena.winter_figure($1,$4::jsonb)
+   CASE WHEN hm_arena.equipped_face($1) IS NOT NULL
+     THEN ($4::jsonb-'cosmetics')||jsonb_build_object('face',hm_arena.equipped_face($1))
+     WHEN hm_arena.winter_figure($1,$4::jsonb)
      THEN ($4::jsonb-'cosmetics') || '{"winter":true}'::jsonb ELSE $4::jsonb-'cosmetics' END)
   ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=excluded.profile
  ), present AS MATERIALIZED (
@@ -54,8 +56,8 @@ async function world(pool,id,d,level){
  WHERE w.pos=ANY($5::int[])
  ORDER BY f.accepted DESC NULLS LAST,w.actor
  )
- SELECT (SELECT count(*)::int FROM present) AS others,visible.* FROM (VALUES(1)) AS stub(n) LEFT JOIN visible ON true`,[id,loc.shared,loc.pos,profile,loc.revealed]);
+ SELECT hm_arena.equipped_face($1) AS equipped,(SELECT count(*)::int FROM present) AS others,visible.* FROM (VALUES(1)) AS stub(n) LEFT JOIN visible ON true`,[id,loc.shared,loc.pos,profile,loc.revealed]);
  const others=rows[0]?.others||0;
- return {area:loc.area,others,people:rows.filter(r=>r.token).map(({others,...person})=>person)};
+ return {area:loc.area,others,...(rows[0]?.equipped?{equipped:rows[0].equipped}:{}),people:rows.filter(r=>r.token).map(({others,equipped,...person})=>person)};
 }
 module.exports={world,locationOf};

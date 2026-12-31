@@ -784,10 +784,10 @@ const MapView = (() => {
     const g = el['l-player'];
     if (!g.firstChild) {
       const heroKey = 'map/hero-' + myKind();
-      if (Figures.wearsGift(myKind()) || (typeof Art !== 'undefined' && Art.has(heroKey))) {   // фигурка героя (1.7.7): стоит на подставке, голубое кольцо — «это я»
+      if (window.HMFaces?.valid(window.hmLook) || Figures.wearsGift(myKind()) || (typeof Art !== 'undefined' && Art.has(heroKey))) {   // фигурка героя (1.7.7): стоит на подставке, голубое кольцо — «это я»
         g.innerHTML = `<g id="pl"><ellipse cy="13" rx="19" ry="5.5" fill="#000" opacity=".5"/><ellipse cy="12" rx="25" ry="8" class="pl-pulse" style="fill:none"/>
           <ellipse cy="12" rx="21" ry="6.5" fill="none" stroke="#7fa2ff" stroke-width="3"/>
-          ${Figures.wearsGift(myKind()) ? Figures.winterFigure(myKind(),true) : `<image href="${Art.url(heroKey)}" x="-30" y="-47" width="60" height="60" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`}</g>`;
+          ${window.HMFaces?.valid(window.hmLook) ? window.HMFaces.svg(window.hmLook,true) : Figures.wearsGift(myKind()) ? Figures.winterFigure(myKind(),true) : `<image href="${Art.url(heroKey)}" x="-30" y="-47" width="60" height="60" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/>`}</g>`;
       } else {
       const avatar = Figures.ownAvatar(myKind(), Profile.gear()).replace('<svg ', '<svg x="-21" y="-21" width="42" height="42" ');
       g.innerHTML = `<g id="pl"><ellipse cy="19" rx="16" ry="4.5" fill="#000" opacity=".5"/><circle r="28" class="pl-pulse"/>

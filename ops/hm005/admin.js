@@ -105,6 +105,68 @@ function heartView({model,data}){
  pick.setAttribute('aria-label','Народ');set.setAttribute('aria-label','Комплект');
  set.onchange=draw;pick.onchange();return root;
 }
+function facesPanel(data){
+ const panel=el('section'),note=el('p'),body=el('div');
+ note.setAttribute('role','status');
+ panel.append(note,body);
+ let busy=false,search='';
+ function input(label,type,value){
+  const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);body.append(l);return n;
+ }
+ function button(title,fn,parent=body){
+  const b=el('button',title);b.type='button';b.onclick=fn;parent.append(b);
+ }
+ async function send(cmd){
+  if(busy)return;busy=true;
+  note.textContent='Загрузка…';
+  try{
+   const result=await api('faces',{...cmd,search});
+   draw(result);
+   note.textContent=cmd.op==='list'?'':'Готово';
+   if(result.secret){
+    note.textContent='Скопируйте ссылку сейчас. Она показывается один раз.';
+    const url=el('input');url.readOnly=true;url.style.width='100%';
+    url.value='https://wipgame.ru/online/arena.html#gift='+result.secret;
+    url.onclick=()=>url.select();note.append(url);
+   }
+  }catch{note.textContent='Проверьте данные и права доступа. Перед повтором обновите журнал.'}
+  finally{busy=false}
+ }
+ function draw(d){
+  body.replaceChildren();
+  const name=k=>d.catalog.find(x=>x.sku===k)?.name||'—';
+  const q=input('Ник или ID героя','search',search);
+  button('Найти',()=>{search=q.value;send({op:'list'})});
+  const whom=el('select'),what=el('select');
+  whom.add(new Option('Без привязки · только ссылка',''));
+  for(const p of d.people)whom.add(new Option((p.name||'Герой')+' · '+p.character_id,p.character_id));
+  for(const p of d.catalog)what.add(new Option(p.name,p.sku));
+  for(const n of [whom,what]){n.style.maxWidth='100%';body.append(n)}
+  const status=el('p');body.append(status);
+  whom.onchange=()=>{
+   const p=d.people.find(x=>x.character_id===whom.value);
+   status.textContent=p?'Пробные искры '+(p.points||0)+' · Образы '+p.owned.map(name).join(', ')+' · Надет '+name(p.chosen):'';
+  };
+  for(const [op,text] of [['grant','Выдать образ'],['revoke','Снять и отозвать']]){
+   button(text,()=>{if(whom.value&&confirm(text+' · '+whom.selectedOptions[0].text+' · '+name(what.value)+'?'))send({op,target:whom.value,sku:what.value})});
+  }
+  const amount=input('Пробные искры (1–1000)','number','10');
+  button('Начислить',()=>{if(whom.value&&confirm('Начислить '+amount.value+' · '+whom.selectedOptions[0].text+'?'))send({op:'credit',target:whom.value,amount:+amount.value,ref:crypto.randomUUID()})});
+  body.append(el('h3','Приглашения для существующих героев'));
+  const days=input('Срок в днях (1–365)','number',7),limit=input('Получатели (1–1000, для личной ссылки 1)','number',1);
+  button('Создать ссылку',()=>send({op:'link',sku:what.value,target:whom.value,days:+days.value,limit:+limit.value}));
+  for(const g of d.links){
+   const line=el('p',[name(g.sku),g.name||'Любой герой',new Date(g.expires).toLocaleString('ru-RU'),'Осталось '+g.remaining].join(' · '));
+   if(g.stopped)line.append(' · Закрыта');
+   else if(g.remaining&&Date.parse(g.expires)>Date.now())button('Закрыть',()=>send({op:'stop',gift:g.id}),line);
+   body.append(line);
+  }
+  body.append(el('h3','Последние 200 операций'));
+  for(const e of d.events)body.append(el('p',[new Date(e.stamp).toLocaleString('ru-RU'),e.name,e.character_id,({grant:'Выдача',credit:'Начисление',buy:'Покупка',claim:'Подарок',link:'Ссылка',stop:'Закрытие',revoke:'Отзыв'})[e.operation],name(e.sku),e.delta,e.staff].filter(Boolean).join(' · ')));
+ }
+ draw(data);return panel;
+}
+
 function vaultView(d){
  const root=el('div'),form=el('form'),out=el('div'),fields={};
  root.append(el('p','Только моделирование. Продажи и обмен выключены. Персонажи и бои не изменяются.'),el('h3','Прогноз за месяц'),form,out);
@@ -388,7 +450,7 @@ function treasuryView(d){
  section('Что мешает играть · последние добровольные ответы за период',['Ответ','Все','Новички','Из них без активности'],d.causes.map(r=>[names[r.key],r.all,r.newbies,r.idle]));
  return root;
 }
-async function refresh(){const g=++generation;opening=true;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='vault'||tab==='heart'){title=tab==='heart'?'Сердце мира':'Сокровищница';try{node=await (tab==='heart'?api('heart').then(heartView):api('vault').then(vaultView))}catch(e){if(e.status!==403)throw e;await api('summary?'+q);node=el('p','Требуются права управления.')}}else if(tab==='masters'){await api('summary?'+q);title='Мастера Арены';node=mastersView()}else if(tab==='trials'){await api('summary?'+q);title='Идеальный баланс';node=trialView()}else if(tab==='nations'){await api('summary?'+q);title='Равновесие народов';node=nationView()}else if(tab==='lab'){await api('summary?'+q);title='Боевой полигон';node=labView()}else if(tab==='keeper'){await api('summary?'+q);title='Хранитель баланса';node=keeperView()}else if(tab==='treasury'){title='Казначейство';node=treasuryView(await api('treasury?'+q))}else if(tab==='online'){
+async function refresh(){const g=++generation;opening=true;$('status').textContent='Загрузка…';const q='days='+$('days').value+'&staff='+($('staff').checked?'1':'0');try{let node,title;if(tab==='overview'){const [d,trends]=await Promise.all([api('summary?'+q),api('trends?'+q)]);title='Обзор активности';node=el('div',null,'metrics');for(const [k,l] of Object.entries({charactersTotal:'Всего персонажей',registeredTotal:'Зарегистрировано аккаунтов ХМ',withoutHero:'Без персонажа',onlineTotal:'Сейчас онлайн',peakOnline:'Рекорд онлайна'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const all=el('button','Открыть полный список персонажей');all.onclick=()=>{tab='characters';cursor=null;history=[];filters={search:'',role:'',faction:'',favorite:false};refresh()};node.append(all,el('p','Аккаунты ХМ, включая аккаунты без сессии, персонажа или сохранения. Сверка '+dateMSK(d.synced)));for(const [k,l] of Object.entries({dau:'За сутки',wau:'За неделю',mau:'За 30 дней',sessions:'Сессии',endedSessions:'Завершённые сессии',averageSeconds:'Средняя сессия, сек.',battleResults:'Результаты боёв',wins:'Победы',losses:'Поражения',draws:'Ничьи',reconnects:'Переподключения',saveErrors:'Ошибки сохранения'})){const card=el('div',null,'metric');card.append(el('span',l),el('strong',d[k]==null?'Нет данных':fmt(d[k])));node.append(card)}const overview=el('div');overview.append(node,trendView(trends));node=overview}else if(tab==='faces'){title='Образы героев';node=facesPanel(await api('faces'))}else if(tab==='vault'||tab==='heart'){title=tab==='heart'?'Сердце мира':'Сокровищница';try{node=await (tab==='heart'?api('heart').then(heartView):api('vault').then(vaultView))}catch(e){if(e.status!==403)throw e;await api('summary?'+q);node=el('p','Требуются права управления.')}}else if(tab==='masters'){await api('summary?'+q);title='Мастера Арены';node=mastersView()}else if(tab==='trials'){await api('summary?'+q);title='Идеальный баланс';node=trialView()}else if(tab==='nations'){await api('summary?'+q);title='Равновесие народов';node=nationView()}else if(tab==='lab'){await api('summary?'+q);title='Боевой полигон';node=labView()}else if(tab==='keeper'){await api('summary?'+q);title='Хранитель баланса';node=keeperView()}else if(tab==='treasury'){title='Казначейство';node=treasuryView(await api('treasury?'+q))}else if(tab==='online'){
  title='Онлайн · последние 60 секунд';
  const d=await api('online');
  node=table(['Игрок','Экран','В сети с','Активность'],d.items.map(x=>{
@@ -477,7 +539,7 @@ function playersView(d){
 }
 const playersTab=el('button','Игроки');playersTab.dataset.tab='players';
 document.querySelector('[data-tab="overview"]').after(playersTab);
-for(const [id,title] of [['heart','Сердце мира'],['vault','Сокровищница'],['matches','Сетевые бои'],['online','Онлайн'],['treasury','Казначейство'],['keeper','Хранитель баланса'],['lab','Боевой полигон'],['nations','Равновесие народов'],['trials','Идеальный баланс'],['masters','Мастера Арены']]){
+for(const [id,title] of [['heart','Сердце мира'],['vault','Сокровищница'],['faces','Образы героев'],['matches','Сетевые бои'],['online','Онлайн'],['treasury','Казначейство'],['keeper','Хранитель баланса'],['lab','Боевой полигон'],['nations','Равновесие народов'],['trials','Идеальный баланс'],['masters','Мастера Арены']]){
  const b=el('button',title);b.dataset.tab=id;playersTab.after(b)
 }
 setInterval(pollOnline,15000);

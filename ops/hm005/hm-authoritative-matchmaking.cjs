@@ -58,7 +58,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  function summary(record){
   const s=record.state;if(!s.result)return null;
   return {id:record.matchId,players:clone(record.players),winner:s.result.winner,reason:s.result.reason,endedAt:s.clock.lastMs,moves:s.moves??s.revision,waitMs:record.waitMs,friendly:!!record.friendly,stats:record.stats,
-   fighters:Object.fromEntries(['left','right'].map(side=>[side,{level:s.fighters[side].level,faction:s.fighters[side].faction,name:s.fighters[side].name}]))};
+   fighters:Object.fromEntries(['left','right'].map(side=>[side,{face:record.faces?.[side],level:s.fighters[side].level,faction:s.fighters[side].faction,name:s.fighters[side].name}]))};
  }
  function archive(record){
   if(history.has(record.matchId))return;
@@ -92,6 +92,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  }
  function describeRoom(room,actor,now,isMember){
   const view=room.server.view(room.record,actor);
+  if(view&&room.record.faces)view.faces=room.record.faces;
   if(!view)throw Error('Invalid room view');
   const other=room.record.players[view.you==='left'?'right':'left'];
   const offer=room.record.rematch;
@@ -111,6 +112,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   const {rules,server}=candidate(async id=>profiles.get(id));
   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
+  record.faces={left:pa.face||null,right:pb.face||null};
   const since=queue.get(a)?.since;
   const metadata=friendly?{friendly:true}:Number.isSafeInteger(since)?{waitMs:Math.min(2147483647,Math.max(0,now-since))}:{};
   rooms.set(matchId,{rules,server,record:{...record,...metadata,
@@ -157,6 +159,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
      room.record.lastAction={rev:out.record.state.revision,kind,a,b,key,spell,cell,dir,from,to,cells};
     }
    }
+   if(out.view&&room.record.faces)out.view.faces=room.record.faces;
    return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:out.view||room.server.view(room.record,actor)}};
   }
   const keys=Object.keys(input);
@@ -189,6 +192,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    // Reverse the previous sides rather than giving the proposer a fixed side.
    const leftId=room.record.players.right,rightId=room.record.players.left;
    const record=await server.create({matchId,leftId,rightId,seed,nowMs:clock()});
+   record.faces={left:profiles.get(leftId).face||null,right:profiles.get(rightId).face||null};
    archive(room.record);rooms.delete(previous);rooms.set(matchId,{rules,server,record:room.record.friendly?{...record,friendly:true}:record});
    byAccount.set(leftId,matchId);byAccount.set(rightId,matchId);
    removeWaiting(leftId);removeWaiting(rightId);

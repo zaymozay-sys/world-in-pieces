@@ -192,3 +192,37 @@ END
 $winter$;
 REVOKE ALL ON FUNCTION hm_arena.winter_figure(uuid,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION hm_arena.winter_figure(uuid,jsonb) TO hm_arena;
+
+-- Cosmetic inventory is independent of combat stats and cloud save revisions.
+CREATE TABLE IF NOT EXISTS hm_arena.face_items(
+ actor uuid NOT NULL, sku text NOT NULL, acquired timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(actor,sku));
+CREATE TABLE IF NOT EXISTS hm_arena.face_settings(
+ actor uuid PRIMARY KEY, chosen text, points integer NOT NULL DEFAULT 0 CHECK(points>=0));
+CREATE TABLE IF NOT EXISTS hm_arena.face_gifts(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), digest text UNIQUE NOT NULL,
+ sku text NOT NULL, target uuid, expires timestamptz NOT NULL,
+ remaining int NOT NULL CHECK(remaining>=0), stopped boolean NOT NULL DEFAULT false);
+CREATE TABLE IF NOT EXISTS hm_arena.face_log(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, stamp timestamptz NOT NULL DEFAULT now(),
+ actor uuid, sku text, operation text NOT NULL, gift uuid, staff text, delta int NOT NULL DEFAULT 0);
+REVOKE ALL ON hm_arena.face_items,hm_arena.face_settings,hm_arena.face_gifts,hm_arena.face_log FROM PUBLIC;
+GRANT USAGE ON SCHEMA hm_arena TO hm_analytics_app;
+GRANT SELECT,INSERT ON hm_arena.face_log TO hm_arena,hm_analytics_app;
+GRANT USAGE ON SEQUENCE hm_arena.face_log_id_seq TO hm_arena,hm_analytics_app;
+GRANT SELECT,INSERT,UPDATE ON hm_arena.face_settings,hm_arena.face_items,hm_arena.face_gifts TO hm_arena,hm_analytics_app;
+GRANT DELETE ON hm_arena.face_items TO hm_analytics_app;
+CREATE OR REPLACE VIEW hm_arena.face_people AS
+ SELECT x.character_id,x.account_id::uuid AS actor,left(c.campaign->>'name',40) AS name
+ FROM hm_analytics.characters x JOIN hm_arena.cards c ON c.account_id::text=x.account_id;
+GRANT SELECT ON hm_arena.face_people TO hm_analytics_app;
+CREATE OR REPLACE FUNCTION hm_arena.equipped_face(uid uuid)
+RETURNS text LANGUAGE sql STABLE AS $$
+ SELECT i.sku FROM hm_arena.face_settings s JOIN hm_arena.face_items i
+ ON i.actor=s.actor AND i.sku=s.chosen WHERE s.actor=uid
+$$;
+
+CREATE OR REPLACE FUNCTION hm_arena.face(uid uuid,hero jsonb) RETURNS text LANGUAGE sql STABLE AS $$
+ SELECT coalesce(hm_arena.equipped_face(uid),
+ CASE WHEN hm_arena.winter_figure(uid,hero) THEN 'winter-'||(hero->>'gender') END)
+$$;

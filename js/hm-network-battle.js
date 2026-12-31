@@ -244,7 +244,8 @@ function startHMArena(){
    const panel=el('fighter-'+s),old=previous?.fighters[key];
    if(!old){
     b.buildFighter(s);
-    panel.querySelector('.avatar').innerHTML=Figures.avatar(Factions.heroKind(f.faction,f.gender||'m'),unit.gear);
+    const face=v.faces?.[key];
+    panel.querySelector('.avatar').innerHTML=window.HMFaces?.valid(face)?window.HMFaces.svg(face):Figures.avatar(Factions.heroKind(f.faction,f.gender||'m'),unit.gear);
    }
    panel.classList.toggle('active',key===v.turn&&!v.result);
    const changed=Object.keys(f.counts).filter(k=>old?.counts[k]!==f.counts[k]);

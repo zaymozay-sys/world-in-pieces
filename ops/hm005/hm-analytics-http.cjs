@@ -11,7 +11,7 @@ function createHandler({pool,identify,verifyWrite,services}){
    if(principal.canManageAnalytics!==true)return reply(403,{error:'forbidden'});
    return reply(200,await require('./hm-heart.cjs').report(pool));
  }
- if(u.pathname==='/api/analytics/vault'){
+ if(['/api/analytics/vault','/api/analytics/faces'].includes(u.pathname)){
    if(principal.canManageAnalytics!==true||!principal.id)return reply(403,{error:'forbidden'});
    if(q.size||!['GET','POST'].includes(req.method))throw Error('invalid-command');
    let cmd=null;
@@ -20,6 +20,10 @@ function createHandler({pool,identify,verifyWrite,services}){
      if(typeof req.raw!=='string'||Buffer.byteLength(req.raw)>16384)throw Error('invalid-command');
      try{cmd=JSON.parse(req.raw)}catch{throw Error('invalid-command')}
      if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))throw Error('invalid-command');
+   }
+   if(u.pathname==='/api/analytics/faces'){
+    const data=await require('./hm-authoritative-faces.cjs').handle(pool,principal.id,cmd,true);
+    return reply(data.error?400:200,data);
    }
    return reply(200,await require('./hm-spark-vault.cjs').handle(pool,principal.id,cmd));
  }

@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const {randomUUID}=require('crypto');
+module.exports=async({db,pool,root,Pool,ids})=>{
+ const {handle}=require(root+'/core/tools/hm-authoritative-faces.cjs');
+ const staff=new Pool({database:'wip_hm',user:'hm_analytics_app'});
+ const admin=cmd=>handle(staff,'test',cmd,true);
+ const player=(i,cmd)=>handle(pool,ids[i],cmd);
+ try{
+ const target=(await db.query("INSERT INTO hm_analytics.characters(account_id) VALUES($1) ON CONFLICT(account_id) DO UPDATE SET account_id=excluded.account_id RETURNING character_id",[ids[0]])).rows[0].character_id;
+ const link=await admin({op:'link',target,sku:'sun',limit:1,days:1});
+ const claim={op:'claim',token:link.secret};
+ await assert.rejects(player(1,claim));
+ assert.deepEqual((await player(0,claim)).owned,['sun']);
+ await assert.rejects(player(0,claim));
+ await assert.rejects(player(0,{op:'credit',amount:10}));
+ const credit={op:'credit',target,ref:randomUUID(),amount:10};
+ await admin(credit);await admin(credit);
+ assert.equal((await player(0)).points,10);
+ const race=async jobs=>assert.equal((await Promise.allSettled(jobs)).filter(r=>r.status==='fulfilled').length,1);
+ await race(['sea','moon'].map(sku=>player(0,{op:'buy',sku})));
+ assert.equal((await player(0)).points,0);
+ await player(0,{op:'wear',sku:'sun'});
+ assert.equal((await player(0)).chosen,'sun');
+ await admin({op:'revoke',target,sku:'sun'});
+ assert.equal((await player(0)).chosen,null);
+ await admin({op:'grant',target,sku:'fire'});
+ await assert.rejects(player(1,{op:'wear',sku:'fire'}));
+ const gift=()=>admin({op:'link',sku:'fire',limit:1,days:7});
+ const shared=await gift();
+ await race([1,2].map(i=>player(i,{op:'claim',token:shared.secret})));
+ const closed=await gift();
+ await admin({op:'stop',gift:closed.links.find(g=>g.remaining&&!g.stopped).id});
+ await assert.rejects(player(3,{op:'claim',token:closed.secret}));
+ const expired=await gift();
+ await db.query("UPDATE hm_arena.face_gifts SET expires=now()-interval '1 day'");
+ await assert.rejects(player(3,{op:'claim',token:expired.secret}));
+ const log=await admin();
+ assert.equal(log.events.filter(x=>x.operation==='buy').length,1);
+ assert(!JSON.stringify(log).includes(shared.secret));
+ console.log('PASS faces: rights, gifts, races, audit, purchase, equip, revoke, expiry');
+ }finally{await staff.end()}
+};

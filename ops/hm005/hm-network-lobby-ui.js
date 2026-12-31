@@ -125,7 +125,7 @@ function standings(list,players,monthly){
    icon.className='cup '+['gold','silver','bronze'][place-1];
    icon.setAttribute('aria-label','Кубок за '+place+' место');icon.setAttribute('role','img');
   }else icon.hidden=true;
-  row.append(icon);
+  row.append(icon);window.HMFaces?.badge(row,p.face);
   if(!monthly)row.append(crest(p.elo));
   const text=document.createElement('span'),name=document.createElement('b');
   name.textContent=place+'. '+(p.name||'Герой')+(p.me?' (вы)':'');
@@ -157,11 +157,12 @@ function showHall(rows,me){
    const compare=add(card,'details',null,'call-box');
    add(compare,'summary','Сравнить · '+league(r.elo)+' · '+r.elo);
    const pair=add(compare,'div',null,'call-pair');
-   for(const [label,score,person] of [[el('hero-summary').textContent,me.elo,ownPortrait&&{...ownPortrait,winter:me.winter}],[r.name+' · ур. '+r.level,r.elo,r]]){
+   for(const [label,score,person] of [[el('hero-summary').textContent,me.elo,ownPortrait&&{...ownPortrait,winter:me.winter,face:me.face}],[r.name+' · ур. '+r.level,r.elo,r]]){
     const col=add(pair,'div');
     if(['elf','human','dwarf','lizard'].includes(person?.faction)){
      const face=add(col,'img',null,'call-face');face.alt='';
-     if(person.winter===true&&person.faction==='human'&&['m','f'].includes(person.gender)){
+     if(window.HMFaces?.valid(person.face))HMFaces.decorate(face,person.face);
+     else if(person.winter===true&&person.faction==='human'&&['m','f'].includes(person.gender)){
       face.style.objectFit='cover';face.style.objectPosition=person.gender==='m'?'right center':'left center';
       face.src='/online/knights349.webp';
      }else face.src='/art/map/hero-'+person.faction+'-'+(person.gender==='f'?'f':'m')+'.webp';
@@ -328,6 +329,7 @@ async function refreshHero(){
  signout.hidden=false;login.hidden=true;heroReady=!!data.character&&!blocked;
  form.hidden=true;
  const profile=data.character?.profile;ownPortrait=profile;
+ if(profile&&el('hall'))window.HMFaces?.mount(el('hall'),api);
  if(window.HMCall&&el('hall')){
   let hub=el('call-hub');
   if(!hub){
@@ -472,6 +474,7 @@ async function run(fn,background=false){
   if(film){film.hidden=true;film.open=false;clearFilm();}
   if(el('leaders')){el('leaders').hidden=true;el('leaders').open=false;}
   if(el('friends')){el('ref-link').value='';el('friends').hidden=true;el('friends').open=false;el('contacts').replaceChildren();el('my-code').textContent='';}
+  document.getElementById('face-closet')?.remove();
   historyRead++;
   if(el('past')){el('past').hidden=true;el('past').open=false;el('results').replaceChildren();el('availability').hidden=true;}
   if(!challenge)restore();state='';currentMatch=null;expired=false;
@@ -628,6 +631,7 @@ if(past)past.ontoggle=async()=>{
    const reasons={hp:'По здоровью','timeout-limit':'Лимит пропусков хода','invalid-limit':'Лимит недопустимых ходов'};
    const reason=Object.hasOwn(reasons,item.reason)?reasons[item.reason]:null;
    row.textContent=[item.number&&'№ '+Number(item.number),new Date(item.endedAt).toLocaleString('ru-RU'),({win:'Победа',loss:'Поражение',draw:'Ничья'})[item.result],name+level,reason,item.rating?'Рейтинг: '+item.rating.elo+' ('+(item.rating.delta>0?'+':'')+item.rating.delta+')':item.rating===null?'Вне зачёта':null,item.series?'Встречи в архиве (В/П/Н): '+[item.series.win,item.series.loss,item.series.draw].join('/'):null,Number.isInteger(item.moves)?'Обменов: '+item.moves:null,item.friendly?'По приглашению':null,Number.isInteger(item.waitMs)?'Поиск: '+Math.round(item.waitMs/1000)+' с':null].filter(Boolean).join(' · ');
+   window.HMFaces?.badge(row,opponent?.face);
    if(/^\d{12}$/.test(item.number)){
     const copy=document.createElement('button');
     copy.type='button';copy.textContent='Копировать номер';

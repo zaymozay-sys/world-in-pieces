@@ -374,6 +374,7 @@ const Figures = (() => {
     return hasGift(kind) && Profile.data.cosmetics?.portrait !== 'classic';
   }
   function ownAvatar(kind,gear,preview=false){
+    if(!preview&&typeof window!=='undefined'&&window.HMFaces?.valid(window.hmLook))return window.HMFaces.svg(window.hmLook);
     if(preview ? hasGift(kind) : wearsGift(kind)){
       return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="/online/winter/'+window.hmWinter.gender+'.png" width="100" height="100" preserveAspectRatio="xMidYMin slice"/></svg>';
     }

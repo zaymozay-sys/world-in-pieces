@@ -277,6 +277,7 @@ function livingWorld(refresh){
  }
  function winter(f){return f.winter===true&&f.faction==='human'&&['m','f'].includes(f.gender)}
  function paint(img,f){
+  if(window.HMFaces?.valid(f.face)){HMFaces.decorate(img,f.face);return}
   img.src=portrait(f);
   if(winter(f)){
    img.style.objectFit='cover';
@@ -288,6 +289,10 @@ function livingWorld(refresh){
   syncMessage=message;clear();
  }
  function render(data){
+  if(data?.area && window.hmLook!==(data.equipped||null)){
+   window.hmLook=window.HMFaces?.valid(data.equipped)?data.equipped:null;
+   MapView.refreshPlayerArt();MapView.renderHud();
+  }
   const key=area(),anchor=document.getElementById('l-player');
   if(!key||key!==data.area||!anchor||!Array.isArray(data.people)){
    unavailable(data.active?'Сначала завершите бой на Арене.':'Ждём сохранения позиции на карте…');return;
@@ -335,11 +340,15 @@ function livingWorld(refresh){
     item.mark.style.display='';
    }else if(item.mark.textContent!=='⚔')item.mark.textContent='⚔';
    if(!node.isConnected)anchor.before(node);
-   const src=portrait(p.profile);
+   const faceKey=p.profile.face;
+   const custom=window.HMFaces?.valid(faceKey);
+   const src=custom?HMFaces.sheet:portrait(p.profile);
    const art=item.figure.firstChild;
-   const offset=winter(p.profile)&&p.profile.gender==='m'?'-44':'0';
-   if(art.getAttribute('href')!==src||art.getAttribute('x')!==offset){
-    art.setAttribute('width',winter(p.profile)?88:44);
+   const offset=custom?String(-44*(HMFaces.slot(faceKey)%2)):winter(p.profile)&&p.profile.gender==='m'?'-44':'0';
+   const top=custom&&HMFaces.slot(faceKey)>1?'-44':'0';
+   if(art.getAttribute('href')!==src||art.getAttribute('x')!==offset||art.getAttribute('y')!==top){
+    art.setAttribute('y',top);art.setAttribute('height',custom?88:44);
+    art.setAttribute('width',custom||winter(p.profile)?88:44);
     art.setAttribute('x',offset);
     art.setAttribute('href',src);
    }
