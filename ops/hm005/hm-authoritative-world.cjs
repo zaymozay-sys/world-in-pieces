@@ -21,9 +21,12 @@ async function world(pool,id,d,level){
   return {people:[]};
  }
  const profile={name:String(d.name||'Герой').slice(0,40),level,faction:d.faction,gender:d.gender==='f'?'f':'m'};
+ if(d.cosmetics?.portrait==='classic')profile.cosmetics={portrait:'classic'};
  const {rows}=await pool.query(`WITH touch AS (
-  INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,$4)
-  ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=$4
+  INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,
+   CASE WHEN hm_arena.winter_figure($1,$4::jsonb)
+     THEN ($4::jsonb-'cosmetics') || '{"winter":true}'::jsonb ELSE $4::jsonb-'cosmetics' END)
+  ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=excluded.profile
  ), present AS MATERIALIZED (
  SELECT w.actor,w.pos,w.token,w.profile,w.reaction,w.reacted FROM hm_arena.world_people w
  WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds'

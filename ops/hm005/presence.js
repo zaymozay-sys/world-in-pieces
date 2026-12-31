@@ -110,9 +110,9 @@ function livingWorld(refresh){
     const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
     const entry=button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
     entry.className='meet-entry';
-    const avatar=document.createElement('img');avatar.src=portrait(q.profile);avatar.alt='';avatar.width=36;avatar.height=36;
+    const avatar=document.createElement('img');avatar.alt='';avatar.width=36;avatar.height=36;
     avatar.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
-    entry.prepend(avatar);
+    paint(avatar,q.profile);entry.prepend(avatar);
     if(meetingText(q))add(entry,'strong',' · '+meetingText(q));
     if(q.reaction)entry.append(document.createTextNode(' · '+faces[q.reaction-1]));
     const state=q.searching?1:q.mood===5?4:q.mood===4?3:q.mood===2?2:friend?0:7;
@@ -124,7 +124,7 @@ function livingWorld(refresh){
    const f=p.profile;
    const hero=add(panel,'div');hero.className='meet-hero';
    const frame=add(hero,'div');frame.className='meet-frame';frame.style.background=sprite('frames',10+Math.min(5,Math.floor(p.wins/10)));
-   const pic=add(frame,'img');pic.src=portrait(f);pic.alt='';
+   const pic=add(frame,'img');paint(pic,f);pic.alt='';
    const bio=add(hero,'div');
    add(bio,'h3',f.name);
    add(bio,'small',({human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'})[f.faction]+' · Ур. '+f.level);
@@ -275,7 +275,15 @@ function livingWorld(refresh){
    if(x>=8)panel.style.margin=Math.max(8,Math.min(innerHeight-panel.offsetHeight-8,anchor.top-panel.offsetHeight/2))+'px 0 0 '+x+'px';
   }
  }
- function portrait(f){return '/art/map/hero-'+Factions.heroKind(f.faction,f.gender)+'.webp'}
+ function winter(f){return f.winter===true&&f.faction==='human'&&['m','f'].includes(f.gender)}
+ function paint(img,f){
+  img.src=portrait(f);
+  if(winter(f)){
+   img.style.objectFit='cover';
+   img.style.objectPosition=f.gender==='m'?'right center':'left center';
+  }
+ }
+ function portrait(f){return winter(f)?'/online/knights349.webp': '/art/map/hero-'+Factions.heroKind(f.faction,f.gender)+'.webp'}
  function unavailable(message){
   syncMessage=message;clear();
  }
@@ -298,7 +306,8 @@ function livingWorld(refresh){
    let item=nodes.get(p.token);
    if(!item){
     const svg=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
-    const node=svg('g'),base=svg('ellipse'),figure=svg('image');
+    const node=svg('g'),base=svg('ellipse'),figure=svg('svg'),art=svg('image');
+    figure.setAttribute('overflow','hidden');figure.append(art);art.setAttribute('height',44);art.setAttribute('preserveAspectRatio','none');
     for(const [key,value] of Object.entries({cx:22,cy:39,rx:18,ry:6,fill:'#143537',stroke:'#42d5c3','stroke-width':2}))base.setAttribute(key,value);
     figure.setAttribute('width',44);figure.setAttribute('height',44);
     const mark=svg('text');mark.textContent='⚔';mark.setAttribute('x',28);mark.setAttribute('y',9);
@@ -327,7 +336,13 @@ function livingWorld(refresh){
    }else if(item.mark.textContent!=='⚔')item.mark.textContent='⚔';
    if(!node.isConnected)anchor.before(node);
    const src=portrait(p.profile);
-   if(item.figure.getAttribute('href')!==src)item.figure.setAttribute('href',src);
+   const art=item.figure.firstChild;
+   const offset=winter(p.profile)&&p.profile.gender==='m'?'-44':'0';
+   if(art.getAttribute('href')!==src||art.getAttribute('x')!==offset){
+    art.setAttribute('width',winter(p.profile)?88:44);
+    art.setAttribute('x',offset);
+    art.setAttribute('href',src);
+   }
    item.base.setAttribute('stroke',p.link==='friend'?'#f6ba39':'#42d5c3');
    const dx=p.pos===MapView.state.pos?[45,-45,0][n]||0:(n===1?-24:n===2?24:0);
    const target='translate('+(point.x-22+dx)+'px,'+(point.y-(p.pos===MapView.state.pos&&n===2?80:MapView.map.cells[p.pos].building?17:33))+'px)';

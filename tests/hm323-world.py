@@ -38,7 +38,7 @@ with sync_playwright() as pw:
                 state=account['save']['profile'].get('map') or {}
                 key='map:'+str(state.get('seed'))+':8:0'
                 if body.get('visible') and state.get('pos') is not None:
-                    peers[i]=dict(pos=state['pos'],profile=dict(name=name,level=5,gender='f',faction='elf'),token=str(i)*16,played=7,wins=4,elo=1090)
+                    peers[i]=dict(pos=state['pos'],profile=dict(name=name,level=5,gender='m' if i else 'f',faction='human',winter=True),token=str(i)*16,played=7,wins=4,elo=1090)
                 else:peers.pop(i,None)
                 others=[p for k,p in peers.items() if k!=i]
                 if i==1 and friend_goal is not None and others:
@@ -55,6 +55,9 @@ with sync_playwright() as pw:
     a,b=client(0),client(1)
     for p in [a,b]:
         expect(p.locator('.world-traveller')).to_have_count(1,timeout=18000)
+    for page,offset in [(a,'-44'),(b,'0')]:
+        sprite=page.locator('.world-traveller image[href="/online/knights349.webp"]')
+        expect(sprite).to_have_attribute('x',offset)
     expect(a.locator('#hm-switch-account')).to_have_count(1)
     b.wait_for_function("window.hmCanLeave?.()")
     b.evaluate("""async()=>{
@@ -84,6 +87,7 @@ with sync_playwright() as pw:
     tap=a.mouse.click if desktop else a.touchscreen.tap
     tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
     expect(a.locator('#world-profile')).to_be_visible()
+    expect(a.locator('#world-profile img[src="/online/knights349.webp"]').first).to_be_visible()
     a.wait_for_timeout(400)
     assert not any(r['action'].startswith('world-') for r in requests),requests
     before=a.evaluate("MapView.state.pos")

@@ -44,6 +44,21 @@ assert.ok(process.env.PGHOST?.startsWith('/tmp/'));
  const readWorld=(id,d)=>world(pool,id,d,5);
  const villageHero=(i,pos,seed)=>{const d=saved(i,pos,seed);d.map.revealed=[1395,1396];return d};
  const aVillage=villageHero(1,1395,42),bVillage=villageHero(2,1396,55);
+ const human={...aVillage,faction:'human',winter:true};
+ const seen=async()=> (await readWorld(y,bVillage)).people[0].profile;
+ await readWorld(x,human);
+ assert.equal((await seen()).winter,undefined);
+ await db.query('CREATE TABLE cloud_v1.winter27(owner_id text PRIMARY KEY,gender text,nickname text)');
+ await db.query("INSERT INTO cloud_v1.winter27 VALUES($1,'f','private')",[x]);
+ await readWorld(x,human);
+ assert.deepEqual(await seen(),{name:human.name,faction:'human',gender:'f',level:5,winter:true});
+ for(const other of [{...human,gender:'m'},{...human,cosmetics:{portrait:'classic'}},aVillage]){
+  await readWorld(x,other);
+  const shown=await seen();
+  assert.equal(shown.winter,undefined);
+  assert.equal(shown.cosmetics,undefined);
+ }
+ console.log('PASS verified gift, missing table, privacy, classic, gender and faction');
  await readWorld(x,aVillage);
  await db.query("INSERT INTO hm_arena.rooms(id,record) VALUES('past',$1)",[{matchId:'past',state:{result:{winner:'left'}}}]);
  await db.query("INSERT INTO hm_arena.members VALUES($1,'past')",[x]);

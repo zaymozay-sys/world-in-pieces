@@ -157,11 +157,14 @@ function showHall(rows,me){
    const compare=add(card,'details',null,'call-box');
    add(compare,'summary','Сравнить · '+league(r.elo)+' · '+r.elo);
    const pair=add(compare,'div',null,'call-pair');
-   for(const [label,score,person] of [[el('hero-summary').textContent,me.elo,ownPortrait],[r.name+' · ур. '+r.level,r.elo,r]]){
+   for(const [label,score,person] of [[el('hero-summary').textContent,me.elo,ownPortrait&&{...ownPortrait,winter:me.winter}],[r.name+' · ур. '+r.level,r.elo,r]]){
     const col=add(pair,'div');
     if(['elf','human','dwarf','lizard'].includes(person?.faction)){
      const face=add(col,'img',null,'call-face');face.alt='';
-     face.src='/art/map/hero-'+person.faction+'-'+(person.gender==='f'?'f':'m')+'.webp';
+     if(person.winter===true&&person.faction==='human'&&['m','f'].includes(person.gender)){
+      face.style.objectFit='cover';face.style.objectPosition=person.gender==='m'?'right center':'left center';
+      face.src='/online/knights349.webp';
+     }else face.src='/art/map/hero-'+person.faction+'-'+(person.gender==='f'?'f':'m')+'.webp';
     }
     add(col,'span',label);
     col.append(jewel(Math.min(9,Math.max(0,Math.floor(score/200)-3))));

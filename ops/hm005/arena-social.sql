@@ -175,3 +175,20 @@ CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.rendezvous(
  answer text CHECK(answer IN ('coming','later'))
 );
 GRANT SELECT,INSERT,UPDATE ON hm_arena.rendezvous TO hm_arena;
+
+-- Reveal only the equipped miniature. No access to invitation records for the arena role.
+CREATE OR REPLACE FUNCTION hm_arena.winter_figure(uid uuid, hero jsonb)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $winter$
+BEGIN
+ IF hero->>'faction' IS DISTINCT FROM 'human'
+    OR COALESCE(hero->>'gender','') NOT IN ('m','f')
+    OR hero#>>'{cosmetics,portrait}'='classic'
+    OR to_regclass('cloud_v1.winter27') IS NULL THEN
+   RETURN false;
+ END IF;
+ RETURN EXISTS(SELECT FROM cloud_v1.winter27 w
+               WHERE w.owner_id=uid::text AND w.gender=hero->>'gender');
+END
+$winter$;
+REVOKE ALL ON FUNCTION hm_arena.winter_figure(uuid,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION hm_arena.winter_figure(uuid,jsonb) TO hm_arena;
