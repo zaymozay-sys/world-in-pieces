@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu'])
     desktop=os.getenv('WORLD_DESKTOP')=='1'
     peers,requests,errors={},[],[]
+    friend_goal=None
     def client(i):
         name=['Северный волк','Лесная лучница'][i]
         hero=json.loads(subprocess.check_output(['node','-e',"""const d=require(process.argv[1]).createHero({name:process.argv[2],gender:'f',faction:'elf'});
@@ -36,7 +37,10 @@ with sync_playwright() as pw:
                 if body.get('visible') and state.get('pos') is not None:
                     peers[i]=dict(pos=state['pos'],profile=dict(name=name,level=5,gender='f',faction='elf'),token=str(i)*16,played=7,wins=4,elo=1090)
                 else:peers.pop(i,None)
-                return route.fulfill(json={'area':key,'people':[p for k,p in peers.items() if k!=i]})
+                others=[p for k,p in peers.items() if k!=i]
+                if i==1 and friend_goal is not None and others:
+                    others=[dict(others[0],pos=friend_goal,link='friend')]
+                return route.fulfill(json={'area':key,'people':others,'others':len(others)})
             return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
         p=browser.new_page(viewport=({'width':1440,'height':900} if desktop else {'width':360,'height':740}),has_touch=not desktop,service_workers='block')
         p.on('pageerror',lambda e:errors.append(str(e)))
@@ -91,6 +95,7 @@ with sync_playwright() as pw:
     expect(a.locator('.world-traveller')).to_have_count(1,timeout=12000)
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
+    expect(panel.locator('#world-count')).to_contain_text('На открытых клетках: 1')
     panel.get_by_text('Эмоция для всех на карте').click()
     expect(panel.locator('.meet-grid button')).to_have_count(24)
     panel.locator('.meet-grid button').first.click()
@@ -112,6 +117,22 @@ with sync_playwright() as pw:
     assert a.evaluate("document.querySelector('#world-profile').scrollWidth<=innerWidth")
     panel.get_by_text('Добавить в друзья').click()
     expect(panel).to_contain_text('Заявка отправлена')
+    b.evaluate("Screens.close()")
+    b.wait_for_function("window.hmCanLeave?.() && !window.hmMapWalking()")
+    friend_goal=b.evaluate("""()=>{
+        const m=MapView.map,start=MapView.state.pos;
+        return m.cells.findIndex((c,i)=>MapView.known(i)&&HexMap.dist(m.cells[start],c)===2
+          && HexMap.passable(m,i)&&HexMap.findPath(m,start,i,MapView.known,j=>!MapView.known(j))?.length===2)
+    }""")
+    assert friend_goal>=0
+    expect(b.locator('.world-friend')).to_have_count(1,timeout=18000)
+    b.locator('#m-more').click()
+    b.locator('#mm-online').click()
+    b.locator('#world-nearby').click()
+    b.locator('#world-profile').get_by_text('Северный волк',exact=False).click()
+    b.get_by_text('Следовать за другом',exact=True).click()
+    b.wait_for_function("i=>!window.hmMapWalking()&&HexMap.dist(MapView.map.cells[MapView.state.pos],MapView.map.cells[i])===1",arg=friend_goal,timeout=12000)
+    b.evaluate("window.dispatchEvent(new Event('hm-manual-route'))")
     panel.get_by_text('Вызвать на Арену',exact=False).click()
     a.wait_for_url('**/online/arena.html*',timeout=15000)
     assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel'],requests

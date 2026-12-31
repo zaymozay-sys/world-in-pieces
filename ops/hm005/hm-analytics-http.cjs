@@ -43,6 +43,23 @@ function createHandler({pool,identify,verifyWrite,services}){
     LEFT JOIN hm_analytics.latest b ON b.account_id=r.b WHERE r.battle_no=$1`,[n]);
   return reply(200,{battle:battle||null});
  }
+ if(u.pathname==='/api/analytics/visibility'){
+  if(principal.canManageAnalytics!==true)return reply(403,{error:'forbidden'});
+  const names=['a','b'].map(k=>(q.get(k)||'').trim());
+  if(names.some(n=>!n||n.length>40)||names[0]===names[1])return reply(400,{error:'names'});
+  // Unique names only. Never expose a profile, a seed, a token or the fog list.
+  const {rows}=await pool.query(`WITH pair AS MATERIALIZED (
+   SELECT * FROM hm_arena.map_diagnostics WHERE name IN ($1,$2) LIMIT 3
+  )
+  SELECT a.name,CASE WHEN a.fighting THEN 'battle' WHEN NOT a.fresh THEN 'offline'
+   WHEN b.fighting THEN 'other-battle' WHEN NOT b.fresh THEN 'other-offline'
+   WHEN a.area<>b.area THEN 'area'
+   WHEN a.pos=b.pos OR (c.campaign->split_part(a.area,':',1)->'revealed') @> jsonb_build_array(b.pos) THEN 'visible'
+   ELSE 'fog' END AS reason
+  FROM pair a JOIN pair b ON a.name<>b.name LEFT JOIN hm_analytics.latest c ON c.account_id=a.actor
+  WHERE (SELECT count(*) FROM pair)=2 ORDER BY a.name=$1 DESC`,names);
+  return reply(200,{items:rows});
+ }
  if(u.pathname==='/api/analytics/matches'){
   const {rows}=await pool.query(`SELECT lpad(r.battle_no::text,12,'0') AS number,r.ended,r.winner,r.friendly,r.moves,r.reason,r.queue_ms,a.campaign->>'name' AS first,b.campaign->>'name' AS second
   FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON r.a=a.account_id
@@ -73,7 +90,7 @@ function createHandler({pool,identify,verifyWrite,services}){
    sum(drops) AS drops,sum(reconnects) AS reconnects,sum(save_errors) AS save_errors,sum(errors) AS errors FROM hm_arena.devices WHERE seen>now()-interval '1 hour' GROUP BY kind`);
   const {rows:locations}=await pool.query('SELECT * FROM hm_arena.map_activity ORDER BY heroes DESC');
   const {rows:challenges}=await pool.query("SELECT to_char(day,'YYYY-MM-DD') AS day,sent,from_map,accepted FROM hm_arena.challenge_totals ORDER BY day DESC LIMIT 7");
-  return reply(200,{items:rows,daily,health,devices,locations,challenges});
+  return reply(200,{items:rows,daily,health,devices,locations,challenges,diagnose:principal.canManageAnalytics===true});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

@@ -1220,6 +1220,7 @@ const MapView = (() => {
 
   /* ---------- ходьба ---------- */
   function walkTo(goal, onArrive, adjacent = false) {
+    if (window.hmWorldTap) window.dispatchEvent(new Event('hm-manual-route'));
     walking = { goal, onArrive, adjacent };
     if (!stepping) stepLoop();
   }
@@ -1243,7 +1244,7 @@ const MapView = (() => {
         if (w.onArrive) w.onArrive();
         break;
       }
-      const path = HexMap.findPath(map, st.pos, w.goal, known, blocked);
+      const path = HexMap.findPath(map, st.pos, w.goal, known, w.exploredOnly ? i => !known(i) || blocked(i) : blocked);
       const stopAt = path && w.adjacent ? path.slice(0, -1) : path;
       if (!path || (!stopAt.length && !w.adjacent)) {
         walking = null;
@@ -3527,6 +3528,19 @@ const MapView = (() => {
     devEnterTower(f) { const t = Profile.data.tower = Profile.data.tower || { floor: 1, best: 1 }; if (typeof t.seed !== 'number') t.seed = HexMap.sharedSeed('tower'); t.floor = Math.max(1, f | 0); t.best = Math.max(t.best || 1, t.floor); t.pos = null; t.revealed = []; t.defeated = {}; swapMap(true, 'tower'); },
     devTeleport, devBuilding, devFindTerrain, devRevealAll, enterIsland, devShowMonster: showMonster, get oakCell() { return oakSpot(); },
     // для тестов
+    stopFollowing() {
+      if (walking?.exploredOnly) { walking = null; drawPath(null); }
+    },
+    walkToFriend(i) {
+      if (stepping || !map?.cells[i] || !known(i) || window.hmOfferPending || window.hmMapSearch) return false;
+      if (HexMap.dist(map.cells[st.pos],map.cells[i]) <= 1) return true;
+      if (!HexMap.findPath(map,st.pos,i,known,n=>!known(n)||blocked(n))) return false;
+      if (!document.getElementById('map-menu').hidden) document.getElementById('m-more').click();
+      closeCard();
+      walking = { goal:i, adjacent:true, exploredOnly:true };
+      stepLoop();
+      return true;
+    },
     focusPlayer(i) {
       if(!map?.cells[i] || !known(i))return false;
       if(!document.getElementById('map-menu').hidden)document.getElementById('m-more').click();

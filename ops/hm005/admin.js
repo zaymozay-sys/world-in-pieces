@@ -411,6 +411,25 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
    const t=d.challenges?.find(c=>c.day===x.day);
    return [x.day,t?.sent||0,t?.from_map||0,t?.accepted||0,x.invitations,x.average_ms??'—',x.battles?(100*x.timeouts/x.battles).toFixed(1):'—'];
   })));
+ if(d.diagnose){
+  const form=el('form'),a=el('input'),b=el('input'),output=el('p'),check=el('button','Проверить видимость');
+  for(const [input,name] of [[a,'Первый герой'],[b,'Второй герой']]){
+   input.required=true;input.maxLength=40;input.placeholder=name;input.setAttribute('aria-label',name);
+  }
+  output.setAttribute('role','status');
+  const messages={battle:'в бою',offline:'нет свежей позиции',area:'разные локации, версии карты или этажи',
+   'other-battle':'второй герой в бою','other-offline':'нет свежей позиции второго героя',fog:'клетка другого героя не разведана',visible:'второй герой доступен для показа'};
+  form.onsubmit=async e=>{
+   e.preventDefault();check.disabled=true;output.textContent='Проверка…';
+   const names=[a.value.trim(),b.value.trim()];
+   try{
+    if(!names[0]||!names[1]||names[0]===names[1]){output.textContent='Укажите два разных имени.';return}
+    const r=await api('visibility?'+new URLSearchParams({a:names[0],b:names[1]}));
+    output.textContent=r.items.length?r.items.map(x=>x.name+' — '+messages[x.reason]).join(' · '):'Имена не найдены или совпадают у нескольких героев.';
+   }catch{output.textContent='Не удалось проверить видимость.'}finally{check.disabled=false}
+  };
+  form.append(a,b,check);node.append(el('h3','Кто кого видит на карте'),form,output);
+ }
  if(d.devices?.length)node.append(el('h3','Устройства за час · последний отчёт аккаунта'),
   table(['Тип','Аккаунты','Загрузка, мс','Ответ, мс','Обрывы на странице','Восстановлено','Ошибки записи','Ошибки JS'],d.devices.map(r=>[({phone:'Телефон',tablet:'Планшет',desktop:'ПК'})[r.kind],r.n,r.load,r.lag,r.drops,r.reconnects,r.save_errors,r.errors])));
  const search=el('form'),number=el('input'),log=el('div');

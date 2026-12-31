@@ -5,7 +5,7 @@ function livingWorld(refresh){
  const menu=document.getElementById('mm-sub-online');
  const nodes=new Map();
  const faces=['Привет!','Ха-ха!','Спасибо!','Сразимся?','Удачи!','Впечатляет!','До встречи!','Невероятно!','В бой!','Мира вам!','Победа!','Моё почтение!','О нет!','Смущение','Грусть','Тревога','Сожалею','Гнев','Задумчивость','Отдыхаю','Сомнение','Сосредоточен','Облегчение','Гордость'];
- let names=false,friendsOnly=false;
+ let following=null,others=null,names=false,friendsOnly=false;
  try{names=localStorage.getItem('hm-map-names')==='1'}catch{}
  const sprite=(kind,i)=>{
   const cols=kind==='faces'?6:4;
@@ -49,10 +49,28 @@ function livingWorld(refresh){
   list.hidden=hidden;list.textContent='Игроки на карте · '+(syncMessage?'…':nodes.size);
   toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
  }
+ function updateWorldCount(){
+  const line=panel.querySelector('#world-count');
+  if(line)line.textContent=others===null?'Обновляем карту…':'Других героев в локации: '+others+' · На открытых клетках: '+nodes.size+(others>nodes.size?' · Остальные за границей разведки.':'');
+ }
+ function stopFollowing(){
+  following=null;
+  if(typeof MapView!=='undefined')MapView.stopFollowing?.();
+ }
+ function follow(){
+  if(!following)return;
+  const q=nodes.get(following)?.player;
+  if(!q||q.link!=='friend'||area()!==lastArea||window.hmMapSearch||window.hmOfferPending){stopFollowing();return}
+  if(!panel.open&&!document.querySelector('dialog[open],.modal-back:not([hidden])')&&window.hmCanLeave?.()&&!window.hmMapWalking?.()){
+   if(!MapView.walkToFriend(q.pos))stopFollowing();
+  }
+ }
+ window.addEventListener('hm-manual-route',stopFollowing);
  function clear(){
+  stopFollowing();
   clearTimeout(expiry);
   for(const {node} of nodes.values())node.remove();
-  observer?.disconnect();nodes.clear();dots();labels();
+  others=null;updateWorldCount();observer?.disconnect();nodes.clear();dots();labels();
  }
  window.addEventListener('resize',()=>{if(panel.open)panel.style.margin='auto'});
  function show(p,anchor,cell){
@@ -62,6 +80,10 @@ function livingWorld(refresh){
   close.className='world-close';close.setAttribute('aria-label','Закрыть');
   if(!p){
    add(panel,'h3',cell==null?'Игроки на карте':'Игроки на этой клетке');
+   if(cell==null){
+    add(panel,'p').id='world-count';updateWorldCount();
+    if(following)button(panel,'Перестать следовать',()=>{stopFollowing();show()});
+   }
    if(friendsOnly&&cell==null&&!Array.from(nodes.values()).some(v=>v.player.link==='friend'))add(panel,'p','Друзей рядом нет. В разделе «Отображение и видимость» можно показать всех.');
    const prefs=add(panel,'details');
    add(prefs,'summary','Отображение и видимость');
@@ -130,6 +152,14 @@ function livingWorld(refresh){
    if(p.link==='friend'||p.link==='sent')icon(add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена'),'tools',p.link==='friend'?2:7);
    else button(panel,p.link==='received'?'Принять дружбу':'Добавить в друзья',b=>act(p.link==='received'?'world-accept':'world-request',b));
    if(p.link==='friend'){
+    icon(button(panel,following===p.token?'Перестать следовать':'Следовать за другом',()=>{
+     if(following===p.token){stopFollowing();panel.close();return}
+     const q=nodes.get(p.token)?.player;
+     if(q?.link!=='friend'||area()!==lastArea){note.textContent='Друг уже ушёл.';return}
+     if(!window.hmCanLeave?.()||!MapView.walkToFriend(q.pos)){note.textContent='Дождитесь остановки и сохранения героя.';return}
+     following=p.token;panel.close();
+     MapView.toast('Идём за другом. Коснитесь карты, чтобы остановиться.',3500);
+    }),'frames',7);
     const signal=window.HMBrotherhood?.describe(p);
     if(signal)add(panel,'p',signal);
     if(p.phrase>=79&&p.phrase<=90&&window.HMCall){
@@ -185,6 +215,7 @@ function livingWorld(refresh){
   syncMessage='';
   if(key!==lastArea)clear();
   lastArea=key;
+  others=Number.isSafeInteger(data.others)?data.others:data.people.length;
   clearTimeout(expiry);expiry=setTimeout(clear,20000);
   const keep=new Set(),counts=new Map(),totals=new Map();
   for(const p of data.people)totals.set(p.pos,(totals.get(p.pos)||0)+1);
@@ -227,13 +258,20 @@ function livingWorld(refresh){
    item.base.setAttribute('stroke',p.link==='friend'?'#f6ba39':'#42d5c3');
    const dx=p.pos===MapView.state.pos?[45,-45,0][n]||0:(n===1?-24:n===2?24:0);
    const target='translate('+(point.x-22+dx)+'px,'+(point.y-(p.pos===MapView.state.pos&&n===2?80:MapView.map.cells[p.pos].building?17:33))+'px)';
-   if(item.target!==target)node.style.transform=item.target=target;
+   if(item.target!==target){
+    if(item.point&&item.point.x!==point.x){
+     item.figure.setAttribute('transform',point.x<item.point.x?'translate(44 0) scale(-1 1)':'translate(0 0)');
+    }
+    item.point=point;
+    node.style.transform=item.target=target;
+   }
    node.style.display=n>=3?'none':'';
    node.classList.toggle('world-friend',p.link==='friend');
    keep.add(p.token);item.player=p;
   }
   for(const [id,item] of nodes)if(!keep.has(id)){observer?.unobserve(item.node);item.node.remove();nodes.delete(id)}
   labels();dots();
+  updateWorldCount();follow();
  }
  // The touch that opens a profile on pointerup can also click a newly mounted
  // button. Only a fresh pointerdown or keyboard activation may use the dialog.
@@ -244,6 +282,7 @@ function livingWorld(refresh){
  },true);
  panel.addEventListener('close',()=>{openingTap=false});
  window.hmWorldTap=(x,y)=>{
+  if(following)stopFollowing();
   if(!nodes.size||area()!==lastArea||window.hmMapSearch)return false;
   const hit=document.elementFromPoint(x,y);
   if(hit?.closest('#l-mon,#l-player,#l-ev'))return false;

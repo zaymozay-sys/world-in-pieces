@@ -24,7 +24,11 @@ async function world(pool,id,d,level){
  const {rows}=await pool.query(`WITH touch AS (
   INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,$4)
   ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=$4
- )
+ ), present AS MATERIALIZED (
+ SELECT w.actor,w.pos,w.token,w.profile,w.reaction,w.reacted FROM hm_arena.world_people w
+ WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds'
+ AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms room ON room.id=m.room WHERE m.actor=w.actor::text AND room.record#>>'{state,result}' IS NULL)
+ ), visible AS (
  SELECT CASE WHEN s.sent>now()-interval '3 minutes' THEN s.phrase END AS phrase,
  CASE WHEN s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
  w.actor::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) AS searching,
@@ -32,12 +36,14 @@ async function world(pool,id,d,level){
  w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
  coalesce(r.played,0) AS played,
  CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link
- FROM hm_arena.world_people w LEFT JOIN hm_arena.ratings r ON r.actor=w.actor
+ FROM present w LEFT JOIN hm_arena.ratings r ON r.actor=w.actor
  LEFT JOIN hm_arena.friendships f ON (f.sender=$1 AND f.recipient=w.actor) OR (f.sender=w.actor AND f.recipient=$1)
  LEFT JOIN hm_arena.signals s ON s.actor=w.actor AND f.accepted AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked)
- WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds' AND w.pos=ANY($5::int[])
- AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms room ON room.id=m.room WHERE m.actor=w.actor::text AND room.record#>>'{state,result}' IS NULL)
- ORDER BY f.accepted DESC NULLS LAST,w.actor`,[id,loc.shared,loc.pos,profile,loc.revealed]);
- return {area:loc.area,people:rows};
+ WHERE w.pos=ANY($5::int[])
+ ORDER BY f.accepted DESC NULLS LAST,w.actor
+ )
+ SELECT (SELECT count(*)::int FROM present) AS others,visible.* FROM (VALUES(1)) AS stub(n) LEFT JOIN visible ON true`,[id,loc.shared,loc.pos,profile,loc.revealed]);
+ const others=rows[0]?.others||0;
+ return {area:loc.area,others,people:rows.filter(r=>r.token).map(({others,...person})=>person)};
 }
 module.exports={world,locationOf};

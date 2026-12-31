@@ -157,3 +157,12 @@ GRANT SELECT ON hm_arena.challenge_totals,hm_arena.map_activity TO hm_analytics_
 ALTER TABLE hm_arena.challenge_totals ADD COLUMN IF NOT EXISTS accepted bigint NOT NULL DEFAULT 0;
 ALTER TABLE hm_arena.devices ADD COLUMN IF NOT EXISTS reconnects int DEFAULT 0,
  ADD COLUMN IF NOT EXISTS save_errors int DEFAULT 0;
+
+-- Live diagnostic source. Restricted to the analytics service, no session tokens.
+CREATE OR REPLACE VIEW hm_arena.map_diagnostics AS
+ SELECT w.actor,w.profile->>'name' AS name,w.pos,w.area,
+ w.seen>now()-interval '20 seconds' AS fresh,
+ EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON r.id=m.room
+        WHERE m.actor=w.actor::text AND r.record#>>'{state,result}' IS NULL) AS fighting
+ FROM hm_arena.world_people w;
+GRANT SELECT ON hm_arena.map_diagnostics TO hm_analytics_app;
