@@ -39,7 +39,7 @@ with sync_playwright() as pw:
                 else:peers.pop(i,None)
                 others=[p for k,p in peers.items() if k!=i]
                 if i==1 and friend_goal is not None and others:
-                    others=[dict(others[0],pos=friend_goal,link='friend')]
+                    others=[dict(others[0],pos=friend_goal,link='friend',invitation='d'*16)]
                 return route.fulfill(json={'area':key,'people':others,'others':len(others)})
             return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
         p=browser.new_page(viewport=({'width':1440,'height':900} if desktop else {'width':360,'height':740}),has_touch=not desktop,service_workers='block')
@@ -130,12 +130,17 @@ with sync_playwright() as pw:
     b.locator('#mm-online').click()
     b.locator('#world-nearby').click()
     b.locator('#world-profile').get_by_text('Северный волк',exact=False).click()
+    original=b.evaluate('MapView.state.pos')
+    b.get_by_role('button',name='Уже иду',exact=True).click()
+    expect(b.locator('#world-profile')).to_contain_text('Ответ отправлен')
+    assert b.evaluate('MapView.state.pos')==original
+    assert {'action':'world-coming','code':'d'*16} in requests
     b.get_by_text('Следовать за другом',exact=True).click()
     b.wait_for_function("i=>!window.hmMapWalking()&&HexMap.dist(MapView.map.cells[MapView.state.pos],MapView.map.cells[i])===1",arg=friend_goal,timeout=12000)
     b.evaluate("window.dispatchEvent(new Event('hm-manual-route'))")
     panel.get_by_text('Вызвать на Арену',exact=False).click()
     a.wait_for_url('**/online/arena.html*',timeout=15000)
-    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel'],requests
+    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-coming','world-duel'],requests
     assert not errors, errors
     print('PASS two', 'desktop' if desktop else 'mobile', 'contexts, movement, visibility, profile, request, challenge, Arena')
     browser.close()

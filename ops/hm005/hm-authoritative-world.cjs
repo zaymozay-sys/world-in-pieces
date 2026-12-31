@@ -33,12 +33,21 @@ async function world(pool,id,d,level){
  CASE WHEN s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
  w.actor::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) AS searching,
  CASE WHEN w.reacted>now()-interval '12 seconds' AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked) THEN w.reaction END AS reaction,
+ CASE WHEN incoming.guest=$1 AND incoming.pos=w.pos AND incoming.answer IS NULL THEN incoming.code END AS invitation,
+ CASE WHEN outgoing.guest=w.actor AND outgoing.pos=$3 THEN outgoing.answer END AS response,
  w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
  coalesce(r.played,0) AS played,
  CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link
  FROM present w LEFT JOIN hm_arena.ratings r ON r.actor=w.actor
  LEFT JOIN hm_arena.friendships f ON (f.sender=$1 AND f.recipient=w.actor) OR (f.sender=w.actor AND f.recipient=$1)
  LEFT JOIN hm_arena.signals s ON s.actor=w.actor AND f.accepted AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked)
+ LEFT JOIN hm_arena.rendezvous incoming ON f.accepted AND incoming.host=w.actor AND incoming.area=$2
+  AND incoming.created>now()-interval '60 seconds'
+  AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.blocked AND ((z.owner=$1 AND z.peer=w.actor) OR (z.owner=w.actor AND z.peer=$1)))
+  AND NOT EXISTS(SELECT FROM hm_arena.signals quiet WHERE quiet.actor=$1 AND quiet.mood=5 AND quiet.changed>now()-interval '30 minutes')
+ LEFT JOIN hm_arena.rendezvous outgoing ON f.accepted AND outgoing.host=$1 AND outgoing.area=$2
+  AND outgoing.created>now()-interval '60 seconds'
+  AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.blocked AND ((z.owner=$1 AND z.peer=w.actor) OR (z.owner=w.actor AND z.peer=$1)))
  WHERE w.pos=ANY($5::int[])
  ORDER BY f.accepted DESC NULLS LAST,w.actor
  )

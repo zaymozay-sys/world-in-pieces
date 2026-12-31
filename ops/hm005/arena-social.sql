@@ -166,3 +166,12 @@ CREATE OR REPLACE VIEW hm_arena.map_diagnostics AS
         WHERE m.actor=w.actor::text AND r.record#>>'{state,result}' IS NULL) AS fighting
  FROM hm_arena.world_people w;
 GRANT SELECT ON hm_arena.map_diagnostics TO hm_analytics_app;
+
+-- One transient invitation per host. No edits to saved campaigns.
+CREATE UNLOGGED TABLE IF NOT EXISTS hm_arena.rendezvous(
+ host uuid PRIMARY KEY, guest uuid NOT NULL CHECK(guest<>host),
+ code text UNIQUE NOT NULL, area text NOT NULL, pos integer NOT NULL,
+ created timestamptz NOT NULL DEFAULT now(),
+ answer text CHECK(answer IN ('coming','later'))
+);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.rendezvous TO hm_arena;

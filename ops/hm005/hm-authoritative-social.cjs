@@ -153,7 +153,7 @@ async function social(pool,actor,{action,code},paused=false){
   if(!saved.rowCount)return error('signal-wait');
   return {status:200,body:{ok:true}};
  }
- if(!['list','block','unblock','request','accept','remove','challenge','decline','world-duel','world-request','world-accept','world-inspect','world-block'].includes(action))return error('invalid-action',400);
+ if(!['list','block','unblock','request','accept','remove','challenge','decline','world-duel','world-request','world-accept','world-inspect','world-block','world-meet','world-coming','world-later'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
  if((action==='challenge'||action==='world-duel')&&paused)return error('maintenance',503);
  const c=await pool.connect();
@@ -166,6 +166,31 @@ async function social(pool,actor,{action,code},paused=false){
 }
 async function perform(c,actor,action,code){
  const fromMap=action.startsWith('world-');
+ if(['world-coming','world-later','world-meet'].includes(action)){
+  const invite=action==='world-meet';
+  const {rows:[pairing]}=await c.query(`SELECT me.area,me.pos,them.actor,them.pos AS destination
+   FROM hm_arena.world_people me JOIN hm_arena.world_people them ON them.area=me.area AND them.actor<>me.actor
+   JOIN hm_arena.friendships f ON f.accepted AND ((f.sender=me.actor AND f.recipient=them.actor) OR (f.sender=them.actor AND f.recipient=me.actor))
+   JOIN hm_arena.cards a ON a.account_id=me.actor JOIN hm_arena.cards b ON b.account_id=them.actor
+   WHERE me.actor=$1 AND (${invite?'them.token=$2':'them.actor=(SELECT host FROM hm_arena.rendezvous WHERE guest=$1 AND code=$2)'})
+   AND least(me.seen,them.seen)>now()-interval '20 seconds'
+   AND (me.pos=them.pos OR ((a.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(them.pos)
+      AND (b.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(me.pos)))
+   AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.blocked AND ((z.owner=me.actor AND z.peer=them.actor) OR (z.owner=them.actor AND z.peer=me.actor)))
+   AND NOT EXISTS(SELECT FROM hm_arena.signals WHERE actor=them.actor AND mood=5 AND changed>now()-interval '30 minutes')
+   AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON m.room=r.id WHERE m.actor IN (me.actor::text,them.actor::text) AND r.record#>>'{state,result}' IS NULL)
+   FOR UPDATE OF f`,[actor,code]);
+  if(!pairing)return error('meeting-unavailable');
+  if(invite){
+   const sent=await c.query(`INSERT INTO hm_arena.rendezvous(host,guest,code,area,pos) VALUES($1,$2,$3,$4,$5)
+    ON CONFLICT(host) DO UPDATE SET guest=$2,code=$3,area=$4,pos=$5,answer=NULL,created=now()
+    WHERE hm_arena.rendezvous.created<=now()-interval '60 seconds'`,[actor,pairing.actor,randomBytes(8).toString('hex'),pairing.area,pairing.pos]);
+   return sent.rowCount?{status:200,body:{ok:true}}:error('meeting-wait');
+  }
+  const answer=await c.query(`UPDATE hm_arena.rendezvous SET answer=$3 WHERE guest=$1 AND code=$2 AND answer IS NULL
+   AND created>now()-interval '60 seconds' AND area=$4 AND pos=$5`,[actor,code,action.slice(6),pairing.area,pairing.destination]);
+  return answer.rowCount?{status:200,body:{ok:true}}:error('meeting-unavailable');
+ }
  if(fromMap){
   const {rows:[peer]}=await c.query(`SELECT them.actor FROM hm_arena.world_people me
    JOIN hm_arena.world_people them ON me.area=them.area AND me.actor<>them.actor

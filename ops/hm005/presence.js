@@ -45,6 +45,10 @@ function livingWorld(refresh){
   const s=MapView.state,loc=Profile.data.loc||'map';
   return [loc,s.seed,s.ver,loc==='tower'?s.floor||1:0].join(':');
  }
+ function meetingText(q){
+  if(q.invitation)return 'Зовёт на встречу';
+  return q.response==='coming'?'Уже идёт':q.response==='later'?'В другой раз':'';
+ }
  function labels(){
   list.hidden=hidden;list.textContent='Игроки на карте · '+(syncMessage?'…':nodes.size);
   toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
@@ -105,6 +109,7 @@ function livingWorld(refresh){
     const avatar=document.createElement('img');avatar.src=portrait(q.profile);avatar.alt='';avatar.width=36;avatar.height=36;
     avatar.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
     entry.prepend(avatar);
+    if(meetingText(q))add(entry,'strong',' · '+meetingText(q));
     if(q.reaction)entry.append(document.createTextNode(' · '+faces[q.reaction-1]));
     const state=q.searching?1:q.mood===5?4:q.mood===4?3:q.mood===2?2:friend?0:7;
     const status=add(entry,'small',['На связи','В поиске','Исследует мир','Занят','Не беспокоить','','','На карте'][state]);
@@ -131,7 +136,17 @@ function livingWorld(refresh){
     if(!window.hmCanLeave?.()||window.hmMapSearch){note.textContent='Дождитесь сохранения или завершите поиск.';return}
     busy=true;b.disabled=true;
     try{
-     const result=await window.HMNetworkLobby.create().social(action,p.token);
+     const reply=action==='world-coming'||action==='world-later';
+     const result=await window.HMNetworkLobby.create().social(action,reply?p.invitation:p.token);
+     if(action==='world-meet'){
+      note.textContent='Приглашение отправлено. Оставайтесь на этой клетке до минуты.';
+      refresh();return;
+     }
+     if(reply){
+      panel.querySelector('.meeting-reply')?.remove();
+      note.textContent=action==='world-coming'?'Ответ отправлен. Чтобы идти, нажмите «Следовать за другом».':'Ответ отправлен.';
+      refresh();return;
+     }
      if(action==='world-block'){note.textContent='Вызовы и эмоции скрыты. Снять блокировку можно на Арене.';refresh();return}
      if(action==='world-inspect'){
       const items=result.gear.map(id=>Gear.ITEMS.find(i=>i.id===id)?.name).filter(Boolean);
@@ -145,13 +160,22 @@ function livingWorld(refresh){
       note.textContent='Список друзей доступен на Арене.';
      }
     }catch(e){
-     note.textContent=({quiet:'Игрок включил «Не беспокоить».','player-gone':'Игрок ушёл с карты.',cooldown:'Между вызовами нужно подождать 30 секунд.',maintenance:'Арена обновляется.','already-waiting':'Очередь или приглашения заняты.'})[e.message]||'Не удалось отправить. Проверьте связь.';
+     note.textContent=({'meeting-wait':'Между приглашениями нужна минута.','meeting-unavailable':'Встреча недоступна. Проверьте, что оба открыли клетки друг друга и находятся на карте.',quiet:'Игрок включил «Не беспокоить».','player-gone':'Игрок ушёл с карты.',cooldown:'Между вызовами нужно подождать 30 секунд.',maintenance:'Арена обновляется.','already-waiting':'Очередь или приглашения заняты.'})[e.message]||'Не удалось отправить. Проверьте связь.';
      b.disabled=false;
     }finally{busy=false}
    }
    if(p.link==='friend'||p.link==='sent')icon(add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена'),'tools',p.link==='friend'?2:7);
    else button(panel,p.link==='received'?'Принять дружбу':'Добавить в друзья',b=>act(p.link==='received'?'world-accept':'world-request',b));
    if(p.link==='friend'){
+    if(p.invitation){
+     const box=add(panel,'div');box.className='meeting-reply';
+     add(box,'strong','Друг приглашает к себе. Ответ не перемещает героя.');
+     button(box,'Уже иду',b=>act('world-coming',b));
+     button(box,'В другой раз',b=>act('world-later',b));
+    }else{
+     if(p.response)add(panel,'strong','Ответ друга · '+meetingText(p));
+     icon(button(panel,'Позвать к себе',b=>act('world-meet',b)),'frames',8);
+    }
     icon(button(panel,following===p.token?'Перестать следовать':'Следовать за другом',()=>{
      if(following===p.token){stopFollowing();panel.close();return}
      const q=nodes.get(p.token)?.player;
@@ -219,6 +243,7 @@ function livingWorld(refresh){
   clearTimeout(expiry);expiry=setTimeout(clear,20000);
   const keep=new Set(),counts=new Map(),totals=new Map();
   for(const p of data.people)totals.set(p.pos,(totals.get(p.pos)||0)+1);
+  const messages=[];
   for(const p of data.people){
    const point=MapView.worldPoint(p.pos);if(!point)continue;
    const n=counts.get(p.pos)||0;counts.set(p.pos,n+1);
@@ -267,9 +292,13 @@ function livingWorld(refresh){
    }
    node.style.display=n>=3?'none':'';
    node.classList.toggle('world-friend',p.link==='friend');
+   if(meetingText(p)&&(p.invitation!==item.player?.invitation||p.response!==item.player?.response)){
+    messages.push(p.profile.name+' · '+meetingText(p));
+   }
    keep.add(p.token);item.player=p;
   }
   for(const [id,item] of nodes)if(!keep.has(id)){observer?.unobserve(item.node);item.node.remove();nodes.delete(id)}
+  if(messages.length)MapView.toast(messages.length===1?messages[0]+' · Игроки на карте':'Встречи на карте · '+messages.length,5500);
   labels();dots();
   updateWorldCount();follow();
  }
