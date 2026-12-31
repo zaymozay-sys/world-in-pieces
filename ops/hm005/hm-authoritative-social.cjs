@@ -3,6 +3,19 @@ const {randomBytes}=require('node:crypto');
 const error=(reason,status=409)=>({status,body:{reason}});
 const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
+// Use the Arena's own profile validation and equipment calculation. Never send the card itself.
+function publicStats(d){
+ const live=require('node:fs').existsSync(require('node:path').join(__dirname,'hm-live.cjs'));
+ const {card}=live?require('./hm-live.cjs'):require('../server/accounts/hm-live.cjs');
+ const {assembleCard}=live?require('../../tools/hm-authoritative-card.cjs'):require('./hm-authoritative-card.cjs');
+ try{
+  const profile=card(d);
+  if(!profile)return null;
+  const {level,max,stats}=assembleCard(profile);
+  const {power,defense,initiative,block,ricochet,fury,cunning,venom}=stats;
+  return {level,max,power,defense,initiative,block,ricochet,fury,cunning,venom};
+ }catch{return null}
+}
 async function social(pool,actor,{action,code},paused=false){
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
  if(action==='reaction'){
@@ -200,12 +213,13 @@ async function perform(c,actor,action,code){
    AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON r.id=m.room WHERE m.actor=them.actor::text AND r.record#>>'{state,result}' IS NULL)`,[actor,code]);
   if(!peer)return error('player-gone');
   if(action==='world-inspect'){
-   const {rows:[hero]}=await c.query('SELECT campaign FROM hm_arena.cards WHERE account_id=$1',[peer.actor]);
+   const {rows:[hero]}=await c.query('SELECT a.campaign,b.campaign AS own FROM hm_arena.cards a JOIN hm_arena.cards b ON b.account_id=$2 WHERE a.account_id=$1',[peer.actor,actor]);
+   const comparison={self:publicStats(hero?.own),other:publicStats(hero?.campaign)};
    const d=hero?.campaign||{},worn=new Set(Object.values(d.loadout||{}).filter(v=>typeof v==='string'));
    const gear=(Array.isArray(d.items)?d.items:[]).filter(i=>worn.has(i?.uid)&&typeof i.id==='string').slice(0,24).map(i=>i.id.slice(0,64));
    const {rows:history}=await c.query(`SELECT battle_no::text AS number,CASE WHEN winner='draw' THEN 'draw' WHEN (a=$1 AND winner='left') OR (b=$1 AND winner='right') THEN 'win' ELSE 'loss' END AS outcome
     FROM hm_arena.results WHERE ((a=$1 AND b=$2) OR (a=$2 AND b=$1)) AND battle_no IS NOT NULL ORDER BY ended DESC LIMIT 5`,[actor,peer.actor]);
-   return {status:200,body:{gear,history,medals:Array.isArray(d.medals?.earned)?d.medals.earned.length:0,explorer:d.explored100===true}};
+   return {status:200,body:{gear,history,comparison,medals:Array.isArray(d.medals?.earned)?d.medals.earned.length:0,explorer:d.explored100===true}};
   }
   if(action==='world-duel'){
    const gate=await c.query("UPDATE hm_arena.world_people SET challenged=now() WHERE actor=$1 AND (challenged IS NULL OR challenged<now()-interval '30 seconds')",[actor]);

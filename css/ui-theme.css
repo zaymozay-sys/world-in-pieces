@@ -3462,7 +3462,7 @@ body .modal :is(.lh-stage,.lesson-play,.puzzle-room) .lh-board button.lh-cell{
 
 /* 3.4.8 · Встречи на карте */
 #world-profile{padding:0 12px 12px;scroll-padding-top:54px;scrollbar-width:thin;scrollbar-color:#a87a3d #231408;box-shadow:0 9px 45px #000b,inset 0 0 0 3px #39200c}
-#world-profile .meet-bar{display:flex;align-items:center;position:sticky;top:0;z-index:3;gap:8px;margin:0 -12px 10px;padding:3px 8px 3px 15px;border-bottom:1px solid #b78339;background:linear-gradient(#49301c,#241306)}
+#world-profile .meet-bar{display:flex;align-items:center;position:sticky;top:0;z-index:3;box-shadow:0 -12px 0 #49301c;gap:8px;margin:0 -12px 10px;padding:3px 8px 3px 15px;border-bottom:1px solid #b78339;background:linear-gradient(#49301c,#241306)}
 #world-profile .meet-bar h3,#world-profile .meet-hero h3{flex:1;margin:0;text-align:left;color:#ffda8d;font:bold 1.14em/1.15 Georgia,serif;text-shadow:0 2px 2px #130804}
 #world-profile .meet-bar .world-close{position:static;flex:none;width:44px;height:44px;border:0;margin:0;background:url('../art/ui/btn-close.webp') center/39px no-repeat}
 html[data-call-hand=left] #world-profile .meet-bar{flex-direction:row-reverse}
@@ -3496,3 +3496,12 @@ html[data-call-hand=left] #world-profile .meet-bar{flex-direction:row-reverse}
  #world-profile .meeting-reply,#world-profile .meet-note{clear:both}
  #world-profile .meet-actions button:last-child:nth-child(odd){grid-column:auto}
 }
+
+#world-profile .meet-compare{table-layout:fixed;border-collapse:collapse;width:100%;font:normal .9em/1.35 system-ui;color:#ffedc6;font-variant-numeric:tabular-nums}
+.meet-compare :is(td,th){padding:6px 2px;text-align:center;overflow-wrap:anywhere;border-bottom:1px solid #91603a70}
+.meet-compare th:first-child{text-align:left;width:41%}
+.meet-compare thead{color:#ffd57b;background:#422b17}
+.meet-compare tbody th{font-weight:400}
+.meet-compare tbody tr:nth-child(even){background:#ffdb9210}
+.meet-compare .meet-higher{font-weight:bold;color:#b5ffce;background:#38664955}
+.meet-hint{display:block;margin:7px 0 13px;color:#d6bd97}

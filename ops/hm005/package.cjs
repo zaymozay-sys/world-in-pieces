@@ -99,7 +99,7 @@ write('online/battle.js', battleSource);
 
 let lobby = source('network-lobby.html').replaceAll('/#hm-arena', '/online/battle.html#hm-arena').replaceAll('/js/hm-network-', '/online/hm-network-').replaceAll('/js/hm-account-client.js', '/online/hm-account-client.js');
 write('online/arena.html', lobby);
-for(const file of ['meet-faces.webp','meet-tools.webp','meet-views.webp','meet-frames.webp','heraldry.webp','stands.webp','gallery.webp','shields.webp','cup.svg'])
+for(const file of ['meet-signs.webp','meet-faces.webp','meet-tools.webp','meet-views.webp','meet-frames.webp','heraldry.webp','stands.webp','gallery.webp','shields.webp','cup.svg'])
  copyFile(path.join(src,'art/hall',file),path.join(out,'online/hall',file));
 write('online/index.html', html.replace('/online/battle.js', '/online/campaign.js'));
 write('online/campaign.js', replaceOnce(source('js/hm-campaign.js'), 'game.js?hm307fix1', 'game.js?hm347'));

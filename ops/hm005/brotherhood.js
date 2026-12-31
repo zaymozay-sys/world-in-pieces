@@ -50,6 +50,17 @@
     });
    }
    const send=element(box,'button',status?'Обновить статус':'Обновить сигнал');send.type='button';
+   if(!status){
+    element(box,'p','Быстрый сигнал всем друзьям');
+    const quick=element(box,'div','');quick.className='meet-signs';
+    for(const [index,id] of [1,2,83,44].entries()){
+     const b=element(quick,'button','');b.type='button';
+     const art=element(b,'span','');art.setAttribute('aria-hidden','true');
+     art.style.backgroundPosition=(index%2*100)+'% '+(index>1?100:0)+'%';
+     element(b,'span',phrases[id]);
+     b.onclick=()=>{if(!send.disabled){select.value=String(id);send.click()}};
+    }
+   }
    send.onclick=async()=>{
     const value=Number(select.value);
     send.disabled=true;note.textContent='Сохраняем…';

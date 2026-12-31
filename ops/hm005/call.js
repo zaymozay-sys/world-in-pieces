@@ -68,6 +68,14 @@
   root.style.setProperty('--call-size',({small:'14px',large:'18px'})[read('size')]||'16px');
  }
  apply();
+ css.textContent+=`.meet-signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:6px 0}
+html body .meet-signs button,#world-profile .meet-signs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;margin:0;min-width:0;padding:6px 2px;white-space:normal;overflow-wrap:anywhere;font-size:14px;touch-action:manipulation}
+.meet-signs button span:first-child{width:44px;height:44px;border-radius:50%;background:url('/online/hall/meet-signs.webp') 0 0/200% 200%}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.meet-eco) .meet-signs button:active span:first-child{transform:scale(.87)}
+ body:not(.meet-eco) .meet-signs button span:first-child{transition:transform .16s ease}
+}
+`;
  css.textContent+='html body :is(.call-box,#world-profile,#contacts,#hall-list,#results,#film-host),html body main:not(.game) :is(summary,button){font-size:var(--call-size)}';
  function settings(host){
   const box=add(host,'details',null,'call-box');add(box,'summary','Управление и уведомления');

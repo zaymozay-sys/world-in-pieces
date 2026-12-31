@@ -163,6 +163,24 @@ function livingWorld(refresh){
      if(action==='world-inspect'){
       const items=result.gear.map(id=>Gear.ITEMS.find(i=>i.id===id)?.name).filter(Boolean);
       detail.replaceChildren();
+      const {self,other}=result.comparison||{};
+      if(self&&other){
+       add(detail,'h4','Сравнение на Арене');
+       const table=add(detail,'table');table.className='meet-compare';
+       const head=add(table,'thead'),titles=add(head,'tr');
+       for(const label of ['Параметр','Вы',f.name])add(titles,'th',label).scope='col';
+       const body=add(table,'tbody');
+       for(const key of ['level','max','power','defense','initiative','block','ricochet','fury','cunning','venom']){
+        const row=add(body,'tr'),label=({level:'Уровень',max:'Макс. ХП'})[key]||Gear.STAT_NAMES[key];
+        add(row,'th',label).scope='row';
+        const unit=['level','max','power','defense'].includes(key)?'':'%';
+        for(const value of [self[key],other[key]]){
+         const cell=add(row,'td',value+unit);
+         if(self[key]!==other[key]&&value===Math.max(self[key],other[key]))cell.className='meet-higher';
+        }
+       }
+       add(detail,'small','Бонусы до применения ограничений боя.').className='meet-hint';
+      }else add(detail,'small','Сравнение недоступно. Проверьте готовность обоих героев к Арене.');
       add(detail,'strong','Медали · '+result.medals+(result.explorer?' · Исследователь':''));
       add(detail,'h4','Снаряжение');
       if(!items.length)add(detail,'small','Нет надетых предметов');
@@ -221,7 +239,7 @@ function livingWorld(refresh){
     if(!current||area()!==lastArea||!MapView.focusPlayer(current.pos)){note.textContent='Игрок ушёл с карты.';return}
     panel.close();
    });
-   const inspect=button(actions,'Снаряжение и наши бои',b=>{
+   const inspect=button(actions,'Сравнить героев · вещи и бои',b=>{
     if(detail.childElementCount){detail.hidden=!detail.hidden;b.setAttribute('aria-expanded',String(!detail.hidden));return}
     act('world-inspect',b);
    });

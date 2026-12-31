@@ -17,7 +17,7 @@ for (const [k, f] of Object.entries(ART_FILES)) assert.ok(fs.statSync(path.join(
 const cssDir = path.join(root, 'css');
 const direct = new Set();
 // Arena CSS lives inline. package.cjs copies these art files to /online/hall/.
-const arenaHtml = ['network-lobby.html','ops/hm005/banners.js','ops/hm005/presence.js','css/ui-theme.css'].map(f => fs.readFileSync(path.join(root,f),'utf8')).join('\n');
+const arenaHtml = ['network-lobby.html','ops/hm005/call.js','ops/hm005/banners.js','ops/hm005/presence.js','css/ui-theme.css'].map(f => fs.readFileSync(path.join(root,f),'utf8')).join('\n');
 for(const [,name] of arenaHtml.matchAll(/url\('\/online\/hall\/([\w.-]+)'\)/g)){
   const src=path.join(root,'art/hall',name);
   assert.ok(fs.existsSync(src),name);

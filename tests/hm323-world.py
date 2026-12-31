@@ -32,7 +32,8 @@ with sync_playwright() as pw:
                 return route.fulfill(json=account)
             if body.get('social'):requests.append(body['social'])
             if body.get('social',{}).get('action')=='world-inspect':
-                return route.fulfill(json=dict(gear=[],medals=7,history=[dict(number='12345',outcome='win')]))
+                stats=dict(level=5,max=175,power=12,defense=7,initiative=8,block=5,ricochet=4,fury=0,cunning=0,venom=0)
+                return route.fulfill(json=dict(comparison={'self':stats,'other':dict(stats,power=9)},gear=[],medals=7,history=[dict(number='12345',outcome='win')]))
             if body.get('zone')=='game':
                 state=account['save']['profile'].get('map') or {}
                 key='map:'+str(state.get('seed'))+':8:0'
@@ -110,6 +111,9 @@ with sync_playwright() as pw:
     panel.get_by_text('Мой статус и сигналы',exact=True).click()
     expect(panel.locator('[aria-label="Сигнал друзьям"] option')).to_have_count(91)
     expect(panel.locator('[aria-label="Сигнал друзьям"] option[value="79"]')).to_have_text('Приветствую')
+    panel.locator('.meet-signs button').first.click()
+    expect(panel.locator('details').filter(has_text='Мой статус и сигналы').locator('[role=status]')).to_contain_text('Привет!')
+    assert {'action':'signal','code':1} in requests
     panel.locator('[aria-label="Сигнал друзьям"]').select_option('60')
     panel.get_by_text('Обновить сигнал').click()
     expect(panel.locator('details').filter(has_text='Мой статус и сигналы').locator('[role=status]')).to_contain_text('Отличная команда!')
@@ -117,9 +121,15 @@ with sync_playwright() as pw:
     panel.get_by_text('Лесная лучница',exact=False).click()
     expect(panel).to_contain_text('1090')
     assert a.evaluate("document.querySelector('#world-profile').scrollWidth<=innerWidth")
-    inspect=panel.get_by_text('Снаряжение и наши бои',exact=True)
+    inspect=panel.get_by_text('Сравнить героев · вещи и бои',exact=True)
     inspect.click()
     expect(panel.locator('.meet-report')).to_contain_text('12345')
+    expect(panel.locator('.meet-compare .meet-higher')).to_have_text('12')
+    expect(panel.locator('.meet-compare tbody tr')).to_have_count(10)
+    assert panel.evaluate('p=>p.scrollWidth<=p.clientWidth+1')
+    if os.getenv('HM_CARD_SHOTS'):
+        panel.locator('.meet-compare').scroll_into_view_if_needed()
+        a.screenshot(path=str(Path(os.environ['HM_CARD_SHOTS'])/'comparison.jpg'))
     inspect.click()
     expect(panel.locator('.meet-report')).not_to_be_visible()
     panel.get_by_text('Добавить в друзья').click()
