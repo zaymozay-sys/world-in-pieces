@@ -143,3 +143,17 @@ CREATE INDEX IF NOT EXISTS recent_public ON hm_arena.results(ended DESC) WHERE N
 ALTER TABLE hm_arena.health ADD COLUMN IF NOT EXISTS online_count integer,
  ADD COLUMN IF NOT EXISTS searching integer, ADD COLUMN IF NOT EXISTS watching integer,
  ADD COLUMN IF NOT EXISTS slow_sql integer, ADD COLUMN IF NOT EXISTS longest_sql integer;
+
+-- 3.4.7: temporary reactions. No private positions or account keys in analytics.
+ALTER TABLE hm_arena.world_people ADD COLUMN IF NOT EXISTS reaction smallint CHECK(reaction BETWEEN 1 AND 24),
+ ADD COLUMN IF NOT EXISTS reacted timestamptz;
+CREATE OR REPLACE VIEW hm_arena.map_activity AS
+ SELECT split_part(area,':',1) AS location, count(*)::int AS heroes,
+ count(DISTINCT (area,pos))::int AS cells, count(*) FILTER(WHERE reacted>now()-interval '12 seconds')::int AS reactions
+ FROM hm_arena.world_people WHERE seen>now()-interval '20 seconds' GROUP BY 1;
+CREATE TABLE IF NOT EXISTS hm_arena.challenge_totals(day date PRIMARY KEY, sent bigint NOT NULL DEFAULT 0, from_map bigint NOT NULL DEFAULT 0);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.challenge_totals TO hm_arena;
+GRANT SELECT ON hm_arena.challenge_totals,hm_arena.map_activity TO hm_analytics_app;
+ALTER TABLE hm_arena.challenge_totals ADD COLUMN IF NOT EXISTS accepted bigint NOT NULL DEFAULT 0;
+ALTER TABLE hm_arena.devices ADD COLUMN IF NOT EXISTS reconnects int DEFAULT 0,
+ ADD COLUMN IF NOT EXISTS save_errors int DEFAULT 0;

@@ -405,8 +405,14 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  node.append(el('h3','Состояние сервера Арены'),el('p',!h?'Нет данных':(h.fresh?'На связи':'Данные устарели')+' · обновлено '+dateMSK(h.seen)+' · с запуска '+dateMSK(h.started)),
   ...(h?[table(['Запросы','Ошибки 5xx','Ошибки таймера','Ожидают БД','Последний ответ, мс'],[[h.requests,h.failures,h.tick_errors,h.waiting,h.latency]]),table(["Незавершённые бои","Обрывы HTTP с запуска","p95 последних 256 ответов, мс"],[[h.active,h.aborted,h.p95]])]:[]));
  if(h)node.append(table(['Онлайн','Поиск','Зрители','Бои','Запросы Арены >250 мс','Самый долгий, мс'],[[h.online_count,h.searching,h.watching,h.active,h.slow_sql,h.longest_sql]]));
+ node.append(el('h3','Встречи героев · последние 20 секунд'),
+  table(['Локация','Герои','Занято клеток','Эмоции'],(d.locations||[]).map(x=>[({map:'Мир',castle:'Замок',tower:'Башня',island:'Остров'})[x.location]||x.location,x.heroes,x.cells,x.reactions])),
+  table(['День','Прямые вызовы','С карты','Принято прямых','Завершено дружеских','Поиск, мс (сред.)','Тайм-ауты, %'],d.daily.map(x=>{
+   const t=d.challenges?.find(c=>c.day===x.day);
+   return [x.day,t?.sent||0,t?.from_map||0,t?.accepted||0,x.invitations,x.average_ms??'—',x.battles?(100*x.timeouts/x.battles).toFixed(1):'—'];
+  })));
  if(d.devices?.length)node.append(el('h3','Устройства за час · последний отчёт аккаунта'),
-  table(['Тип','Аккаунты','Загрузка, мс','Ответ, мс','Обрывы на странице','Ошибки JS'],d.devices.map(r=>[({phone:'Телефон',tablet:'Планшет',desktop:'ПК'})[r.kind],r.n,r.load,r.lag,r.drops,r.errors])));
+  table(['Тип','Аккаунты','Загрузка, мс','Ответ, мс','Обрывы на странице','Восстановлено','Ошибки записи','Ошибки JS'],d.devices.map(r=>[({phone:'Телефон',tablet:'Планшет',desktop:'ПК'})[r.kind],r.n,r.load,r.lag,r.drops,r.reconnects,r.save_errors,r.errors])));
  const search=el('form'),number=el('input'),log=el('div');
  number.required=true;number.pattern='[0-9]{1,12}';number.inputMode='numeric';number.placeholder='Номер боя';
  search.append(number,el('button','Найти бой'));node.append(search,log);

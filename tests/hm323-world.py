@@ -15,7 +15,7 @@ url='http://127.0.0.1:'+str(srv.server_port)+'/online/'
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu'])
     desktop=os.getenv('WORLD_DESKTOP')=='1'
-    peers,requests={},[]
+    peers,requests,errors={},[],[]
     def client(i):
         name=['Северный волк','Лесная лучница'][i]
         hero=json.loads(subprocess.check_output(['node','-e',"""const d=require(process.argv[1]).createHero({name:process.argv[2],gender:'f',faction:'elf'});
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
                 return route.fulfill(json={'area':key,'people':[p for k,p in peers.items() if k!=i]})
             return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
         p=browser.new_page(viewport=({'width':1440,'height':900} if desktop else {'width':360,'height':740}),has_touch=not desktop,service_workers='block')
-        p.on('pageerror',lambda e:print('Page error',e))
+        p.on('pageerror',lambda e:errors.append(str(e)))
         for mask in ['**/qa/**','**/api/**']:p.route(mask,mock)
         p.goto(url,wait_until='domcontentloaded')
         p.wait_for_function("window.hmCanLeave?.() && typeof MapView!=='undefined' && MapView.map",timeout=60000)
@@ -48,6 +48,22 @@ with sync_playwright() as pw:
     a,b=client(0),client(1)
     for p in [a,b]:
         expect(p.locator('.world-traveller')).to_have_count(1,timeout=18000)
+    expect(a.locator('#hm-switch-account')).to_have_count(1)
+    b.wait_for_function("window.hmCanLeave?.()")
+    b.evaluate("""async()=>{
+       const normal=window.fetch;
+       window.fetch=async(...args)=>{
+         const response=await normal(...args);
+         if(!String(args[0]).endsWith('/save'))return response;
+         const account=await response.json(); account.save.revision++;
+         return Response.json(account);
+       };
+       try{await window.hmVerifyExit();throw Error('stale exit allowed')}
+       catch(e){if(!e.message.includes('Версия героя'))throw e}
+       finally{window.fetch=normal}
+       await window.hmVerifyExit();
+    }""")
+    b.evaluate("window.dispatchEvent(new Event('focus'))")
     old=a.locator('.world-traveller').get_attribute('style')
     b.evaluate("""()=>{const m=MapView.map,j=MapView.state.pos;
         const cell=m.cells.findIndex((c,i)=>HexMap.dist(m.cells[j],c)===1&&HexMap.passable(m,i)&&MapView.known(i));
@@ -75,6 +91,15 @@ with sync_playwright() as pw:
     expect(a.locator('.world-traveller')).to_have_count(1,timeout=12000)
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
+    panel.get_by_text('Эмоция для всех на карте').click()
+    expect(panel.locator('.meet-grid button')).to_have_count(24)
+    panel.locator('.meet-grid button').first.click()
+    expect(panel).to_contain_text('Вы: Привет!')
+    if not desktop:
+        a.set_viewport_size({'width':740,'height':360})
+        assert panel.evaluate('p=>p.scrollWidth<=p.clientWidth && p.offsetHeight<=innerHeight')
+        a.set_viewport_size({'width':360,'height':740})
+    panel.get_by_text('Эмоция для всех на карте').click()
     panel.get_by_text('Мой статус и сигналы',exact=True).click()
     expect(panel.locator('[aria-label="Сигнал друзьям"] option')).to_have_count(91)
     expect(panel.locator('[aria-label="Сигнал друзьям"] option[value="79"]')).to_have_text('Приветствую')
@@ -90,5 +115,6 @@ with sync_playwright() as pw:
     panel.get_by_text('Вызвать на Арену',exact=False).click()
     a.wait_for_url('**/online/arena.html*',timeout=15000)
     assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-duel'],requests
+    assert not errors, errors
     print('PASS two', 'desktop' if desktop else 'mobile', 'contexts, movement, visibility, profile, request, challenge, Arena')
     browser.close()

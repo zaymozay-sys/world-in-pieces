@@ -46,7 +46,7 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
  function waiting(actor){
   const invite=[...invites].find(([,i])=>i.actor===actor);
   const q=queue.get(actor);
-  return q?{state:'queued',...(q.confirm?{since:q.since,offer:q.offer||null,accepted:!!q.accepted,expiresAt:q.expires}: {})}:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
+  return q?{state:'queued',...(q.confirm?{since:q.since,...(q.offer&&q.preview?{preview:q.preview}:{}),offer:q.offer||null,accepted:!!q.accepted,expiresAt:q.expires}: {})}:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'};
  }
  function expire(room,now){
   const state=room.record.state;
@@ -241,8 +241,9 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
      if(!current&&queue.size>=256)return fail(503,'capacity');
      const offer=randomBytes(16).toString('hex'),expires=clock()+30000;
      removeWaiting(actor);
-     Object.assign(q,{offer,expires,peer:actor,accepted:false});
-     queue.set(actor,{profile:{level:p.level},since:current?.since??now,confirm,offer,expires,peer:id,accepted:false});
+     const preview=h=>({name:String(h.name||'Герой').slice(0,40),level:h.level});
+     Object.assign(q,{offer,expires,preview:preview(p),peer:actor,accepted:false});
+     queue.set(actor,{profile:{level:p.level},since:current?.since??now,confirm,offer,expires,preview:preview(opponent),peer:id,accepted:false});
      return ok(waiting(actor));
     }
     if(!await pair(id,actor,opponent,p,clock()))return fail(503,'capacity');

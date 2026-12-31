@@ -71,6 +71,10 @@ async function openArenaStore(pool){
    if(originalRows.has(id))await updateRoom(c,originalRows.get(id),record);
    else {
     const {rows}=await c.query('SELECT actor,elo FROM hm_arena.ratings WHERE actor=ANY($1::uuid[])',[Object.values(record.players)]);
+    if(record.friendly&&before.invites.some(([,v])=>v.target&&Object.values(record.players).includes(v.actor)&&Object.values(record.players).includes(v.target))){
+     await c.query(`INSERT INTO hm_arena.challenge_totals(day,accepted) VALUES((now() AT TIME ZONE 'Europe/Moscow')::date,1)
+      ON CONFLICT(day) DO UPDATE SET accepted=hm_arena.challenge_totals.accepted+1`);
+    }
     record.honor=Object.fromEntries(['left','right'].map(k=>[k,rows.find(x=>x.actor===record.players[k])?.elo??1000]));
     await c.query(`WITH room AS (INSERT INTO hm_arena.rooms(id,record) VALUES($1,$2::jsonb))
     INSERT INTO hm_arena.steps(match_id,rev,detail) VALUES($1,0,$3::jsonb)`,[id,JSON.stringify(record),JSON.stringify(frame(record))]);
@@ -135,7 +139,7 @@ async function openArenaStore(pool){
   if(row.record)return {record:row.record,participants:row.participants};
   if(!row.waiting)throw Error('Missing arena lobby or room');
   const {queued,invite}=row.waiting;
-  if(queued)return {status:{state:'queued',...(queued.confirm?{since:queued.since,offer:queued.offer||null,accepted:!!queued.accepted,expiresAt:queued.expires}:{})}};
+  if(queued)return {status:{state:'queued',...(queued.confirm?{since:queued.since,...(queued.offer&&queued.preview?{preview:queued.preview}:{}),offer:queued.offer||null,accepted:!!queued.accepted,expiresAt:queued.expires}:{})}};
   return {status:invite?{state:'invited',...(invite[1].target?{direct:true}:{code:invite[0]}),expiresAt:invite[1].expires}:{state:'idle'}};
  }
  // Avoid taking every room lock on a timer tick that has no work.

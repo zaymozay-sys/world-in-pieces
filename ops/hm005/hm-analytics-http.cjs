@@ -59,7 +59,7 @@ function createHandler({pool,identify,verifyWrite,services}){
     count(*) FILTER (WHERE reason='timeout-limit')::int AS timeouts,
     count(*) FILTER (WHERE reason='invalid-limit')::int AS invalid,
     round(avg(moves),1)::float AS avg_moves,
-    count(queue_ms)::int AS samples,max(queue_ms) AS longest_ms,
+    round(avg(queue_ms)) AS average_ms,count(queue_ms)::int AS samples,max(queue_ms) AS longest_ms,
     count(*) FILTER (WHERE queue_ms<10000)::int AS fast_matches,
     count(*) FILTER (WHERE queue_ms>=60000)::int AS over_minute,
     percentile_disc(0.5) WITHIN GROUP (ORDER BY queue_ms) AS median_ms,
@@ -70,8 +70,10 @@ function createHandler({pool,identify,verifyWrite,services}){
    FROM days d LEFT JOIN recent r ON r.day=d.day GROUP BY d.day ORDER BY d.day DESC`);
   const {rows:[health]}=await pool.query("SELECT *,seen>now()-interval '45 seconds' AS fresh FROM hm_arena.health");
   const {rows:devices}=await pool.query(`SELECT kind,count(*) AS n,round(avg(load_ms)) AS load,round(avg(lag)) AS lag,
-   sum(drops) AS drops,sum(errors) AS errors FROM hm_arena.devices WHERE seen>now()-interval '1 hour' GROUP BY kind`);
-  return reply(200,{items:rows,daily,health,devices});
+   sum(drops) AS drops,sum(reconnects) AS reconnects,sum(save_errors) AS save_errors,sum(errors) AS errors FROM hm_arena.devices WHERE seen>now()-interval '1 hour' GROUP BY kind`);
+  const {rows:locations}=await pool.query('SELECT * FROM hm_arena.map_activity ORDER BY heroes DESC');
+  const {rows:challenges}=await pool.query("SELECT to_char(day,'YYYY-MM-DD') AS day,sent,from_map,accepted FROM hm_arena.challenge_totals ORDER BY day DESC LIMIT 7");
+  return reply(200,{items:rows,daily,health,devices,locations,challenges});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

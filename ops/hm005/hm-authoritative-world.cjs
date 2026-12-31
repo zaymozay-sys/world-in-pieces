@@ -12,7 +12,7 @@ function locationOf(d){
  const area=[loc,s.seed,s.ver,floor].join(':');
  const shared=s.ver===8?[loc,'shared',s.ver,floor].join(':'):area;
  return {area,shared,pos:s.pos,
-  revealed:s.revealed.filter(i=>Number.isSafeInteger(i)&&i>=0&&i<100000).slice(0,10000)};
+  revealed:[s.pos,...s.revealed.filter(i=>Number.isSafeInteger(i)&&i>=0&&i<100000).slice(0,10000)]};
 }
 async function world(pool,id,d,level){
  const loc=locationOf(d);
@@ -28,6 +28,7 @@ async function world(pool,id,d,level){
  SELECT CASE WHEN s.sent>now()-interval '3 minutes' THEN s.phrase END AS phrase,
  CASE WHEN s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
  w.actor::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) AS searching,
+ CASE WHEN w.reacted>now()-interval '12 seconds' AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked) THEN w.reaction END AS reaction,
  w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
  coalesce(r.played,0) AS played,
  CASE WHEN f.accepted THEN 'friend' WHEN f.sender=$1 THEN 'sent' WHEN f.recipient=$1 THEN 'received' END AS link
@@ -35,7 +36,7 @@ async function world(pool,id,d,level){
  LEFT JOIN hm_arena.friendships f ON (f.sender=$1 AND f.recipient=w.actor) OR (f.sender=w.actor AND f.recipient=$1)
  LEFT JOIN hm_arena.signals s ON s.actor=w.actor AND f.accepted AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked)
  WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds' AND w.pos=ANY($5::int[])
- AND NOT EXISTS(SELECT FROM hm_arena.members m WHERE m.actor=w.actor::text)
+ AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms room ON room.id=m.room WHERE m.actor=w.actor::text AND room.record#>>'{state,result}' IS NULL)
  ORDER BY f.accepted DESC NULLS LAST,w.actor`,[id,loc.shared,loc.pos,profile,loc.revealed]);
  return {area:loc.area,people:rows};
 }

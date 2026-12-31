@@ -304,7 +304,9 @@ function startHMArena(){
     const points=rating&&Number.isFinite(rating.elo)&&Number.isFinite(rating.delta)
      ?'Рейтинг '+rating.elo+' ('+(rating.delta>0?'+':'')+rating.delta+')'
      :rating===null?'Вне зачёта':'';
-    detail.textContent=[item.number&&'№ '+Number(item.number),points].filter(Boolean).join(' · ')||detail.textContent;
+    const league=n=>['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'][Math.min(9,Math.max(0,Math.floor(n/200)-3))];
+    const changed=rating&&Number.isFinite(rating.delta)&&league(rating.elo)!==league(rating.elo-rating.delta);
+    detail.textContent=[changed&&('Новая лига · '+league(rating.elo)),item.number&&'№ '+Number(item.number),points].filter(Boolean).join(' · ')||detail.textContent;
    }).catch(()=>{});
    board.append(outcome);
   }

@@ -11,12 +11,39 @@
  button.textContent='Аккаунт';
  button.addEventListener('click',open);
  const small='background:none;color:#ebcd94;border:1px solid #644c32;border-radius:6px;padding:6px 10px;white-space:nowrap';
+ async function leave(){
+  if(!confirm('Выйти из аккаунта на этом устройстве? После выхода можно войти другой почтой.'))return;
+  if(!window.hmVerifyExit)throw Error('Дождитесь загрузки героя.');
+  if(window.hmExiting)return;
+  window.hmExiting=true;
+  const inert=document.body.inert;
+  document.body.inert=true;
+  try{
+   await window.hmVerifyExit();
+   await account.logout();
+  }finally{document.body.inert=inert;window.hmExiting=false}
+  rememberPending(null);
+  location.replace('/online/arena.html#start');
+ }
  function place(){
   const panel=document.getElementById('mm-sub-account');
   if(panel){
    document.getElementById('mm-account').hidden=false;
-   if(!panel.contains(button))panel.append(button);
-   return;
+   const current=()=>{const h=document.getElementById('hm-active-name');if(h&&typeof Profile!=='undefined'&&Profile.data?.name)h.textContent='Герой · '+Profile.data.name};
+   if(!panel.contains(button)){
+    panel.append(button);
+    if(!localEntry){
+     const change=document.createElement('button');
+     change.type='button';change.textContent='Сменить аккаунт';change.id='hm-switch-account';
+     change.onclick=async()=>{
+      change.disabled=true;
+      try{await leave()}catch(e){alert(e.message)}finally{change.disabled=false}
+     };
+     const hero=el('p');hero.id='hm-active-name';
+     panel.append(hero,change);
+    }
+   }
+   current();return;
   }
   const tools=document.getElementById('map-tools');
   if(tools&&!tools.contains(button)){
@@ -317,7 +344,7 @@
    savesAvailable=available;
    latestRevision=available&&saves.length?saves[0].revision:null;
    content.replaceChildren();
-   const email=el('p','Почта: '+data.email);
+   const email=el('p','Почта: '+(localEntry?data.email:String(data.email).replace(/^(.).*@/,'$1***@')));
    const consent=el('p',data.consent
     ?'Согласие на обработку данных: редакция '+data.consent.version+', '+new Date(data.consent.acceptedAt).toLocaleString('ru-RU')
     :'Согласие на обработку данных не зафиксировано.');
@@ -352,14 +379,16 @@
    renderSaves(savesBox);
    content.append(savesBox);
    const logout=action('Выйти на этом устройстве');
+   logout.id='hm-leave-session';
    logout.style.margin='10px 0 0';
    logout.onclick=()=>run(async()=>{
+    if(!localEntry)return leave();
     await account.logout();
     rememberPending(null);
     if(localEntry){showLogin();return;}
     location.replace('/online/arena.html#start');
    });
-   content.append(logout);
+   content.prepend(logout);
    status.textContent='';
   }
   async function run(fn){

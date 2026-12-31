@@ -179,6 +179,7 @@ async function send(body){
   try{
    if(navigator.onLine===false){offline();await delay(8000);continue;}
    const r=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:wire,keepalive,signal:AbortSignal.timeout(15000)});
+   if(!r.ok)window.hmSaveErrors=(window.hmSaveErrors||0)+1;
    if(r.status===409){
     let remote;
     try{remote=await read(true);}
@@ -193,6 +194,7 @@ async function send(body){
    const next=await r.json();if(next.account!==account||next.revision!==expected+1)return stop('Не удалось подтвердить ревизию.');
    return committed(next.revision);
   }catch{
+   window.hmSaveErrors=(window.hmSaveErrors||0)+1;
    offline();
    await delay(Math.min(8000,800*(retry+1)));
   }
@@ -200,6 +202,16 @@ async function send(body){
 }
 window.addEventListener('beforeunload',e=>{if(dirty||active||pending){e.preventDefault();e.returnValue=''}});
 badge.textContent='Загрузка героя…';
+window.hmVerifyExit=async()=>{
+ if(inBattle||window.hmMapSearch||document.body.classList.contains('mode-battle'))throw Error('Завершите бой или отмените поиск на Арене.');
+ for(let n=0;n<40&&!halted&&(dirty||active||pending);n++)await new Promise(resolve=>setTimeout(resolve,150));
+ const safe=()=>started&&!inBattle&&!halted&&!dirty&&!active&&!pending&&!window.hmMapSearch;
+ if(!safe()||navigator.onLine===false)throw Error('Не удалось подтвердить сохранение. Выход отменён.');
+ const remote=await read();
+ if(!safe()||!remote||(remote.version??0)!==(version??0))throw Error('Версия героя изменилась. Обновите страницу.');
+ const response=await fetch('/qa/hm/hero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone:'game',peek:true,visible:false}),signal:AbortSignal.timeout(8000)});
+ if(!response.ok||!safe()||(await response.json()).active||!safe())throw Error('Проверьте связь, сохранение и незавершённый бой.');
+};
 window.hmCanLeave=()=>started&&!inBattle&&!halted&&!dirty&&!active&&!pending&&!!version;
 window.hmEnterArena=action=>{
  if(!window.hmCanLeave()||!navigator.onLine)return alert(window.hmProgressStatus||'Дождитесь сохранения героя.');

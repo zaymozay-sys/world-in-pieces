@@ -1378,6 +1378,8 @@
  "удар сильнее": "stronger strike",
  "каскад {0}": "cascade {0}",
  "Урон героя: {0} · Питомца: {1}": "Hero damage: {0} · Pet: {1}",
+ "На Арене перед подтверждением видны имя и уровень соперника.": "See your opponent’s name and level before confirming a match.",
+ "Встречи героев. Эмоции и отметки друзей на карте, смена аккаунта через меню.": "Hero encounters. Map reactions, friend markers and account switching in the menu.",
  "Единый мир. На открытых клетках карты видны другие герои.": "Shared world. Other heroes appear on explored cells.",
  "В меню мультиплеера выберите игрока и нажмите «Показать на карте».": "In Multiplayer, choose a player and select Show on map.",
  "Питомец, оставленный дома, больше не атакует. Журнал показывает источник урона.": "Pets left at home no longer attack. The battle log shows damage sources.",

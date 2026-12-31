@@ -473,9 +473,9 @@ function makeAccountUi(options = {}) {
       return { loggedOut: true };
     }
   };
-  const window = { addEventListener() {} };
+  const window = { addEventListener() {},async hmVerifyExit(){calls.checks=(calls.checks||0)+1} };
   const context = {
-    window, document, location, sessionStorage,
+    confirm:()=>true,window, document, location, sessionStorage,
     HMAccountClient: {
       create: () => account,
       mapError: accountClient.mapError,
@@ -678,6 +678,7 @@ test('account dialog degrades history gracefully, keeps sessions/logout and redi
   unavailable.sessionStorage.setItem('hm-arena-auth-pending-v1', '{"challenge":"old"}');
   buttonByText(dialog, 'Выйти на этом устройстве').click();
   await settleAll();
+  assert.equal(unavailable.calls.checks, 1);
   assert.equal(unavailable.calls.logout, 1);
   assert.equal(unavailable.sessionStorage.getItem('hm-arena-auth-pending-v1'), null);
   assert.equal(unavailable.location.replaced, '/online/arena.html#start');

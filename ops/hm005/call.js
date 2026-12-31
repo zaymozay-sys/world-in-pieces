@@ -71,10 +71,10 @@
  css.textContent+='html body :is(.call-box,#world-profile,#contacts,#hall-list,#results,#film-host),html body main:not(.game) :is(summary,button){font-size:var(--call-size)}';
  function settings(host){
   const box=add(host,'details',null,'call-box');add(box,'summary','Управление и уведомления');
-  for(const [key,title,values] of [['hand','Ведущая рука',{right:'Правая',left:'Левая'}],['size','Текст Арены',{normal:'Обычный',small:'Компактный',large:'Крупный'}],['notify','Друзья на карте',{on:'Сообщать о входе',off:'Без уведомлений'}]]){
+  for(const [key,title,values] of [['hand','Ведущая рука',{right:'Правая',left:'Левая'}],['size','Текст Арены',{normal:'Обычный',small:'Компактный',large:'Крупный'}],['notify','Друзья на карте',{on:'Сообщать о входе',off:'Без уведомлений'}],['energy','Карта',{normal:'Плавное движение',eco:'Экономить заряд'}]]){
    const label=add(box,'label',title),sel=add(label,'select');
    for(const [v,t] of Object.entries(values))add(sel,'option',t).value=v;
-   sel.value=read(key)||Object.keys(values)[0];sel.onchange=()=>{save(key,sel.value);apply()};
+   sel.value=read(key)||Object.keys(values)[0];sel.onchange=()=>{save(key,sel.value);apply();if(key==='energy')window.dispatchEvent(new Event('hm-energy'))};
   }
  }
  function career(host,api){

@@ -241,6 +241,19 @@ let pending=null;
 try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{}
 if(!pending||typeof pending.challenge!=='string'||!pending.challenge||typeof pending.email!=='string'||!pending.email||!Number.isFinite(pending.at)||Date.now()-pending.at>900000)pending=null;
 function remember(value){pending=value;try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey)}catch{}}
+const savedKey='hm-approved-emails',rememberEmail=document.createElement('input');
+function emails(){
+ try{const v=JSON.parse(localStorage.getItem(savedKey));return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,5):[]}catch{return []}
+}
+if(el('email')?.parentElement&&typeof document.createElement==='function'){
+ const field=el('email'),label=document.createElement('label'),choices=document.createElement('datalist');
+ rememberEmail.type='checkbox';label.append(rememberEmail,' Запомнить почту на этом устройстве');
+ choices.id='known-emails';field.setAttribute('list',choices.id);
+ for(const address of emails()){const option=document.createElement('option');option.value=address;choices.append(option)}
+ const forget=document.createElement('button');forget.type='button';forget.textContent='Забыть сохранённые адреса';forget.hidden=!choices.children.length;
+ forget.onclick=()=>{try{localStorage.removeItem(savedKey);choices.replaceChildren();forget.hidden=true}catch{}};
+ (field.closest('label')||field).after(choices,label,forget);
+}
 function restore(){if(pending){el('email').value=pending.email;step(pending.challenge);el('status').textContent='Введите ранее полученный код из письма.';}}
 async function refreshConsent(){
  try{
@@ -273,6 +286,7 @@ login.onsubmit=async e=>{
    if(consentVersion&&!el('consent').checked){el('status').textContent=HMAccountClient.mapError({code:'consent_required'},{stage:'verify'});return;}
    const consent=consentVersion?HMAccountClient.consentPayload(consentVersion,true):undefined;
    await account.verify(challenge,el('code').value.trim(),consent);
+   if(rememberEmail.checked)try{localStorage.setItem(savedKey,JSON.stringify([...new Set([el('email').value.trim(),...emails()])].slice(0,5)))}catch{}
    remember(null);
    location.reload();
   }
@@ -385,6 +399,7 @@ function render(data){
   el('ready').hidden=!offer||!!data.accepted;
   el('map-search').hidden=!!offer;
   el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Разница до 5 уровней · старт после согласия обоих.';
+  if(offer&&data.preview)el('offer-label').textContent=data.preview.name+' · ур. '+data.preview.level+' · '+el('offer-label').textContent;
   offerEnd=offer?data.expiresAt:0;
   if(offer&&!data.accepted)el('ready').textContent='Принять бой · '+Math.max(0,Math.ceil((offerEnd-serverClock())/1000))+' с';
  }

@@ -5,6 +5,13 @@ const pair='((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))';
 // Actor is supplied by the authenticated hero handler, never by the request body.
 async function social(pool,actor,{action,code},paused=false){
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
+ if(action==='reaction'){
+  if(!Number.isInteger(code)||code<1||code>24)return error('invalid-reaction',400);
+  if(paused)return error('maintenance',503);
+  const updated=await pool.query(`UPDATE hm_arena.world_people SET reaction=$2,reacted=now()
+   WHERE actor=$1 AND seen>now()-interval '20 seconds' AND (reacted IS NULL OR reacted<=now()-interval '12 seconds')`,[actor,code]);
+  return updated.rowCount?{status:200,body:{ok:true}}:error('reaction-wait');
+ }
  if(action==='banner'){
   if(!Number.isInteger(code)||code<0||code>=1920)return error('invalid-banner',400);
   await pool.query('INSERT INTO hm_arena.banners VALUES($1,$2) ON CONFLICT(actor) DO UPDATE SET style=$2',[actor,code]);
@@ -30,11 +37,11 @@ async function social(pool,actor,{action,code},paused=false){
   return {status:200,body:{items:rows}};
  }
  if(action==='device'){
-  if(!Array.isArray(code)||code.length!==5||!['phone','tablet','desktop'].includes(code[0])||
+  if(!Array.isArray(code)||![5,7].includes(code.length)||!['phone','tablet','desktop'].includes(code[0])||
      !code.slice(1).every(v=>Number.isInteger(v)&&v>=0&&v<=600000))return error('invalid-device',400);
-  await pool.query(`INSERT INTO hm_arena.devices VALUES($1,$2,$3,$4,$5,$6,now())
-   ON CONFLICT(actor) DO UPDATE SET kind=$2,load_ms=$3,lag=$4,drops=$5,errors=$6,seen=now()
-   WHERE hm_arena.devices.seen<now()-interval '30 seconds'`,[actor,...code]);
+  await pool.query(`INSERT INTO hm_arena.devices(actor,kind,load_ms,lag,drops,errors,seen,reconnects,save_errors) VALUES($1,$2,$3,$4,$5,$6,now(),$7,$8)
+   ON CONFLICT(actor) DO UPDATE SET kind=$2,load_ms=$3,lag=$4,drops=$5,errors=$6,reconnects=$7,save_errors=$8,seen=now()
+   WHERE hm_arena.devices.seen<now()-interval '30 seconds'`,[actor,...code.slice(0,5),code[5]||0,code[6]||0]);
   return {status:200,body:{ok:true}};
  }
  if(['salute','star','unstar'].includes(action)){
@@ -146,7 +153,7 @@ async function social(pool,actor,{action,code},paused=false){
   if(!saved.rowCount)return error('signal-wait');
   return {status:200,body:{ok:true}};
  }
- if(!['list','block','unblock','request','accept','remove','challenge','decline','world-duel','world-request','world-accept'].includes(action))return error('invalid-action',400);
+ if(!['list','block','unblock','request','accept','remove','challenge','decline','world-duel','world-request','world-accept','world-inspect','world-block'].includes(action))return error('invalid-action',400);
  if(action!=='list'&&(typeof code!=='string'||!/^[a-f0-9]{16}$/.test(code)))return error('invalid-contact',400);
  if((action==='challenge'||action==='world-duel')&&paused)return error('maintenance',503);
  const c=await pool.connect();
@@ -164,16 +171,24 @@ async function perform(c,actor,action,code){
    JOIN hm_arena.world_people them ON me.area=them.area AND me.actor<>them.actor
    JOIN hm_arena.cards card ON card.account_id=me.actor
    WHERE me.actor=$1 AND them.token=$2 AND least(me.seen,them.seen)>now()-interval '20 seconds'
-   AND (card.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(them.pos)
-   AND NOT EXISTS(SELECT FROM hm_arena.members WHERE actor=them.actor::text)`,[actor,code]);
+   AND (me.pos=them.pos OR (card.campaign->split_part(me.area,':',1)->'revealed') @> jsonb_build_array(them.pos))
+   AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms r ON r.id=m.room WHERE m.actor=them.actor::text AND r.record#>>'{state,result}' IS NULL)`,[actor,code]);
   if(!peer)return error('player-gone');
+  if(action==='world-inspect'){
+   const {rows:[hero]}=await c.query('SELECT campaign FROM hm_arena.cards WHERE account_id=$1',[peer.actor]);
+   const d=hero?.campaign||{},worn=new Set(Object.values(d.loadout||{}).filter(v=>typeof v==='string'));
+   const gear=(Array.isArray(d.items)?d.items:[]).filter(i=>worn.has(i?.uid)&&typeof i.id==='string').slice(0,24).map(i=>i.id.slice(0,64));
+   const {rows:history}=await c.query(`SELECT battle_no::text AS number,CASE WHEN winner='draw' THEN 'draw' WHEN (a=$1 AND winner='left') OR (b=$1 AND winner='right') THEN 'win' ELSE 'loss' END AS outcome
+    FROM hm_arena.results WHERE ((a=$1 AND b=$2) OR (a=$2 AND b=$1)) AND battle_no IS NOT NULL ORDER BY ended DESC LIMIT 5`,[actor,peer.actor]);
+   return {status:200,body:{gear,history,medals:Array.isArray(d.medals?.earned)?d.medals.earned.length:0,explorer:d.explored100===true}};
+  }
   if(action==='world-duel'){
    const gate=await c.query("UPDATE hm_arena.world_people SET challenged=now() WHERE actor=$1 AND (challenged IS NULL OR challenged<now()-interval '30 seconds')",[actor]);
    if(!gate.rowCount)return error('cooldown');
   }
   await c.query('INSERT INTO hm_arena.contacts(account_id) SELECT account_id FROM hm_arena.cards WHERE account_id=ANY($1::uuid[]) ORDER BY account_id ON CONFLICT DO NOTHING',[[actor,peer.actor]]);
   code=(await c.query('SELECT code FROM hm_arena.contacts WHERE account_id=$1',[peer.actor])).rows[0]?.code;
-  action={'world-duel':'challenge','world-request':'request','world-accept':'accept'}[action];
+  action={'world-block':'block','world-duel':'challenge','world-request':'request','world-accept':'accept'}[action];
  }
  const {rows:[self]}=await c.query('SELECT code FROM hm_arena.contacts WHERE account_id=$1',[actor]);
  if(!self){
@@ -192,7 +207,7 @@ async function perform(c,actor,action,code){
    const allowed=await c.query(`SELECT 1 FROM hm_arena.friendships WHERE ${pair}
     UNION ALL SELECT 1 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'invites') i
     WHERE i#>>'{1,actor}'=$2::uuid::text AND i#>>'{1,target}'=$1::uuid::text`,ids);
-   if(!allowed.rowCount&&action==='block')return error('invalid-contact');
+   if(!fromMap&&!allowed.rowCount&&action==='block')return error('invalid-contact');
    if(action==='block'){
     await c.query("INSERT INTO hm_arena.silence(owner,peer,blocked) VALUES($1,$2,true) ON CONFLICT(owner,peer) DO UPDATE SET blocked=true",ids);
     const {rows:[{waiting}]}=await c.query('SELECT waiting FROM hm_arena.lobby WHERE id=1 FOR UPDATE');
@@ -228,6 +243,8 @@ async function perform(c,actor,action,code){
      if(invites.length>=256||invites.some(([,v])=>v.actor===actor)||
         waiting.queue.some(([a,q])=>a===actor&&q.expires>now)||
         (await c.query('SELECT 1 FROM hm_arena.members WHERE actor=$1',[actor])).rows.length)return error('already-waiting');
+     await c.query(`INSERT INTO hm_arena.challenge_totals(day,sent,from_map) VALUES((now() AT TIME ZONE 'Europe/Moscow')::date,1,$1)
+      ON CONFLICT(day) DO UPDATE SET sent=hm_arena.challenge_totals.sent+1,from_map=hm_arena.challenge_totals.from_map+excluded.from_map`,[fromMap?1:0]);
      invites.push([randomBytes(16).toString('hex'),{actor,target:other,expires:now+300000}]);
      waiting.invites=invites;
     }else{

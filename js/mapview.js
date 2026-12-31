@@ -2028,6 +2028,9 @@ const MapView = (() => {
       ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 3.5, y); ctx.closePath();
       ctx.fillStyle = '#f5ae63'; ctx.fill(); ctx.strokeStyle = '#26170b'; ctx.lineWidth = 1; ctx.stroke();
     }
+    if (typeof window !== 'undefined') for (const p of window.hmWorldDots || []) {
+      if (p.pos !== st.pos && map.cells[p.pos] && known(p.pos)) dot(p.pos, p.friend ? '#ffd554' : '#38e8ed', 3);
+    }
     dot(st.pos, '#fff3c7', 4); ctx.strokeStyle = '#17100b'; ctx.lineWidth = 1.5; ctx.stroke();
     dot(st.pos, '#fff', 1.5);
     const v = view();
@@ -3530,7 +3533,7 @@ const MapView = (() => {
       centerOn(i,!matchMedia('(prefers-reduced-motion: reduce)').matches);
       flashCell(i);return true;
     },
-    worldPoint: i=>map?.cells[i]&&known(i)?px(i):null, get state() { return st; }, get map() { return map; }, known, alive, walkTo, tap, attack, fightLord,
+    refreshPeople: drawMini, worldPoint: i=>map?.cells[i]&&(i===st.pos||known(i))?px(i):null, get state() { return st; }, get map() { return map; }, known, alive, walkTo, tap, attack, fightLord,
     // 1.5.4
     startSpecial, withLoot, quickFight, devSiege, devSky, skyRefresh, skyLabel, get guests() { return guestList; }, get siege() { return st && st.siege; }, get world() { return world; }, showEvent, showLair, eliteOf,
   };

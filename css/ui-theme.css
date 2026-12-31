@@ -3438,3 +3438,24 @@ body .modal :is(.lh-stage,.lesson-play,.puzzle-room) .lh-board button.lh-cell{
  .modal.forge-workshop .forge-filter+.tabs.sub {display:flex;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;justify-content:flex-start}
  .modal.forge-workshop .forge-filter+.tabs.sub button {flex:none;min-height:44px;padding:5px 10px;white-space:nowrap}
 }
+
+/* Встречи героев */
+#world-profile{width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:linear-gradient(#190f09ca,#211308f5),url('/online/hall/meet-views.webp') var(--scene,0% 100%)/200% 200%;overflow-wrap:anywhere;touch-action:pan-y pinch-zoom}
+#world-profile summary,#hm-switch-account{min-height:44px;line-height:1.4;cursor:pointer;padding:10px;box-sizing:border-box}
+#world-profile summary{color:#ffdc8d;text-align:left}
+#world-profile .world-close{position:sticky;top:0;z-index:2;background:#281b10}
+#world-profile .meet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px}
+#world-profile .meet-grid button{aspect-ratio:1;padding:0;margin:0;min-width:0;border-radius:50%;touch-action:manipulation}
+.meet-icon{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:6px;border-radius:7px}
+.meet-frame{width:98px;height:98px;display:grid;place-items:center;margin:auto}
+#world-profile .meet-frame img{width:75px;height:75px;object-fit:contain}
+@media (prefers-reduced-motion:no-preference){
+ .world-traveller>svg:last-child{animation:meet-pop .35s ease-out;transform-origin:center;transform-box:fill-box}
+ @keyframes meet-pop{from{opacity:0;transform:translateY(7px) scale(.8)}}
+}
+.meet-eco .world-traveller,.meet-eco .world-traveller>svg:last-child{transition:none;animation:none;filter:none}
+#hm-switch-account::before,#hm-account-button::before{content:"";display:inline-block;width:27px;height:27px;vertical-align:middle;margin-inline-end:6px;background:url('/online/hall/meet-tools.webp') 33.333% 100%/400% 400%}
+#hm-account-button::before{background-position:0 100%}
+#hm-active-name{overflow-wrap:anywhere}
+#duel-intro{background-image:linear-gradient(#190e07bb,#190e07e6),url('/online/hall/meet-views.webp');background-size:cover,200% 200%;background-position:0 0}
+#hm-leave-session::before{content:"";display:inline-block;width:26px;height:26px;vertical-align:middle;margin-inline-end:6px;background:url('/online/hall/meet-tools.webp') 66.667% 100%/400% 400%}

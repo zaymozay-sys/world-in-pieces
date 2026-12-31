@@ -4,6 +4,25 @@
 function livingWorld(refresh){
  const menu=document.getElementById('mm-sub-online');
  const nodes=new Map();
+ const faces=['Привет!','Ха-ха!','Спасибо!','Сразимся?','Удачи!','Впечатляет!','До встречи!','Невероятно!','В бой!','Мира вам!','Победа!','Моё почтение!','О нет!','Смущение','Грусть','Тревога','Сожалею','Гнев','Задумчивость','Отдыхаю','Сомнение','Сосредоточен','Облегчение','Гордость'];
+ let names=false,friendsOnly=false;
+ try{names=localStorage.getItem('hm-map-names')==='1'}catch{}
+ const sprite=(kind,i)=>{
+  const cols=kind==='faces'?6:4;
+  const sheet={faces:"url('/online/hall/meet-faces.webp')",frames:"url('/online/hall/meet-frames.webp')",tools:"url('/online/hall/meet-tools.webp')"};
+  return sheet[kind]+' '+(i%cols*100/(cols-1))+'% '+(Math.floor(i/cols)*100/3)+'% / '+(cols*100)+'% 400% no-repeat';
+ };
+ function icon(parent,kind,i){
+  const mark=document.createElement('span');mark.className='meet-icon';mark.style.background=sprite(kind,i);
+  mark.setAttribute('aria-hidden','true');parent.prepend(mark);
+ }
+ function dots(){
+  window.hmWorldDots=Array.from(nodes.values(),v=>({pos:v.player.pos,friend:v.player.link==='friend'}));
+  if(typeof MapView!=='undefined')MapView.refreshPeople?.();
+ }
+ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const e of entries)e.target.style.visibility=e.isIntersecting?'':'hidden';
+ },{rootMargin:'120px'}):null;
  let syncMessage="",hidden=false,lastArea,expiry,moveTimer;
  try{hidden=localStorage.getItem('hm-world-hidden')==='1'}catch{}
  const add=(parent,tag,text)=>{
@@ -33,7 +52,7 @@ function livingWorld(refresh){
  function clear(){
   clearTimeout(expiry);
   for(const {node} of nodes.values())node.remove();
-  nodes.clear();labels();
+  observer?.disconnect();nodes.clear();dots();labels();
  }
  window.addEventListener('resize',()=>{if(panel.open)panel.style.margin='auto'});
  function show(p,anchor,cell){
@@ -43,28 +62,45 @@ function livingWorld(refresh){
   close.className='world-close';close.setAttribute('aria-label','Закрыть');
   if(!p){
    add(panel,'h3',cell==null?'Игроки на карте':'Игроки на этой клетке');
+   if(friendsOnly&&cell==null&&!Array.from(nodes.values()).some(v=>v.player.link==='friend'))add(panel,'p','Друзей рядом нет. В разделе «Отображение и видимость» можно показать всех.');
+   const prefs=add(panel,'details');
+   add(prefs,'summary','Отображение и видимость');
+   add(prefs,'p','Видны герои на открытых вами клетках той же локации и этажа. Бирюзовая метка — игрок, золотая — друг. В бою герой скрыт.');
+   icon(button(prefs,names?'Скрыть имена и уровни':'Показать имена и уровни',()=>{
+    names=!names;try{localStorage.setItem('hm-map-names',names?'1':'0')}catch{}
+    for(const v of nodes.values())v.label.style.display=names?'':'none';
+    show(null,null,cell);
+   }),'frames',names?6:5);
+   icon(button(prefs,friendsOnly?'Показать всех':'Только друзья в списке',()=>{friendsOnly=!friendsOnly;show(null,null,cell)}),'tools',9);
+   icon(button(prefs,'Обновить карту',()=>{refresh();panel.close()}),'tools',3);
+   icon(button(prefs,'Показать мой статус',()=>{show();const box=Array.from(panel.querySelectorAll('details')).find(d=>d.textContent.includes('Мой статус и сигналы'));if(box){box.open=true;box.scrollIntoView({block:'nearest'})}}),'tools',8);
    window.HMCall?.settings(panel);
    if(!nodes.size)add(panel,'p',syncMessage||'На открытой части карты пока никого нет. Для встречи откройте одну локацию и проверьте, что оба героя видимы.');
    for(const {player:q} of nodes.values()){
-    if(cell!=null&&q.pos!==cell)continue;
+    if(cell!=null?q.pos!==cell:friendsOnly&&q.link!=='friend')continue;
     const friend=q.link==='friend',signal=friend&&window.HMBrotherhood?.describe(q);
     const entry=button(panel,(friend?'★ ':'')+q.profile.name+' · ур. '+q.profile.level+(signal?' · '+signal:''),()=>show(q));
-    const icon=document.createElement('img');icon.src=portrait(q.profile);icon.alt='';icon.width=36;icon.height=36;
-    icon.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
-    entry.prepend(icon);
-    if(window.HMCall)entry.append(window.HMCall.jewel(q.searching?24:q.mood===5?27:q.mood===4?26:q.mood===3?25:friend?23:22));
+    const avatar=document.createElement('img');avatar.src=portrait(q.profile);avatar.alt='';avatar.width=36;avatar.height=36;
+    avatar.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
+    entry.prepend(avatar);
+    if(q.reaction)entry.append(document.createTextNode(' · '+faces[q.reaction-1]));
+    const state=q.searching?1:q.mood===5?4:q.mood===4?3:q.mood===2?2:friend?0:7;
+    const status=add(entry,'small',['На связи','В поиске','Исследует мир','Занят','Не беспокоить','','','На карте'][state]);
+    status.style.display='block';icon(status,'frames',state);
    }
    window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
   }else{
    const f=p.profile;
    const pic=add(panel,'img');pic.src=portrait(f);pic.alt='';
+   const frame=add(panel,'div');frame.className='meet-frame';frame.style.background=sprite('frames',10+Math.min(5,Math.floor(p.wins/10)));frame.append(pic);
    add(panel,'h3',f.name);
+   if(p.reaction)icon(add(panel,'p',faces[p.reaction-1]),'faces',p.reaction-1);
    add(panel,'p',({human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'})[f.faction]+' · Уровень '+f.level);
    function league(elo){
  const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
  return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
 }
-   add(panel,'p',(p.searching?'В поиске':'На карте')+' · '+league(p.elo)+' · Рейтинг '+p.elo+' · Побед '+p.wins+' из '+p.played);
+   icon(add(panel,'p',(p.searching?'В поиске':'На карте')+' · '+league(p.elo)+' · Рейтинг '+p.elo+' · Побед '+p.wins+' из '+p.played),'tools',6);
    const note=add(panel,'p');note.setAttribute('role','status');
    let busy=false;
    async function act(action,b){
@@ -73,7 +109,13 @@ function livingWorld(refresh){
     if(!window.hmCanLeave?.()||window.hmMapSearch){note.textContent='Дождитесь сохранения или завершите поиск.';return}
     busy=true;b.disabled=true;
     try{
-     await window.HMNetworkLobby.create().social(action,p.token);
+     const result=await window.HMNetworkLobby.create().social(action,p.token);
+     if(action==='world-block'){note.textContent='Вызовы и эмоции скрыты. Снять блокировку можно на Арене.';refresh();return}
+     if(action==='world-inspect'){
+      const items=result.gear.map(id=>Gear.ITEMS.find(i=>i.id===id)?.name).filter(Boolean);
+      note.textContent='Медали: '+result.medals+(result.explorer?' · Исследователь':'')+'. Надето: '+(items.join(', ')||'нет предметов')+'. Встречи: '+(result.history.map(h=>'№ '+h.number+' '+({win:'победа',loss:'поражение',draw:'ничья'})[h.outcome]).join(', ')||'пока не было');
+      b.disabled=false;return;
+     }
      if(action==='world-duel'){
       panel.close();window.hmEnterArena('friends');
      }else{
@@ -85,7 +127,7 @@ function livingWorld(refresh){
      b.disabled=false;
     }finally{busy=false}
    }
-   if(p.link==='friend'||p.link==='sent')add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена');
+   if(p.link==='friend'||p.link==='sent')icon(add(panel,'p',p.link==='friend'?'Ваш друг':'Заявка отправлена'),'tools',p.link==='friend'?2:7);
    else button(panel,p.link==='received'?'Принять дружбу':'Добавить в друзья',b=>act(p.link==='received'?'world-accept':'world-request',b));
    if(p.link==='friend'){
     const signal=window.HMBrotherhood?.describe(p);
@@ -101,7 +143,28 @@ function livingWorld(refresh){
     if(!current||area()!==lastArea||!MapView.focusPlayer(current.pos)){note.textContent='Игрок ушёл с карты.';return}
     panel.close();
    });
-   button(panel,'Все игроки на карте',()=>show());
+   icon(button(panel,'Снаряжение и наши бои',b=>act('world-inspect',b)),'tools',4);
+   icon(button(panel,'Все игроки на карте',()=>show()),'tools',9);
+   icon(button(panel,'Игнорировать',b=>{if(confirm('Скрыть вызовы и эмоции этого героя?'))act('world-block',b)}),'tools',11);
+  }
+  const reactions=add(panel,'details');
+  const summary=add(reactions,'summary','Эмоция для всех на карте');icon(summary,'tools',10);
+  const feedback=add(reactions,'p','Видна 12 секунд на открытой клетке.');feedback.setAttribute('role','status');
+  const grid=add(reactions,'div');grid.className='meet-grid';
+  faces.forEach((label,i)=>{
+   const b=button(grid,'',async()=>{
+    if(grid.inert)return;
+    grid.inert=true;
+    try{await window.HMNetworkLobby.create().social('reaction',i+1);feedback.textContent='Вы: '+label}
+    catch{feedback.textContent='Подождите 12 секунд и проверьте связь с картой.'}
+    finally{grid.inert=false}
+   });
+   b.title=label;b.setAttribute('aria-label',label);b.style.background=sprite('faces',i);
+  });
+  panel.style.setProperty('--scene',p?'100% 100%':'0% 100%');
+  for(const [text,key] of [['Вызвать на Арену',0],['Добавить в друзья',1],['Показать на карте',5],['Принять дружбу',2]]){
+   const item=Array.from(panel.children).find(b=>b.tagName==='BUTTON'&&b.textContent.startsWith(text));
+   if(item)icon(item,'tools',key);
   }
   if(!panel.open)panel.showModal();
   panel.style.margin='auto';
@@ -142,9 +205,17 @@ function livingWorld(refresh){
     emblem.append(shield);node.append(base,figure,mark,emblem);
     node.setAttribute('class','world-traveller');
     node.setAttribute('pointer-events','none');
-    item={node,figure,base,mark,emblem};nodes.set(p.token,item);
+    const label=svg('text');label.setAttribute('x',22);label.setAttribute('y',57);label.setAttribute('text-anchor','middle');
+    label.setAttribute('style','font:bold 12px system-ui;fill:#fff4c6;stroke:#1e1108;stroke-width:3;paint-order:stroke');
+    const bubble=svg('svg');bubble.setAttribute('x',5);bubble.setAttribute('y',-42);bubble.setAttribute('width',34);bubble.setAttribute('height',34);bubble.setAttribute('overflow','hidden');
+    const face=svg('image');face.setAttribute('href','/online/hall/meet-faces.webp');face.setAttribute('width',600);face.setAttribute('height',400);bubble.append(face);
+    node.append(label,bubble);observer?.observe(node);
+    item={node,figure,base,mark,emblem,label,bubble};nodes.set(p.token,item);
    }
    const {node}=item;item.emblem.style.display=p.link==='friend'?'':'none';item.mark.style.display=p.searching?'':'none';
+   item.label.textContent=String(p.profile.name).slice(0,14)+' · '+p.profile.level;item.label.style.display=names?'':'none';
+   item.bubble.style.display=p.reaction?'':'none';
+   if(p.reaction)item.bubble.setAttribute('viewBox',[(p.reaction-1)%6*100,Math.floor((p.reaction-1)/6)*100,100,100].join(' '));
    item.group=n===2&&totals.get(p.pos)>3;
    if(item.group){
     item.mark.textContent='+'+(totals.get(p.pos)-3);
@@ -161,8 +232,8 @@ function livingWorld(refresh){
    node.classList.toggle('world-friend',p.link==='friend');
    keep.add(p.token);item.player=p;
   }
-  for(const [id,item] of nodes)if(!keep.has(id)){item.node.remove();nodes.delete(id)}
-  labels();
+  for(const [id,item] of nodes)if(!keep.has(id)){observer?.unobserve(item.node);item.node.remove();nodes.delete(id)}
+  labels();dots();
  }
  // The touch that opens a profile on pointerup can also click a newly mounted
  // button. Only a fresh pointerdown or keyboard activation may use the dialog.
@@ -177,7 +248,7 @@ function livingWorld(refresh){
   const hit=document.elementFromPoint(x,y);
   if(hit?.closest('#l-mon,#l-player,#l-ev'))return false;
   for(const {node,player,group} of nodes.values()){
-   const r=node.getBoundingClientRect();
+   const r=node.querySelector('image').getBoundingClientRect();
    if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
    if(!hit?.closest('#l-village,.bldg')||Math.abs(x-r.left-r.width/2)<r.width*.24){
     openingTap=true;if(group)show(null,r,player.pos);else show(player,r);return true;
@@ -192,17 +263,20 @@ function livingWorld(refresh){
 }
 
  const world=zone==='game'&&document.getElementById('mm-sub-online')?livingWorld(()=>{lastRead=0;pulse()}):null;
- let seenFriends,disconnects=0,errors=0,lastReport=0;
- window.addEventListener('offline',()=>disconnects++);
+ let seenFriends,disconnects=0,errors=0,lastReport=0,lost=false,reconnects=0;
+ function disconnected(){if(!lost)disconnects++;lost=true}
+ window.addEventListener('offline',disconnected);
  window.addEventListener('error',()=>errors++);
  let inFlight=false,lastTouch=0,lastRead=0;
  async function pulse(){
-  if(document.hidden||inFlight||Date.now()-lastRead<1000)return;
+  if(window.hmExiting||document.hidden||inFlight||Date.now()-lastRead<1000)return;
   lastRead=Date.now();
   const peek=zone==='game'&&lastRead-lastTouch<18000;
   inFlight=true;
   const started=performance.now();
   try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
+   if(response.status>=500)disconnected();
+   if(response.ok&&lost){lost=false;reconnects++;lastReport=0}
    if(!response.ok)world?.unavailable(response.status===401?'Войдите в игру повторно.':'Связь с картой прервана. Повторяем запрос…');
    if(response.ok&&!peek)lastTouch=Date.now();
    const data=response.ok?await response.json():{};
@@ -218,7 +292,7 @@ function livingWorld(refresh){
      const edge=Math.min(screen.width,screen.height);
      const type=navigator.maxTouchPoints?(edge<600?'phone':'tablet'):'desktop';
      const load=performance.getEntriesByType('navigation')[0]?.loadEventEnd||0;
-     window.HMNetworkLobby.create().social('device',[type,Math.round(load),Math.round(performance.now()-started),disconnects,errors]).catch(()=>{});
+     window.HMNetworkLobby.create().social('device',[type,Math.round(load),Math.round(performance.now()-started),disconnects,errors,reconnects,window.hmSaveErrors||0]).catch(()=>{});
     }
     let notice=document.getElementById('hm-maintenance-plan');
     if(data.planned){
@@ -258,16 +332,20 @@ function livingWorld(refresh){
     }
     notice.textContent='Вызовы на Арене · '+data.pending;
    }
-  }catch{world?.unavailable('Связь с картой прервана. Повторяем запрос…')}finally{inFlight=false}
+  }catch{disconnected();world?.unavailable('Связь с картой прервана. Повторяем запрос…')}finally{inFlight=false}
  }
  let heartbeat;
  function stop(){clearInterval(heartbeat);heartbeat=undefined}
  function resume(){
   if(document.hidden)return stop();
-  if(heartbeat===undefined)heartbeat=setInterval(pulse,zone==='game'?4000:20000);
+  if(heartbeat===undefined)lastRead=0;
+  const eco=window.HMCall?.read('energy')==='eco';
+  document.body.classList.toggle('meet-eco',eco);
+  if(heartbeat===undefined)heartbeat=setInterval(pulse,zone==='game'?(eco?8000:4000):20000);
   pulse();
  }
  resume();
+ window.addEventListener('hm-energy',()=>{stop();resume()});
  window.addEventListener('pagehide',stop);
  for(const name of ['pageshow','online','focus'])window.addEventListener(name,resume);
  document.addEventListener('visibilitychange',resume);
