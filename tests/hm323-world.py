@@ -31,6 +31,8 @@ with sync_playwright() as pw:
                     return route.fulfill(json={'account':str(i),'revision':body['expected']+1})
                 return route.fulfill(json=account)
             if body.get('social'):requests.append(body['social'])
+            if body.get('social',{}).get('action')=='world-inspect':
+                return route.fulfill(json=dict(gear=[],medals=7,history=[dict(number='12345',outcome='win')]))
             if body.get('zone')=='game':
                 state=account['save']['profile'].get('map') or {}
                 key='map:'+str(state.get('seed'))+':8:0'
@@ -115,6 +117,11 @@ with sync_playwright() as pw:
     panel.get_by_text('Лесная лучница',exact=False).click()
     expect(panel).to_contain_text('1090')
     assert a.evaluate("document.querySelector('#world-profile').scrollWidth<=innerWidth")
+    inspect=panel.get_by_text('Снаряжение и наши бои',exact=True)
+    inspect.click()
+    expect(panel.locator('.meet-report')).to_contain_text('12345')
+    inspect.click()
+    expect(panel.locator('.meet-report')).not_to_be_visible()
     panel.get_by_text('Добавить в друзья').click()
     expect(panel).to_contain_text('Заявка отправлена')
     b.evaluate("Screens.close()")
@@ -130,6 +137,22 @@ with sync_playwright() as pw:
     b.locator('#mm-online').click()
     b.locator('#world-nearby').click()
     b.locator('#world-profile').get_by_text('Северный волк',exact=False).click()
+    if not desktop:
+        card=b.locator('#world-profile')
+        expect(card.locator('.meeting-reply')).to_be_visible()
+        for w,h in [(320,568),(568,320),(390,844),(844,390)]:
+            b.set_viewport_size(dict(width=w,height=h))
+            b.wait_for_timeout(200)
+            assert card.evaluate('''p=>{
+              const r=p.getBoundingClientRect();
+              const controls=Array.from(p.querySelectorAll('.meet-actions button,.meeting-reply button,.world-close'),e=>e.getBoundingClientRect());
+              return r.x>=0 && r.right<=innerWidth+1 && r.y>=0 && r.bottom<=innerHeight+1 &&
+                p.scrollWidth<=p.clientWidth+1 && controls.every(a=>a.height>=44 && a.width>=44 &&
+                  controls.every(b=>a===b || a.bottom<=b.top || b.bottom<=a.top || a.right<=b.left || b.right<=a.left));
+            }'''),(w,h)
+            if os.getenv('HM_CARD_SHOTS'):
+                b.screenshot(path=str(Path(os.environ['HM_CARD_SHOTS'])/f'card-{w}.jpg'))
+        b.set_viewport_size(dict(width=360,height=740))
     original=b.evaluate('MapView.state.pos')
     b.get_by_role('button',name='Уже иду',exact=True).click()
     expect(b.locator('#world-profile')).to_contain_text('Ответ отправлен')
@@ -140,7 +163,7 @@ with sync_playwright() as pw:
     b.evaluate("window.dispatchEvent(new Event('hm-manual-route'))")
     panel.get_by_text('Вызвать на Арену',exact=False).click()
     a.wait_for_url('**/online/arena.html*',timeout=15000)
-    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-request','world-coming','world-duel'],requests
+    assert [r['action'] for r in requests if r['action'].startswith('world-')]==['world-inspect','world-request','world-coming','world-duel'],requests
     assert not errors, errors
     print('PASS two', 'desktop' if desktop else 'mobile', 'contexts, movement, visibility, profile, request, challenge, Arena')
     browser.close()

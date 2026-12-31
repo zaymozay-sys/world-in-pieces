@@ -3459,3 +3459,40 @@ body .modal :is(.lh-stage,.lesson-play,.puzzle-room) .lh-board button.lh-cell{
 #hm-active-name{overflow-wrap:anywhere}
 #duel-intro{background-image:linear-gradient(#190e07bb,#190e07e6),url('/online/hall/meet-views.webp');background-size:cover,200% 200%;background-position:0 0}
 #hm-leave-session::before{content:"";display:inline-block;width:26px;height:26px;vertical-align:middle;margin-inline-end:6px;background:url('/online/hall/meet-tools.webp') 66.667% 100%/400% 400%}
+
+/* 3.4.8 · Встречи на карте */
+#world-profile{padding:0 12px 12px;scroll-padding-top:54px;scrollbar-width:thin;scrollbar-color:#a87a3d #231408;box-shadow:0 9px 45px #000b,inset 0 0 0 3px #39200c}
+#world-profile .meet-bar{display:flex;align-items:center;position:sticky;top:0;z-index:3;gap:8px;margin:0 -12px 10px;padding:3px 8px 3px 15px;border-bottom:1px solid #b78339;background:linear-gradient(#49301c,#241306)}
+#world-profile .meet-bar h3,#world-profile .meet-hero h3{flex:1;margin:0;text-align:left;color:#ffda8d;font:bold 1.14em/1.15 Georgia,serif;text-shadow:0 2px 2px #130804}
+#world-profile .meet-bar .world-close{position:static;flex:none;width:44px;height:44px;border:0;margin:0;background:url('../art/ui/btn-close.webp') center/39px no-repeat}
+html[data-call-hand=left] #world-profile .meet-bar{flex-direction:row-reverse}
+#world-profile .meet-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;text-align:left}
+#world-profile .meet-frame{width:76px;height:76px}
+#world-profile .meet-frame img{width:60px;height:60px}
+#world-profile .meet-state{color:#9ce1bd;font-size:.86em}
+#world-profile .meet-stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;border-block:1px solid #99723e;margin:10px 0;background:#170d07ab;padding:7px 0}
+.meet-stats>div+div{border-left:1px solid #795637}
+.meet-stats small,.meet-stats b{display:block;padding:0 3px}
+.meet-stats b{color:#ffda8d;font-size:.94em}
+#world-profile .meet-actions,.meeting-reply{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#world-profile .meet-actions button,#world-profile .meeting-reply button{box-sizing:border-box;margin:0;font-size:.9em;line-height:1.25;min-width:0}
+#world-profile button:not(.world-close,.world-duel,.meet-grid button,.meeting-reply button:first-of-type){background:linear-gradient(#51361f,#29180d);color:#ffebc1;border-color:#966433}
+#world-profile .meet-actions button:only-child,#world-profile .meet-actions button:last-child:nth-child(odd),.meeting-reply strong{grid-column:1/-1}
+#world-profile .meeting-reply,#world-profile .meet-note:not(:empty),#world-profile .meet-report:not(:empty){background:#172b25ed;border:1px solid #a8884b;padding:9px;border-radius:10px;margin-bottom:9px}
+#world-profile .meet-report:not(:empty){margin-top:9px;text-align:left;background:#20130bea}
+.meet-report h4{margin:10px 0 3px;color:#ffda8d}
+.meet-report>div{display:flex;justify-content:space-between;border-top:1px solid #79563766;padding:5px 0}
+#world-profile .meet-entry{text-align:left;display:grid;align-items:center;grid-template-columns:44px 1fr}
+#world-profile .meet-entry img{grid-row:1/5;width:36px;object-fit:contain}
+#world-profile .meet-entry>*:not(img){grid-column:2}
+#world-profile .meet-entry small{color:#a6e4c3}
+#world-profile .meet-entry .meet-icon{width:20px;height:20px}
+#world-profile button:focus-visible,#world-profile summary:focus-visible{outline:2px solid #ffe296;outline-offset:1px}
+@media(max-height:480px) and (min-width:530px){
+ #world-profile{width:min(640px,94vw)}
+ #world-profile .meet-hero{float:left;width:46%;gap:6px}
+ #world-profile .meet-stats{margin-left:48%;min-height:60px;align-items:center}
+ #world-profile .meet-actions{clear:both;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #world-profile .meeting-reply,#world-profile .meet-note{clear:both}
+ #world-profile .meet-actions button:last-child:nth-child(odd){grid-column:auto}
+}
