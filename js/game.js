@@ -293,7 +293,7 @@ function renderAvatar(side) {
     box.innerHTML = petPortrait(f);
     box.style.borderColor = tierColor(f.tier);
   } else if (side === 'left') {
-    box.innerHTML = Figures.avatar(Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender), f.gear);
+    box.innerHTML = Figures.ownAvatar(Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender), f.gear);
   } else {
     box.innerHTML = f.shadowHero ? Figures.avatar(Factions.heroKind(f.shadowHero.faction, f.shadowHero.gender), f.gear)
       : f.monsterId === 'dragon' && selNow().boss === 'b5' && Art.hasMonster('ancient-dragon') ? Art.monster('ancient-dragon', tierColor(f.tier))

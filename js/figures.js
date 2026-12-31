@@ -366,5 +366,18 @@ const Figures = (() => {
   }
 
   const names = Object.fromEntries(Object.entries(FIG).map(([k, v]) => [k, v.name]));
-  return { figure, avatar, anchors: (k) => FIG[k], names };
+  function hasGift(kind) {
+    const gender = typeof window !== 'undefined' && window.hmWinter?.gender;
+    return (gender === 'm' || gender === 'f') && kind === 'human-' + gender;
+  }
+  function wearsGift(kind) {
+    return hasGift(kind) && Profile.data.cosmetics?.portrait !== 'classic';
+  }
+  function ownAvatar(kind,gear,preview=false){
+    if(preview ? hasGift(kind) : wearsGift(kind)){
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="/online/winter/'+window.hmWinter.gender+'.png" width="100" height="100" preserveAspectRatio="xMidYMin slice"/></svg>';
+    }
+    return avatar(kind,gear);
+  }
+  return { figure, avatar, ownAvatar, hasGift, wearsGift, anchors: (k) => FIG[k], names };
 })();

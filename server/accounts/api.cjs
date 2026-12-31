@@ -29,6 +29,10 @@ module.exports=async function createAPI(pool,game,identify,sessions){
     try{
       if(req.headers.origin && req.headers.origin!==origin)return send(403,{error:'origin'});
       if(req.method!=='GET' && req.headers.origin!==origin)return send(403,{error:'origin'});
+      if(game==='hm'&&req.method==='GET'&&req.url==='/api/v1/winter-ready'&&/^[a-f0-9]{64}$/.test(process.env.HM_WINTER_HASH||'')){
+        await pool.query('SELECT nickname FROM cloud_v1.winter27 LIMIT 0');
+        return send(200,{winter:true});
+      }
       if(req.method==='POST'&&['/api/v1/request','/api/v1/verify'].includes(req.url)){
         if(!sessions?.request||!sessions?.verify)return send(503,{error:'unavailable'});
         if(req.headers['content-type']?.split(';')[0]!=='application/json')return send(415,{error:'content_type'});
@@ -47,7 +51,32 @@ module.exports=async function createAPI(pool,game,identify,sessions){
       const account=await identify(token,game);
       if(!account)return send(401,{error:'unauthorized'});
       const route=req.method+' '+req.url;
-      if(route==='GET /api/v1/save')return send(200,{account,save:await store.latest(account)});
+      const winter=game==='hm'&&/^[a-f0-9]{64}$/.test(process.env.HM_WINTER_HASH||'');
+      if(winter && route==='POST /api/v1/winter'){
+        if(req.headers['content-type']?.split(';')[0]!=='application/json')return send(415,{error:'content_type'});
+        const data=await body(req,1024);
+        const key=data?.key;
+        if(typeof key!=='string'||require('node:crypto').createHash('sha256').update(key).digest('hex')!==process.env.HM_WINTER_HASH)return send(403,{error:'link'});
+        if(Date.now()>=Date.parse('2027-02-01T00:00:00+03:00'))return send(410,{error:'expired'});
+        const {gender,nickname}=data;
+        if(!['m','f'].includes(gender)||typeof nickname!=='string'||!nickname.trim()||!/^[-_\p{L}\p{N} ]{1,16}$/u.test(nickname))return send(400,{error:'invalid'});
+        if(await store.latest(account))return send(409,{error:'existing'});
+        await pool.query('INSERT INTO cloud_v1.winter27(owner_id,gender,nickname) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[account,gender,nickname.trim()]);
+        const {rows:[gift]}=await pool.query('SELECT gender,nickname FROM cloud_v1.winter27 WHERE owner_id=$1',[account]);
+        if(gift?.gender!==gender)return send(409,{error:gift?'claimed':'taken'});
+        return send(200,{gift});
+      }
+      if(route==='GET /api/v1/save'){
+        const result={account,save:await store.latest(account)};
+        // An expired or disabled invitation must not revoke an existing portrait.
+        if(game==='hm'){
+          try{
+            const {rows:[gift]}=await pool.query('SELECT gender,nickname FROM cloud_v1.winter27 WHERE owner_id=$1',[account]);
+            if(gift)result.winter=gift;
+          }catch(err){if(err.code!=='42P01')console.error('Winter portrait unavailable')}
+        }
+        return send(200,result);
+      }
       if(route==='GET /api/v1/history')return send(200,{account,history:await store.history(account)});
       if(route==='GET /api/v1/devices'&&sessions)return send(200,{account,...await sessions.devices(token,game,account)});
       if(route==='POST /api/v1/logout'){

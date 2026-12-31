@@ -138,10 +138,11 @@ async function read(retry=false){
  if(halted)return;
  if(r.status===401){if(account!==undefined)return stop('Сессия завершена. Войдите снова.');location.replace(arena+'#start');return}
  if(!r.ok)throw Error();
- const {save,account:owner}=await r.json();
+ const {save,account:owner,winter}=await r.json();
  if(typeof owner!=='string'||!owner)throw Error('missing-account');
  if(account!==undefined&&owner!==account){stop('Аккаунт изменился. Откройте игру заново.');return}
  account=owner;
+ window.hmWinter=['m','f'].includes(winter?.gender)?winter:null;
  if(save===null)return {version:null,data:null};if(!save)throw Error();
  if(!Number.isSafeInteger(save.revision)||save.revision<1||!Array.isArray(save.profile?.items)||!save.profile.faction)throw Error();
  return {version:save.revision,data:save.profile};

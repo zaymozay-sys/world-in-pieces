@@ -2336,7 +2336,7 @@ const Screens = (() => {
   function chessDuel(s) {
     const g = (Profile.data.chess = Chess.clean(Profile.data.chess)).game, mine = !g || g.over || !s.cThink;
     const name = (Profile.data.name && Profile.heroName()) || Factions.heroTitle(Profile.data.faction || 'dwarf', Profile.data.gender);
-    const me = Figures.avatar(Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender), Profile.gear());
+    const me = Figures.ownAvatar(Factions.heroKind(Profile.data.faction || 'dwarf', Profile.data.gender), Profile.gear());
     const bob = typeof Art !== 'undefined' && Art.has('chess/bob') ? `<img src="${Art.url('chess/bob')}" alt="">` : '';
     return `<div class="ch-duel"><div class="ch-who${g && !g.over && mine ? ' turn' : ''}"><span class="ch-ava">${me}</span><b>${escText(name)}</b><small>${_t("белые")}</small></div><span class="ch-vs">VS</span><div class="ch-who${g && !g.over && !mine ? ' turn' : ''}"><span class="ch-ava">${bob}</span><b>${_t("Бобёр-хранитель")}</b><small>${_t("чёрные")}</small></div></div>`;
   }
@@ -3992,6 +3992,21 @@ const credits = {
     Profile.save(); return deal;
   }
 
+  function portraitChoice() {
+    const kind = Factions.heroKind(Profile.data.faction, Profile.data.gender);
+    if (!Figures.hasGift(kind)) return '';
+    const active = Figures.wearsGift(kind) ? 'winter' : 'classic';
+    const preview = st.village.portraitPreview || active;
+    const face = preview === 'classic' ? Figures.avatar(kind,Profile.gear()) : Figures.ownAvatar(kind,null,true);
+    const option = (key,label) => `<button type="button" data-preview-face="${key}" aria-pressed="${preview===key}" class="${preview===key?'primary':''}" style="min-height:44px;white-space:normal">${label}${active===key?' ✓':''}</button>`;
+    return `<section style="text-align:center;padding:12px;background:#211609;border:1px solid #9c743c;border-radius:12px">
+      <h3>Портрет героя</h3>
+      <div style="width:clamp(84px,20vh,136px);aspect-ratio:1;margin:8px auto;overflow:hidden;border-radius:50%;border:2px solid #dba956">${face}</div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">${option('classic','Обычный')}${option('winter','Зимний рыцарь')}</div>
+      <p class="hint">На карте зимний портрет заменяет фигурку героя.</p>
+      <button type="button" style="min-height:44px" class="primary" data-apply-face="${preview}" ${active===preview?'disabled':''}>${active===preview?'Выбран':'Применить'}</button>
+    </section>`;
+  }
   const village = {
     html() {
       const s = st.village, V = Profile.data.village || {}, C = Profile.data.cosmetics, ht = Hero.tierFor(Profile.level());
@@ -4033,7 +4048,7 @@ const credits = {
           const pic = Art.has(art) ? `<span class="town-art"><img src="${Art.url(art)}" alt="" loading="lazy" decoding="async"></span>` : '';
           return card(`${it.name}${on ? ' ✓' : ''}`, locked ? _t("Откроется после победы над Древним драконом") : own ? (it.arena || it.season ? _t("Получено на арене") : it.earn ? _t("Получено") : _t("Куплено")) : it.earn ? `${_t("Как получить")}: ${it.how}` : it.arena ? _t("Награда за ранг арены") : it.season ? _t("Награда за сезон арены") : '', act, it.color || '#c9b48a').replace('<div class="card"',`<div class="card town-wardrobe" data-town-state="${on?'equipped':own?'owned':locked||it.earn||it.arena||it.season?'locked':'available'}"`).replace('<div class="card-body">',pic+'<div class="card-body">');
         };
-        body = `<p class="hint">${_t("Титулы и рамки портрета силу не меняют — это просто красиво.")}</p>
+        body = `${portraitChoice()}<p class="hint">${_t("Титулы и рамки портрета силу не меняют — это просто красиво.")}</p>
           <h3>${_t("Титулы")}</h3><div class="card-list">${(() => {
             const grp = (t) => t.earn && (t.earn.decor || t.earn.decorOwn || t.earn.stones) ? _t("За дом") : t.arena || t.season ? _t("Арена") : !t.earn ? _t("Продаются в Гардеробе") : t.earn.group ? _t("За медали") : (t.earn.medal || t.earn.explore) ? _t("За мир") : t.earn.tier ? _t("По цвету героя") : _t("Редкие: боссы дальних земель");
             const groups = [];
@@ -4052,6 +4067,19 @@ const credits = {
     },
     click(b) {
       const s = st.village, d = b.dataset;
+      if (d.tab) delete s.portraitPreview;
+      if (d.previewFace || d.applyFace) {
+        const key = d.previewFace || d.applyFace;
+        if (s.tab !== 'wardrobe' || !['classic','winter'].includes(key) ||
+            !Figures.hasGift(Factions.heroKind(Profile.data.faction,Profile.data.gender))) return;
+        if (d.previewFace) { s.portraitPreview = key; return render(); }
+        Profile.data.cosmetics.portrait = key;
+        delete s.portraitPreview;
+        Profile.save();
+        MapView.refreshPlayerArt();
+        MapView.renderHud();
+        return changed();
+      }
       if (d.tab) { s.tab = d.tab; s.msg = ''; return render(); }
       if (d.crStart || d.crTake) {
         const c = craftsState(), now = Date.now(), day = Daily.today();
@@ -4902,6 +4930,11 @@ const credits = {
       st.fac.first = first; st.fac.msg = '';
       if (first) {
         st.fac.name = Profile.data.name || ''; st.fac.gender = Profile.data.gender || null; st.fac.picked = Profile.data.faction || null;
+        if(window.hmWinter && !Profile.data.faction && !Profile.data.name){
+          st.fac.name=window.hmWinter.nickname;
+          st.fac.gender=window.hmWinter.gender;
+          st.fac.picked='human';
+        }
         st.fac.step = st.fac.picked ? 'detail' : 'crest';
       }
       open('faction');

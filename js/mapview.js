@@ -784,12 +784,12 @@ const MapView = (() => {
     const g = el['l-player'];
     if (!g.firstChild) {
       const heroKey = 'map/hero-' + myKind();
-      if (typeof Art !== 'undefined' && Art.has(heroKey)) {   // фигурка героя (1.7.7): стоит на подставке, голубое кольцо — «это я»
+      if (!Figures.wearsGift(myKind()) && typeof Art !== 'undefined' && Art.has(heroKey)) {   // фигурка героя (1.7.7): стоит на подставке, голубое кольцо — «это я»
         g.innerHTML = `<g id="pl"><ellipse cy="13" rx="19" ry="5.5" fill="#000" opacity=".5"/><ellipse cy="12" rx="25" ry="8" class="pl-pulse" style="fill:none"/>
           <ellipse cy="12" rx="21" ry="6.5" fill="none" stroke="#7fa2ff" stroke-width="3"/>
           <image href="${Art.url(heroKey)}" x="-30" y="-47" width="60" height="60" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))"/></g>`;
       } else {
-      const avatar = Figures.avatar(myKind(), Profile.gear()).replace('<svg ', '<svg x="-21" y="-21" width="42" height="42" ');
+      const avatar = Figures.ownAvatar(myKind(), Profile.gear()).replace('<svg ', '<svg x="-21" y="-21" width="42" height="42" ');
       g.innerHTML = `<g id="pl"><ellipse cy="19" rx="16" ry="4.5" fill="#000" opacity=".5"/><circle r="28" class="pl-pulse"/>
         <circle r="22" fill="#2f3a52"/><g clip-path="url(#clip-token)">${avatar}</g><circle r="22" fill="none" stroke="#7fa2ff" stroke-width="3.5"/></g>`;
       }
@@ -2508,7 +2508,7 @@ const MapView = (() => {
     const me = myView(), F = fac(), lv = Profile.levelInfo();
     const pct = lv.need === Infinity ? 100 : Math.round(lv.into / lv.need * 100);
     el['map-me'].style.setProperty('--lc', Tiers.get(Hero.tierFor(Profile.level())).color); el['map-me'].style.setProperty('--li', Tiers.get(Hero.tierFor(Profile.level())).ink);
-    el['map-me'].innerHTML = _t("<span class=\"me-av\" style=\"border-color:{0}\">{1}<i class=\"me-lvl\">{2}</i></span>\n      <span class=\"me-txt\"><b>{3}</b><small class=\"me-fac\">{4}{5} · ур. {6}</small>\n        <span class=\"xpbar\" title=\"Опыт: {7} / {8}\"><i style=\"width:{9}%\"></i></span>\n        <small>ХП {10} · побед {11}</small>{12}</span>", [F.color, Figures.avatar(myKind(), Profile.gear()), lv.level, (escText(Profile.data.name && Profile.heroName()) || Factions.heroTitle(Profile.data.faction || 'dwarf', Profile.data.gender)) + Profile.favBadges(), factionIcon(Profile.data.faction || 'dwarf', 'mini-emblem'), F.name, lv.level, lv.into, lv.need === Infinity ? _t("максимум") : lv.need, pct, me.max, Profile.data.wins, MonsterArt.moneyHtml(Profile.data.coins)]);
+    el['map-me'].innerHTML = _t("<span class=\"me-av\" style=\"border-color:{0}\">{1}<i class=\"me-lvl\">{2}</i></span>\n      <span class=\"me-txt\"><b>{3}</b><small class=\"me-fac\">{4}{5} · ур. {6}</small>\n        <span class=\"xpbar\" title=\"Опыт: {7} / {8}\"><i style=\"width:{9}%\"></i></span>\n        <small>ХП {10} · побед {11}</small>{12}</span>", [F.color, Figures.ownAvatar(myKind(), Profile.gear()), lv.level, (escText(Profile.data.name && Profile.heroName()) || Factions.heroTitle(Profile.data.faction || 'dwarf', Profile.data.gender)) + Profile.favBadges(), factionIcon(Profile.data.faction || 'dwarf', 'mini-emblem'), F.name, lv.level, lv.into, lv.need === Infinity ? _t("максимум") : lv.need, pct, me.max, Profile.data.wins, MonsterArt.moneyHtml(Profile.data.coins)]);
     applyFrame(el['map-me'].querySelector('.me-av'));            // 1.5.1: рамка портрета из гардероба
   }
 

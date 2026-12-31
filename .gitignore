@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.zip
 test-results/visual-diff/
+
+# Private card and deployment notes
+/winter/
+/WINTER.md
+/winter-test.cjs
