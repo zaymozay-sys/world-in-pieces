@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
  p.on('pageerror',e=>console.error(e.message));
  p.setDefaultTimeout(30000);
  await p.route('**/online/winter/*.png',r=>r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg"/>'}));
+ await p.route("**/online/knights349.webp",r=>r.fulfill({path:"ops/faces349/knights.webp"}));
  await p.goto(process.env.HM_TEST_URL||'http://127.0.0.1:18739/#dev-scr-village',{waitUntil:'domcontentloaded'});
  await p.evaluate(()=>{
   Object.assign(Profile.data,{faction:'human',gender:'m',name:'Тест'});
@@ -27,6 +28,7 @@ const assert=require('node:assert/strict');
    assert.equal(await p.evaluate(()=>Profile.data.cosmetics.portrait),before);
    await p.locator('[data-apply-face]').click();
    assert.equal(await p.evaluate(()=>Profile.data.cosmetics.portrait),k);
+   assert.equal(await p.locator("#l-player image[href*=knights349]").count(),k==="winter"?1:0);
    assert.equal(await p.evaluate(()=>Figures.ownAvatar('human-'+Profile.data.gender,null).includes('/online/winter/')),k==='winter');
   }
   console.log(width,'PASS');

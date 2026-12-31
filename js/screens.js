@@ -4001,9 +4001,11 @@ const credits = {
     const option = (key,label) => `<button type="button" data-preview-face="${key}" aria-pressed="${preview===key}" class="${preview===key?'primary':''}" style="min-height:44px;white-space:normal">${label}${active===key?' ✓':''}</button>`;
     return `<section style="text-align:center;padding:12px;background:#211609;border:1px solid #9c743c;border-radius:12px">
       <h3>Портрет героя</h3>
-      <div style="width:clamp(84px,20vh,136px);aspect-ratio:1;margin:8px auto;overflow:hidden;border-radius:50%;border:2px solid #dba956">${face}</div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:12px">
+      <div style="width:clamp(84px,20vh,136px);aspect-ratio:1;margin:8px 0;overflow:hidden;border-radius:50%;border:2px solid #dba956">${face}</div>
+      ${preview==='winter'?`<div style="width:clamp(84px,20vh,136px);aspect-ratio:1">${Figures.winterFigure(kind)}</div>`:''}</div>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">${option('classic','Обычный')}${option('winter','Зимний рыцарь')}</div>
-      <p class="hint">На карте зимний портрет заменяет фигурку героя.</p>
+      <p class="hint">Портрет и фигурка меняют только внешний вид.</p>
       <button type="button" style="min-height:44px" class="primary" data-apply-face="${preview}" ${active===preview?'disabled':''}>${active===preview?'Выбран':'Применить'}</button>
     </section>`;
   }

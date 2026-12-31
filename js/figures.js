@@ -379,5 +379,10 @@ const Figures = (() => {
     }
     return avatar(kind,gear);
   }
-  return { figure, avatar, ownAvatar, hasGift, wearsGift, anchors: (k) => FIG[k], names };
+  function winterFigure(kind, map=false) {
+    if (!hasGift(kind)) return '';
+    const pos = map ? 'x="-30" y="-47" width="60" height="60"' : 'width="100%" height="100%"';
+    return `<svg ${pos} overflow="hidden" viewBox="${kind==='human-m'?100:0} 0 100 100"><image href="/online/knights349.webp" width="200" height="100" preserveAspectRatio="none"/></svg>`;
+  }
+  return { figure, avatar, ownAvatar, winterFigure, hasGift, wearsGift, anchors: (k) => FIG[k], names };
 })();
