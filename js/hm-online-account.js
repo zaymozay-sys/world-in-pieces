@@ -157,7 +157,10 @@
    const note=el('p','Регистрация выполняется автоматически при первом входе по этой почте. Прогресс хранится на сервере и доступен на других устройствах после входа.');
    note.style.cssText='opacity:.8;font-size:14px';
    form.append(field('Электронная почта',email),consentRow,pinRow,note,submit,reset);
-   content.append(intro,form);
+   const promo=el('a','Посмотреть мир и попробовать бой');
+   promo.href='/online/promo351.html';
+   promo.style.cssText='display:block;text-align:center;color:#ffdb87;padding:12px 0';
+   content.append(intro,form,promo);
    let challenge=null,consentVersion=null,loginBusy=false;
    function setConsent(version){
     consentVersion=version;

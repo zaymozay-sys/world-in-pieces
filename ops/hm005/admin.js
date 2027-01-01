@@ -479,6 +479,15 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
   }
   node.append(el('h3','Материк · общая карта v8'),heat,el('p','Последние 20 секунд. Зелёный — один герой, золотой — двое, красный — трое и более.'));
  }
+ if(d.promo){
+  const counts=new Map(d.promo.map(x=>[x.event,Number(x.hits)])),n=i=>counts.get(i)||0;
+  const chapters=['Мир','Народы','Карта','Магия','Кузница','Питомцы','Друзья','Арена','Слава'];
+  node.append(el('h3','Первое приключение · 30 дней'),
+   el('p','События браузера, не уникальные игроки. Уходы учитываются при закрытии до досмотра без перехода в игру. Первый бой — по данным вкладки после создания героя.'),
+   table(['Открытия','Все главы','Досмотры','Ко входу','Пробный бой','Победы в пробном','Новые герои','Первый бой','Выход из боя'],
+    [[n(0),n(9),n(0)?(100*n(9)/n(0)).toFixed(1)+'%':'—',n(10),n(11),n(12),n(13),n(14),n(15)]]),
+   table(['Глава','Просмотры','Уходы'],chapters.map((title,i)=>[title,n(i),n(16+i)])));
+ }
  const venueNames={shop:'Лавка',forge:'Кузница',hunter:'Охотник',home:'Дом',hall:'Ратуша',guardhouse:'Стража',bank:'Банк',tavern:'Таверна',mill:'Мельница',mail:'Почта',junker:'Скупщик',library:'Библиотека',jeweler:'Ювелир',artistWorkshop:'Мастерская',lighthouse:'Маяк',kennel:'Питомник',alchemist:'Алхимик',arena:'Арена'};
  if(d.venues?.length)node.append(table(['Здание по данным клиента','Герои'],d.venues.map(x=>[venueNames[x.venue]||x.venue,x.heroes])));
  if(d.repeats?.length)node.append(el('h3','Повторные пары за сутки · для проверки'),table(['Последний бой','Рейтинговых встреч'],d.repeats.map(x=>[x.latest,x.games])));

@@ -252,3 +252,9 @@ CREATE OR REPLACE VIEW hm_arena.map_density AS
  SELECT pos,count(*)::int AS heroes FROM hm_arena.world_people
  WHERE seen>now()-interval '20 seconds' AND area='map:shared:8:0' AND pos BETWEEN 0 AND 2790 GROUP BY pos;
 GRANT SELECT ON hm_arena.map_density TO hm_analytics_app;
+
+CREATE TABLE IF NOT EXISTS hm_arena.promo351(
+ day date NOT NULL, event smallint NOT NULL CHECK(event BETWEEN 0 AND 24),
+ hits bigint NOT NULL, PRIMARY KEY(day,event));
+GRANT SELECT,INSERT,UPDATE ON hm_arena.promo351 TO hm_arena;
+GRANT SELECT ON hm_arena.promo351 TO hm_analytics_app;

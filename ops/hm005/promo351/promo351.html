@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Хрупкий мир — первое приключение</title>
+<meta name="description" content="Открой мир четырёх народов. Попробуй бой на камнях без регистрации и встреть друзей на Арене.">
+<link rel="stylesheet" href="promo351.css"><script defer src="promo351.js"></script></head>
+<body>
+<div id="sky"></div>
+<header><strong>Хрупкий мир</strong><button id="music" aria-pressed="false">♪ Музыка</button><button id="share">Поделиться</button></header>
+<main>
+<section><small id="chapter"></small><h1 id="title">Хрупкий мир</h1><p id="copy"></p>
+<div id="actions"><a class="gold" id="play" href="./">Начать игру</a><button id="try">Пробный бой</button></div>
+<p id="status" role="status"></p></section>
+<svg id="route" hidden viewBox="0 0 400 300" aria-label="Путь от деревни к башне"><path d="M40 250 Q170 245 130 175 T250 120 T360 35"/><circle cx="40" cy="250" r="9"/><circle cx="360" cy="35" r="10"/><circle id="traveller" r="7"/></svg>
+<img id="pet" hidden alt="Лисёнок">
+</main>
+<footer><button id="back" aria-label="Назад">‹</button><nav aria-label="Главы"></nav><button id="next" aria-label="Дальше">›</button><button id="auto">Пауза</button></footer>
+<dialog aria-labelledby="trial"><button id="close" aria-label="Закрыть">×</button><h2 id="trial">Страж перевала</h2>
+<img src="p351-ancient-dragon.webp" alt="Дракон"><progress value="3" max="3"></progress>
+<p id="hint" role="status"></p><div id="board"></div>
+<button id="again">Сначала</button> <a class="gold" href="./">В игру</a></dialog>
+</body></html>

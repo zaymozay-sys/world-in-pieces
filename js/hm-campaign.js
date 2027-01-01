@@ -6,6 +6,13 @@ badge.className='hm-cloud-status';
 badge.style.cssText='position:fixed;z-index:2147483646;top:max(6px,env(safe-area-inset-top));left:6px;background:#251c13;color:#ffe3ab;border:1px solid #a58350;border-radius:8px;padding:9px;font:600 14px system-ui';
 document.body.append(badge);
 let inBattle=false;
+function promoStep(from,to,event){
+ try{
+  if(sessionStorage.getItem('hm351-entry')!==from)return;
+  sessionStorage.setItem('hm351-entry',to);
+  fetch('/qa/hm/hero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({promo351:event}),keepalive:true}).catch(()=>{});
+ }catch{}
+}
 function status(message){
  window.hmProgressStatus=message;
  const sync=document.getElementById('mm-sync');if(sync)sync.textContent=message;
@@ -156,6 +163,7 @@ function returnForGift(){
  }catch{}
 }
 function committed(rev){
+ if(!version&&rev)promoStep('start','created',13);
  status(pending?'Сохранение выполняется':'Прогресс сохранён');version=rev;active=null;requestBody=null;dirty=!!pending;persist();
  badge.textContent=dirty?'Сохранение…':'Сохранено';returnForGift();return drain();
 }
@@ -278,12 +286,16 @@ try{
    if(window.hmResume304&&!d.hm304)return;
    if(d.activeBattle||d.ticket)return;
    if(d.battle){
+    if(!inBattle)promoStep('created','battle',14);
     inBattle=true;
     if(!d.hm304)return;
     // Never send the local interrupted-game marker to the cloud API.
     d.battle=null;
     v=JSON.stringify(d);
-   }else inBattle=false;
+   }else{
+    if(inBattle)promoStep('battle','done',15);
+    inBattle=false;
+   }
    if(v===snapshot)return;
    snapshot=v;
    if(!version&&(!d.name||!d.gender||!d.faction))return;

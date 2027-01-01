@@ -88,10 +88,34 @@ async function main(){
   const {rows:[row]}=await reads.query('SELECT campaign,revision,hm_arena.face(account_id,campaign) AS face FROM hm_arena.cards WHERE account_id=$1',[id]),profile=card(row?.campaign);
   return profile&&{...profile,face:row.face,inventory:arenaInventory(row.campaign,row.revision)};
  }});
+ // Bounded aggregate, no identifiers or client-provided strings retained.
+ const counters=new Uint32Array(25);
+ let flushing=false;
+ async function flushPromo(){
+  if(flushing||!counters.some(Boolean))return;
+  flushing=true;
+  const batch=Array.from(counters);counters.fill(0);
+  try{
+   await reads.query(`INSERT INTO hm_arena.promo351(day,event,hits)
+    SELECT (now() AT TIME ZONE 'Europe/Moscow')::date,(i-1)::smallint,n
+    FROM unnest($1::bigint[]) WITH ORDINALITY t(n,i) WHERE n>0
+    ON CONFLICT(day,event) DO UPDATE SET hits=hm_arena.promo351.hits+excluded.hits`,[batch]);
+  }catch{batch.forEach((n,i)=>{counters[i]+=n})}finally{flushing=false}
+ }
+ const promoTimer=setInterval(flushPromo,10000);promoTimer.unref();
  async function heroHandler({method,path,headers,raw}){
   const reply=(status,body)=>({status,body});
   if(path!=='/qa/hm/hero')return reply(410,{reason:'use-cloud'});
   if((headers.origin&&headers.origin!==origin)||(method==='POST'&&(headers.origin!==origin||headers['content-type']?.split(';')[0]!=='application/json')))return reply(403,{reason:'origin'});
+  if(method==='POST'&&typeof raw==='string'&&raw.length<40&&raw.includes('"promo351"')){
+   let event;try{event=JSON.parse(raw).promo351}catch{}
+   if(!Number.isInteger(event)||event<0||event>24)return reply(400,{reason:'invalid-event'});
+   if(event>=13&&event<=15){
+    const cookies=(headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-wip='));
+    if(cookies.length!==1||!await identify(cookies[0].slice(11),'hm'))return reply(401,{reason:'unauthorized'});
+   }
+   counters[event]++;return reply(200,{ok:true});
+  }
   const tokens=(headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-wip='));
   const id=tokens.length===1&&await identify(tokens[0].slice(11),'hm');
   if(!id)return reply(401,{reason:'unauthorized'});
@@ -165,7 +189,7 @@ async function main(){
  samplesTimer.unref();
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
- process.once('SIGTERM',()=>{clearInterval(samplesTimer);clearInterval(monitor);clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
+ process.once('SIGTERM',()=>{clearInterval(promoTimer);clearInterval(samplesTimer);clearInterval(monitor);clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
 module.exports={withMaintenance,finish,card,inspectCard,heroResponse};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

@@ -1,0 +1,23 @@
+*{box-sizing:border-box}body{margin:0;background:#09141c;color:#fff2d7;font:16px system-ui;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+#sky,#sky img,#sky:after{inset:0;position:fixed;width:100%;height:100%;object-fit:cover;object-position:62% 38%;pointer-events:none}#sky{z-index:-1}#sky:after{content:'';background:linear-gradient(90deg,#041018e8,transparent 75%),linear-gradient(#07111791,transparent 24%,transparent 47%,#070e16ed)}
+header,footer,nav,#actions,main{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header strong{margin-right:auto;font: bold 23px Georgia;color:#ffde98;text-shadow:0 2px 6px #000}
+button,a{display:inline-grid;place-items:center;cursor:pointer;background:#101921ed;color:#ffebc7;font:600 15px system-ui;border:1px solid #b49763;border-radius:9px;text-decoration:none;min-height:46px;min-width:44px;padding:9px 16px}
+button:hover,a:hover,button[aria-pressed=true]{border-color:#ffe8ae;background:#503520}button:focus-visible,a:focus-visible{outline:3px solid #8af8ff}
+.gold{background:linear-gradient(#ffe6a6,#d59a3f);border-color:#ffe9b3;color:#2c1707;box-shadow:0 3px 16px #10040070}.gold:hover{background:#ffe2a1}
+main{flex:1;justify-content:space-between;padding:6vh 0}section{max-width:min(570px,54vw);text-shadow:0 2px 9px #000}
+h1,h2{font:700 clamp(38px,5.7vw,86px)/1.02 Georgia;color:#ffdfa3;text-wrap:balance;margin:16px 0}p{font-size:clamp(17px,1.45vw,22px);line-height:1.48;max-width:40ch}small{color:#ffda91;letter-spacing:3px;font-weight:bold}
+#status{min-height:22px;font-size:14px;overflow-wrap:anywhere}footer{justify-content:center}#back,#next{font-size:22px;padding:0}
+nav{gap:0}nav button{border:0;background:none;padding:0;min-width:34px;width:34px}nav button:before{content:'';width:9px;height:9px;border:1px solid #ffd482;transform:rotate(45deg)}nav [aria-current=true]:before{background:#ffe592;box-shadow:0 0 12px #ffe592}
+#route,#pet{width:32vw;filter:drop-shadow(0 4px 8px #180900)}#route{fill:#ffc969;stroke:#fff2c2;stroke-width:3}#route path{fill:none;stroke-dasharray:7 6}#traveller{fill:cyan;offset-path:path('M40 250 Q170 245 130 175 T250 120 T360 35');animation:travel 6s ease-in-out infinite}body.paused #traveller{animation-play-state:paused}
+[hidden]{display:none!important}dialog{padding:14px;width:min(380px,96vw);max-width:none;max-height:94dvh;background:#101e28;color:inherit;border:1px solid #dbac63;border-radius:14px;text-align:center}dialog::backdrop{background:#02060bdd}h2{font-size:23px}#close{float:right}dialog img{height:65px;vertical-align:middle}progress{accent-color:#eb6250;width:48%}dialog p{font-size:15px}
+#board{display:grid;grid-template-columns:repeat(4,1fr);margin:12px auto;gap:4px;max-width:260px}#board button{padding:3px;aspect-ratio:1;background:#172c38}#board img{width:100%;height:auto;pointer-events:none}#board [aria-pressed=true]{outline:3px solid gold}#board .help{box-shadow:inset 0 0 10px #ffe697}
+@keyframes travel{to{offset-distance:100%}}@keyframes reveal{from{opacity:0}to{opacity:1}}#sky img{animation:reveal .65s}
+@media(max-width:720px) and (orientation:portrait){
+ body{padding-inline:4vw}header,footer,#actions{gap:5px}header strong{font-size:17px}button,a{font-size:14px;padding:7px 9px}
+ main{align-items:end;padding:25vh 0 0}section{max-width:100%}h1{font-size:clamp(32px,10vw,48px);margin:9px 0}p{font-size:16px;margin:10px 0 16px}#status{margin:3px 0}
+ #sky img{height:62%;object-position:65% 25%}#sky:after{background:linear-gradient(#09141c99,transparent 15%,#09141c44 30%,#09141c 61%)}
+ nav{flex:1;flex-wrap:nowrap}nav button{flex:1;min-width:0;width:auto}#route,#pet{position:absolute;top:15vh;right:5vw;width:32vw}
+}
+@media(max-width:365px){header strong{display:none}header{justify-content:space-between}footer{gap:1px}#auto{font-size:12px;padding:4px}}
+@media(max-height:500px) and (orientation:landscape){body{padding:5px 3vw}main{padding:5px 0}section{max-width:65vw}h1{font-size:27px;margin:5px 0}p{font-size:14px;margin:6px 0}button,a{font-size:13px;padding:5px 9px}#status:empty{display:none}#pet,#route{width:22vw}nav button{width:26px;min-width:26px}footer{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
