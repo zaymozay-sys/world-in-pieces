@@ -16,7 +16,16 @@ function livingWorld(refresh){
  const faces=['Привет!','Ха-ха!','Спасибо!','Сразимся?','Удачи!','Впечатляет!','До встречи!','Невероятно!','В бой!','Мира вам!','Победа!','Моё почтение!','О нет!','Смущение','Грусть','Тревога','Сожалею','Гнев','Задумчивость','Отдыхаю','Сомнение','Сосредоточен','Облегчение','Гордость'];
  let following=null,others=null,names=false,friendsOnly=false;
  try{names=localStorage.getItem('hm-map-names')==='1'}catch{}
+ // The first 24 slots are the network reaction IDs. Only local controls use relics.
+ const relics={24:2,25:4,27:5,28:0,41:3,42:1,
+  44:3,45:13,46:10,47:3,48:10,49:14,
+  58:3,59:6,60:0,61:7,62:9,63:14,
+  64:6,65:6,66:1,67:5};
  const sprite=(kind,i)=>{
+  if(kind==='faces'&&Object.hasOwn(relics,i)){
+   const tile=relics[i];
+   return "url('/online/relics350.webp') "+(tile%4*100/3)+'% '+(Math.floor(tile/4)*100/3)+'% / 400% 400% no-repeat';
+  }
   if(kind==='faces')return "url('/online/crossroads350.svg') "+(i%10*100/9)+'% '+(Math.floor(i/10)*100/7)+'% / 1000% 800% no-repeat';
   const cols=kind==='faces'?6:4;
   const sheet={faces:"url('/online/hall/meet-faces.webp')",frames:"url('/online/hall/meet-frames.webp')",tools:"url('/online/hall/meet-tools.webp')"};
@@ -46,7 +55,7 @@ function livingWorld(refresh){
  if(controls){
   const quick=button(controls,'',()=>show());
   quick.id='hm350-near';quick.setAttribute('aria-label','Герои и друзья');
-  icon(quick,'faces',24);
+  icon(quick,'faces',64);
  }
  const toggle=button(menu,'',()=>{
   hidden=!hidden;

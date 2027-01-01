@@ -101,6 +101,11 @@
   const art=document.createElement('span');
   art.setAttribute('aria-hidden','true');
   art.style.cssText='display:inline-block;vertical-align:middle;flex:none;border-radius:50%;width:'+size+'px;height:'+size+'px;margin-right:4px;background:url(/online/crossroads350.svg) '+(slot%10*100/9)+'% '+(Math.floor(slot/10)*100/7)+'% / 1000% 800% no-repeat';
+  if(slot>=50&&slot<=57){
+   const tile=[0,12,7,11,6,8,13,14][slot-50];
+   art.style.borderRadius='0';
+   art.style.background="url('/online/relics350.webp') "+(tile%4*100/3)+'% '+(Math.floor(tile/4)*100/3)+'% / 400% 400% no-repeat';
+  }
   host.prepend(art);
  }
  function switchPage(key,push=true){

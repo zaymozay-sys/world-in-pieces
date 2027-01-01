@@ -380,3 +380,10 @@ body #world-profile summary{min-height:44px;box-sizing:border-box;padding-block:
  #world-profile .hm350-dial button.hm350-center{top:103px;width:64px;left:calc(50% - 32px);border-radius:50%}
  #world-profile .hm350-dial .meet-icon{display:block;margin:auto}
 }
+#world-profile .meet-icon[style*="relics350"],#hm350-near .meet-icon{border-radius:0;filter:drop-shadow(0 2px 2px #130902)}
+#world-profile .hm350-dial button:not(.hm350-center){background:radial-gradient(ellipse at 50% 25%,#674125,#301b10 80%);border-color:#ae7632;box-shadow:inset 0 1px 2px #ffe19770,inset 0 -2px 5px #130902,0 2px 3px #13090299;text-shadow:0 1px 2px #100800}
+#world-profile .hm350-dial button:active{box-shadow:inset 0 0 10px #e4ad4e}
+#world-profile .hm350-dial .meet-icon{width:36px;height:36px}
+@media(min-width:350px) and (min-height:480px){
+ #world-profile .hm350-dial .meet-icon{width:40px;height:40px;margin:0 auto 2px}
+}

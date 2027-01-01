@@ -35,8 +35,8 @@ window.HMWords=(()=>{
   function draw(){
    grid.replaceChildren();
    const c=select.selectedIndex,fav=read('stars');
-   const slot=c<12?24+c:c===12?29:43;
-   badge.style.background="url('/online/crossroads350.svg') "+(slot%10*100/9)+'% '+(Math.floor(slot/10)*100/7)+'% / 1000% 800% no-repeat';
+   const slot=[3,5,6,0,8,7,9,11,2,4,14,10,15,13][c];
+   badge.style.background="url('/online/relics350.webp') "+(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'% / 400% 400% no-repeat';
    const list=c===12?fav:c===13?read('recent'):Array.from({length:10},(_,i)=>10*c+i);
    if(!list.length)add(grid,'p','Пока пусто');
    for(const i of list){
