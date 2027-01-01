@@ -103,6 +103,19 @@ with sync_playwright() as pw:
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
     expect(panel.locator('#world-count')).to_contain_text('На открытых клетках: 1')
+    panel.get_by_text('Отображение и видимость',exact=True).click()
+    for side in ['Обычное','Левая рука','Правая рука']:
+        panel.get_by_text('Управление · '+side,exact=True).click()
+        if side!='Правая рука':
+            assert a.locator('#hm350-near').evaluate('b=>b.offsetHeight>=44 && b.getBoundingClientRect().right<=innerWidth+1')
+    panel.get_by_text('Отображение и видимость',exact=True).click()
+    panel.get_by_text('Слова героев',exact=True).click()
+    sayings=panel.locator('[aria-label="Раздел фраз"]')
+    expect(sayings.locator('option')).to_have_count(14)
+    panel.get_by_text('Приветствую тебя, путник!',exact=True).click()
+    expect(panel).to_contain_text('Вы · Приветствую')
+    assert {'action':'say','code':1} in requests
+    panel.get_by_text('Слова героев',exact=True).click()
     panel.get_by_text('Эмоция для всех на карте').click()
     expect(panel.locator('.meet-grid button')).to_have_count(24)
     panel.locator('.meet-grid button').first.click()

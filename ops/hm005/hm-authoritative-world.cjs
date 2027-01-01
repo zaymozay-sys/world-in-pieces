@@ -14,7 +14,7 @@ function locationOf(d){
  return {area,shared,pos:s.pos,
   revealed:[s.pos,...s.revealed.filter(i=>Number.isSafeInteger(i)&&i>=0&&i<100000).slice(0,10000)]};
 }
-async function world(pool,id,d,level){
+async function world(pool,id,d,level,venue=null){
  const loc=locationOf(d);
  if(!loc||!Number.isSafeInteger(level)||!['human','elf','dwarf','lizard'].includes(d.faction)){
   await pool.query("UPDATE hm_arena.world_people SET seen='-infinity' WHERE actor=$1 AND seen>now()-interval '20 seconds'",[id]);
@@ -23,14 +23,14 @@ async function world(pool,id,d,level){
  const profile={name:String(d.name||'Герой').slice(0,40),level,faction:d.faction,gender:d.gender==='f'?'f':'m'};
  if(d.cosmetics?.portrait==='classic')profile.cosmetics={portrait:'classic'};
  const {rows}=await pool.query(`WITH touch AS (
-  INSERT INTO hm_arena.world_people(actor,area,pos,profile) VALUES($1,$2,$3,
+  INSERT INTO hm_arena.world_people(actor,area,pos,venue,profile) VALUES($1,$2,$3,$6,
    CASE WHEN hm_arena.equipped_face($1) IS NOT NULL
      THEN ($4::jsonb-'cosmetics')||jsonb_build_object('face',hm_arena.equipped_face($1))
      WHEN hm_arena.winter_figure($1,$4::jsonb)
      THEN ($4::jsonb-'cosmetics') || '{"winter":true}'::jsonb ELSE $4::jsonb-'cosmetics' END)
-  ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,profile=excluded.profile
+  ON CONFLICT(actor) DO UPDATE SET seen=now(),area=$2,pos=$3,venue=excluded.venue,profile=excluded.profile
  ), present AS MATERIALIZED (
- SELECT w.actor,w.pos,w.token,w.profile,w.reaction,w.reacted FROM hm_arena.world_people w
+ SELECT w.actor,w.pos,w.token,w.profile,w.saying,w.reaction,w.reacted FROM hm_arena.world_people w
  WHERE w.actor<>$1 AND w.area=$2 AND w.seen>now()-interval '20 seconds'
  AND NOT EXISTS(SELECT FROM hm_arena.members m JOIN hm_arena.rooms room ON room.id=m.room WHERE m.actor=w.actor::text AND room.record#>>'{state,result}' IS NULL)
  ), visible AS (
@@ -38,6 +38,7 @@ async function world(pool,id,d,level){
  CASE WHEN s.changed>now()-interval '30 minutes' THEN s.mood END AS mood,
  w.actor::text IN (SELECT q->>0 FROM hm_arena.lobby l,jsonb_array_elements(l.waiting->'queue') q WHERE l.id=1 AND (q#>>'{1,expires}')::bigint>extract(epoch from now())*1000) AS searching,
  CASE WHEN w.reacted>now()-interval '12 seconds' AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked) THEN w.reaction END AS reaction,
+ CASE WHEN w.reacted>now()-interval '12 seconds' AND NOT EXISTS(SELECT FROM hm_arena.silence z WHERE z.owner=$1 AND z.peer=w.actor AND z.blocked) THEN w.saying END AS saying,
  CASE WHEN incoming.guest=$1 AND incoming.pos=w.pos AND incoming.answer IS NULL THEN incoming.code END AS invitation,
  CASE WHEN outgoing.guest=w.actor AND outgoing.pos=$3 THEN outgoing.answer END AS response,
  w.token,w.pos,w.profile,coalesce(r.elo,1000) AS elo,coalesce(r.wins,0) AS wins,
@@ -56,7 +57,7 @@ async function world(pool,id,d,level){
  WHERE w.pos=ANY($5::int[])
  ORDER BY f.accepted DESC NULLS LAST,w.actor
  )
- SELECT hm_arena.equipped_face($1) AS equipped,(SELECT count(*)::int FROM present) AS others,visible.* FROM (VALUES(1)) AS stub(n) LEFT JOIN visible ON true`,[id,loc.shared,loc.pos,profile,loc.revealed]);
+ SELECT hm_arena.equipped_face($1) AS equipped,(SELECT count(*)::int FROM present) AS others,visible.* FROM (VALUES(1)) AS stub(n) LEFT JOIN visible ON true`,[id,loc.shared,loc.pos,profile,loc.revealed,venue]);
  const others=rows[0]?.others||0;
  return {area:loc.area,others,...(rows[0]?.equipped?{equipped:rows[0].equipped}:{}),people:rows.filter(r=>r.token).map(({others,equipped,...person})=>person)};
 }

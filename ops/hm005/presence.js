@@ -2,12 +2,22 @@
  const zone=location.pathname.endsWith('battle.html')?'battle':location.pathname.endsWith('arena.html')?'lobby':'game';
 // Cosmetic map layer. Coordinates come from the same discovered hexes as local movement.
 function livingWorld(refresh){
+ const controls=document.querySelector('.map-ctrl');
+ const hands=['Обычное','Левая рука','Правая рука'];
+ let hand=0;
+ try{hand=Number(localStorage.getItem('hm350-hand'))||0}catch{}
+ function layout(){
+  if(!hands[hand])hand=0;
+  document.body.dataset.mapHand=String(hand);
+ }
+ layout();
  const menu=document.getElementById('mm-sub-online');
- const nodes=new Map();
+ const nodes=new Map(),recent=new Map();
  const faces=['Привет!','Ха-ха!','Спасибо!','Сразимся?','Удачи!','Впечатляет!','До встречи!','Невероятно!','В бой!','Мира вам!','Победа!','Моё почтение!','О нет!','Смущение','Грусть','Тревога','Сожалею','Гнев','Задумчивость','Отдыхаю','Сомнение','Сосредоточен','Облегчение','Гордость'];
  let following=null,others=null,names=false,friendsOnly=false;
  try{names=localStorage.getItem('hm-map-names')==='1'}catch{}
  const sprite=(kind,i)=>{
+  if(kind==='faces')return "url('/online/crossroads350.svg') "+(i%10*100/9)+'% '+(Math.floor(i/10)*100/7)+'% / 1000% 800% no-repeat';
   const cols=kind==='faces'?6:4;
   const sheet={faces:"url('/online/hall/meet-faces.webp')",frames:"url('/online/hall/meet-frames.webp')",tools:"url('/online/hall/meet-tools.webp')"};
   return sheet[kind]+' '+(i%cols*100/(cols-1))+'% '+(Math.floor(i/cols)*100/3)+'% / '+(cols*100)+'% 400% no-repeat';
@@ -33,6 +43,11 @@ function livingWorld(refresh){
  };
  const panel=add(document.body,'dialog');panel.id='world-profile';
  const list=button(menu,'Игроки на карте',()=>show());
+ if(controls){
+  const quick=button(controls,'',()=>show());
+  quick.id='hm350-near';quick.setAttribute('aria-label','Герои и друзья');
+  icon(quick,'faces',24);
+ }
  const toggle=button(menu,'',()=>{
   hidden=!hidden;
   try{localStorage.setItem('hm-world-hidden',hidden?'1':'0')}catch{}
@@ -50,6 +65,7 @@ function livingWorld(refresh){
   return q.response==='coming'?'Уже идёт':q.response==='later'?'В другой раз':'';
  }
  function labels(){
+  const quick=document.getElementById('hm350-near');if(quick)quick.disabled=hidden;
   list.hidden=hidden;list.textContent='Игроки на карте · '+(syncMessage?'…':nodes.size);
   toggle.textContent=hidden?'Показывать игроков и меня':'Скрыть игроков и меня';
  }
@@ -77,6 +93,10 @@ function livingWorld(refresh){
   others=null;updateWorldCount();observer?.disconnect();nodes.clear();dots();labels();
  }
  window.addEventListener('resize',()=>{if(panel.open)panel.style.margin='auto'});
+   function league(elo){
+ const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
+ return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
+}
  function show(p,anchor,cell){
   panel.replaceChildren();
   panel.scrollTop=0;
@@ -92,8 +112,24 @@ function livingWorld(refresh){
     if(following)button(panel,'Перестать следовать',()=>{stopFollowing();show()});
    }
    if(friendsOnly&&cell==null&&!Array.from(nodes.values()).some(v=>v.player.link==='friend'))add(panel,'p','Друзей рядом нет. В разделе «Отображение и видимость» можно показать всех.');
+   if(recent.size){
+    const history=add(panel,'details');
+    add(history,'summary','Недавние встречи · эта сессия');
+    history.ontoggle=()=>{
+     if(history.childElementCount>1)return;
+     for(const [token,name] of [...recent].reverse()){
+     const q=nodes.get(token)?.player;
+      if(q)button(history,name,()=>show(q));else add(history,'p',name);
+     }
+    }
+   }
    const prefs=add(panel,'details');
    add(prefs,'summary','Отображение и видимость');
+   button(prefs,'Управление · '+hands[hand],b=>{
+    hand=(hand+1)%3;layout();
+    b.textContent='Управление · '+hands[hand];
+    try{localStorage.setItem('hm350-hand',String(hand))}catch{}
+   });
    add(prefs,'p','Видны герои на открытых вами клетках той же локации и этажа. Бирюзовая метка — игрок, золотая — друг. В бою герой скрыт.');
    icon(button(prefs,names?'Скрыть имена и уровни':'Показать имена и уровни',()=>{
     names=!names;try{localStorage.setItem('hm-map-names',names?'1':'0')}catch{}
@@ -114,14 +150,17 @@ function livingWorld(refresh){
     avatar.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
     paint(avatar,q.profile);entry.prepend(avatar);
     if(meetingText(q))add(entry,'strong',' · '+meetingText(q));
+    if(q.saying)add(entry,'strong',' · '+HMWords.lines[q.saying-1]);
     if(q.reaction)entry.append(document.createTextNode(' · '+faces[q.reaction-1]));
     const state=q.searching?1:q.mood===5?4:q.mood===4?3:q.mood===2?2:friend?0:7;
     const status=add(entry,'small',['На связи','В поиске','Исследует мир','Занят','Не беспокоить','','','На карте'][state]);
-    status.style.display='block';icon(status,'frames',state);
+    status.style.display='block';icon(status,'faces',36+state);
    }
    window.HMBrotherhood?.controls(panel,window.HMNetworkLobby.create());
   }else{
    const f=p.profile;
+   recent.delete(p.token);recent.set(p.token,f.name);
+   if(recent.size>20)recent.delete(recent.keys().next().value);
    const hero=add(panel,'div');hero.className='meet-hero';
    const frame=add(hero,'div');frame.className='meet-frame';frame.style.background=sprite('frames',10+Math.min(5,Math.floor(p.wins/10)));
    const pic=add(frame,'img');paint(pic,f);pic.alt='';
@@ -129,11 +168,8 @@ function livingWorld(refresh){
    add(bio,'h3',f.name);
    add(bio,'small',({human:'Люди',dwarf:'Гномы',elf:'Эльфы',lizard:'Ящеры'})[f.faction]+' · Ур. '+f.level);
    add(bio,'div',p.searching?'Ищет соперника':p.link==='friend'?'Друг на карте':'На карте').className='meet-state';
+   if(p.saying)add(bio,'p',HMWords.lines[p.saying-1]);
    if(p.reaction)icon(add(bio,'div',faces[p.reaction-1]),'faces',p.reaction-1);
-   function league(elo){
- const names=['Странник','Ратник','Воин','Ветеран','Мастер','Магистр','Чемпион','Властитель','Легенда','Бессмертный'];
- return names[Math.min(9,Math.max(0,Math.floor(elo/200)-3))];
-}
    const stats=add(panel,'div');stats.className='meet-stats';
    for(const [label,value] of [['Лига',league(p.elo)],['Рейтинг',p.elo],['Победы',p.wins+' / '+p.played]]){
     const slot=add(stats,'div');add(slot,'small',label);add(slot,'b',String(value));
@@ -248,6 +284,23 @@ function livingWorld(refresh){
    const privacy=add(panel,'details');add(privacy,'summary','Приватность');
    icon(button(privacy,'Игнорировать',b=>{if(confirm('Скрыть вызовы и эмоции этого героя?'))act('world-block',b)}),'tools',11);
   }
+  if(p){
+   const ring=add(panel,'details');
+   add(ring,'summary','Быстрый ответ · виден всем рядом');
+   const wheel=add(ring,'div');wheel.className='hm350-wheel';
+   const info=add(ring,'p','Выберите фразу');info.setAttribute('role','status');
+   for(const [i,id] of [2,91,41,52,61,94].entries()){
+    const b=button(wheel,HMWords.lines[id-1],async()=>{
+     if(wheel.inert)return;
+     wheel.inert=true;
+     try{await HMNetworkLobby.create().social('say',id);info.textContent='Вы · '+HMWords.lines[id-1]}
+     catch{info.textContent='Проверьте связь и подождите 12 секунд.'}
+     finally{wheel.inert=false}
+    });
+    icon(b,'faces',58+i);
+   }
+  }
+  HMWords.mount(panel,add,button);
   const reactions=add(panel,'details');
   const summary=add(reactions,'summary','Эмоция для всех на карте');icon(summary,'tools',10);
   const feedback=add(reactions,'p','Видна 12 секунд на открытой клетке.');feedback.setAttribute('role','status');
@@ -326,14 +379,27 @@ function livingWorld(refresh){
     const label=svg('text');label.setAttribute('x',22);label.setAttribute('y',57);label.setAttribute('text-anchor','middle');
     label.setAttribute('style','font:bold 12px system-ui;fill:#fff4c6;stroke:#1e1108;stroke-width:3;paint-order:stroke');
     const bubble=svg('svg');bubble.setAttribute('x',5);bubble.setAttribute('y',-42);bubble.setAttribute('width',34);bubble.setAttribute('height',34);bubble.setAttribute('overflow','hidden');
-    const face=svg('image');face.setAttribute('href','/online/hall/meet-faces.webp');face.setAttribute('width',600);face.setAttribute('height',400);bubble.append(face);
-    node.append(label,bubble);observer?.observe(node);
-    item={node,figure,base,mark,emblem,label,bubble};nodes.set(p.token,item);
+    const face=svg('image');face.setAttribute('href','/online/crossroads350.svg');face.setAttribute('width',1000);face.setAttribute('height',800);bubble.append(face);
+    const speech=svg('g'),plate=svg('path'),words=svg('text');
+    speech.setAttribute('transform','translate(22 -22)');
+    plate.setAttribute('fill','#221308');plate.setAttribute('stroke','#edbf6c');
+    words.setAttribute('style','font:bold 12px system-ui;fill:#fff1cb;text-anchor:middle');
+    speech.append(plate,words);
+    node.append(label,bubble,speech);observer?.observe(node);
+    item={node,figure,base,mark,emblem,label,bubble,speech};nodes.set(p.token,item);
    }
    const {node}=item;item.emblem.style.display=p.link==='friend'?'':'none';item.mark.style.display=p.searching?'':'none';
-   item.label.textContent=String(p.profile.name).slice(0,14)+' · '+p.profile.level;item.label.style.display=names?'':'none';
+   item.label.textContent=String(p.profile.name).slice(0,12)+' · '+p.profile.level+' · '+league(p.elo||1000);item.label.style.display=names?'':'none';
+   if(item.player?.saying!==p.saying){
+    const group=item.speech;
+    group.style.display=p.saying?'':'none';
+    const line=HMWords.lines[p.saying-1]||'';
+    group.lastChild.textContent=line;
+    const w=6+line.length*4.6;
+    group.firstChild.setAttribute('d',`M-${w} -16 H${w} V6 H5 L0 12 -5 6 H-${w} Z`);
+   }
    item.bubble.style.display=p.reaction?'':'none';
-   if(p.reaction)item.bubble.setAttribute('viewBox',[(p.reaction-1)%6*100,Math.floor((p.reaction-1)/6)*100,100,100].join(' '));
+   if(p.reaction)item.bubble.setAttribute('viewBox',[(p.reaction-1)%10*100,Math.floor((p.reaction-1)/10)*100,100,100].join(' '));
    item.group=n===2&&totals.get(p.pos)>3;
    if(item.group){
     item.mark.textContent='+'+(totals.get(p.pos)-3);
@@ -364,6 +430,7 @@ function livingWorld(refresh){
    }
    node.style.display=n>=3?'none':'';
    node.classList.toggle('world-friend',p.link==='friend');
+   if(p.saying&&p.saying!==item.player?.saying)messages.push(p.profile.name+' · '+HMWords.lines[p.saying-1]);
    if(meetingText(p)&&(p.invitation!==item.player?.invitation||p.response!==item.player?.response)){
     messages.push(p.profile.name+' · '+meetingText(p));
    }
@@ -403,6 +470,7 @@ function livingWorld(refresh){
 }
 
  const world=zone==='game'&&document.getElementById('mm-sub-online')?livingWorld(()=>{lastRead=0;pulse()}):null;
+ let snapshot;
  let seenFriends,disconnects=0,errors=0,lastReport=0,lost=false,reconnects=0;
  function disconnected(){if(!lost)disconnects++;lost=true}
  window.addEventListener('offline',disconnected);
@@ -414,7 +482,7 @@ function livingWorld(refresh){
   const peek=zone==='game'&&lastRead-lastTouch<18000;
   inFlight=true;
   const started=performance.now();
-  try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
+  try{const response=await fetch('/qa/hm/hero',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone,peek,venue:document.querySelector('[data-hm-venue]')?.dataset.hmVenue,known:snapshot?.known||[],visible:!!world?.area()}),signal:AbortSignal.timeout(9000)});
    if(response.status>=500)disconnected();
    if(response.ok&&lost){lost=false;reconnects++;lastReport=0}
    if(!response.ok)world?.unavailable(response.status===401?'Войдите в игру повторно.':'Связь с картой прервана. Повторяем запрос…');
@@ -446,6 +514,12 @@ function livingWorld(refresh){
     }else notice?.remove();
    }
    if(zone==='game'&&response.ok){
+    if(data.order){
+     const changes=new Map(data.people.map(p=>[p.token,p]));
+     data.people=data.order.map(token=>changes.get(token)||snapshot?.people.get(token));
+     if(data.people.some(p=>!p)){snapshot=null;throw Error('incomplete-map')}
+    }
+    snapshot=data.known?{known:data.known,people:new Map(data.people.map(p=>[p.token,p]))}:null;
     world?.render(data);
     const menu=document.getElementById('m-more');
     if(!menu)return;

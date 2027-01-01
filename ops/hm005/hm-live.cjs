@@ -110,7 +110,16 @@ async function main(){
       count(*)::int AS pending FROM hm_arena.lobby l,
      jsonb_array_elements(l.waiting->'invites') i WHERE l.id=1 AND i#>>'{1,target}'=$1 AND (i#>>'{1,expires}')::bigint>$2`,[id,Date.now()]);
     const d=body.visible===true&&!r.active?(await load(id))?.campaign:null;
-    const nearby=await world(reads,id,d,Number.isSafeInteger(d?.xp)&&d.xp>=0?H.levelOf(d.xp).level:null);
+    const nearby=await world(reads,id,d,Number.isSafeInteger(d?.xp)&&d.xp>=0?H.levelOf(d.xp).level:null,
+     typeof body.venue==='string'&&/^(shop|forge|hunter|home|hall|guardhouse|bank|tavern|mill|mail|junker|library|jeweler|artistWorkshop|lighthouse|kennel|alchemist|arena)$/.test(body.venue)?body.venue:null);
+    // Re-evaluate visibility first. Clients may omit unchanged rows, never add actors.
+    if(nearby.area&&Array.isArray(body.known)){
+     const known=new Set(body.known.slice(0,64));
+     const digest=p=>require('node:crypto').createHash('sha256').update(JSON.stringify(p)).digest('base64url').slice(0,16);
+     nearby.order=nearby.people.map(p=>p.token);
+     nearby.known=nearby.people.map(digest);
+     nearby.people=nearby.people.filter((p,i)=>!known.has(nearby.known[i]));
+    }
     let friends;
     if(!body.peek){
      const live=await reads.query(`SELECT t.code,left(c.campaign->>'name',40) AS name
@@ -147,9 +156,16 @@ async function main(){
   ON CONFLICT(singleton) DO UPDATE SET seen=now(),started=$1,requests=$2,failures=$3,tick_errors=$4,waiting=$5,latency=$6,aborted=$7,p95=$8,active=excluded.active,online_count=excluded.online_count,searching=excluded.searching,watching=excluded.watching,slow_sql=excluded.slow_sql,longest_sql=excluded.longest_sql`,
   [started,requests,failures,tickErrors,pool.waitingCount+reads.waitingCount,latency,aborted,[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1]??0]).catch(()=>console.error('HM health write failed')),15000);
  monitor.unref();
+ // Keep one sample per minute in a circular 24-hour series.
+ const samplesTimer=setInterval(()=>reads.query(`INSERT INTO hm_arena.load_samples
+   SELECT (floor(extract(epoch FROM seen)/60)::bigint%1440)::int,seen,online_count,active,p95
+   FROM hm_arena.health WHERE seen>now()-interval '45 seconds'
+   ON CONFLICT(slot) DO UPDATE SET seen=excluded.seen,online_count=excluded.online_count,
+   active=excluded.active,p95=excluded.p95`).catch(()=>console.error('HM sampling failed')),60000);
+ samplesTimer.unref();
  const timer=setInterval(()=>reads.query('SELECT hm_arena.close_idle()').catch(()=>console.error('HM presence unavailable')),15000);
  server.listen(18144,'127.0.0.1');
- process.once('SIGTERM',()=>{clearInterval(monitor);clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
+ process.once('SIGTERM',()=>{clearInterval(samplesTimer);clearInterval(monitor);clearInterval(timer);server.close(async()=>{await Promise.all([pool.end(),reads.end()]);process.exit(0)})});
 }
 module.exports={withMaintenance,finish,card,inspectCard,heroResponse};
 if(require.main===module)main().catch(()=>{console.error('HM live startup failed');process.exit(1)});

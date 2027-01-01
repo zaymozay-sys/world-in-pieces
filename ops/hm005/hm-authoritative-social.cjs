@@ -23,10 +23,21 @@ async function social(pool,actor,{action,code},paused=false){
   catch(e){if(e.message==='invalid-command')return error('face-unavailable');throw e}
  }
  if(['replay','watch','broadcasts'].includes(action))return require('./hm-authoritative-chronicle.cjs').chronicle(pool,actor,action,code);
+ if(action==='say'){
+  if(!Number.isInteger(code)||code<1||code>120)return error('invalid-saying',400);
+  if(paused)return error('maintenance',503);
+  const result=await pool.query(`WITH sent AS (
+   UPDATE hm_arena.world_people SET reaction=NULL,saying=$2,reacted=now()
+   WHERE actor=$1 AND seen>now()-interval '20 seconds' AND (reacted IS NULL OR reacted<=now()-interval '12 seconds')
+   RETURNING saying)
+   INSERT INTO hm_arena.say_counts SELECT saying,1 FROM sent
+   ON CONFLICT(saying) DO UPDATE SET uses=hm_arena.say_counts.uses+1`,[actor,code]);
+  return result.rowCount?{status:200,body:{ok:true}}:error('reaction-wait');
+ }
  if(action==='reaction'){
   if(!Number.isInteger(code)||code<1||code>24)return error('invalid-reaction',400);
   if(paused)return error('maintenance',503);
-  const updated=await pool.query(`UPDATE hm_arena.world_people SET reaction=$2,reacted=now()
+  const updated=await pool.query(`UPDATE hm_arena.world_people SET saying=NULL,reaction=$2,reacted=now()
    WHERE actor=$1 AND seen>now()-interval '20 seconds' AND (reacted IS NULL OR reacted<=now()-interval '12 seconds')`,[actor,code]);
   return updated.rowCount?{status:200,body:{ok:true}}:error('reaction-wait');
  }
@@ -87,6 +98,14 @@ async function social(pool,actor,{action,code},paused=false){
  if(action==='overview'){
   const {rows:[stats]}=await pool.query(`SELECT
    (SELECT count(*)::int FROM hm_arena.online) AS online,
+   (SELECT round(avg(q)/1000)::int FROM (SELECT queue_ms q FROM hm_arena.results
+     WHERE queue_ms IS NOT NULL AND NOT friendly ORDER BY battle_no DESC LIMIT 50) recent) AS wait_seconds,
+   ARRAY(SELECT CASE WHEN a=$2 THEN after_a ELSE after_b END FROM hm_arena.rating_log
+     WHERE a=$2 OR b=$2 ORDER BY at_time DESC LIMIT 20) AS trend,
+   (SELECT json_agg(t) FROM (SELECT left(c.campaign->>'name',40) AS name,coalesce(r.elo,1000) AS elo
+     FROM hm_arena.friendships f JOIN hm_arena.cards c ON c.account_id=CASE WHEN f.sender=$2 THEN f.recipient ELSE f.sender END
+     LEFT JOIN hm_arena.ratings r ON r.actor=c.account_id
+     WHERE f.accepted AND (f.sender=$2 OR f.recipient=$2) ORDER BY elo DESC LIMIT 50) t) AS friends_rank,
    (SELECT hm_arena.face(account_id,campaign) FROM hm_arena.cards WHERE account_id=$2) AS face,
    (SELECT hm_arena.winter_figure(account_id,campaign) FROM hm_arena.cards WHERE account_id=$2) AS winter,
    coalesce((SELECT elo FROM hm_arena.ratings WHERE actor=$2),1000) AS elo,

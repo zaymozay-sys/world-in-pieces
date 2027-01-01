@@ -467,7 +467,20 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  node.append(el('h3','Состояние сервера Арены'),el('p',!h?'Нет данных':(h.fresh?'На связи':'Данные устарели')+' · обновлено '+dateMSK(h.seen)+' · с запуска '+dateMSK(h.started)),
   ...(h?[table(['Запросы','Ошибки 5xx','Ошибки таймера','Ожидают БД','Последний ответ, мс'],[[h.requests,h.failures,h.tick_errors,h.waiting,h.latency]]),table(["Незавершённые бои","Обрывы HTTP с запуска","p95 последних 256 ответов, мс"],[[h.active,h.aborted,h.p95]])]:[]));
  if(h)node.append(table(['Онлайн','Поиск','Зрители','Бои','Запросы Арены >250 мс','Самый долгий, мс'],[[h.online_count,h.searching,h.watching,h.active,h.slow_sql,h.longest_sql]]));
+ const venueNames={shop:'Лавка',forge:'Кузница',hunter:'Охотник',home:'Дом',hall:'Ратуша',guardhouse:'Стража',bank:'Банк',tavern:'Таверна',mill:'Мельница',mail:'Почта',junker:'Скупщик',library:'Библиотека',jeweler:'Ювелир',artistWorkshop:'Мастерская',lighthouse:'Маяк',kennel:'Питомник',alchemist:'Алхимик',arena:'Арена'};
+ if(d.venues?.length)node.append(table(['Здание по данным клиента','Герои'],d.venues.map(x=>[venueNames[x.venue]||x.venue,x.heroes])));
+ if(d.repeats?.length)node.append(el('h3','Повторные пары за сутки · для проверки'),table(['Последний бой','Рейтинговых встреч'],d.repeats.map(x=>[x.latest,x.games])));
+ if(d.series?.length>1){
+  for(const [key,title] of [['online_count','Онлайн'],['active','Бои'],['p95','Ответ p95, мс']]){
+   const values=d.series.map(x=>Number(x[key])||0),max=Math.max(1,...values);
+   const chart=el('canvas');chart.width=640;chart.height=72;chart.style.maxWidth='100%';
+   const ctx=chart.getContext('2');ctx.strokeStyle='#b58749';ctx.lineWidth=2;ctx.beginPath();
+   values.forEach((v,i)=>ctx.lineTo(i*638/(values.length-1),68-v*65/max));ctx.stroke();
+   node.append(el('p',title+' · пик за доступные сутки '+Math.max(...values)),chart);
+  }
+ }
  node.append(el('h3','Встречи героев · последние 20 секунд'),
+  ...(!d.sayings?.length?[]:[table(['Слова героев','Отправлено'],d.sayings.map(x=>[HMWords.lines[x.saying-1],x.uses]))]),
   table(['Локация','Герои','Занято клеток','Эмоции'],(d.locations||[]).map(x=>[({map:'Мир',castle:'Замок',tower:'Башня',island:'Остров'})[x.location]||x.location,x.heroes,x.cells,x.reactions])),
   table(['День','Прямые вызовы','С карты','Принято прямых','Завершено дружеских','Поиск, мс (сред.)','Тайм-ауты, %'],d.daily.map(x=>{
    const t=d.challenges?.find(c=>c.day===x.day);

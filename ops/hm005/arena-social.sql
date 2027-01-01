@@ -226,3 +226,25 @@ CREATE OR REPLACE FUNCTION hm_arena.face(uid uuid,hero jsonb) RETURNS text LANGU
  SELECT coalesce(hm_arena.equipped_face(uid),
  CASE WHEN hm_arena.winter_figure(uid,hero) THEN 'winter-'||(hero->>'gender') END)
 $$;
+
+-- Public, short-lived preset speech. No free text or per-player history.
+ALTER TABLE hm_arena.world_people ADD COLUMN IF NOT EXISTS saying smallint CHECK(saying BETWEEN 1 AND 120);
+CREATE TABLE IF NOT EXISTS hm_arena.say_counts(
+ saying smallint PRIMARY KEY CHECK(saying BETWEEN 1 AND 120), uses bigint NOT NULL DEFAULT 0);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.say_counts TO hm_arena;
+GRANT SELECT ON hm_arena.say_counts TO hm_analytics_app;
+ALTER TABLE hm_arena.world_people ADD COLUMN IF NOT EXISTS venue varchar(32);
+CREATE OR REPLACE VIEW hm_arena.venue_counts AS
+ SELECT venue,count(*)::int AS heroes FROM hm_arena.world_people WHERE venue IS NOT NULL
+ AND seen>now()-interval '20 seconds' GROUP BY venue;
+CREATE OR REPLACE VIEW hm_arena.repeat_pairs AS
+ SELECT count(*)::int AS games,max(r.battle_no)::text AS latest
+ FROM hm_arena.rating_log l JOIN hm_arena.results r USING(match_id)
+ WHERE l.at_time>now()-interval '24 hours'
+ GROUP BY least(l.a,l.b),greatest(l.a,l.b) HAVING count(*)>=3
+ ORDER BY count(*) DESC LIMIT 30;
+CREATE INDEX IF NOT EXISTS hm_rating_recent ON hm_arena.rating_log(at_time);
+CREATE TABLE IF NOT EXISTS hm_arena.load_samples(
+ slot integer PRIMARY KEY, seen timestamptz NOT NULL, online_count integer, active integer, p95 integer);
+GRANT SELECT,INSERT,UPDATE ON hm_arena.load_samples TO hm_arena;
+GRANT SELECT ON hm_arena.load_samples,hm_arena.venue_counts,hm_arena.repeat_pairs TO hm_analytics_app;

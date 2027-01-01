@@ -281,7 +281,19 @@ const MapView = (() => {
     placePlayer(false);
     updateRegion(true, true);
     renderHud();
-    requestAnimationFrame(() => { if (view().width < 500) cam.s = 0.8; centerOn(st.pos, false); applyMiniVisible(); });
+    requestAnimationFrame(() => {
+      if (view().width < 500) cam.s = 0.8;
+      let target = st.pos;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('hm350-camera'));
+        if (saved?.key === cameraKey() && [saved.x,saved.y,saved.scale].every(Number.isFinite)) {
+          target = saved;
+          cam.s = Math.max(minScale(), Math.min(MAX_S, saved.scale));
+        }
+      } catch {}
+      centerOn(target, false);
+      applyMiniVisible();
+    });
     siegeOnLoad();
     skyTick(true);
     save();
@@ -929,6 +941,18 @@ const MapView = (() => {
     cull();
     if (full || !movingOn || heavyAt - miniAt > 600) { miniAt = heavyAt; drawMini(); }
   }
+  function cameraKey() {
+    return JSON.stringify([Profile.data.name,Profile.data.loc,st.seed,st.ver,st.floor,st.pos]);
+  }
+  function rememberCamera() {
+    if (!map || !st || !document.body.classList.contains('mode-map')) return;
+    try {
+      const v = view();
+      sessionStorage.setItem('hm350-camera',JSON.stringify({key:cameraKey(),scale:cam.s,
+        x:(v.width/2-cam.x)/cam.s,y:(v.height/2-cam.y)/cam.s}));
+    } catch {}
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide',rememberCamera);
   function applyCam(light) {
     const world = el['map-world'];
     if (gpuMap) world.style.transform = `translate(${cam.x.toFixed(1)}px, ${cam.y.toFixed(1)}px) scale(${cam.s.toFixed(3)})`;
@@ -1291,6 +1315,11 @@ const MapView = (() => {
     if (id === 'arena' && window.hmEnterArena && !Unlocks.isOpen(Profile.data,id)) return Screens.open('arena');
     if (!Unlocks.isOpen(Profile.data, id)) return toast(Unlocks.reason(Profile.data, id));
     worldMedal('visit', id);
+    const existing = new Set(document.querySelectorAll('.modal-back,.overlay'));
+    queueMicrotask(() => {
+      const dialog = Array.from(document.querySelectorAll('.modal-back,.overlay')).find(n => !existing.has(n));
+      if (dialog) dialog.dataset.hmVenue = id;
+    });
     if (id === 'shop') return Screens.openShop();
     if (id === 'forge') return Screens.openForge();
     if (id === 'hunter') return showHunter();

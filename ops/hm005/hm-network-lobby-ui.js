@@ -190,7 +190,16 @@ if(vibrate&&globalThis.navigator?.vibrate){
   if(vibrate.checked)navigator.vibrate(50);};
 }
 if(panel){
- el('ready').onclick=()=>{const id=offer;if(id)run(()=>api.queue({ready:id}));};
+ const consent=document.createElement('label'),watch=document.createElement('input');
+ watch.type='checkbox';watch.style.cssText='width:24px;height:24px;vertical-align:middle';
+ consent.style.cssText='display:block;min-height:44px;font-size:14px;cursor:pointer';
+ consent.append(watch,' Разрешить зрителей на этот бой · задержка 60 секунд');
+ el('ready').before(consent);
+ el('ready').onclick=()=>{const id=offer;if(id)run(()=>api.queue({ready:id,...(watch.checked?{allowWatch:true}:{})}));};
+ panel.syncWatch=next=>{
+  if(watch.dataset.offer!==next){watch.checked=false;watch.dataset.offer=next}
+  consent.hidden=!next;consent.style.display=next?'block':'none';
+ };
  el('map-search').onclick=()=>{if(state==='queued'&&!offer)location.assign('/online/#arena-search');};
 }
 async function overview(){
@@ -210,6 +219,22 @@ async function overview(){
    area.replaceChildren(strip,'Мои победы: '+d.wins+' из '+d.played);
   }
   fighter(area,d);
+  if(Number.isInteger(d.wait_seconds))area.append(document.createElement('br'),'Среднее ожидание по последним боям · '+d.wait_seconds+' с');
+  if(d.trend?.length>1){
+   const values=d.trend.slice().reverse(),low=Math.min(...values),high=Math.max(...values);
+   const plot=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   plot.setAttribute('viewBox','0 0 300 54');plot.style.cssText='width:100%;max-height:72px;display:block';
+   const line=document.createElementNS(plot.namespaceURI,'polyline');
+   line.setAttribute('points',values.map((v,i)=>(4+292*i/(values.length-1))+','+(high===low?27:49-44*(v-low)/(high-low))).join(' '));
+   line.setAttribute('stroke','#efc276');line.setAttribute('stroke-width',3);line.setAttribute('fill','none');
+   plot.append(line);area.append(document.createElement('br'),'Рейтинг за '+values.length+' боёв · '+values[0]+' → '+values.at(-1),plot);
+  }
+  if(d.friends_rank?.length){
+   const details=document.createElement('details'),title=document.createElement('summary');
+   title.textContent='Рейтинг друзей';details.append(title);
+   d.friends_rank.forEach((p,i)=>details.append(document.createElement('br'),(i+1)+'. '+p.name+' · '+p.elo));
+   area.append(details);
+  }
   window.HMBanners?.update(d);
   area.hidden=false;showHall(d.hall||[],d);
  }catch{area.hidden=true;if(el('hall-list'))el('hall-list').textContent='Нет связи. Обновите список.'}finally{readingHall=false}
@@ -401,6 +426,7 @@ function render(data){
  if(offer||state==='idle')search=false;
  if(panel){
   panel.hidden=state!=='queued'||!!data.maintenance;
+  panel.syncWatch(offer&&!data.accepted?offer:'');
   el('ready').hidden=!offer||!!data.accepted;
   el('map-search').hidden=!!offer;
   el('offer-label').textContent=offer?(data.accepted?'Ожидаем подтверждения соперника':'Соперник найден! Подтвердите готовность.'):'Разница до 5 уровней · старт после согласия обоих.';

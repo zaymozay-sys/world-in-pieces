@@ -92,9 +92,13 @@ function createHandler({pool,identify,verifyWrite,services}){
   const {rows:[health]}=await pool.query("SELECT *,seen>now()-interval '45 seconds' AS fresh FROM hm_arena.health");
   const {rows:devices}=await pool.query(`SELECT kind,count(*) AS n,round(avg(load_ms)) AS load,round(avg(lag)) AS lag,
    sum(drops) AS drops,sum(reconnects) AS reconnects,sum(save_errors) AS save_errors,sum(errors) AS errors FROM hm_arena.devices WHERE seen>now()-interval '1 hour' GROUP BY kind`);
+  const {rows:venues}=await pool.query('SELECT * FROM hm_arena.venue_counts ORDER BY heroes DESC');
+  const repeats=principal.canManageAnalytics===true?(await pool.query('SELECT * FROM hm_arena.repeat_pairs')).rows:[];
+  const {rows:series}=await pool.query("SELECT seen,online_count,active,p95 FROM hm_arena.load_samples WHERE seen>now()-interval '24 hours' ORDER BY seen");
+  const {rows:sayings}=await pool.query('SELECT saying,uses::text FROM hm_arena.say_counts ORDER BY uses DESC');
   const {rows:locations}=await pool.query('SELECT * FROM hm_arena.map_activity ORDER BY heroes DESC');
   const {rows:challenges}=await pool.query("SELECT to_char(day,'YYYY-MM-DD') AS day,sent,from_map,accepted FROM hm_arena.challenge_totals ORDER BY day DESC LIMIT 7");
-  return reply(200,{items:rows,daily,health,devices,locations,challenges,diagnose:principal.canManageAnalytics===true});
+  return reply(200,{items:rows,daily,health,devices,locations,venues,repeats,series,sayings,challenges,diagnose:principal.canManageAnalytics===true});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

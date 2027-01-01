@@ -14,7 +14,7 @@ function frame(record,previous){
  const {typ,val,runes}=s.board;
  return {side:first?s.turn:previous.state.turn,turn:s.turn,action,left:fighters.left.hp,right:fighters.right.hp,
   fighters,board:{typ,val,runes},result:s.result,
-  ...(first&&record.rankedAt&&!record.friendly?{watch:randomBytes(16).toString('hex')}:{})};
+  ...(first&&record.publicMatch===true&&record.rankedAt&&!record.friendly?{watch:randomBytes(16).toString('hex')}:{})};
 }
 const miss=()=>({status:404,body:{reason:'replay-unavailable'}});
 const delay="clock_timestamp()-interval '60 seconds'";

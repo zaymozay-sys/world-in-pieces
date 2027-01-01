@@ -334,3 +334,32 @@ body #world-profile{max-height:calc(96dvh - env(safe-area-inset-bottom) - env(sa
  #arena-notice{animation:duel-invite 1s ease-in-out 2}
  @keyframes duel-invite{50%{box-shadow:0 0 18px #f6bd55}}
 }
+
+/* Crossroads. Keep the thumb controls inside the existing map flow. */
+#hm350-near{display:none}
+body.mode-map:is([data-map-hand="1"],[data-map-hand="2"]) .map-ctrl{
+ display:grid;grid-template-columns:repeat(4,44px) minmax(60px,1fr);
+ width:min(100%,280px);box-sizing:border-box;gap:4px;padding:4px;
+}
+body.mode-map[data-map-hand="1"] .map-ctrl{align-self:flex-start;margin-right:auto}
+body.mode-map[data-map-hand="2"] .map-ctrl{align-self:flex-end;margin-left:auto}
+body.mode-map:not([data-map-hand="0"]) #hm350-near{display:grid;place-items:center;order:-1}
+body.mode-map[data-map-hand="2"] #hm350-near{order:1}
+body.mode-map[data-map-hand="2"] .map-ctrl{grid-template-columns:repeat(3,44px) minmax(60px,1fr) 44px}
+body.mode-map #hm350-near .meet-icon{margin:0}
+body.mode-map:is([data-map-hand="1"],[data-map-hand="2"]) .map-ctrl button{min-height:44px;padding:2px;min-width:0}
+body #world-profile {max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);overscroll-behavior:contain}
+body #world-profile summary{min-height:44px;box-sizing:border-box;padding-block:11px}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.meet-eco) .world-traveller{animation:hm-arrive .28s ease-out}
+ @keyframes hm-arrive{from{opacity:0}to{opacity:1}}
+}
+#world-profile .hm350-wheel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#world-profile .hm350-wheel button{font-size:13px;line-height:1.2;min-height:64px;overflow-wrap:anywhere;padding:4px;margin:0;white-space:normal}
+#world-profile .hm350-wheel .meet-icon{display:block;margin:0 auto}
+@media(min-width:390px) and (min-height:590px){
+ #world-profile .hm350-wheel{grid-template-columns:repeat(4,minmax(0,1fr));background:radial-gradient(circle, #cc973848, transparent 64%)}
+ #world-profile .hm350-wheel button{grid-column:span 2}
+ #world-profile .hm350-wheel button:nth-child(1),#world-profile .hm350-wheel button:nth-child(6){grid-column:2/4}
+}
+.meet-eco.mode-map .world-traveller{animation:none!important}

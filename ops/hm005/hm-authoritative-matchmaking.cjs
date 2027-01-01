@@ -105,13 +105,14 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
   if(!p)return null;
   const safe=clone(p);assembleCard(safe);return safe;
  }
- async function pair(a,b,pa,pb,now,friendly=false){
+ async function pair(a,b,pa,pb,now,friendly=false,publicMatch=false){
   if(a===b||byAccount.has(a)||byAccount.has(b)||otherActors.has(a)||otherActors.has(b)||rooms.size+otherRooms>=256)return false;
   // Pin both server-owned loadouts for this match. No client card or level.
   const profiles=new Map([[a,pa],[b,pb]]);
   const {rules,server}=candidate(async id=>profiles.get(id));
   const matchId='hmqa-'+randomBytes(16).toString('hex'),seed=randomBytes(4).readUInt32BE()||1;
   const record=await server.create({matchId,leftId:a,rightId:b,seed,nowMs:now});
+  if(publicMatch&&!friendly)record.publicMatch=true;
   record.faces={left:pa.face||null,right:pb.face||null};
   const since=queue.get(a)?.since;
   const metadata=friendly?{friendly:true}:Number.isSafeInteger(since)?{waitMs:Math.min(2147483647,Math.max(0,now-since))}:{};
@@ -162,7 +163,8 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    if(out.view&&room.record.faces)out.view.faces=room.record.faces;
    return {status:out.ok?200:409,body:{receipt:out.receipt||null,reason:out.reason||null,view:out.view||room.server.view(room.record,actor)}};
   }
-  const keys=Object.keys(input);
+  const allowWatch=route==='POST /qa/hm/queue'&&input.allowWatch===true;
+  const keys=Object.keys(input).filter(k=>!(k==='allowWatch'&&allowWatch));
   if(route==='POST /qa/hm/rematch'){
    if(keys.length!==1||!valid(input.matchId))return fail(400,'invalid-input');
   }else if(route==='POST /qa/hm/accept'){
@@ -210,14 +212,14 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
    if(input.ready){
     const peer=current?.peer,other=queue.get(peer);
     if(current?.offer!==input.ready||other?.offer!==input.ready||other.peer!==actor)return fail(409,'offer-expired');
-    current.accepted=true;
+    current.accepted=true;current.allowWatch=allowWatch;
     if(!other.accepted)return ok(waiting(actor));
     const a=current.since<other.since?actor:peer,b=a===actor?peer:actor;
     const pa=await profile(a),pb=await profile(b);
     if(!pa||!pb||clock()>=current.expires||Math.abs(pa.level-pb.level)>5){
      removeWaiting(a);removeWaiting(b);return fail(409,'offer-expired');
     }
-    if(!await pair(a,b,pa,pb,clock()))return fail(503,'capacity');
+    if(!await pair(a,b,pa,pb,clock(),false,allowWatch&&other.allowWatch===true))return fail(503,'capacity');
     return ok(describe(actor,clock()));
    }
    if(current?.offer)return ok(waiting(actor));
@@ -250,13 +252,13 @@ function createMatchmakingQA({identify,loadTrustedProfile,clock=Date.now,origin=
      queue.set(actor,{profile:{level:p.level},since:current?.since??now,confirm,offer,expires,preview:preview(opponent),peer:id,accepted:false});
      return ok(waiting(actor));
     }
-    if(!await pair(id,actor,opponent,p,clock()))return fail(503,'capacity');
+    if(!await pair(id,actor,opponent,p,clock(),false,allowWatch&&q.allowWatch===true))return fail(503,'capacity');
     return ok(describe(actor,clock()));
    }
    if(!current&&queue.size>=256)return fail(503,'capacity');
    if(!current)removeWaiting(actor);
    if(pick)return fail(409,"offer-expired");
-   queue.set(actor,{profile:{level:p.level},since:current?.since??now,expires:clock()+(confirm?45000:20000),...(confirm?{confirm}: {})});
+   queue.set(actor,{allowWatch,profile:{level:p.level},since:current?.since??now,expires:clock()+(confirm?45000:20000),...(confirm?{confirm}: {})});
    return ok(waiting(actor));
   }
   if(route==='POST /qa/hm/invite'){
