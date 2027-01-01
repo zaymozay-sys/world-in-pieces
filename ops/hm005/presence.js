@@ -22,6 +22,10 @@ function livingWorld(refresh){
   58:3,59:6,60:0,61:7,62:9,63:14,
   64:6,65:6,66:1,67:5};
  const sprite=(kind,i)=>{
+  if(kind==='faces'&&(i<24||i>=36&&i<=43&&!Object.hasOwn(relics,i))){
+   const tile=i<24?i:i-12;
+   return "url('/online/moods350.webp') "+(tile%6*20)+'% '+Math.floor(tile/6)*20+'% / 600% 600% no-repeat';
+  }
   if(kind==='faces'&&Object.hasOwn(relics,i)){
    const tile=relics[i];
    return "url('/online/relics350.webp') "+(tile%4*100/3)+'% '+(Math.floor(tile/4)*100/3)+'% / 400% 400% no-repeat';
@@ -418,7 +422,7 @@ function livingWorld(refresh){
     const label=svg('text');label.setAttribute('x',22);label.setAttribute('y',57);label.setAttribute('text-anchor','middle');
     label.setAttribute('style','font:bold 12px system-ui;fill:#fff4c6;stroke:#1e1108;stroke-width:3;paint-order:stroke');
     const bubble=svg('svg');bubble.setAttribute('x',5);bubble.setAttribute('y',-42);bubble.setAttribute('width',34);bubble.setAttribute('height',34);bubble.setAttribute('overflow','hidden');
-    const face=svg('image');face.setAttribute('href','/online/crossroads350.svg');face.setAttribute('width',1000);face.setAttribute('height',800);bubble.append(face);
+    const face=svg('image');face.setAttribute('href','/online/moods350.webp');face.setAttribute('width',600);face.setAttribute('height',600);bubble.append(face);
     const speech=svg('g'),plate=svg('path'),words=svg('text');
     speech.setAttribute('transform','translate(22 -22)');
     plate.setAttribute('fill','#221308');plate.setAttribute('stroke','#edbf6c');
@@ -438,7 +442,7 @@ function livingWorld(refresh){
     group.firstChild.setAttribute('d',`M-${w} -16 H${w} V6 H5 L0 12 -5 6 H-${w} Z`);
    }
    item.bubble.style.display=p.reaction?'':'none';
-   if(p.reaction)item.bubble.setAttribute('viewBox',[(p.reaction-1)%10*100,Math.floor((p.reaction-1)/10)*100,100,100].join(' '));
+   if(p.reaction)item.bubble.setAttribute('viewBox',[(p.reaction-1)%6*100,Math.floor((p.reaction-1)/6)*100,100,100].join(' '));
    item.group=n===2&&totals.get(p.pos)>3;
    if(item.group){
     item.mark.textContent='+'+(totals.get(p.pos)-3);

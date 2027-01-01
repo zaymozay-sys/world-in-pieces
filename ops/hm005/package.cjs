@@ -140,6 +140,7 @@ write('online/app.webmanifest', JSON.stringify({
 // Production-only overrides from ops/hm005.
 copyFile(path.join(pkg,'arena-items.sql'),path.join(out,'arena-items.sql'));
 copyFile(path.join(pkg,"arena-social.sql"),path.join(out,"arena-social.sql"));
+copyFile(path.join(pkg,'moods350.webp'),path.join(root,'moods350.webp'));
 copyFile(path.join(pkg,'relics350.webp'),path.join(root,'relics350.webp'));
 fs.writeFileSync(path.join(root,'crossroads350.svg'),require('./art350.cjs')());
 copyFile(path.join(pkg,'collection349.webp'),path.join(root,'collection349.webp'));
