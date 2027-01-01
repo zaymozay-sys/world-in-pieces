@@ -467,6 +467,18 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
  node.append(el('h3','Состояние сервера Арены'),el('p',!h?'Нет данных':(h.fresh?'На связи':'Данные устарели')+' · обновлено '+dateMSK(h.seen)+' · с запуска '+dateMSK(h.started)),
   ...(h?[table(['Запросы','Ошибки 5xx','Ошибки таймера','Ожидают БД','Последний ответ, мс'],[[h.requests,h.failures,h.tick_errors,h.waiting,h.latency]]),table(["Незавершённые бои","Обрывы HTTP с запуска","p95 последних 256 ответов, мс"],[[h.active,h.aborted,h.p95]])]:[]));
  if(h)node.append(table(['Онлайн','Поиск','Зрители','Бои','Запросы Арены >250 мс','Самый долгий, мс'],[[h.online_count,h.searching,h.watching,h.active,h.slow_sql,h.longest_sql]]));
+ if(d.diagnose){
+  const heat=el('canvas');heat.width=540;heat.height=480;heat.style.cssText='display:block;max-width:100%;height:auto';
+  const ctx=heat.getContext('2d'),cells=new Map((d.density||[]).map(x=>[x.pos,x.heroes]));
+  let index=0;
+  // Same axial enumeration as js/hexmap.js v8. No character names or seeds.
+  for(let a=-30;a<=30;a++)for(let b=Math.max(-30,-a-30);b<=Math.min(30,-a+30);b++){
+   const count=cells.get(index++)||0;
+   ctx.fillStyle=count>2?'#e56035':count===2?'#eeae35':count?'#479f82':'#88888840';
+   ctx.beginPath();ctx.arc(270+(a+b/2)*8.6,240+b*7.45,count?4:2.5,0,2*Math.PI);ctx.fill();
+  }
+  node.append(el('h3','Материк · общая карта v8'),heat,el('p','Последние 20 секунд. Зелёный — один герой, золотой — двое, красный — трое и более.'));
+ }
  const venueNames={shop:'Лавка',forge:'Кузница',hunter:'Охотник',home:'Дом',hall:'Ратуша',guardhouse:'Стража',bank:'Банк',tavern:'Таверна',mill:'Мельница',mail:'Почта',junker:'Скупщик',library:'Библиотека',jeweler:'Ювелир',artistWorkshop:'Мастерская',lighthouse:'Маяк',kennel:'Питомник',alchemist:'Алхимик',arena:'Арена'};
  if(d.venues?.length)node.append(table(['Здание по данным клиента','Герои'],d.venues.map(x=>[venueNames[x.venue]||x.venue,x.heroes])));
  if(d.repeats?.length)node.append(el('h3','Повторные пары за сутки · для проверки'),table(['Последний бой','Рейтинговых встреч'],d.repeats.map(x=>[x.latest,x.games])));
@@ -509,6 +521,22 @@ async function refresh(){const g=++generation;opening=true;$('status').textConte
   table(['Тип','Аккаунты','Загрузка, мс','Ответ, мс','Обрывы на странице','Восстановлено','Ошибки записи','Ошибки JS'],d.devices.map(r=>[({phone:'Телефон',tablet:'Планшет',desktop:'ПК'})[r.kind],r.n,r.load,r.lag,r.drops,r.reconnects,r.save_errors,r.errors])));
  const search=el('form'),number=el('input'),log=el('div');
  number.required=true;number.pattern='[0-9]{1,12}';number.inputMode='numeric';number.placeholder='Номер боя';
+ if(d.diagnose){
+  const lookup=el('form'),name=el('input'),found=el('div');
+  name.required=true;name.maxLength=40;name.placeholder='Точный ник героя';
+  lookup.append(name,el('button','Найти бои героя'));node.append(lookup,found);
+  lookup.onsubmit=async e=>{
+   e.preventDefault();found.textContent='Поиск…';
+   try{
+    const {items}=await api('encounters?name='+encodeURIComponent(name.value.trim()));
+    found.textContent=items.length?'Последние бои · нажмите для просмотра журнала':'Бои не найдены';
+    for(const r of items){
+     const b=el('button','#'+r.number+' · '+r.first+' — '+r.second);
+     b.style.display='block';b.onclick=()=>{number.value=r.number;search.requestSubmit();search.scrollIntoView()};found.append(b);
+    }
+   }catch{found.textContent='Поиск недоступен.'}
+  };
+ }
  search.append(number,el('button','Найти бой'));node.append(search,log);
  search.onsubmit=async e=>{
   e.preventDefault();log.textContent='Поиск…';

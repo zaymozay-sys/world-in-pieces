@@ -80,7 +80,7 @@ function livingWorld(refresh){
  function follow(){
   if(!following)return;
   const q=nodes.get(following)?.player;
-  if(!q||q.link!=='friend'||area()!==lastArea||window.hmMapSearch||window.hmOfferPending){stopFollowing();return}
+  if(!q||!q.invited_route||q.link!=='friend'||area()!==lastArea||window.hmMapSearch||window.hmOfferPending){stopFollowing();return}
   if(!panel.open&&!document.querySelector('dialog[open],.modal-back:not([hidden])')&&window.hmCanLeave?.()&&!window.hmMapWalking?.()){
    if(!MapView.walkToFriend(q.pos))stopFollowing();
   }
@@ -177,6 +177,7 @@ function livingWorld(refresh){
    const note=add(panel,'div');note.className='meet-note';note.setAttribute('role','status');
    const actions=add(panel,'div');actions.className='meet-actions';
    const detail=add(panel,'div');detail.className='meet-report';
+   let acceptedRoute=false;
    let busy=false;
    async function act(action,b){
     if(busy)return;
@@ -191,6 +192,7 @@ function livingWorld(refresh){
       refresh();return;
      }
      if(reply){
+      acceptedRoute=action==='world-coming';
       panel.querySelector('.meeting-reply')?.remove();
       note.textContent=action==='world-coming'?'Ответ отправлен. Чтобы идти, нажмите «Следовать за другом».':'Ответ отправлен.';
       refresh();return;
@@ -258,6 +260,7 @@ function livingWorld(refresh){
      if(following===p.token){stopFollowing();panel.close();return}
      const q=nodes.get(p.token)?.player;
      if(q?.link!=='friend'||area()!==lastArea){note.textContent='Друг уже ушёл.';return}
+     if(!q.invited_route&&!(acceptedRoute&&q.pos===p.pos&&q.invitation===p.invitation)){note.textContent='Для маршрута примите приглашение друга на встречу.';return}
      if(!window.hmCanLeave?.()||!MapView.walkToFriend(q.pos)){note.textContent='Дождитесь остановки и сохранения героя.';return}
      following=p.token;panel.close();
      MapView.toast('Идём за другом. Коснитесь карты, чтобы остановиться.',3500);
@@ -406,6 +409,8 @@ function livingWorld(refresh){
     item.mark.style.display='';
    }else if(item.mark.textContent!=='⚔')item.mark.textContent='⚔';
    if(!node.isConnected)anchor.before(node);
+   if(item.player?.reaction!==1&&p.reaction===1&&!document.body.classList.contains('meet-eco')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    item.base.animate?.([{opacity:1},{opacity:.15},{opacity:1}],{duration:480,iterations:2});
    const faceKey=p.profile.face;
    const custom=window.HMFaces?.valid(faceKey);
    const src=custom?HMFaces.sheet:portrait(p.profile);

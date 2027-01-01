@@ -64,7 +64,20 @@ function createHandler({pool,identify,verifyWrite,services}){
   WHERE (SELECT count(*) FROM pair)=2 ORDER BY a.name=$1 DESC`,names);
   return reply(200,{items:rows});
  }
+ if(u.pathname==='/api/analytics/encounters'){
+  if(principal.canManageAnalytics!==true)return reply(403,{error:'forbidden'});
+  const name=(q.get('name')||'').trim();
+  if(!name||name.length>40)return reply(400,{error:'name'});
+  const {rows}=await pool.query(`SELECT r.battle_no::text AS number,r.ended,
+    a.campaign->>'name' AS first,b.campaign->>'name' AS second,r.friendly,r.reason
+    FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON r.a=a.account_id
+    LEFT JOIN hm_analytics.latest b ON r.b=b.account_id
+    WHERE r.battle_no IS NOT NULL AND (lower(a.campaign->>'name')=lower($1) OR lower(b.campaign->>'name')=lower($1))
+    ORDER BY r.ended DESC LIMIT 100`,[name]);
+  return reply(200,{items:rows});
+ }
  if(u.pathname==='/api/analytics/matches'){
+  const density=principal.canManageAnalytics===true?(await pool.query('SELECT * FROM hm_arena.map_density')).rows:[];
   const {rows}=await pool.query(`SELECT lpad(r.battle_no::text,12,'0') AS number,r.ended,r.winner,r.friendly,r.moves,r.reason,r.queue_ms,a.campaign->>'name' AS first,b.campaign->>'name' AS second
   FROM hm_arena.results r LEFT JOIN hm_analytics.latest a ON r.a=a.account_id
   LEFT JOIN hm_analytics.latest b ON r.b=b.account_id ORDER BY r.ended DESC LIMIT 100`);
@@ -98,7 +111,7 @@ function createHandler({pool,identify,verifyWrite,services}){
   const {rows:sayings}=await pool.query('SELECT saying,uses::text FROM hm_arena.say_counts ORDER BY uses DESC');
   const {rows:locations}=await pool.query('SELECT * FROM hm_arena.map_activity ORDER BY heroes DESC');
   const {rows:challenges}=await pool.query("SELECT to_char(day,'YYYY-MM-DD') AS day,sent,from_map,accepted FROM hm_arena.challenge_totals ORDER BY day DESC LIMIT 7");
-  return reply(200,{items:rows,daily,health,devices,locations,venues,repeats,series,sayings,challenges,diagnose:principal.canManageAnalytics===true});
+  return reply(200,{items:rows,daily,health,devices,locations,density,venues,repeats,series,sayings,challenges,diagnose:principal.canManageAnalytics===true});
  }
  if(u.pathname==='/api/analytics/players'){
   const after=q.get('after');

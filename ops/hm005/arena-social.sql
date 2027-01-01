@@ -248,3 +248,7 @@ CREATE TABLE IF NOT EXISTS hm_arena.load_samples(
  slot integer PRIMARY KEY, seen timestamptz NOT NULL, online_count integer, active integer, p95 integer);
 GRANT SELECT,INSERT,UPDATE ON hm_arena.load_samples TO hm_arena;
 GRANT SELECT ON hm_arena.load_samples,hm_arena.venue_counts,hm_arena.repeat_pairs TO hm_analytics_app;
+CREATE OR REPLACE VIEW hm_arena.map_density AS
+ SELECT pos,count(*)::int AS heroes FROM hm_arena.world_people
+ WHERE seen>now()-interval '20 seconds' AND area='map:shared:8:0' AND pos BETWEEN 0 AND 2790 GROUP BY pos;
+GRANT SELECT ON hm_arena.map_density TO hm_analytics_app;

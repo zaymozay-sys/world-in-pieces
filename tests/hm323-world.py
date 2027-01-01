@@ -42,7 +42,7 @@ with sync_playwright() as pw:
                 else:peers.pop(i,None)
                 others=[p for k,p in peers.items() if k!=i]
                 if i==1 and friend_goal is not None and others:
-                    others=[dict(others[0],pos=friend_goal,link='friend',invitation='d'*16)]
+                    others=[dict(others[0],pos=friend_goal,link='friend',invited_route=any(r.get('action')=='world-coming' for r in requests),invitation='d'*16)]
                 return route.fulfill(json={'area':key,'people':others,'others':len(others)})
             return route.fulfill(json={'state':'idle','character':{'profile':hero},'friends':[]})
         p=browser.new_page(viewport=({'width':1440,'height':900} if desktop else {'width':360,'height':740}),has_touch=not desktop,service_workers='block')
