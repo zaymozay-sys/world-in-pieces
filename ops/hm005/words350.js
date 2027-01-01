@@ -16,7 +16,10 @@ window.HMWords=(()=>{
  ].flatMap(s=>s.split('|'));
  function mount(panel,add,button){
   const box=add(panel,'details');
-  add(box,'summary','Слова героев');
+  box.className='hm350-say';
+  const title=add(box,'summary','Слова героев');
+  const badge=document.createElement('span');
+  badge.className='meet-icon';badge.setAttribute('aria-hidden','true');title.prepend(badge);
   const note=add(box,'p','Всем, кто видит вас на карте · 12 секунд');
   note.setAttribute('role','status');
   const select=add(box,'select');
@@ -32,6 +35,8 @@ window.HMWords=(()=>{
   function draw(){
    grid.replaceChildren();
    const c=select.selectedIndex,fav=read('stars');
+   const slot=c<12?24+c:c===12?29:43;
+   badge.style.background="url('/online/crossroads350.svg') "+(slot%10*100/9)+'% '+(Math.floor(slot/10)*100/7)+'% / 1000% 800% no-repeat';
    const list=c===12?fav:c===13?read('recent'):Array.from({length:10},(_,i)=>10*c+i);
    if(!list.length)add(grid,'p','Пока пусто');
    for(const i of list){

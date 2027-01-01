@@ -90,6 +90,21 @@ with sync_playwright() as pw:
     expect(a.locator('#world-profile img[src="/online/knights349.webp"]').first).to_be_visible()
     a.wait_for_timeout(400)
     assert not any(r['action'].startswith('world-') for r in requests),requests
+    if not desktop:
+        dial=a.locator('.hm350-dial')
+        a.get_by_text('Быстрые действия',exact=True).click()
+        for width,height in [(320,568),(568,320),(360,740),(844,390),(390,844)]:
+            a.set_viewport_size(dict(width=width,height=height))
+            a.wait_for_timeout(200)
+            assert dial.evaluate("""d=>{
+                const buttons=[...d.children].map(b=>b.getBoundingClientRect());
+                return buttons.length===7 && buttons.every(a=>a.width>=44&&a.height>=44&&a.left>=0&&a.right<=innerWidth+1&&
+                  buttons.every(b=>a===b||a.bottom<=b.top||a.top>=b.bottom||a.right<=b.left||a.left>=b.right))
+            }"""),(width,height)
+            if os.getenv('HM_CARD_SHOTS'):dial.screenshot(path=str(Path(os.environ['HM_CARD_SHOTS'])/f'dial-{width}.png'))
+        dial.get_by_text('Поединок',exact=True).click()
+        assert not any(r['action']=='world-duel' for r in requests)
+        a.set_viewport_size(dict(width=360,height=740))
     before=a.evaluate("MapView.state.pos")
     a.get_by_text('Показать на карте',exact=True).click()
     expect(a.locator('#world-profile')).not_to_be_visible()
@@ -103,6 +118,26 @@ with sync_playwright() as pw:
     a.locator('#world-nearby').click()
     panel=a.locator('#world-profile')
     expect(panel.locator('#world-count')).to_contain_text('На открытых клетках: 1')
+    if os.getenv('HM_STRESS'):
+        session=a.context.new_cdp_session(a)
+        def measure():
+            session.send('HeapProfiler.collectGarbage')
+            return session.send('Runtime.getHeapUsage')['usedSize'],session.send('Memory.getDOMCounters')['nodes']
+        for batch in range(21):
+            expect(a.locator('.world-traveller')).to_have_count(1,timeout=18000)
+            a.evaluate("document.querySelector('#world-nearby').click()")
+            a.evaluate('''()=>{
+             for(let i=0;i<5;i++){
+              document.querySelector('#world-profile .meet-entry').click();
+              document.querySelector('.hm350-shortcuts summary').click();
+              document.querySelector('#world-nearby').click();
+             }
+            }''')
+            a.wait_for_timeout(400)
+            if batch==0:base=measure()
+        end=measure()
+        print('105 full profiles and player lists',base,end,flush=True)
+        assert end[0]-base[0]<8000000 and end[1]-base[1]<1500
     panel.get_by_text('Отображение и видимость',exact=True).click()
     for side in ['Обычное','Левая рука','Правая рука']:
         panel.get_by_text('Управление · '+side,exact=True).click()

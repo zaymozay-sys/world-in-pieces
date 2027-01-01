@@ -845,6 +845,11 @@ const MapView = (() => {
     toast(msg, 3600);
   }
   // Плавный шаг (1.4.9): позиция фигуры и камера меняются каждый кадр (rAF), без пауз между сотами.
+  // Skip only intermediate repaints. Always finish at the original time and position.
+  function deferMapFrame(t, previous, progress) {
+    return previous > 0 && progress < 1 && t - previous < 33 &&
+      (document.body.classList.contains('meet-eco') || document.documentElement.classList.contains('hm-economy'));
+  }
   let glideEnd = 0;
   function glide(a, b, ms) {
     const pl = el['l-player'].firstChild;
@@ -857,6 +862,7 @@ const MapView = (() => {
       glideEnd = t0 + ms;
       const frame = (t) => {
         const k = Math.max(0, Math.min(1, (t - t0) / ms));
+        if (deferMapFrame(t, prevT, k)) { requestAnimationFrame(frame); return; }
         const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
         // 1.8.8: «шаг» — лёгкий подскок и покачивание с каждой соты
         const hop = k < 1 ? Math.abs(Math.sin(k * Math.PI)) * 5 : 0, sway = k < 1 ? Math.sin(k * Math.PI * 2) * 3 : 0;
@@ -982,8 +988,11 @@ const MapView = (() => {
     if (!smooth) { cam.x = tx; cam.y = ty; clampCam(); applyCam(); return; }
     const x0 = cam.x, y0 = cam.y, t0 = performance.now();
     setMoving(true);
+    let lastPaint = 0;
     const stepFn = (t) => {
       const k = Math.min(1, (t - t0) / 350), e = 1 - Math.pow(1 - k, 3);
+      if (deferMapFrame(t, lastPaint, k)) { camAnim = requestAnimationFrame(stepFn); return; }
+      lastPaint = t;
       cam.x = x0 + (tx - x0) * e; cam.y = y0 + (ty - y0) * e;
       clampCam(); applyCam(k < 1);
       if (k < 1) camAnim = requestAnimationFrame(stepFn); else setMoving(false);

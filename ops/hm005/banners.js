@@ -97,6 +97,12 @@
  `);
  const eco=()=>{try{return localStorage.getItem('hm-economy')==='1'}catch{return false}};
  document.documentElement.classList.toggle('hm-economy',eco());
+ function ornament(host,slot,size){
+  const art=document.createElement('span');
+  art.setAttribute('aria-hidden','true');
+  art.style.cssText='display:inline-block;vertical-align:middle;flex:none;border-radius:50%;width:'+size+'px;height:'+size+'px;margin-right:4px;background:url(/online/crossroads350.svg) '+(slot%10*100/9)+'% '+(Math.floor(slot/10)*100/7)+'% / 1000% 800% no-repeat';
+  host.prepend(art);
+ }
  function switchPage(key,push=true){
   if(!tabs[key]||!book)return;
   active=key;main.dataset.arena=key;main.scrollTop=0;
@@ -109,6 +115,9 @@
    }
   }
   const scene=el('arena-scene');scene.textContent=tabs[key];
+  const tabIndex=Object.keys(tabs).indexOf(key);
+  ornament(scene,74+tabIndex,38);
+
   scene.style.setProperty('--scene',({chronicle:'100% 0',leaders:'0 100%',fighter:'0 100%',past:'100% 100%',friends:'100% 100%'})[key]||'0 0');
   if(push)history.pushState({tab:key},'',location.pathname+location.search);
   if(el('dispatches'))el('dispatches').open=false;
@@ -142,8 +151,9 @@
   const scene=document.createElement('div');scene.id='arena-scene';scene.className='arena-scenery';where.before(scene);
   book=document.createElement('nav');book.className='arena-nav';book.setAttribute('aria-label','Арена');where.before(book);
   for(const [key,label] of Object.entries(tabs))btn(book,label,()=>{if(key!==active)switchPage(key)}).dataset.tab=key;
+  Array.from(book.children).forEach((tab,i)=>ornament(tab,50+i,20));
   const feed=document.createElement('details');feed.id='dispatches';feed.className='call-box';where.before(feed);
-  add(feed,'summary','События');add(feed,'div').id='dispatch-content';feed.ontoggle=()=>{if(feed.open)notices()};
+  ornament(add(feed,'summary','События'),56,24);add(feed,'div').id='dispatch-content';feed.ontoggle=()=>{if(feed.open)notices()};
   const forecast=add(el('actions'),'div');forecast.id='forecast';
   const best=document.createElement('div');best.id='best-day';el('chronicle').before(best);
   const hub=el('call-hub');personal=document.createElement('div');personal.id='fighter-sheet';personal.className='call-box';
@@ -174,6 +184,7 @@
  function update(d){
   if(!book)return;
   if(d.forecast)el('forecast').textContent='Подходящих в очереди: '+d.forecast.candidates+' · '+(d.forecast.median?'Медиана недавних поисков: '+Math.ceil(d.forecast.median/1000)+' с':'Недостаточно данных о времени ожидания');
+  if(d.forecast)ornament(el('forecast'),57,22);
   if(!d.records)return;
   if(!el('earned')){
    const shelf=add(personal,'div',null,'medals');shelf.id='earned';

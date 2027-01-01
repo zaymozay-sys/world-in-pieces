@@ -149,7 +149,7 @@ function livingWorld(refresh){
     const avatar=document.createElement('img');avatar.alt='';avatar.width=36;avatar.height=36;
     avatar.style.cssText='vertical-align:middle;border-radius:50%;margin-right:6px';
     paint(avatar,q.profile);entry.prepend(avatar);
-    if(meetingText(q))add(entry,'strong',' · '+meetingText(q));
+    if(meetingText(q))icon(add(entry,'strong',' · '+meetingText(q)),'faces',q.invitation?47:q.response==='coming'?48:49);
     if(q.saying)add(entry,'strong',' · '+HMWords.lines[q.saying-1]);
     if(q.reaction)entry.append(document.createTextNode(' · '+faces[q.reaction-1]));
     const state=q.searching?1:q.mood===5?4:q.mood===4?3:q.mood===2?2:friend?0:7;
@@ -162,7 +162,7 @@ function livingWorld(refresh){
    recent.delete(p.token);recent.set(p.token,f.name);
    if(recent.size>20)recent.delete(recent.keys().next().value);
    const hero=add(panel,'div');hero.className='meet-hero';
-   const frame=add(hero,'div');frame.className='meet-frame';frame.style.background=sprite('frames',10+Math.min(5,Math.floor(p.wins/10)));
+   const frame=add(hero,'div');frame.className='meet-frame';frame.style.background=sprite('faces',68+Math.min(5,Math.floor(p.wins/10)));
    const pic=add(frame,'img');paint(pic,f);pic.alt='';
    const bio=add(hero,'div');
    add(bio,'h3',f.name);
@@ -249,12 +249,12 @@ function livingWorld(refresh){
    if(p.link==='friend'){
     if(p.invitation){
      const box=add(panel,'div');box.className='meeting-reply';actions.before(box);
-     add(box,'strong','Друг приглашает к себе. Ответ не перемещает героя.');
+     icon(add(box,'strong','Друг приглашает к себе. Ответ не перемещает героя.'),'faces',44);
      button(box,'Уже иду',b=>act('world-coming',b));
      button(box,'В другой раз',b=>act('world-later',b));
     }else{
      if(p.response)add(bio,'strong','Ответ друга · '+meetingText(p));
-     icon(button(actions,'Позвать к себе',b=>act('world-meet',b)),'frames',8);
+     icon(button(actions,'Позвать к себе',b=>act('world-meet',b)),'faces',45);
     }
     icon(button(actions,following===p.token?'Перестать следовать':'Следовать за другом',()=>{
      if(following===p.token){stopFollowing();panel.close();return}
@@ -264,7 +264,7 @@ function livingWorld(refresh){
      if(!window.hmCanLeave?.()||!MapView.walkToFriend(q.pos)){note.textContent='Дождитесь остановки и сохранения героя.';return}
      following=p.token;panel.close();
      MapView.toast('Идём за другом. Коснитесь карты, чтобы остановиться.',3500);
-    }),'frames',7);
+    }),'faces',46);
     const signal=window.HMBrotherhood?.describe(p);
     if(signal)add(panel,'p',signal);
     if(p.phrase>=79&&p.phrase<=90&&window.HMCall){
@@ -282,13 +282,40 @@ function livingWorld(refresh){
     if(detail.childElementCount){detail.hidden=!detail.hidden;b.setAttribute('aria-expanded',String(!detail.hidden));return}
     act('world-inspect',b);
    });
-   inspect.className='meet-inspect';inspect.setAttribute('aria-expanded','false');icon(inspect,'tools',4);
+   inspect.className='meet-inspect';inspect.setAttribute('aria-expanded','false');icon(inspect,'faces',66);
    icon(button(panel,'Все игроки на карте',()=>show()),'tools',9);
    const privacy=add(panel,'details');add(privacy,'summary','Приватность');
    icon(button(privacy,'Игнорировать',b=>{if(confirm('Скрыть вызовы и эмоции этого героя?'))act('world-block',b)}),'tools',11);
   }
   if(p){
    const ring=add(panel,'details');
+   const shortcuts=add(panel,'details');
+   shortcuts.className='hm350-shortcuts';
+   panel.querySelector('.meet-hero').after(shortcuts);
+   const heading=add(shortcuts,'summary','Быстрые действия');
+   const dial=add(shortcuts,'div');dial.className='hm350-dial';
+   const jump=target=>{
+    if(!target)return;
+    shortcuts.open=false;
+    if(target.tagName==='DETAILS')target.open=true;
+    const focus=target.querySelector('summary')||target;
+    focus.focus({preventScroll:true});
+    focus.scrollIntoView({block:'nearest'});
+   };
+   const shortcut=(label,index,get)=>{
+    const key=button(dial,label,()=>jump(get()));
+    icon(key,'faces',index);
+   };
+   shortcut('Поединок',28,()=>panel.querySelector('.world-duel'));
+   shortcut('Сравнить',42,()=>panel.querySelector('.meet-inspect'));
+   shortcut('Фразы',24,()=>panel.querySelector('.hm350-say'));
+   shortcut('Ответ',41,()=>ring);
+   shortcut('Эмоции',25,()=>panel.querySelector('.hm350-react'));
+   shortcut('Карта',27,()=>Array.from(panel.querySelectorAll('.meet-actions button')).find(b=>b.textContent.startsWith('Показать на карте')));
+   const center=button(dial,'Назад',()=>{shortcuts.open=false;heading.focus()});
+   center.className='hm350-center';
+   shortcuts.ontoggle=()=>{if(shortcuts.open)shortcuts.scrollIntoView({block:'nearest'})};
+
    add(ring,'summary','Быстрый ответ · виден всем рядом');
    const wheel=add(ring,'div');wheel.className='hm350-wheel';
    const info=add(ring,'p','Выберите фразу');info.setAttribute('role','status');
@@ -304,7 +331,7 @@ function livingWorld(refresh){
    }
   }
   HMWords.mount(panel,add,button);
-  const reactions=add(panel,'details');
+  const reactions=add(panel,'details');reactions.className='hm350-react';
   const summary=add(reactions,'summary','Эмоция для всех на карте');icon(summary,'tools',10);
   const feedback=add(reactions,'p','Видна 12 секунд на открытой клетке.');feedback.setAttribute('role','status');
   const grid=add(reactions,'div');grid.className='meet-grid';
@@ -321,7 +348,7 @@ function livingWorld(refresh){
   panel.style.setProperty('--scene',p?'100% 100%':'0% 100%');
   for(const [text,key] of [['Вызвать на Арену',0],['Добавить в друзья',1],['Показать на карте',5],['Принять дружбу',2]]){
    const item=Array.from(panel.querySelectorAll('.meet-actions button')).find(b=>b.tagName==='BUTTON'&&b.textContent.startsWith(text));
-   if(item)icon(item,'tools',key);
+   if(item)icon(item,'faces',({0:28,1:64,2:65,5:67})[key]);
   }
   if(!panel.open)panel.showModal();
   panel.scrollTop=0;

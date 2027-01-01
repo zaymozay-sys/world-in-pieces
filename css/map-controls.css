@@ -363,3 +363,20 @@ body #world-profile summary{min-height:44px;box-sizing:border-box;padding-block:
  #world-profile .hm350-wheel button:nth-child(1),#world-profile .hm350-wheel button:nth-child(6){grid-column:2/4}
 }
 .meet-eco.mode-map .world-traveller{animation:none!important}
+
+#world-profile .hm350-shortcuts {clear:both}
+#world-profile .hm350-dial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:auto}
+#world-profile .hm350-dial button{min-width:0;min-height:46px;margin:0;padding:3px;font:600 13px/1.1 system-ui;white-space:normal}
+#world-profile .hm350-dial .hm350-center{grid-column:1/-1}
+#world-profile .hm350-dial button:focus-visible,#world-profile .meet-actions button:focus{outline:2px solid #ffcf6a;outline-offset:-3px}
+@media(min-width:350px) and (min-height:480px){
+ #world-profile .hm350-dial{display:block;position:relative;width:min(100%,306px);height:272px;background:radial-gradient(circle, #ac753552 0%,#301e13 35%,#ce964d 36%,transparent 37%)}
+ #world-profile .hm350-dial button{position:absolute;width:31%;height:66px;left:34.5%;border-radius:22px;top:2px}
+ #world-profile .hm350-dial button:nth-child(2){left:68%;top:54px}
+ #world-profile .hm350-dial button:nth-child(3){left:68%;top:152px}
+ #world-profile .hm350-dial button:nth-child(4){top:204px}
+ #world-profile .hm350-dial button:nth-child(5){left:1%;top:152px}
+ #world-profile .hm350-dial button:nth-child(6){left:1%;top:54px}
+ #world-profile .hm350-dial button.hm350-center{top:103px;width:64px;left:calc(50% - 32px);border-radius:50%}
+ #world-profile .hm350-dial .meet-icon{display:block;margin:auto}
+}
