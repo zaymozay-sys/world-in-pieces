@@ -5737,3 +5737,46 @@ body.mode-battle .upd-banner { display:none !important; }
     scrollbar-gutter: stable;
   }
 }
+
+/* Anchor the companion below the fighter. Absolute positioning also anchors Help. */
+@media (min-aspect-ratio: 63/50) and (min-width: 700px) {
+  body.mode-battle.bt-gold.ui-columns:not(.phone).duo-battle:not(.solo-battle) .fighter.left > .pq-in {
+    position: absolute;
+  }
+}
+
+.beast-field-journal .beast-catalog-banner .beast-cover-copy {
+  width: min(100%, 400px);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+@media (max-width: 540px) {
+  .beast-field-journal .beast-catalog-banner .beast-cover-copy h3 {
+    font-size: clamp(19px, 6.8vw, 29px) !important;
+    overflow-wrap: normal;
+    word-break: normal;
+    letter-spacing: normal;
+  }
+}
+@media (max-width: 540px), (max-height: 480px) and (min-width: 560px) {
+  body .home-modal .home-layout[data-itab="hero"] .home-hero .doll {
+    padding-inline: 0;
+  }
+  body .home-modal .home-layout[data-itab="hero"] .home-hero .doll-frame.p5 {
+    width: 100%;
+  }
+}
+@media (min-aspect-ratio: 63/50) and (min-width: 700px) {
+  body.mode-battle.bt-gold.ui-columns:not(.phone) .fighter.left > .pq-in:has(> .pq-help) .pq-nm {
+    margin-inline-end: 68px;
+    min-width: 0;
+  }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  body .modal.home-modal .home-layout[data-itab="hero"] > .home-hero {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
