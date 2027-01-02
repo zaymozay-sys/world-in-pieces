@@ -5797,3 +5797,34 @@ body.mode-battle .upd-banner { display:none !important; }
     padding-block: 4px;
   }
 }
+
+/* Keep captions readable. User names and URLs retain emergency wrapping. */
+html:lang(ru) body :is(h1,h2,h3,h4,summary,button,.hint,.wk-diagram-tile,.rw-line,.result-loot-name,.loot-card p) {
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+  text-wrap: pretty;
+}
+body .wk-diagram-equation > .wk-diagram-tile {
+  flex: 0 1 190px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: normal;
+}
+body .wk-diagram-tile :is(b,span) {word-break:normal;overflow-wrap:normal;text-wrap:balance}
+body .wk-diagram-tiles {grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))}
+body .res-card .loot-card .resource-use {color:#372412;line-height:1.35;text-align:left;text-wrap:pretty}
+@media(max-height:540px),(max-width:440px){
+ body .res-card .loot-card {padding:6px;gap:7px}
+ body .res-card .loot-card .lc-ico {width:64px;height:64px}
+}
+body #map-menu .mm-main > button.mm-head {overflow-wrap:normal;word-break:normal;text-wrap:balance}
+@media(max-width:600px){
+ body #map-menu #mm-feed p {display:block;overflow-wrap:normal;word-break:normal;text-wrap:pretty;padding:8px 3px;font-size:13px}
+ body #map-menu #mm-feed .notice-time {display:block;margin-bottom:3px}
+ body #map-menu .mm-main > button.mm-head {font-size:clamp(11px,3.25vw,14px);padding-inline:5px}
+ body .overlay.battle-result .rw-block .loot:has(> .medal-chip):has(> .result-loot-entry:nth-child(3):last-child) {
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;align-items:start;gap:6px;
+ }
+ body .overlay.battle-result .rw-block .loot:has(> .result-loot-entry:nth-child(3):last-child) > .medal-chip {grid-column:1/-1}
+}

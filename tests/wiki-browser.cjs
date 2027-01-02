@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const version = require('../js/version.js').GAME_VERSION;
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
   let failures = 0;
   for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });

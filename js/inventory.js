@@ -1084,13 +1084,14 @@ const ResInfo = (() => {
   function open(kind, tier) {
     const R = Bestiary.RESOURCES[kind]; if (!R) return;
     tier = Number(tier) || 1; curTier = tier;
-    // 2.0.7: по решению владельца карточка ресурса не рассказывает, с кого он падает и для чего нужен — только название и цена
+    const usage = kind === "honey" ? _t("Ингредиент для Алхимика. Сам по себе мёд не лечит. Из него можно изготовить Эликсир жизни для восстановления здоровья или Настой стойкости, который увеличивает запас здоровья до конца боя либо блокирует следующий удар.") : "";
     if (!pop || !pop.isConnected) { pop = document.createElement('div'); pop.className = 'modal-back item-info-back resource-info-back'; pop.addEventListener('click', (e) => { if (e.target === pop || e.target.closest('[data-rc]')) { close(); return; }
       const lk = e.target.closest('[data-lk]');
       if (lk) { e.preventDefault(); const k = lk.dataset.lk, box = pop.querySelector('.res-tip'); if (!box) return;
         const same = box.dataset.k === k && !box.hidden; box.dataset.k = k; box.hidden = same;
         if (!same) { const K = typeof Elixirs !== 'undefined' && Elixirs.KINDS[k]; box.innerHTML = `<b>${esc(nameOf(k))}</b><br>${esc(K ? Elixirs.describe(k, curTier) : ((Gear.CONSUMABLES[k] || {}).desc || ''))}`; } } }); document.body.appendChild(pop); }
     pop.innerHTML = `<div class="modal icard-modal res-card" role="dialog" aria-label="${esc(R.name)}" style="--t:${Tiers.get(tier).color};${typeof Art !== 'undefined' && Art.has('ui/parchment') ? `--parch:url('${new URL(Art.url('ui/parchment'), location.href).href}')` : ''}"><div class="loot-card"><span class="lc-ico">${MonsterArt.resIcon(kind, tier)}</span><b>${esc(R.name)} (${esc(Tiers.get(tier).name)})</b>
+      ${usage ? `<p class="resource-use">${esc(usage)}</p>` : ""}
       <p><span class="hint">${_t("Цена в Лавке:")}</span> ${MonsterArt.moneyHtml(Bestiary.resPrice(kind, tier))}</p><p class="res-tip" hidden></p></div>
       <div class="reset"><button type="button" class="primary" data-rc="1">${_t("Закрыть")}</button></div></div>`;
     pop.querySelector('[data-rc]').focus({preventScroll:true});
