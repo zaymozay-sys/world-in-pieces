@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'js/wiki.js'
+      - 'package-lock.json'
       - 'js/screens.js'
       - 'css/style.css'
       - 'tests/wiki-browser.cjs'
