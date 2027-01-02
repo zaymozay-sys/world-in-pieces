@@ -5729,3 +5729,11 @@ body.mode-battle .upd-banner { display:none !important; }
 
 /* Give the card action the space already reserved by the row. */
 .modal .card > .card-info { min-width: 36px; min-height: 36px; }
+
+/* Keep the desktop board centered in the same available width as overflow changes. */
+@media (min-width: 960px) {
+  html:not(.pseudo-fs):has(> body.mode-battle.ui-columns:not(.phone)),
+  html.pseudo-fs > body.mode-battle.ui-columns:not(.phone) main.game {
+    scrollbar-gutter: stable;
+  }
+}
